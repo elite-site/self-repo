@@ -74,7 +74,6 @@ These files control the whole project and how it starts up.
 | `Students_Master_List.xlsx` | Sample Student List | An Excel spreadsheet template used to test importing a whole batch of students at once. |
 | `skills-lock.json` | Coding Assistant Settings | Keeps track of settings and extensions for coding helper tools. |
 | `git.env` | Git Environment Settings | Template settings for Git version control commands. |
-| `github-portfolio-prompt.md` | AI Prompt Template | A set of instructions for AI to help generate nice descriptions of GitHub projects. |
 | `FILE_GUIDE.md` | This Document | Explains every single file and folder in the project. |
 
 ---

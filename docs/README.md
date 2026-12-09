@@ -18,6 +18,7 @@ document should be corrected in the same change (`DOC-1` in `AGENTS.md`).
 | [operations.md](./operations.md) | Build, checks, health probes, scheduled work and runbooks |
 | [testing.md](./testing.md) | Test tooling, commands, coverage expectations and known gaps |
 | [style-and-principles.md](./style-and-principles.md) | Engineering principles, naming, comments and hard limits |
+| [team/README.md](./team/README.md) | 5-member team roles, folder access, beginner crash course and feature splits |
 
 `decisions/` holds short ADRs: why a decision was made, not how the code works.
 `runbooks/` holds step-by-step operational procedures for GitHub sync and the
