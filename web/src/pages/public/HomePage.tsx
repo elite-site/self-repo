@@ -32,25 +32,70 @@ export const HomePage: React.FC<HomePageProps> = ({ session, onLogout }) => {
     staleTime: 5 * 60_000,
   });
 
-  const featuredStudents = Array.isArray(featuredData?.students)
+  const rawStudents = Array.isArray(featuredData?.students)
     ? featuredData.students
         .filter((s): s is typeof s & { id: string; name: string } => Boolean(s.id && s.name))
-        .map((s) => ({
-          id: s.id,
-          name: s.name,
-          rollNo: s.rollNo,
-          year: s.year ?? undefined,
-          section: s.section ?? undefined,
-          profile: s.profile
-            ? {
-                photoUrl: s.profile.photoUrl ?? undefined,
-                bio: typeof (s.profile as { bio?: string | null }).bio === 'string'
-                  ? (s.profile as { bio: string }).bio
-                  : undefined,
-              }
-            : undefined,
-        }))
     : [];
+
+  // Compute a completeness score (0-1) for each student:
+  //   - has photo (0.3)
+  //   - has bio (0.3)
+  //   - has skills (0.4)
+  // Sort by completeness first, then shuffle within buckets for randomness
+  const scored = rawStudents.map((s) => {
+    const profile = s.profile || {};
+    const hasPhoto = Boolean(profile.photoUrl);
+    const bioExists = Boolean((profile as any).bio);
+    const skillCount = (profile.skills || []).length;
+    const completeness = Math.min(
+      0.3 * (hasPhoto ? 1 : 0) +
+        0.3 * (bioExists ? 1 : 0) +
+        0.4 * Math.min(1, skillCount / Math.max(1, skillCount)),
+      1,
+    );
+    return { student: s, score: completeness };
+  });
+
+  // Sort descending by completeness score
+  scored.sort((a, b) => b.score - a.score);
+
+  // Shuffle within same-score buckets so high-completeness students still rise
+  // but there's randomness among similarly-scored students
+  const shuffled: typeof scored = [];
+  let i = scored.length - 1;
+  while (i >= 0) {
+    const currentScore = scored[i].score;
+    const bucket: typeof scored = [];
+    while (i >= 0 && scored[i].score === currentScore) {
+      bucket.push(scored[i]);
+      i--;
+    }
+    // Fisher-Yates shuffle this bucket
+    for (let j = bucket.length - 1; j > 0; j--) {
+      const k = Math.floor(Math.random() * (j + 1));
+      ;[bucket[j], bucket[k]] = [bucket[k], bucket[j]];
+    }
+    shuffled.push(...bucket);
+  }
+
+  const featuredStudents = shuffled
+    .slice(0, 6)
+    .map((s) => ({
+      id: s.student.id,
+      name: s.student.name,
+      rollNo: s.student.rollNo,
+      year: s.student.year ?? undefined,
+      section: s.student.section ?? undefined,
+      profile: s.student.profile
+        ? {
+            photoUrl: typeof (s.student.profile as { photoUrl?: string }).photoUrl
+              ? (s.student.profile as { photoUrl?: string }).photoUrl
+              : undefined,
+            bio: (s.student.profile as any).bio ?? undefined,
+          }
+        : undefined,
+    }));
+
   const studentTotal = typeof featuredData?.total === 'number' ? featuredData.total : null;
   const studentsError = studentsQueryError
     ? (studentsQueryError instanceof Error ? studentsQueryError.message : 'Unable to load spotlight students.')
