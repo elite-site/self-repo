@@ -16,7 +16,7 @@ export const AnalyticsKpiCards: React.FC<AnalyticsKpiCardsProps> = ({
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       {/* Total Students */}
-      <div className="p-5 bg-surface border border-edge rounded-xl shadow-sm hover:border-edge-strong transition-colors">
+      <div className="p-5 bg-surface border border-edge rounded-xl hover:border-edge-strong transition-colors duration-fast">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-ink-muted">
             Enrolled Students
@@ -26,20 +26,20 @@ export const AnalyticsKpiCards: React.FC<AnalyticsKpiCardsProps> = ({
           </div>
         </div>
         <div className="mt-3 flex items-baseline gap-2">
-          <span className="text-3xl font-semibold text-ink">
+          <span className="text-3xl font-mono tabular-nums font-bold text-ink">
             {summary.totalStudents.toLocaleString()}
           </span>
-          <span className="text-xs font-medium text-status-approved">
+          <span className="text-xs font-mono tabular-nums font-medium text-status-approved">
             {profileRate}% active profiles
           </span>
         </div>
         <p className="mt-2 text-xs text-ink-muted">
-          {summary.totalProfiles} students have customized their profiles
+          <span className="font-mono tabular-nums font-semibold text-ink-secondary">{summary.totalProfiles}</span> students have customized their profiles
         </p>
       </div>
 
       {/* Submissions & Rated */}
-      <div className="p-5 bg-surface border border-edge rounded-xl shadow-sm hover:border-edge-strong transition-colors">
+      <div className="p-5 bg-surface border border-edge rounded-xl hover:border-edge-strong transition-colors duration-fast">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-ink-muted">
             Submissions Received
@@ -49,20 +49,20 @@ export const AnalyticsKpiCards: React.FC<AnalyticsKpiCardsProps> = ({
           </div>
         </div>
         <div className="mt-3 flex items-baseline gap-2">
-          <span className="text-3xl font-semibold text-ink">
+          <span className="text-3xl font-mono tabular-nums font-bold text-ink">
             {summary.totalSubmissions.toLocaleString()}
           </span>
-          <span className="text-xs font-medium text-status-approved">
+          <span className="text-xs font-mono tabular-nums font-medium text-status-approved">
             {submissionRate}% cohort yield
           </span>
         </div>
         <p className="mt-2 text-xs text-ink-muted">
-          {summary.totalRated} submissions evaluated by faculty
+          <span className="font-mono tabular-nums font-semibold text-ink-secondary">{summary.totalRated}</span> submissions evaluated by faculty
         </p>
       </div>
 
       {/* Events & Registrations */}
-      <div className="p-5 bg-surface border border-edge rounded-xl shadow-sm hover:border-edge-strong transition-colors">
+      <div className="p-5 bg-surface border border-edge rounded-xl hover:border-edge-strong transition-colors duration-fast">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-ink-muted">
             Event Participation
@@ -72,20 +72,20 @@ export const AnalyticsKpiCards: React.FC<AnalyticsKpiCardsProps> = ({
           </div>
         </div>
         <div className="mt-3 flex items-baseline gap-2">
-          <span className="text-3xl font-semibold text-ink">
+          <span className="text-3xl font-mono tabular-nums font-bold text-ink">
             {summary.totalRegistrations.toLocaleString()}
           </span>
-          <span className="text-xs font-medium text-status-review">
+          <span className="text-xs font-mono tabular-nums font-medium text-status-review">
             across {summary.totalEvents} events
           </span>
         </div>
         <p className="mt-2 text-xs text-ink-muted">
-          {summary.totalVotes} student votes logged in democracy campaigns
+          <span className="font-mono tabular-nums font-semibold text-ink-secondary">{summary.totalVotes}</span> student votes logged in democracy campaigns
         </p>
       </div>
 
       {/* Portfolio Assets & Moderation */}
-      <div className="p-5 bg-surface border border-edge rounded-xl shadow-sm hover:border-edge-strong transition-colors">
+      <div className="p-5 bg-surface border border-edge rounded-xl hover:border-edge-strong transition-colors duration-fast">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-ink-muted">
             Portfolio Assets
@@ -95,21 +95,21 @@ export const AnalyticsKpiCards: React.FC<AnalyticsKpiCardsProps> = ({
           </div>
         </div>
         <div className="mt-3 flex items-baseline gap-2">
-          <span className="text-3xl font-semibold text-ink">
+          <span className="text-3xl font-mono tabular-nums font-bold text-ink">
             {(summary.totalProjects + summary.totalAchievements + summary.totalCertificates).toLocaleString()}
           </span>
           {summary.pendingModeration > 0 ? (
-            <span className="px-2 py-0.5 text-xs font-bold bg-status-bg-pending text-ink rounded-full">
+            <span className="px-2 py-0.5 text-xs font-mono tabular-nums font-bold bg-status-bg-pending text-status-pending rounded-full">
               {summary.pendingModeration} pending
             </span>
           ) : (
-            <span className="text-xs font-medium text-status-approved">
+            <span className="text-xs font-mono tabular-nums font-medium text-status-approved">
               100% verified
             </span>
           )}
         </div>
         <p className="mt-2 text-xs text-ink-muted">
-          {summary.totalResumes} resumes indexed in storage
+          <span className="font-mono tabular-nums font-semibold text-ink-secondary">{summary.totalResumes}</span> resumes indexed in storage
         </p>
       </div>
     </div>

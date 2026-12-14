@@ -1,5 +1,5 @@
 import React from 'react';
-import { HardDrive, RefreshCw, CheckCircle, AlertCircle, Database, ShieldCheck, Cloud } from 'lucide-react';
+import { RefreshCw, CheckCircle, AlertCircle, Database, ShieldCheck, Cloud } from 'lucide-react';
 import { useStorage } from '../hooks/useStorage';
 import { DriveConnectorCard } from '../components/DriveConnectorCard';
 import { VideoCacheCard } from '../components/VideoCacheCard';
@@ -67,14 +67,10 @@ export const StoragePage: React.FC = () => {
         <AsymFeatured cols={8}>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-edge">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-soft text-brand-soft-text text-xs font-semibold mb-2">
-                <HardDrive className="w-3.5 h-3.5" />
-                <span>Cloud Storage Infrastructure</span>
-              </div>
-              <h1 className="text-2xl font-bold tracking-tight text-ink font-sans">
-                Storage & Drive Operations
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-display">
+                Storage &amp; Drive Operations
               </h1>
-              <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
+              <p className="text-xs sm:text-sm text-ink-secondary mt-1">
                 Google Drive service account integration, folder cache index, and media asset registry
               </p>
             </div>
@@ -82,7 +78,7 @@ export const StoragePage: React.FC = () => {
               <button
                 onClick={() => loadStorage(true)}
                 disabled={refreshing}
-                className="btn btn-secondary min-h-[40px] px-4 inline-flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
+                className="btn btn-secondary min-h-[44px] px-4 inline-flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-brand' : ''}`} />
                 <span>Refresh Status</span>

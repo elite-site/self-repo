@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldCheck, RefreshCw, Plus, CheckCircle, AlertCircle, Key, Lock } from 'lucide-react';
+import { RefreshCw, Plus, CheckCircle, AlertCircle, Key, Lock } from 'lucide-react';
 import { useRoles } from '../hooks/useRoles';
 import { RolesCardsGrid } from '../components/RolesCardsGrid';
 import { PermissionsMatrixTable } from '../components/PermissionsMatrixTable';
@@ -44,14 +44,10 @@ export const RolesPermissionsPage: React.FC = () => {
         <AsymFeatured cols={8}>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-edge">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-soft text-brand-soft-text text-xs font-semibold mb-2">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Access Governance (RBAC)</span>
-              </div>
-              <h1 className="text-2xl font-bold tracking-tight text-ink font-sans">
-                Roles & Permissions Matrix
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-display">
+                Roles &amp; Permissions Matrix
               </h1>
-              <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
+              <p className="text-xs sm:text-sm text-ink-secondary mt-1">
                 Multi-tier privilege enforcement for departmental administrators, coordinators, and review officers
               </p>
             </div>
@@ -60,7 +56,7 @@ export const RolesPermissionsPage: React.FC = () => {
                 type="button"
                 onClick={() => loadRoles(true)}
                 disabled={refreshing}
-                className="btn btn-secondary min-h-[40px] px-3.5 inline-flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
+                className="btn btn-secondary min-h-[44px] px-3.5 inline-flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-brand' : ''}`} />
                 <span>Refresh</span>
@@ -68,7 +64,7 @@ export const RolesPermissionsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsModalOpen(true)}
-                className="btn btn-primary min-h-[40px] px-4 inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                className="btn btn-primary min-h-[44px] px-4 inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
               >
                 <Plus className="w-4 h-4" />
                 <span>Create Role</span>
@@ -79,11 +75,11 @@ export const RolesPermissionsPage: React.FC = () => {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
             <div className="p-3.5 rounded-xl surface border border-edge shadow-xs">
               <span className="text-xs text-ink-muted block font-semibold mb-1">Defined Roles</span>
-              <span className="text-2xl font-bold text-ink font-mono">{roles.length}</span>
+              <span className="text-2xl font-bold text-ink font-mono tabular-nums">{roles.length}</span>
             </div>
             <div className="p-3.5 rounded-xl surface border border-edge shadow-xs">
               <span className="text-xs text-ink-muted block font-semibold mb-1">Admin Accounts</span>
-              <span className="text-2xl font-bold text-brand font-mono">{admins.length}</span>
+              <span className="text-2xl font-bold text-brand font-mono tabular-nums">{admins.length}</span>
             </div>
             <div className="p-3.5 rounded-xl surface border border-edge shadow-xs">
               <span className="text-xs text-ink-muted block font-semibold mb-1">Security Tier</span>

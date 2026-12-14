@@ -451,17 +451,17 @@ export const dark = withPlanNames(darkTheme);
  * case that request fails.
  */
 export const font = {
-  /** Display — Playfair Display. Hero headings, page titles. Never below 3xl. */
-  display: "'Playfair Display', Georgia, 'Times New Roman', serif",
-  /** Alias of `display`, matching the pre-redesign `font-heading` utility. */
-  heading: "'Playfair Display', Georgia, 'Times New Roman', serif",
-  /** Body — Inter. All running text, form values, captions. */
-  body: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
-  /** Alias of `body`, matching the pre-redesign `font-sans` utility. */
-  sans: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
-  /** UI — DM Sans. Nav labels, buttons, form labels, badges, tab labels. */
-  ui: "'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif",
-  /** Mono — JetBrains Mono. Roll numbers, code, audit timestamps. */
+  /** Display — Bricolage Grotesque. Architectural grotesk for hero headlines & titles. */
+  display: "'Bricolage Grotesque', system-ui, -apple-system, 'Segoe UI', sans-serif",
+  /** Alias of `display`, matching the `font-heading` utility. */
+  heading: "'Bricolage Grotesque', system-ui, -apple-system, 'Segoe UI', sans-serif",
+  /** Body — Geist / Inter. Crisp running text, form values, captions. */
+  body: "'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
+  /** Alias of `body`, matching the `font-sans` utility. */
+  sans: "'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
+  /** UI — Geist / Inter. Nav labels, buttons, form labels, badges, tab labels. */
+  ui: "'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
+  /** Mono — JetBrains Mono. Roll numbers, code, tabular telemetry, audit timestamps. */
   mono: "'JetBrains Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace",
 };
 
@@ -596,6 +596,7 @@ const easings = {
   'ease-in': 'cubic-bezier(0.4, 0, 1, 1)', // accelerating — exits
   'ease-in-out': 'cubic-bezier(0.4, 0, 0.2, 1)', // symmetric — movement
   'ease-gentle': 'cubic-bezier(0.25, 0.46, 0.45, 0.94)', // smooth, premium
+  'ease-snappy': 'cubic-bezier(0.16, 1, 0.3, 1)', // kinetic exponential deceleration
 };
 
 export const motion = {

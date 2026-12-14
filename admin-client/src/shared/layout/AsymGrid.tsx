@@ -78,7 +78,7 @@ export const AsymAccent: React.FC<AsymAccentProps> = ({
 }) => {
   return (
     <div
-      className={`asym-accent bg-brand-soft border border-brand/30 rounded-xl p-5 sm:p-6 shadow-sm hover:shadow-md transition-all duration-quick text-ink ${className}`}
+      className={`asym-accent bg-brand-soft/80 border border-brand/25 rounded-xl p-5 sm:p-6 text-ink ${className}`}
       {...props}
     >
       {children}

@@ -44,22 +44,22 @@ export const AdminCourseEditPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-edge pb-4">
         <div className="flex items-center gap-3">
-          <button type="button" onClick={() => navigate('/admin/learning')} className="btn btn-ghost p-1.5" aria-label="Back">
+          <button type="button" onClick={() => navigate('/admin/learning')} className="btn btn-ghost min-h-[44px] min-w-[44px] p-2" aria-label="Back">
             <ArrowLeft className="w-4 h-4" />
           </button>
           <div>
-            <h1 className="text-xl font-heading font-bold text-ink">{course.title}</h1>
-            <p className="text-xs text-ink-muted">
+            <h1 className="text-xl sm:text-2xl font-display font-bold text-ink">{course.title}</h1>
+            <p className="text-xs text-ink-secondary">
               {course.category || 'General'} • {course.level || 'Beginner'} • <span className="font-semibold">{course.status}</span>
               {course.instructor && ` • Instructor: ${course.instructor}`}
             </p>
           </div>
         </div>
         <div className="flex gap-2">
-          <button type="button" onClick={() => setCourseModalOpen(true)} className="btn btn-secondary text-xs inline-flex items-center gap-1">
-            <Edit3 className="w-3.5 h-3.5" /> Edit Metadata & Options
+          <button type="button" onClick={() => setCourseModalOpen(true)} className="btn btn-secondary min-h-[44px] px-3.5 text-xs inline-flex items-center gap-1.5">
+            <Edit3 className="w-3.5 h-3.5" /> Edit Metadata &amp; Options
           </button>
-          <button type="button" onClick={() => setAssignModalOpen(true)} className="btn btn-primary text-xs inline-flex items-center gap-1">
+          <button type="button" onClick={() => setAssignModalOpen(true)} className="btn btn-primary min-h-[44px] px-3.5 text-xs inline-flex items-center gap-1.5">
             <Users className="w-3.5 h-3.5" /> Assign Course
           </button>
         </div>
@@ -102,7 +102,7 @@ export const AdminCourseEditPage: React.FC = () => {
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-4 text-xs text-ink-muted border-t border-edge pt-2">
+        <div className="flex flex-wrap items-center gap-4 text-xs text-ink-muted border-t border-edge pt-2 font-mono tabular-nums">
           <span>Slug: <strong className="text-ink">{course.slug}</strong></span>
           <span>Hours: <strong className="text-ink">{course.estimatedHours ?? '—'}h</strong></span>
           <span>Enrolment: <strong className="text-ink">{course.enrolment}</strong></span>

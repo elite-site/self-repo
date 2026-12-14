@@ -50,7 +50,7 @@ export const ModerationQueueTable: React.FC<ModerationQueueTableProps> = ({
                 <tr
                   key={item.id}
                   onClick={() => onSelect(item.id)}
-                  className="hover:bg-brand-soft/40 cursor-pointer transition-colors group"
+                  className="hover:bg-surface-sunken/70 cursor-pointer transition-colors duration-fast group"
                 >
                   {/* Student Info */}
                   <td className="py-3.5 px-4">
@@ -88,7 +88,7 @@ export const ModerationQueueTable: React.FC<ModerationQueueTableProps> = ({
                   </td>
 
                   {/* Submitted Date */}
-                  <td className="py-3.5 px-4 text-xs text-ink-muted whitespace-nowrap">
+                  <td className="py-3.5 px-4 font-mono tabular-nums text-xs text-ink-muted whitespace-nowrap">
                     {item.submittedAt
                       ? new Date(item.submittedAt).toLocaleDateString(undefined, {
                           month: 'short',
@@ -111,7 +111,7 @@ export const ModerationQueueTable: React.FC<ModerationQueueTableProps> = ({
                         e.stopPropagation();
                         onSelect(item.id);
                       }}
-                      className="btn btn-secondary text-xs py-1.5 px-3 min-h-[36px] inline-flex items-center gap-1 cursor-pointer group-hover:border-brand/40 shadow-2xs"
+                      className="btn btn-secondary text-xs py-2 px-3 min-h-[44px] inline-flex items-center gap-1 cursor-pointer group-hover:border-brand/40"
                     >
                       <span>Review</span>
                       <ChevronRight className="w-3.5 h-3.5 text-ink-muted group-hover:translate-x-0.5 transition-transform" />
@@ -127,27 +127,29 @@ export const ModerationQueueTable: React.FC<ModerationQueueTableProps> = ({
       {/* Pagination Bar */}
       {totalPages > 1 && (
         <div className="p-4 border-t border-edge bg-surface-sunken flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-ink-secondary">
-          <div>
+          <div className="font-mono tabular-nums">
             Showing <strong className="text-ink">{(currentPage - 1) * pageSize + 1}</strong> to{' '}
             <strong className="text-ink">{Math.min(currentPage * pageSize, filteredCount)}</strong> of{' '}
             <strong className="text-ink">{filteredCount}</strong> entries
           </div>
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={() => onPageChange(Math.max(1, currentPage - 1))}
               disabled={currentPage <= 1}
-              className="btn btn-secondary px-2.5 py-1 text-xs min-h-[36px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+              className="btn btn-secondary px-3 py-2 text-xs min-h-[44px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
               <span>Prev</span>
             </button>
-            <span className="font-mono px-2 font-semibold">
+            <span className="font-mono tabular-nums px-2 font-semibold">
               {currentPage} / {totalPages}
             </span>
             <button
+              type="button"
               onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
               disabled={currentPage >= totalPages}
-              className="btn btn-secondary px-2.5 py-1 text-xs min-h-[36px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+              className="btn btn-secondary px-3 py-2 text-xs min-h-[44px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
             >
               <span>Next</span>
               <ChevronRight className="w-3.5 h-3.5" />

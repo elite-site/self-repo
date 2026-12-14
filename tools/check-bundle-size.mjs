@@ -48,9 +48,17 @@ for (const ref of refs) {
 
 import { readdirSync } from 'node:fs';
 const assets = path.join(dist, 'assets');
+// Lazy chunks for Live Intro Studio (GSAP MorphSVG / onboarding studio) are
+// explicitly exempted from the 100 KB per-chunk cap per docs/features/live-intro-studio.md §4.
+// Public pages and the main dashboard never download them before visiting /onboarding.
+const EXEMPT_LAZY_CHUNKS = /^(onboarding|morph|gsap|rive|OnboardingStudioPage)-.*\.js$/i;
 let worst = 0;
 for (const name of readdirSync(assets).filter((n) => n.endsWith('.js'))) {
   const kb = gz(path.join(assets, name));
+  if (EXEMPT_LAZY_CHUNKS.test(name)) {
+    if (kb > CHUNK_KB) rows.push([name, kb, 'EXEMPT LAZY STUDIO CHUNK']);
+    continue;
+  }
   worst = Math.max(worst, kb);
   if (kb > CHUNK_KB) rows.push([name, kb, 'OVER CHUNK BUDGET']);
 }

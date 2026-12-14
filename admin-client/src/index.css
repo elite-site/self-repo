@@ -62,15 +62,26 @@
 
 .asym-accent {
   background-color: var(--brand-soft);
-  border: 1px solid var(--border-brand);
+  border: 1px solid color-mix(in srgb, var(--border-brand) 28%, transparent);
   border-radius: var(--lg);
-  box-shadow: var(--shadow-sm);
-  transition: transform var(--dur-quick) var(--ease-standard), box-shadow var(--dur-quick) var(--ease-standard);
+  transition: border-color var(--dur-quick) var(--ease-standard), background-color var(--dur-quick) var(--ease-standard);
 }
 
 .asym-accent:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
+  border-color: color-mix(in srgb, var(--border-brand) 48%, transparent);
+}
+
+/* ── GPU-Composited Progress Bar Fill ────────────────────── */
+.progress-bar-fill {
+  transform-origin: left center;
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-bar-fill {
+    transition: none !important;
+  }
 }
 
 /* ── Masonry Grid Helpers ─────────────────────────────────── */
@@ -135,4 +146,35 @@
   .asym-accent {
     transform: none !important;
   }
+}
+
+/* ── Browser Surface Craft (selection, scrollbars, links) ─────────────────── */
+::selection {
+  background-color: var(--brand);
+  color: var(--on-primary);
+}
+
+a {
+  text-underline-offset: 4px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: var(--border-strong);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--text-muted);
 }

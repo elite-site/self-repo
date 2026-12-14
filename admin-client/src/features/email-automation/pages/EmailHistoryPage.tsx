@@ -1,5 +1,5 @@
 import React from 'react';
-import { History, Search, RefreshCw, AlertTriangle, Zap, Mail, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { Search, RefreshCw, AlertTriangle, Zap, Mail, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { useEmailHistory } from '../hooks/useEmailHistory';
 import { EmailRunsTable } from '../components/EmailRunsTable';
 import { EmailLogsTable } from '../components/EmailLogsTable';
@@ -47,11 +47,7 @@ export const EmailHistoryPage: React.FC = () => {
         <AsymFeatured cols={8}>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-edge">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-soft text-brand-soft-text text-xs font-semibold mb-2">
-                <History size={13} className="shrink-0" />
-                <span>Forensic Email Dispatch Trail</span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-sans">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-display">
                 Outbound Mail Dispatch Logs
               </h1>
               <p className="text-xs sm:text-sm text-ink-secondary mt-1">
@@ -62,7 +58,7 @@ export const EmailHistoryPage: React.FC = () => {
               <button
                 onClick={() => loadHistory(true)}
                 disabled={refreshing}
-                className="btn btn-secondary min-h-[40px] px-3.5 inline-flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
+                className="btn btn-secondary min-h-[44px] px-3.5 inline-flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-brand' : ''}`} />
                 <span>Refresh</span>
@@ -74,15 +70,15 @@ export const EmailHistoryPage: React.FC = () => {
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-1">
             <div className="p-3.5 rounded-xl bg-surface border border-edge shadow-xs card-hover">
               <span className="text-xs text-ink-muted block font-medium">Recorded Runs</span>
-              <span className="text-2xl font-bold text-ink tabular-nums">{automationRuns.length}</span>
+              <span className="text-2xl font-mono font-bold text-ink tabular-nums">{automationRuns.length}</span>
             </div>
             <div className="p-3.5 rounded-xl bg-surface border border-edge shadow-xs card-hover">
               <span className="text-xs text-ink-muted block font-medium">Completed Runs</span>
-              <span className="text-2xl font-bold text-status-approved tabular-nums">{successfulRuns}</span>
+              <span className="text-2xl font-mono font-bold text-status-approved tabular-nums">{successfulRuns}</span>
             </div>
             <div className="p-3.5 rounded-xl bg-surface border border-edge shadow-xs card-hover col-span-2 sm:col-span-1">
               <span className="text-xs text-ink-muted block font-medium">Individual Logs</span>
-              <span className="text-2xl font-bold text-brand tabular-nums">{emailLogs.length}</span>
+              <span className="text-2xl font-mono font-bold text-brand tabular-nums">{emailLogs.length}</span>
             </div>
           </div>
         </AsymFeatured>

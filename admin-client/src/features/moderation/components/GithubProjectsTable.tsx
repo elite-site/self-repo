@@ -38,7 +38,7 @@ export const GithubProjectsTable: React.FC<GithubProjectsTableProps> = ({ github
               </tr>
             ) : (
               githubProjects.map((gp) => (
-                <tr key={gp.id} className="hover:bg-surface-sunken/40 transition-colors">
+                <tr key={gp.id} className="hover:bg-surface-sunken/70 transition-colors duration-fast">
                   <td className="py-3.5 px-4">
                     <div className="font-semibold text-ink">{gp.student?.name}</div>
                     <div className="text-xs text-ink-muted font-mono">{gp.student?.rollNo}</div>
@@ -77,7 +77,7 @@ export const GithubProjectsTable: React.FC<GithubProjectsTableProps> = ({ github
                       href={gp.htmlUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="btn btn-secondary text-xs py-1.5 px-3 min-h-[36px] inline-flex items-center gap-1.5 hover:text-brand"
+                      className="btn btn-secondary text-xs py-2 px-3 min-h-[44px] inline-flex items-center gap-1.5 hover:text-brand"
                     >
                       <span>View</span>
                       <ExternalLink className="w-3.5 h-3.5" />

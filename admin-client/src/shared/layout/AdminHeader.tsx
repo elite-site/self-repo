@@ -81,27 +81,41 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   const hasAlerts = pendingModeration > 0;
 
   return (
-    <header className="w-full bg-surface border-b border-edge h-16 px-4 sm:px-8 flex items-center justify-between sticky top-0 z-sticky shadow-card transition-colors">
-      {/* LEFT: MOBILE SIDEBAR TRIGGER */}
+    <header className="w-full bg-surface/90 backdrop-blur-md border-b border-edge h-16 px-4 sm:px-8 flex items-center justify-between sticky top-0 z-sticky transition-colors">
+      {/* LEFT: MOBILE SIDEBAR TRIGGER & LIVE TELEMETRY PILL */}
       <div className="flex items-center gap-3">
         {onToggleMobileSidebar && (
           <button
+            type="button"
             onClick={onToggleMobileSidebar}
-            className="md:hidden p-2 rounded-lg bg-surface-sunken hover:bg-surface-inset text-ink-secondary transition-colors cursor-pointer"
+            className="md:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg bg-surface-sunken hover:bg-surface-inset text-ink-secondary transition-colors cursor-pointer"
             aria-label="Open sidebar"
           >
             <Menu strokeWidth={1.75} className="w-5 h-5" aria-hidden="true" />
           </button>
         )}
+        {hasAlerts && (
+          <button
+            type="button"
+            onClick={() => navigate('/admin/moderation')}
+            onMouseEnter={() => prefetchAdminRoute('moderation')}
+            className="hidden sm:inline-flex items-center gap-2 min-h-[36px] px-3 py-1 rounded-full bg-brand-soft border border-brand/25 text-brand-soft-text text-xs font-medium hover:border-brand/50 transition-colors cursor-pointer"
+          >
+            <span className="w-2 h-2 rounded-full bg-brand shrink-0" aria-hidden="true" />
+            <span className="font-mono tabular-nums font-semibold">{pendingModeration}</span>
+            <span>pending review</span>
+          </button>
+        )}
       </div>
 
       {/* RIGHT: THEME TOGGLE, NOTIFICATIONS & USER PROFILE BADGE */}
-      <div className="flex items-center gap-2.5 sm:gap-4">
+      <div className="flex items-center gap-2 sm:gap-3">
         {/* 1. Theme Selector Dropdown */}
         <div className="relative" ref={themeRef}>
           <button
+            type="button"
             onClick={() => setThemeDropdownOpen(!themeDropdownOpen)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-sunken border border-edge hover:bg-surface-inset text-ink transition-colors cursor-pointer text-xs font-medium"
+            className="min-h-[44px] flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-sunken border border-edge hover:bg-surface-inset text-ink transition-colors cursor-pointer text-xs font-medium"
             title="Switch Theme"
             aria-expanded={themeDropdownOpen}
             aria-haspopup="menu"
@@ -114,16 +128,17 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 
           {themeDropdownOpen && (
             <div
-              className="absolute right-0 mt-2 w-36 bg-surface border border-edge rounded-lg shadow-raised z-overlay py-1.5 overflow-hidden animate-scale-in"
+              className="absolute right-0 mt-2 w-40 bg-surface border border-edge rounded-xl shadow-raised z-overlay py-1.5 overflow-hidden animate-scale-in"
               role="menu"
             >
               <button
+                type="button"
                 onClick={() => {
                   setTheme('light');
                   setThemeDropdownOpen(false);
                 }}
                 role="menuitem"
-                className={`w-full px-3.5 py-2 text-left text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer ${
+                className={`w-full min-h-[40px] px-3.5 py-2 text-left text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer ${
                   theme === 'light'
                     ? 'bg-brand-soft text-brand-soft-text'
                     : 'text-ink-secondary hover:bg-surface-sunken hover:text-ink'
@@ -133,12 +148,13 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                 <span>Light</span>
               </button>
               <button
+                type="button"
                 onClick={() => {
                   setTheme('dark');
                   setThemeDropdownOpen(false);
                 }}
                 role="menuitem"
-                className={`w-full px-3.5 py-2 text-left text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer ${
+                className={`w-full min-h-[40px] px-3.5 py-2 text-left text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer ${
                   theme === 'dark'
                     ? 'bg-brand-soft text-brand-soft-text'
                     : 'text-ink-secondary hover:bg-surface-sunken hover:text-ink'
@@ -148,12 +164,13 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                 <span>Dark</span>
               </button>
               <button
+                type="button"
                 onClick={() => {
                   setTheme('system');
                   setThemeDropdownOpen(false);
                 }}
                 role="menuitem"
-                className={`w-full px-3.5 py-2 text-left text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer ${
+                className={`w-full min-h-[40px] px-3.5 py-2 text-left text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer ${
                   theme === 'system'
                     ? 'bg-brand-soft text-brand-soft-text'
                     : 'text-ink-secondary hover:bg-surface-sunken hover:text-ink'
@@ -169,8 +186,9 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
         {/* 2. Interactive Notifications Bell */}
         <div className="relative" ref={notifRef}>
           <button
+            type="button"
             onClick={() => setNotifDropdownOpen(!notifDropdownOpen)}
-            className="relative p-2 rounded-lg text-ink-secondary hover:text-ink hover:bg-surface-sunken transition-colors cursor-pointer"
+            className="relative min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-ink-secondary hover:text-ink hover:bg-surface-sunken transition-colors cursor-pointer"
             title="System Alerts & Notifications"
             aria-expanded={notifDropdownOpen}
             aria-haspopup="menu"
@@ -178,30 +196,36 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           >
             <Bell strokeWidth={1.75} className="w-5 h-5" aria-hidden="true" />
             {hasAlerts && (
-              <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-brand rounded-full ring-2 ring-surface" aria-label={`${pendingModeration} pending moderation items`} />
+              <span
+                className="absolute -top-0.5 -right-0.5 min-w-[20px] h-5 px-1 inline-flex items-center justify-center rounded-full bg-brand text-on-primary font-mono tabular-nums text-[10px] font-bold ring-2 ring-surface"
+                aria-label={`${pendingModeration} pending moderation items`}
+              >
+                {pendingModeration > 99 ? '99+' : pendingModeration}
+              </span>
             )}
           </button>
 
           {/* Admin Notifications Dropdown */}
           {notifDropdownOpen && (
             <div
-              className="absolute right-0 mt-2 w-80 sm:w-96 bg-surface border border-edge rounded-lg shadow-raised z-overlay overflow-hidden text-left animate-scale-in"
+              className="absolute right-0 mt-2 w-80 sm:w-96 bg-surface border border-edge rounded-xl shadow-raised z-overlay overflow-hidden text-left animate-scale-in"
               role="menu"
             >
               <div className="px-4 py-3 border-b border-edge flex items-center justify-between bg-surface-sunken">
                 <div className="flex items-center gap-2">
-                  <span className="font-heading text-xs font-semibold text-ink">
+                  <span className="font-ui text-xs font-semibold text-ink">
                     Admin alerts
                   </span>
                   {pendingModeration > 0 && (
-                    <span className="text-xs font-semibold bg-brand-soft text-brand-soft-text px-2 py-0.5 rounded-full">
+                    <span className="text-xs font-mono tabular-nums font-semibold bg-brand-soft text-brand-soft-text px-2 py-0.5 rounded-full">
                       {pendingModeration} pending
                     </span>
                   )}
                 </div>
                 <button
+                  type="button"
                   onClick={() => setNotifDropdownOpen(false)}
-                  className="text-xs font-semibold text-ink-muted hover:text-ink cursor-pointer"
+                  className="text-xs font-semibold text-ink-muted hover:text-ink min-h-[32px] px-2 cursor-pointer"
                 >
                   Dismiss
                 </button>
@@ -233,7 +257,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                         Moderation Queue Required
                       </h4>
                       <p className="text-xs text-ink-muted mt-0.5 leading-snug">
-                        {pendingModeration} student submission{pendingModeration > 1 ? 's' : ''} awaiting review. Click to process.
+                        <span className="font-mono tabular-nums font-semibold text-ink">{pendingModeration}</span> student submission{pendingModeration > 1 ? 's' : ''} awaiting review. Click to process.
                       </p>
                     </div>
                   </div>
@@ -266,12 +290,13 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 
               <div className="p-2.5 border-t border-edge bg-surface-sunken text-center">
                 <button
+                  type="button"
                   onClick={() => {
                     setNotifDropdownOpen(false);
                     navigate('/admin/moderation');
                   }}
                   onMouseEnter={() => prefetchAdminRoute('moderation')}
-                  className="text-xs font-bold text-brand hover:underline cursor-pointer"
+                  className="text-xs font-bold text-brand hover:underline min-h-[36px] px-3 cursor-pointer"
                 >
                   Open Moderation Workspace →
                 </button>
@@ -283,20 +308,21 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
         {/* 3. User Profile Dropdown Pill */}
         <div className="relative pl-2 sm:pl-3 border-l border-edge" ref={accountRef}>
           <button
+            type="button"
             onClick={() => setAccountDropdownOpen(!accountDropdownOpen)}
-            className="flex items-center gap-2.5 p-1 rounded-lg hover:bg-surface-sunken transition-colors cursor-pointer"
+            className="min-h-[44px] flex items-center gap-2.5 px-2 py-1 rounded-lg hover:bg-surface-sunken transition-colors cursor-pointer"
             aria-expanded={accountDropdownOpen}
             aria-haspopup="menu"
             aria-label="Account menu"
           >
-            <div className="w-8 h-8 rounded-lg bg-brand-soft border border-brand flex items-center justify-center text-brand shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-brand-soft border border-brand/30 flex items-center justify-center text-brand shrink-0">
               <User strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
             </div>
             <div className="text-left leading-tight hidden sm:block">
-              <div className="font-heading text-xs font-bold text-ink truncate max-w-[130px]">
+              <div className="font-ui text-xs font-semibold text-ink truncate max-w-[130px]">
                 {user?.username || user?.email || 'Admin'}
               </div>
-              <div className="text-xs text-ink-muted font-medium">Super admin</div>
+              <div className="text-[11px] text-ink-muted font-medium">Administrator</div>
             </div>
             <ChevronDown className="w-3.5 h-3.5 text-ink-muted hidden sm:block" aria-hidden="true" />
           </button>
@@ -304,39 +330,41 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           {/* Account Menu Dropdown */}
           {accountDropdownOpen && (
             <div
-              className="absolute right-0 mt-2 w-52 bg-surface border border-edge rounded-lg shadow-raised z-overlay py-2 text-left animate-scale-in"
+              className="absolute right-0 mt-2 w-56 bg-surface border border-edge rounded-xl shadow-raised z-overlay py-2 text-left animate-scale-in"
               role="menu"
             >
               <div className="px-4 py-2 border-b border-edge">
-                <div className="font-heading text-xs font-bold text-ink truncate">
+                <div className="font-ui text-xs font-bold text-ink truncate">
                   {user?.username || user?.email || 'Admin'}
                 </div>
-                <div className="text-xs text-ink-muted truncate">
+                <div className="text-xs text-ink-muted truncate font-mono">
                   {user?.email || 'admin@sasi.ac.in'}
                 </div>
               </div>
 
               <div className="py-1">
                 <button
+                  type="button"
                   onClick={() => {
                     setAccountDropdownOpen(false);
                     navigate('/admin/moderation');
                   }}
                   onMouseEnter={() => prefetchAdminRoute('moderation')}
                   role="menuitem"
-                  className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-ink-secondary hover:bg-brand-soft hover:text-brand transition-colors cursor-pointer"
+                  className="w-full min-h-[40px] flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-ink-secondary hover:bg-surface-sunken hover:text-ink transition-colors cursor-pointer"
                 >
                   <ShieldCheck strokeWidth={1.75} className="w-4 h-4 text-brand" aria-hidden="true" />
                   <span>Moderation Queue</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     setAccountDropdownOpen(false);
                     navigate('/admin/settings');
                   }}
                   onMouseEnter={() => prefetchAdminRoute('settings')}
                   role="menuitem"
-                  className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-ink-secondary hover:bg-brand-soft hover:text-brand transition-colors cursor-pointer"
+                  className="w-full min-h-[40px] flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-ink-secondary hover:bg-surface-sunken hover:text-ink transition-colors cursor-pointer"
                 >
                   <Settings strokeWidth={1.75} className="w-4 h-4 text-ink-muted" aria-hidden="true" />
                   <span>System Settings</span>
@@ -346,12 +374,13 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               {onLogout && (
                 <div className="border-t border-edge pt-1">
                   <button
+                    type="button"
                     onClick={() => {
                       setAccountDropdownOpen(false);
                       onLogout();
                     }}
                     role="menuitem"
-                    className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-status-rejected hover:bg-status-bg-rejected transition-colors cursor-pointer"
+                    className="w-full min-h-[40px] flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-status-rejected hover:bg-status-bg-rejected transition-colors cursor-pointer"
                   >
                     <LogOut strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
                     <span>Sign out</span>

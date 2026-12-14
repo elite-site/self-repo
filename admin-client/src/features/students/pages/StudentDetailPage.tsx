@@ -68,13 +68,13 @@ export const StudentDetailPage: React.FC<StudentDetailPageProps> = ({ studentId,
             role="tab"
             aria-selected={activeTab === tab}
             onClick={() => setActiveTab(tab)}
-            className={`px-4 py-2.5 -mb-px whitespace-nowrap border-b-2 text-xs font-bold transition-colors cursor-pointer capitalize ${
+            className={`min-h-[44px] px-4 py-2.5 -mb-px whitespace-nowrap border-b-2 text-xs font-bold transition-colors cursor-pointer capitalize ${
               activeTab === tab ? 'border-brand text-brand' : 'border-transparent text-ink-muted hover:text-ink'
             }`}
           >
             {tab}
             {tab === 'overview' && pendingChanges.length > 0 && (
-              <span className="ml-1.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-status-bg-changes text-status-changes text-xs font-bold">
+              <span className="ml-1.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-status-bg-changes text-status-changes text-xs font-mono tabular-nums font-bold">
                 {pendingChanges.length}
               </span>
             )}

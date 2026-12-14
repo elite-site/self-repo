@@ -14,7 +14,7 @@ export const QualityBreakdownCard: React.FC<QualityBreakdownCardProps> = ({ rati
   const poorPct = ratingTotal > 0 ? Math.round(((ratings.poor || 0) / ratingTotal) * 100) : 0;
 
   return (
-    <div className="p-6 bg-surface border border-edge rounded-xl shadow-sm h-full flex flex-col justify-between">
+    <div className="p-6 bg-surface border border-edge rounded-xl h-full flex flex-col justify-between">
       <div>
         <div className="flex items-center justify-between mb-4">
           <div>
@@ -26,7 +26,7 @@ export const QualityBreakdownCard: React.FC<QualityBreakdownCardProps> = ({ rati
               Faculty ratings distribution across evaluated submissions
             </p>
           </div>
-          <span className="text-xs font-bold px-2.5 py-1 bg-surface-sunken text-ink-secondary rounded-full border border-edge">
+          <span className="text-xs font-mono tabular-nums font-bold px-2.5 py-1 bg-surface-sunken text-ink-secondary rounded-full border border-edge">
             {ratingTotal} Rated
           </span>
         </div>
@@ -39,14 +39,14 @@ export const QualityBreakdownCard: React.FC<QualityBreakdownCardProps> = ({ rati
                 <span className="w-2.5 h-2.5 rounded-full bg-status-approved inline-block" />
                 GOOD (Exemplary Delivery)
               </span>
-              <span className="text-ink-secondary font-bold">
+              <span className="text-ink-secondary font-mono tabular-nums font-bold">
                 {ratings.good} ({goodPct}%)
               </span>
             </div>
             <div className="w-full h-3 bg-surface-sunken rounded-full overflow-hidden">
               <div
-                className="h-full bg-status-approved rounded-full transition-colors duration-slower"
-                style={{ width: `${goodPct}%` }}
+                className="h-full w-full bg-status-approved rounded-full progress-bar-fill"
+                style={{ transform: `scaleX(${Math.min(1, Math.max(0, goodPct / 100))})` }}
               />
             </div>
           </div>
@@ -58,14 +58,14 @@ export const QualityBreakdownCard: React.FC<QualityBreakdownCardProps> = ({ rati
                 <span className="w-2.5 h-2.5 rounded-full bg-status-pending inline-block" />
                 AVERAGE (Satisfactory Effort)
               </span>
-              <span className="text-ink-secondary font-bold">
+              <span className="text-ink-secondary font-mono tabular-nums font-bold">
                 {ratings.average} ({avgPct}%)
               </span>
             </div>
             <div className="w-full h-3 bg-surface-sunken rounded-full overflow-hidden">
               <div
-                className="h-full bg-status-pending rounded-full transition-colors duration-slower"
-                style={{ width: `${avgPct}%` }}
+                className="h-full w-full bg-status-pending rounded-full progress-bar-fill"
+                style={{ transform: `scaleX(${Math.min(1, Math.max(0, avgPct / 100))})` }}
               />
             </div>
           </div>
@@ -77,14 +77,14 @@ export const QualityBreakdownCard: React.FC<QualityBreakdownCardProps> = ({ rati
                 <span className="w-2.5 h-2.5 rounded-full bg-status-rejected inline-block" />
                 POOR (Needs Re-submission)
               </span>
-              <span className="text-ink-secondary font-bold">
+              <span className="text-ink-secondary font-mono tabular-nums font-bold">
                 {ratings.poor} ({poorPct}%)
               </span>
             </div>
             <div className="w-full h-3 bg-surface-sunken rounded-full overflow-hidden">
               <div
-                className="h-full bg-status-rejected rounded-full transition-colors duration-slower"
-                style={{ width: `${poorPct}%` }}
+                className="h-full w-full bg-status-rejected rounded-full progress-bar-fill"
+                style={{ transform: `scaleX(${Math.min(1, Math.max(0, poorPct / 100))})` }}
               />
             </div>
           </div>
@@ -93,7 +93,7 @@ export const QualityBreakdownCard: React.FC<QualityBreakdownCardProps> = ({ rati
 
       <div className="mt-6 pt-4 border-t border-edge flex items-center justify-between text-xs text-ink-muted">
         <span>Unrated pending review:</span>
-        <span className="font-semibold text-ink">
+        <span className="font-mono tabular-nums font-semibold text-ink">
           {Math.max(0, summary.totalSubmissions - summary.totalRated)} submissions
         </span>
       </div>

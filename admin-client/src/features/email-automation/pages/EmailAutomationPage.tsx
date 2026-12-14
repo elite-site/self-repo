@@ -1,5 +1,5 @@
 import React from 'react';
-import { Zap, Plus, RefreshCw, CheckCircle, AlertCircle, Mail } from 'lucide-react';
+import { Plus, RefreshCw, CheckCircle, AlertCircle, Mail } from 'lucide-react';
 import { useEmailAutomation } from '../hooks/useEmailAutomation';
 import { AutomationCard } from '../components/AutomationCard';
 import { AutomationKpiCards } from '../components/AutomationKpiCards';
@@ -58,12 +58,8 @@ export const EmailAutomationPage: React.FC = () => {
         <AsymFeatured cols={8}>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-edge">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-soft text-brand-soft-text text-xs font-semibold mb-2">
-                <Zap size={13} className="shrink-0" />
-                <span>Automated Email Pipeline</span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-sans">
-                Email Automations & Workflows
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-display">
+                Email Automations &amp; Workflows
               </h1>
               <p className="text-xs sm:text-sm text-ink-secondary mt-1">
                 Event-driven communication pipelines dispatched on student onboarding, event registration, and portfolio milestones.
@@ -73,14 +69,14 @@ export const EmailAutomationPage: React.FC = () => {
               <button
                 onClick={() => loadData(true)}
                 disabled={refreshing}
-                className="btn btn-secondary min-h-[40px] px-3.5 inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                className="btn btn-secondary min-h-[44px] px-3.5 inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-brand' : ''}`} />
                 <span>Refresh</span>
               </button>
               <button
                 onClick={() => setIsModalOpen(true)}
-                className="btn btn-primary min-h-[40px] px-4 inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                className="btn btn-primary min-h-[44px] px-4 inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
               >
                 <Plus className="w-4 h-4" />
                 <span>New Workflow</span>

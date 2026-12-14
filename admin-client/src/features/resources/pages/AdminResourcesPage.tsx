@@ -204,14 +204,10 @@ export const AdminResourcesPage: React.FC = () => {
         <AsymFeatured cols={8}>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-edge">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-soft text-brand-soft-text text-xs font-semibold mb-2">
-                <BookOpen className="w-3.5 h-3.5" />
-                <span>Academic Resource Hub</span>
-              </div>
-              <h1 className="text-2xl font-bold tracking-tight text-ink font-sans">
-                Study Materials & Syllabus
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-display">
+                Study Materials &amp; Syllabus
               </h1>
-              <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
+              <p className="text-xs sm:text-sm text-ink-secondary mt-1">
                 Curated lecture notes, previous exam question papers, lab manuals, and syllabus files
               </p>
             </div>
@@ -219,7 +215,7 @@ export const AdminResourcesPage: React.FC = () => {
               <button
                 type="button"
                 onClick={openAddDialog}
-                className="btn btn-primary min-h-[40px] px-4 inline-flex items-center gap-2 cursor-pointer shadow-xs"
+                className="btn btn-primary min-h-[44px] px-4 inline-flex items-center gap-2 cursor-pointer shadow-xs"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add Resource</span>
@@ -230,7 +226,7 @@ export const AdminResourcesPage: React.FC = () => {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
             <div className="p-3.5 rounded-xl surface border border-edge shadow-xs">
               <span className="text-xs text-ink-muted block font-semibold mb-1">Cataloged Items</span>
-              <span className="text-2xl font-bold text-ink font-mono">{resources.length}</span>
+              <span className="text-2xl font-bold text-ink font-mono tabular-nums">{resources.length}</span>
             </div>
             <div className="p-3.5 rounded-xl surface border border-edge shadow-xs">
               <span className="text-xs text-ink-muted block font-semibold mb-1">Year Scope</span>

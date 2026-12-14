@@ -13,14 +13,14 @@ export const AdminCourseReportsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3 border-b border-edge pb-4">
-        <button type="button" onClick={() => navigate('/admin/learning')} className="btn btn-ghost p-1.5" aria-label="Back">
+        <button type="button" onClick={() => navigate('/admin/learning')} className="btn btn-ghost min-h-[44px] min-w-[44px] p-2" aria-label="Back">
           <ArrowLeft className="w-4 h-4" />
         </button>
         <div>
-          <h1 className="text-xl font-heading font-bold text-ink flex items-center gap-2">
-            <BarChart2 className="w-5 h-5 text-brand" /> Course Analytics & Reports
+          <h1 className="text-xl sm:text-2xl font-display font-bold text-ink flex items-center gap-2">
+            <BarChart2 className="w-5 h-5 text-brand" /> Course Analytics &amp; Reports
           </h1>
-          <p className="text-xs text-ink-muted">View completion rates, quiz scores, and export progress report</p>
+          <p className="text-xs text-ink-secondary">View completion rates, quiz scores, and export progress report</p>
         </div>
       </div>
 

@@ -13,7 +13,6 @@ import {
   ShieldCheck,
   BookOpen,
   LucideIcon,
-  Sparkles,
 } from 'lucide-react';
 import { AdminStats } from '../types';
 import { AdminTab } from '@/shared/layout/Sidebar';
@@ -179,13 +178,9 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
       {/* 1. TOP ASYMMETRICAL HERO (12-col grid: 8 cols Featured KPIs, 4 cols Side Accent Block) */}
       <AsymGrid>
         <AsymFeatured cols={8} className="justify-between">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-edge">
             <div className="min-w-0">
-              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-brand-soft text-brand-soft-text text-xs font-semibold mb-2">
-                <Sparkles size={13} className="shrink-0" />
-                <span>Executive Operations Center</span>
-              </div>
-              <h1 className="font-sans font-bold text-2xl sm:text-3xl text-ink tracking-tight">
+              <h1 className="font-display font-bold text-2xl sm:text-3xl text-ink tracking-tight">
                 Operations dashboard
               </h1>
               <p className="mt-1 text-sm text-ink-secondary">
@@ -202,10 +197,10 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
                 <div
                   key={kpi.label}
                   onClick={() => handleNavigate(kpi.tab)}
-                  className={`p-4 sm:p-5 text-left transition-all duration-quick rounded-xl border min-h-[148px] h-full flex flex-col justify-between group shadow-xs cursor-pointer card-hover ${
+                  className={`p-4 sm:p-5 text-left transition-colors duration-fast rounded-xl border min-h-[148px] h-full flex flex-col justify-between group cursor-pointer ${
                     isZero
                       ? 'bg-surface-sunken/40 border-edge/60 text-[#94a3b8]'
-                      : 'surface hover:border-brand/40 hover:bg-surface-raised hover:shadow-sm border-edge'
+                      : 'surface hover:border-brand/40 hover:bg-surface-raised border-edge'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 text-xs">
@@ -215,7 +210,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
                     <kpi.icon
                       size={16}
                       strokeWidth={1.75}
-                      className={`shrink-0 transition-transform ${
+                      className={`shrink-0 transition-transform duration-fast ${
                         isZero
                           ? 'text-[#94a3b8]'
                           : 'text-brand group-hover:scale-110'
@@ -225,7 +220,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
                   </div>
 
                   <div
-                    className={`my-2 block font-sans font-bold text-3xl sm:text-4xl tabular-nums tracking-tight ${
+                    className={`my-2 block font-mono font-bold text-3xl sm:text-4xl tabular-nums tracking-tight ${
                       isZero ? 'text-[#94a3b8]' : 'text-ink'
                     }`}
                   >
@@ -244,10 +239,10 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
                         e.stopPropagation();
                         handleNavigate(kpi.hintTarget);
                       }}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-brand transition-colors cursor-pointer group/hint self-start text-left"
+                      className="inline-flex items-center gap-1.5 min-h-[36px] text-xs font-semibold text-ink hover:text-brand transition-colors cursor-pointer group/hint self-start text-left"
                     >
-                      <CheckCircle2 size={13} strokeWidth={2.5} className="shrink-0 text-emerald-500 dark:text-emerald-400" aria-hidden="true" />
-                      <span className="truncate underline decoration-emerald-500/40 underline-offset-2 group-hover/hint:decoration-[var(--brand)]">{kpi.hint}</span>
+                      <CheckCircle2 size={13} strokeWidth={2.5} className="shrink-0 text-status-approved" aria-hidden="true" />
+                      <span className="truncate underline decoration-edge-strong underline-offset-2 group-hover/hint:decoration-[var(--brand)]">{kpi.hint}</span>
                       <ArrowRight size={11} className="opacity-60 group-hover/hint:opacity-100 group-hover/hint:translate-x-0.5 transition-all shrink-0" />
                     </button>
                   )}
@@ -262,12 +257,12 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
           <AsymAccent className="flex flex-col justify-between h-full">
             <div>
               <div className="flex items-center justify-between gap-3 mb-3">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-brand text-on-primary shadow-xs">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-brand text-on-primary">
                   <ShieldCheck size={13} className="shrink-0" />
                   Review Status
                 </span>
                 {pendingModeration > 0 && (
-                  <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-elite-red text-white shadow-xs">
+                  <span className="px-2.5 py-0.5 text-xs font-mono tabular-nums font-bold rounded-full bg-brand text-on-primary">
                     {pendingModeration} Pending
                   </span>
                 )}
@@ -286,11 +281,11 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
               <div className="mt-4 pt-3 border-t border-brand/20 grid grid-cols-2 gap-3 text-left">
                 <div>
                   <span className="text-xs text-ink-muted block">Videos Evaluated</span>
-                  <span className="text-xl font-bold text-ink tabular-nums">{ratedPct}%</span>
+                  <span className="text-xl font-mono font-bold text-ink tabular-nums">{ratedPct}%</span>
                 </div>
                 <div>
                   <span className="text-xs text-ink-muted block">Total Uploads</span>
-                  <span className="text-xl font-bold text-ink tabular-nums">{submitted}</span>
+                  <span className="text-xl font-mono font-bold text-ink tabular-nums">{submitted}</span>
                 </div>
               </div>
             </div>
@@ -299,10 +294,10 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => handleNavigate(pendingModeration > 0 ? 'moderation' : 'submissions')}
-                className="btn btn-primary w-full py-2.5 px-4 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm hover:shadow-md transition-all"
+                className="btn btn-primary w-full min-h-[44px] py-2.5 px-4 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
               >
                 <AlertCircle size={15} strokeWidth={2} aria-hidden="true" />
-                <span>{pendingModeration > 0 ? `${pendingModeration} awaiting review` : 'Review Submissions'}</span>
+                <span className="tabular-nums">{pendingModeration > 0 ? `${pendingModeration} awaiting review` : 'Review Submissions'}</span>
                 <ArrowRight size={14} strokeWidth={2} aria-hidden="true" />
               </button>
             </div>
@@ -314,7 +309,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
       <MasonryGrid cols={3}>
         {/* ITEM 1: CAMPAIGN PROGRESS & RATINGS */}
         <MasonryItem>
-          <section className="surface min-w-0 p-5 sm:p-6 rounded-xl border border-edge card-hover shadow-xs flex flex-col justify-between" aria-labelledby="campaign-heading">
+          <section className="surface min-w-0 p-5 sm:p-6 rounded-xl border border-edge flex flex-col justify-between" aria-labelledby="campaign-heading">
             <div>
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-edge">
                 <div className="flex items-center gap-3 min-w-0">
@@ -325,32 +320,32 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
                     <h2 id="campaign-heading" className="font-sans font-semibold text-base sm:text-lg text-ink truncate">
                       Introduction video campaign
                     </h2>
-                    <p className="text-xs sm:text-sm text-ink-secondary">
+                    <p className="text-xs sm:text-sm text-ink-secondary tabular-nums">
                       {rated} of {submitted} uploaded videos evaluated
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-baseline gap-1 bg-surface-sunken px-3.5 py-1.5 rounded-lg border border-edge self-start sm:self-center shrink-0">
-                  <span className="font-sans font-bold text-2xl tabular-nums text-ink">
+                  <span className="font-mono font-bold text-2xl tabular-nums text-ink">
                     {ratedPct}
                   </span>
-                  <span className="text-sm font-semibold text-ink-muted">%</span>
+                  <span className="text-sm font-mono font-semibold text-ink-muted">%</span>
                 </div>
               </div>
 
               {/* Evaluation coverage progress bar */}
               <div className="mt-4">
-                <div className="flex items-center justify-between text-xs font-medium text-ink-muted mb-2">
+                <div className="flex items-center justify-between gap-2 text-xs font-medium text-ink-muted mb-2.5 flex-wrap">
                   <span className="font-medium text-ink-secondary">Evaluation coverage</span>
-                  <div className="flex items-center gap-2.5">
-                    <span className="tabular-nums font-semibold text-ink px-2 py-0.5 rounded-md bg-surface-sunken border border-edge text-[11px]">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono tabular-nums font-semibold text-ink px-2 py-1 rounded-md bg-surface-sunken border border-edge text-[11px]">
                       {ratedPct}% complete
                     </span>
                     <button
                       type="button"
                       onClick={() => handleNavigate('/admin/submissions')}
-                      className="btn btn-primary text-xs py-1 px-3 h-7 font-semibold shrink-0 cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
+                      className="btn btn-primary text-xs py-1.5 px-3 min-h-[36px] font-semibold shrink-0 cursor-pointer inline-flex items-center gap-1.5"
                     >
                       <Clapperboard size={13} strokeWidth={2} aria-hidden="true" />
                       <span>Start Evaluation</span>
@@ -366,8 +361,8 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
                   aria-label="Evaluation coverage"
                 >
                   <div
-                    className="h-full rounded-full bg-brand transition-[width] duration-base ease-standard"
-                    style={{ width: `${ratedPct}%` }}
+                    className="h-full w-full rounded-full bg-brand progress-bar-fill"
+                    style={{ transform: `scaleX(${Math.min(1, Math.max(0, ratedPct / 100))})` }}
                   />
                 </div>
               </div>
@@ -382,7 +377,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
                       const meta = RATING_META[rating];
                       return (
                         <div key={rating} className="p-3 rounded-lg bg-surface-sunken border border-edge text-center">
-                          <dd className={`font-sans font-bold text-2xl tabular-nums ${meta.text}`}>
+                          <dd className={`font-mono font-bold text-2xl tabular-nums ${meta.text}`}>
                             {byRating[rating] || 0}
                           </dd>
                           <dt className="mt-1 flex items-center justify-center gap-1.5 text-xs font-medium text-ink-secondary">
@@ -401,7 +396,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
 
         {/* ITEM 2: SUBMISSIONS BY SECTION */}
         <MasonryItem>
-          <section className="surface min-w-0 p-5 sm:p-6 rounded-xl border border-edge card-hover shadow-xs flex flex-col justify-between" aria-label="Section Breakdown">
+          <section className="surface min-w-0 p-5 sm:p-6 rounded-xl border border-edge flex flex-col justify-between" aria-label="Section Breakdown">
             <div>
               <div className="flex items-center justify-between pb-3 border-b border-edge">
                 <div>
@@ -410,7 +405,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
                   </h2>
                   <p className="text-xs text-ink-muted mt-0.5">Click section to filter student list</p>
                 </div>
-                <span className="text-xs font-semibold text-ink-muted bg-surface-sunken px-2.5 py-1 rounded-full border border-edge">
+                <span className="text-xs font-mono tabular-nums font-semibold text-ink-muted bg-surface-sunken px-2.5 py-1 rounded-full border border-edge">
                   {bySection.length} Sections
                 </span>
               </div>
@@ -420,9 +415,9 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
                   <p className="py-6 text-center text-sm text-ink-muted">No video submissions recorded yet.</p>
                 ) : (
                   bySection.map((sec, idx) => {
-                    const widthPct =
+                    const ratio =
                       sec.submitted > 0
-                        ? Math.max(6, Math.round((sec.submitted / maxSectionSubmitted) * 100))
+                        ? Math.max(0.06, Math.min(1, sec.submitted / maxSectionSubmitted))
                         : 0;
                     return (
                       <button
@@ -435,7 +430,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
                           params.set('uploaded', 'yes');
                           handleNavigate(`/admin/students?${params.toString()}`);
                         }}
-                        className="w-full text-left p-3 rounded-lg border border-edge/70 bg-surface hover:border-brand/40 hover:bg-surface-sunken transition-all cursor-pointer group flex flex-col gap-1.5 shadow-2xs"
+                        className="w-full min-h-[44px] text-left p-3 rounded-lg border border-edge bg-surface hover:border-brand/40 hover:bg-surface-sunken/70 transition-colors duration-fast cursor-pointer group flex flex-col gap-1.5"
                       >
                         <div className="flex items-center justify-between gap-2 text-sm">
                           <div className="flex items-center gap-1.5 min-w-0">
@@ -444,14 +439,14 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
                             </span>
                             <ArrowRight size={12} className="text-ink-muted opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
                           </div>
-                          <span className="shrink-0 tabular-nums text-ink-secondary font-semibold group-hover:text-ink">
+                          <span className="shrink-0 font-mono tabular-nums text-ink-secondary font-semibold group-hover:text-ink">
                             {sec.submitted}
                           </span>
                         </div>
                         <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-sunken group-hover:bg-surface-inset">
                           <div
-                            className="h-full rounded-full bg-brand transition-all"
-                            style={{ width: `${widthPct}%` }}
+                            className="h-full w-full rounded-full bg-brand progress-bar-fill"
+                            style={{ transform: `scaleX(${ratio})` }}
                           />
                         </div>
                       </button>
@@ -465,7 +460,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
 
         {/* ITEM 3: QUICK JUMP ACTIONS */}
         <MasonryItem>
-          <section className="surface min-w-0 p-5 sm:p-6 rounded-xl border border-edge card-hover shadow-xs flex flex-col justify-between" aria-labelledby="shortcuts-heading">
+          <section className="surface min-w-0 p-5 sm:p-6 rounded-xl border border-edge flex flex-col justify-between" aria-labelledby="shortcuts-heading">
             <div>
               <div className="flex items-center justify-between pb-3 border-b border-edge">
                 <h2 id="shortcuts-heading" className="font-sans font-semibold text-base sm:text-lg text-ink">
@@ -483,14 +478,14 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
                       key={shortcut.tab}
                       type="button"
                       onClick={() => handleNavigate(shortcut.tab)}
-                      className="surface border border-edge/80 rounded-xl p-3.5 text-left transition-all duration-quick hover:border-brand/40 hover:bg-surface-raised hover:shadow-xs group flex flex-col justify-between h-[108px] w-full cursor-pointer"
+                      className="surface border border-edge rounded-xl p-3.5 text-left transition-colors duration-fast hover:border-brand/40 hover:bg-surface-sunken/70 group flex flex-col justify-between min-h-[108px] w-full cursor-pointer"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-sunken border border-edge text-ink-secondary group-hover:text-brand group-hover:border-brand/30 transition-colors">
                           <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
                         </div>
                         {isModeration && pendingModeration > 0 ? (
-                          <span className="px-2 py-0.5 text-[11px] font-bold rounded-full bg-[#E11D48] text-white shadow-xs leading-none">
+                          <span className="px-2 py-0.5 text-[11px] font-mono tabular-nums font-bold rounded-full bg-[#E11D48] text-white leading-none">
                             {pendingModeration}
                           </span>
                         ) : (

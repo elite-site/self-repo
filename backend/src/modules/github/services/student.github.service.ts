@@ -6,8 +6,12 @@ import { githubApiService } from './github.api.service';
 import { GithubSyncTrigger } from '@prisma/client';
 import { AppError } from '../../../utils/appError';
 import { logger } from '../../../utils/logger';
+import type { AllowedGithubReturnPath } from '../github.schemas';
 
-export async function handleOAuthCallback(code: string, state: string): Promise<void> {
+export async function handleOAuthCallback(
+  code: string,
+  state: string
+): Promise<{ returnTo: AllowedGithubReturnPath }> {
   let studentId = 'unknown';
   try {
     const stateRecord = await repo.findGithubOAuthStateByState(state);
@@ -15,7 +19,10 @@ export async function handleOAuthCallback(code: string, state: string): Promise<
       throw new AppError('INVALID_STATE', 'OAuth session expired or invalid. Please try again.', 400, 'github.service:handleOAuthCallback');
     }
     studentId = stateRecord.studentId;
-    await githubAccountService.handleCallback(studentId, code, state);
+    const result = await githubAccountService.handleCallback(studentId, code, state);
+    return {
+      returnTo: result.returnTo === '/onboarding' ? '/onboarding' : '/github',
+    };
   } catch (err: any) {
     logger.error('[github.service:handleOAuthCallback] Failed to complete callback', {
       studentId,
@@ -23,6 +30,19 @@ export async function handleOAuthCallback(code: string, state: string): Promise<
     });
     throw err;
   }
+}
+
+export async function resolveReturnPathForState(state?: string): Promise<AllowedGithubReturnPath> {
+  if (!state) return '/github';
+  try {
+    const record = await repo.findGithubOAuthStateByState(state);
+    if (record && new Date() <= record.expiresAt && record.returnTo === '/onboarding') {
+      return '/onboarding';
+    }
+  } catch {
+    // Non-fatal fallback to default /github path
+  }
+  return '/github';
 }
 
 export async function getGithubStatus(studentId: string) {
@@ -72,9 +92,12 @@ export async function getRepoReadmeExcerpt(studentId: string, repoId: string) {
   }
 }
 
-export async function initiateGithubConnect(studentId: string): Promise<string> {
+export async function initiateGithubConnect(
+  studentId: string,
+  returnTo: AllowedGithubReturnPath = '/github'
+): Promise<string> {
   try {
-    return await githubAccountService.createConnectUrl(studentId);
+    return await githubAccountService.createConnectUrl(studentId, returnTo);
   } catch (err: any) {
     logger.error('[github.service:initiateGithubConnect] Failed to create connect URL', { studentId, err });
     throw err;

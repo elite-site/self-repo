@@ -84,9 +84,9 @@ export const ExportCard: React.FC<ExportCardProps> = ({
         <button
           onClick={() => onDownload(dataset.id, dataset.getUrl(), dataset.filename)}
           disabled={isDownloading}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-surface-inverse text-ink-inverse text-xs font-bold rounded-lg hover:opacity-90 transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+          className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 bg-surface-inverse text-ink-inverse text-xs font-bold rounded-lg hover:opacity-90 transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
         >
-          <Download className={`w-3.5 h-3.5 ${isDownloading ? 'animate-bounce' : ''}`} />
+          <Download className={`w-3.5 h-3.5 ${isDownloading ? 'animate-pulse' : ''}`} />
           {isDownloading ? 'Generating workbook…' : 'Download'}
         </button>
       </div>

@@ -10,7 +10,6 @@ import {
   Clapperboard,
   Clock,
   FileSpreadsheet,
-  Users,
   Video,
   CheckCircle,
   X,
@@ -94,32 +93,30 @@ export const StudentsTable: React.FC<StudentsTableProps> = ({
       {/* 1. TOP ASYMMETRICAL ROSTER HERO */}
       <AsymGrid>
         <AsymFeatured cols={8}>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-edge">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-edge">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-soft text-brand-soft-text text-xs font-semibold mb-2">
-                <Users size={13} className="shrink-0" />
-                <span>Department Student Directory</span>
-              </div>
-              <h1 className="font-heading text-2xl sm:text-3xl font-bold text-ink tracking-tight">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink tracking-tight">
                 All students
               </h1>
-              <p className="mt-1 text-xs sm:text-sm text-ink-secondary">
+              <p className="mt-1 text-sm text-ink-secondary">
                 Roster imported from the department sheet, with introduction-video status and moderation response.
               </p>
             </div>
 
             <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
               <button
+                type="button"
                 onClick={() => void refetch()}
-                className="btn btn-secondary min-h-[40px] inline-flex items-center gap-2 cursor-pointer shadow-xs"
+                className="btn btn-secondary min-h-[44px] px-4 inline-flex items-center gap-2 cursor-pointer"
               >
                 <RefreshCw size={15} strokeWidth={1.75} className={loading ? 'animate-spin text-brand' : ''} aria-hidden="true" />
                 <span>Refresh</span>
               </button>
 
               <button
+                type="button"
                 onClick={() => window.open(exportUrl, '_blank')}
-                className="btn btn-primary min-h-[40px] inline-flex items-center gap-2 cursor-pointer shadow-xs"
+                className="btn btn-primary min-h-[44px] px-4 inline-flex items-center gap-2 cursor-pointer"
                 title="Download the full student roster as an Excel (.xlsx) file"
               >
                 <FileSpreadsheet size={15} strokeWidth={1.75} aria-hidden="true" />
@@ -130,17 +127,17 @@ export const StudentsTable: React.FC<StudentsTableProps> = ({
 
           {/* Quick Metrics Strip */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-1">
-            <div className="p-3 rounded-xl bg-surface border border-edge shadow-xs card-hover">
+            <div className="p-3.5 rounded-xl bg-surface border border-edge">
               <span className="text-xs text-ink-muted block font-medium">Total In Directory</span>
-              <span className="text-2xl font-bold text-ink tabular-nums">{totalCount}</span>
+              <span className="text-2xl font-mono font-bold text-ink tabular-nums">{totalCount}</span>
             </div>
-            <div className="p-3 rounded-xl bg-surface border border-edge shadow-xs card-hover">
+            <div className="p-3.5 rounded-xl bg-surface border border-edge">
               <span className="text-xs text-ink-muted block font-medium">Videos Uploaded</span>
-              <span className="text-2xl font-bold text-status-approved tabular-nums">{uploadedCount}</span>
+              <span className="text-2xl font-mono font-bold text-status-approved tabular-nums">{uploadedCount}</span>
             </div>
-            <div className="p-3 rounded-xl bg-surface border border-edge shadow-xs card-hover col-span-2 sm:col-span-1">
+            <div className="p-3.5 rounded-xl bg-surface border border-edge col-span-2 sm:col-span-1">
               <span className="text-xs text-ink-muted block font-medium">Current Page</span>
-              <span className="text-2xl font-bold text-ink tabular-nums">{page} of {data?.pagination.totalPages || 1}</span>
+              <span className="text-2xl font-mono font-bold text-ink tabular-nums">{page} / {data?.pagination.totalPages || 1}</span>
             </div>
           </div>
         </AsymFeatured>
@@ -149,11 +146,11 @@ export const StudentsTable: React.FC<StudentsTableProps> = ({
           <AsymAccent className="flex flex-col justify-between h-full">
             <div>
               <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-brand text-on-primary shadow-xs">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-brand text-on-primary">
                   <Video size={13} />
                   Submission Turnout
                 </span>
-                <span className="text-xs font-bold text-brand-soft-text">
+                <span className="text-xs font-mono tabular-nums font-bold text-brand-soft-text">
                   {uploadedCount} on page
                 </span>
               </div>
@@ -164,12 +161,12 @@ export const StudentsTable: React.FC<StudentsTableProps> = ({
               <div className="mt-4 pt-3 border-t border-brand/20">
                 <div className="flex items-center justify-between text-xs font-medium mb-1.5">
                   <span className="text-ink-secondary">Page Yield Ratio</span>
-                  <span className="font-bold text-ink">{uploadPercentage}%</span>
+                  <span className="font-mono tabular-nums font-bold text-ink">{uploadPercentage}%</span>
                 </div>
                 <div className="w-full h-2 rounded-full bg-surface/60 overflow-hidden">
                   <div
-                    className="h-full bg-brand rounded-full transition-all duration-slower"
-                    style={{ width: `${uploadPercentage}%` }}
+                    className="h-full w-full bg-brand rounded-full progress-bar-fill"
+                    style={{ transform: `scaleX(${Math.min(1, Math.max(0, uploadPercentage / 100))})` }}
                   />
                 </div>
               </div>
@@ -183,15 +180,15 @@ export const StudentsTable: React.FC<StudentsTableProps> = ({
       </AsymGrid>
 
       {/* 2. UNIFIED MODERN SEARCH & FILTER BAR */}
-      <div className="surface p-4 rounded-xl border border-edge shadow-xs flex flex-wrap items-center gap-3">
+      <div className="surface p-4 rounded-xl border border-edge flex flex-wrap items-center gap-3">
         <form onSubmit={handleSearchSubmit} className="relative flex-1 min-w-[240px]">
-          <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             placeholder="Search by name or roll number..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="input pl-9 pr-8 text-sm min-h-[44px] w-full"
+            className="input pl-9 pr-10 text-sm min-h-[44px] w-full"
           />
           {search && (
             <button
@@ -201,7 +198,7 @@ export const StudentsTable: React.FC<StudentsTableProps> = ({
                 setAppliedSearch('');
                 setPage(1);
               }}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-ink-muted hover:text-ink cursor-pointer"
+              className="absolute right-0.5 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer"
               aria-label="Clear search"
             >
               <X className="w-3.5 h-3.5" />
@@ -309,7 +306,7 @@ export const StudentsTable: React.FC<StudentsTableProps> = ({
                     <tr
                       key={student.id || student.rollNo}
                       onClick={() => handleView(student)}
-                      className="hover:bg-brand-soft/40 cursor-pointer transition-colors group"
+                      className="hover:bg-surface-sunken/70 cursor-pointer transition-colors duration-fast group"
                     >
                       {/* Name */}
                       <td className="py-3.5 px-5">
@@ -324,17 +321,17 @@ export const StudentsTable: React.FC<StudentsTableProps> = ({
                       </td>
 
                       {/* Roll Number */}
-                      <td className="py-3.5 px-4 font-mono text-xs text-ink-secondary">
+                      <td className="py-3.5 px-4 font-mono tabular-nums text-xs text-ink-secondary">
                         {student.rollNo}
                       </td>
 
                       {/* Year & Section */}
-                      <td className="py-3.5 px-4 text-xs text-ink-secondary whitespace-nowrap">
+                      <td className="py-3.5 px-4 font-mono tabular-nums text-xs text-ink-secondary whitespace-nowrap">
                         {studentYearLabel(student.year)} Year · Sec {student.section}
                       </td>
 
                       {/* Upload Time */}
-                      <td className="py-3.5 px-4 text-xs text-ink-muted whitespace-nowrap">
+                      <td className="py-3.5 px-4 font-mono tabular-nums text-xs text-ink-muted whitespace-nowrap">
                         {submittedAt ? (
                           <span className="inline-flex items-center gap-1">
                             <Clock size={12} className="shrink-0" />
@@ -388,7 +385,7 @@ export const StudentsTable: React.FC<StudentsTableProps> = ({
                             e.stopPropagation();
                             handleView(student);
                           }}
-                          className="btn btn-secondary text-xs py-1.5 px-3 min-h-[36px] inline-flex items-center gap-1.5 cursor-pointer group-hover:border-brand/40 shadow-2xs"
+                          className="btn btn-secondary text-xs py-2 px-3 min-h-[44px] inline-flex items-center gap-1.5 cursor-pointer group-hover:border-brand/40"
                         >
                           <Eye size={13} className="text-ink-muted group-hover:text-brand" />
                           <span>View Profile</span>
@@ -405,27 +402,29 @@ export const StudentsTable: React.FC<StudentsTableProps> = ({
         {/* 4. CLEAN PAGINATION CONTROLS */}
         {data && data.pagination.totalPages > 1 && (
           <div className="p-4 border-t border-edge bg-surface-sunken flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-ink-secondary">
-            <div>
+            <div className="font-mono tabular-nums">
               Showing <strong className="text-ink">{(page - 1) * 25 + 1}</strong> to{' '}
               <strong className="text-ink">{Math.min(page * 25, data.pagination.total)}</strong> of{' '}
               <strong className="text-ink">{data.pagination.total}</strong> students
             </div>
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page <= 1}
-                className="btn btn-secondary px-3 py-1.5 text-xs min-h-[36px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+                className="btn btn-secondary px-3 py-2 text-xs min-h-[44px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
                 <span>Prev</span>
               </button>
-              <span className="font-mono px-2 font-semibold">
+              <span className="font-mono tabular-nums px-2 font-semibold">
                 Page {page} of {data.pagination.totalPages}
               </span>
               <button
+                type="button"
                 onClick={() => setPage((p) => Math.min(data.pagination.totalPages, p + 1))}
                 disabled={page >= data.pagination.totalPages}
-                className="btn btn-secondary px-3 py-1.5 text-xs min-h-[36px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+                className="btn btn-secondary px-3 py-2 text-xs min-h-[44px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
               >
                 <span>Next</span>
                 <ChevronRight className="w-3.5 h-3.5" />

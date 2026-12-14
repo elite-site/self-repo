@@ -37,13 +37,8 @@ export const RegistrationHeader: React.FC<RegistrationHeaderProps> = ({
             <Layers className="w-6 h-6" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl sm:text-2xl font-semibold text-ink">Event Registrations</h1>
-              <span className="px-2 py-0.5 text-xs font-semibold uppercase rounded bg-surface-sunken text-ink-secondary">
-                ADM-08 / ADM-09
-              </span>
-            </div>
-            <p className="text-xs text-ink-muted mt-0.5">
+            <h1 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-ink">Event Registrations</h1>
+            <p className="text-xs text-ink-secondary mt-0.5">
               Operational participant management, custom questionnaire review, and team administration.
             </p>
           </div>
@@ -53,37 +48,38 @@ export const RegistrationHeader: React.FC<RegistrationHeaderProps> = ({
           <div className="flex items-center bg-surface-sunken p-1 rounded-xl border border-edge">
             <button
               onClick={() => { setActiveView('table'); setPage(1); }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                 activeView === 'table' ? 'bg-surface text-ink shadow-xs' : 'text-ink-muted hover:text-ink'
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
               <span>Registrations</span>
-              <span className="ml-1 px-1.5 py-0.2 rounded-full text-xs bg-surface-inset">{stats.total}</span>
+              <span className="ml-1 px-1.5 py-0.2 rounded-full text-xs font-mono tabular-nums bg-surface-inset">{stats.total}</span>
             </button>
             <button
               onClick={() => { setActiveView('teams'); setPage(1); }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                 activeView === 'teams' ? 'bg-surface text-ink shadow-xs' : 'text-ink-muted hover:text-ink'
               }`}
             >
               <Users className="w-3.5 h-3.5" />
               <span>Team View</span>
-              <span className="ml-1 px-1.5 py-0.2 rounded-full text-xs bg-surface-inset">{stats.totalTeams ?? 0}</span>
+              <span className="ml-1 px-1.5 py-0.2 rounded-full text-xs font-mono tabular-nums bg-surface-inset">{stats.totalTeams ?? 0}</span>
             </button>
           </div>
 
           <button
             onClick={onRefresh}
             title="Refresh list"
-            className="p-2 border border-edge rounded-xl hover:bg-surface-sunken text-ink-secondary transition-colors cursor-pointer"
+            aria-label="Refresh list"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2 border border-edge rounded-xl hover:bg-surface-sunken text-ink-secondary transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${loading || teamsLoading ? 'animate-spin' : ''}`} />
           </button>
 
           <button
             onClick={onExport}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-surface-inverse text-ink-inverse hover:opacity-90 rounded-xl text-xs font-bold transition-colors shadow-xs cursor-pointer"
+            className="flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 bg-surface-inverse text-ink-inverse hover:opacity-90 rounded-xl text-xs font-bold transition-colors shadow-xs cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export Excel</span>

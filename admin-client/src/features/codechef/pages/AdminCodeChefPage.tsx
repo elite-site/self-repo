@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, AlertCircle, Terminal, Download, Trophy, X } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Download, Trophy, X } from 'lucide-react';
 import { useAdminCodeChef } from '../hooks/useAdminCodeChef';
 import {
   CodeChefMetricsCards,
@@ -49,12 +49,8 @@ export const AdminCodeChefPage: React.FC = () => {
       {/* 1. ASYMMETRICAL TOP SECTION */}
       <AsymGrid>
         <AsymFeatured cols={8}>
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-soft text-brand-soft-text text-xs font-semibold mb-2">
-              <Terminal size={13} className="shrink-0" />
-              <span>Competitive Programming Tracking</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-sans">
+          <div className="pb-2 border-b border-edge">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-display">
               CodeChef Integration Management
             </h1>
             <p className="text-xs sm:text-sm text-ink-secondary mt-1">
@@ -85,11 +81,11 @@ export const AdminCodeChefPage: React.FC = () => {
               <div className="mt-4 pt-3 border-t border-brand/20 grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
                   <span className="text-ink-muted block text-[11px]">Connected Handles</span>
-                  <span className="font-bold text-ink text-sm tabular-nums">{connectedCount}</span>
+                  <span className="font-mono font-bold text-ink text-sm tabular-nums">{connectedCount}</span>
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
                   <span className="text-ink-muted block text-[11px]">Verified Badges</span>
-                  <span className="font-bold text-status-approved text-sm tabular-nums">{verifiedCount}</span>
+                  <span className="font-mono font-bold text-status-approved text-sm tabular-nums">{verifiedCount}</span>
                 </div>
               </div>
             </div>
@@ -98,7 +94,7 @@ export const AdminCodeChefPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleExportCsv}
-                className="btn btn-secondary text-xs py-1.5 px-3 min-h-[36px] inline-flex items-center gap-1.5 w-full justify-center shadow-xs cursor-pointer"
+                className="btn btn-secondary text-xs py-2 px-3 min-h-[44px] inline-flex items-center gap-1.5 w-full justify-center shadow-xs cursor-pointer"
               >
                 <Download size={13} className="text-brand" />
                 <span>Export Telemetry (CSV)</span>

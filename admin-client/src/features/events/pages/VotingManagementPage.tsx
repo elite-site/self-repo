@@ -37,11 +37,7 @@ export const VotingManagementPage: React.FC = () => {
         <AsymFeatured cols={8}>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-edge">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-soft text-brand-soft-text text-xs font-semibold mb-2">
-                <Vote size={13} className="shrink-0" />
-                <span>Student Democracy & Elections</span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-sans">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-display">
                 Voting Management
               </h1>
               <p className="text-xs sm:text-sm text-ink-secondary mt-1">
@@ -50,7 +46,7 @@ export const VotingManagementPage: React.FC = () => {
             </div>
             <button
               onClick={() => setShowCreate(true)}
-              className="btn btn-primary text-xs sm:text-sm min-h-[40px] px-4 inline-flex items-center gap-2 cursor-pointer shadow-xs self-start sm:self-auto"
+              className="btn btn-primary text-xs sm:text-sm min-h-[44px] px-4 inline-flex items-center gap-2 cursor-pointer shadow-xs self-start sm:self-auto"
             >
               <Plus className="w-4 h-4" />
               <span>New Campaign</span>
@@ -60,15 +56,15 @@ export const VotingManagementPage: React.FC = () => {
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-1">
             <div className="p-3.5 rounded-xl bg-surface border border-edge shadow-xs card-hover">
               <span className="text-xs text-ink-muted block font-medium">Active Polls</span>
-              <span className="text-2xl font-bold text-status-approved tabular-nums">{activeCount}</span>
+              <span className="text-2xl font-mono font-bold text-status-approved tabular-nums">{activeCount}</span>
             </div>
             <div className="p-3.5 rounded-xl bg-surface border border-edge shadow-xs card-hover">
               <span className="text-xs text-ink-muted block font-medium">Finalized / Closed</span>
-              <span className="text-2xl font-bold text-ink tabular-nums">{closedCount}</span>
+              <span className="text-2xl font-mono font-bold text-ink tabular-nums">{closedCount}</span>
             </div>
             <div className="p-3.5 rounded-xl bg-surface border border-edge shadow-xs card-hover col-span-2 sm:col-span-1">
               <span className="text-xs text-ink-muted block font-medium">Total Ballots Cast</span>
-              <span className="text-2xl font-bold text-brand tabular-nums">{totalVotes}</span>
+              <span className="text-2xl font-mono font-bold text-brand tabular-nums">{totalVotes}</span>
             </div>
           </div>
         </AsymFeatured>

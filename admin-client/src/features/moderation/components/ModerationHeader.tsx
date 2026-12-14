@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, RefreshCw, Search, X, Filter, AlertCircle, CheckCircle } from 'lucide-react';
+import { RefreshCw, Search, X, Filter, AlertCircle, CheckCircle } from 'lucide-react';
 import { StatusFilter } from '../types';
 
 export interface ModerationHeaderProps {
@@ -50,23 +50,21 @@ export const ModerationHeader: React.FC<ModerationHeaderProps> = ({
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-edge">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-brand-soft text-brand-soft-text flex items-center justify-center shadow-xs border border-brand/20">
-            <Sparkles className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight font-sans">Moderation queue</h1>
-            <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
-              Unified review for Intro Videos, Resumes, Certificates, Projects, and Achievements
-            </p>
-          </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-edge">
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight font-display">
+            Moderation queue
+          </h1>
+          <p className="text-sm text-ink-secondary mt-1">
+            Unified review for intro videos, resumes, certificates, projects, and achievements.
+          </p>
         </div>
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
           <button
+            type="button"
             onClick={onRefresh}
             disabled={loading}
-            className="btn btn-secondary min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 cursor-pointer shadow-xs hover:shadow-sm"
+            className="btn btn-secondary min-h-[44px] px-4 inline-flex items-center gap-2 cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-brand' : ''}`} />
             <span>Refresh</span>
@@ -76,18 +74,19 @@ export const ModerationHeader: React.FC<ModerationHeaderProps> = ({
 
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search by student name, roll number, or title..."
-            className="input pl-9 pr-8 text-sm w-full min-h-[44px]"
+            className="input pl-9 pr-10 text-sm w-full min-h-[44px]"
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => onSearchChange('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-ink-muted hover:text-ink cursor-pointer"
+              className="absolute right-0.5 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer"
               aria-label="Clear search"
             >
               <X className="w-3.5 h-3.5" />

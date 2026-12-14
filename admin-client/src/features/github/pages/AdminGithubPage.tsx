@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, AlertCircle, HardDrive, GitBranch, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, AlertCircle, GitBranch, ShieldCheck } from 'lucide-react';
 import { useGithub } from '../hooks/useGithub';
 import { GithubMetricsCards } from '../components/GithubMetricsCards';
 import { GithubAccountsTable } from '../components/GithubAccountsTable';
@@ -31,12 +31,8 @@ export const AdminGithubPage: React.FC = () => {
       {/* 1. ASYMMETRICAL SYNC STATUS & HERO */}
       <AsymGrid>
         <AsymFeatured cols={8}>
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-soft text-brand-soft-text text-xs font-semibold mb-2">
-              <HardDrive size={13} className="shrink-0" />
-              <span>Developer Ecosystem Telemetry</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-sans">
+          <div className="pb-2 border-b border-edge">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-display">
               GitHub Portfolio Management
             </h1>
             <p className="text-xs sm:text-sm text-ink-secondary mt-1">
@@ -67,11 +63,11 @@ export const AdminGithubPage: React.FC = () => {
               <div className="mt-4 pt-3 border-t border-brand/20 grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
                   <span className="text-ink-muted block text-[11px]">Successful Syncs</span>
-                  <span className="font-bold text-status-approved text-sm tabular-nums">{activeSyncs}</span>
+                  <span className="font-mono font-bold text-status-approved text-sm tabular-nums">{activeSyncs}</span>
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
                   <span className="text-ink-muted block text-[11px]">Errors / Blocked</span>
-                  <span className={`font-bold text-sm tabular-nums ${syncErrors > 0 ? 'text-status-rejected' : 'text-ink'}`}>
+                  <span className={`font-mono font-bold text-sm tabular-nums ${syncErrors > 0 ? 'text-status-rejected' : 'text-ink'}`}>
                     {syncErrors}
                   </span>
                 </div>

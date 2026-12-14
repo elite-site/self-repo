@@ -19,25 +19,27 @@ export const StudentDetailHeader: React.FC<StudentDetailHeaderProps> = ({
   return (
     <>
       {/* Top Navigation & Actions Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-edge">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-edge">
         <div className="flex items-center gap-3">
           {onBack && (
             <button
+              type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-edge bg-surface hover:bg-surface-sunken text-ink-secondary text-xs font-bold transition-colors cursor-pointer"
+              className="btn btn-secondary min-h-[44px] px-3.5 inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Roster</span>
             </button>
           )}
           <span className="text-xs text-ink-muted">/</span>
-          <span className="text-xs font-mono font-bold text-ink-brand uppercase">{student.rollNo}</span>
+          <span className="text-xs font-mono tabular-nums font-bold text-ink-brand uppercase">{student.rollNo}</span>
         </div>
 
         <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={onRefresh}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-edge bg-surface hover:bg-surface-sunken text-ink-secondary text-xs font-semibold cursor-pointer"
+            className="btn btn-secondary min-h-[44px] px-3.5 inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
             title="Refresh student data"
           >
             <RefreshCw className="w-3.5 h-3.5" />
@@ -47,7 +49,7 @@ export const StudentDetailHeader: React.FC<StudentDetailHeaderProps> = ({
             href={`/students/${student.rollNo}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-brand hover:bg-brand text-on-primary text-xs font-bold transition-colors shadow-sm cursor-pointer"
+            className="btn btn-primary min-h-[44px] px-4 inline-flex items-center gap-1.5 text-xs font-bold cursor-pointer"
           >
             <span>Public Profile</span>
             <ExternalLink className="w-3.5 h-3.5" />
@@ -56,10 +58,10 @@ export const StudentDetailHeader: React.FC<StudentDetailHeaderProps> = ({
       </div>
 
       {/* Student Profile Header Card */}
-      <div className="bg-surface border border-edge rounded-lg p-6 shadow-xs">
+      <div className="bg-surface border border-edge rounded-xl p-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-center gap-4">
-            <div className="relative w-16 h-16 rounded-lg bg-status-bg-rejected text-ink-brand flex items-center justify-center text-2xl font-semibold border border-edge overflow-hidden shadow-xs shrink-0">
+            <div className="relative w-16 h-16 rounded-xl bg-brand-soft text-brand-soft-text flex items-center justify-center text-2xl font-display font-bold border border-brand/25 overflow-hidden shrink-0">
               <span>{student.name?.charAt(0) || 'S'}</span>
               {profile.photoUrl && (
                 <img
@@ -75,16 +77,16 @@ export const StudentDetailHeader: React.FC<StudentDetailHeaderProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-xl sm:text-2xl font-semibold text-ink font-display">
+                <h1 className="text-2xl sm:text-3xl font-bold text-ink font-display tracking-tight">
                   {student.name}
                 </h1>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-surface-sunken text-ink-secondary">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-surface-sunken text-ink-secondary border border-edge">
                   {student.status || 'ACTIVE'}
                 </span>
               </div>
-              <p className="text-xs font-mono text-ink-muted mt-1">
-                Roll No: <span className="font-bold text-ink">{student.rollNo}</span> • Year{' '}
-                {student.year} Section {student.section} • {student.branch || 'IT'}
+              <p className="text-xs font-mono tabular-nums text-ink-muted mt-1">
+                Roll No: <span className="font-bold text-ink">{student.rollNo}</span> · Year{' '}
+                {student.year} Section {student.section} · {student.branch || 'IT'}
               </p>
               {student.email && (
                 <p className="text-xs text-ink-muted mt-0.5">{student.email}</p>

@@ -65,17 +65,17 @@ export const VotingResultsPage: React.FC = () => {
             <BarChart3 className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-ink font-sans">Voting Results</h1>
-            <p className="text-xs sm:text-sm text-ink-muted mt-0.5">Live turnout analytics and finalized electoral tallies</p>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-display">Voting Results</h1>
+            <p className="text-xs sm:text-sm text-ink-secondary mt-0.5">Live turnout analytics and finalized electoral tallies</p>
           </div>
         </div>
         {isLoading ? (
-          <div className="skeleton h-10 w-48 rounded-lg" aria-hidden="true" />
+          <div className="skeleton h-11 w-48 rounded-lg" aria-hidden="true" />
         ) : campaigns.length > 0 ? (
           <select
             value={selectedId}
             onChange={(e) => setSelectedId(e.target.value)}
-            className="select text-sm font-semibold min-h-[40px] cursor-pointer"
+            className="select text-sm font-semibold min-h-[44px] cursor-pointer"
           >
             {campaigns.map((c) => (
               <option key={c.id} value={c.id}>

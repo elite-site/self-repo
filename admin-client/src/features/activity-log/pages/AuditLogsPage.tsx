@@ -35,15 +35,11 @@ export const AuditLogsPage: React.FC = () => {
         <AsymFeatured cols={8}>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-edge">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-soft text-brand-soft-text text-xs font-semibold mb-2">
-                <ShieldAlert className="w-3.5 h-3.5" />
-                <span>Security Intelligence</span>
-              </div>
-              <h1 className="text-2xl font-bold tracking-tight text-ink flex items-center gap-2.5 font-sans">
-                <ShieldAlert className="w-6 h-6 text-brand" />
-                Security Governance & Audit Trail
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink flex items-center gap-2.5 font-display">
+                <ShieldAlert className="w-6 h-6 text-brand shrink-0" />
+                Security Governance &amp; Audit Trail
               </h1>
-              <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
+              <p className="text-xs sm:text-sm text-ink-secondary mt-1">
                 Immutable forensic log recording all administrative modifications, authentication attempts, and moderation actions.
               </p>
             </div>
@@ -52,7 +48,7 @@ export const AuditLogsPage: React.FC = () => {
                 type="button"
                 onClick={fetchLogs}
                 disabled={refreshing}
-                className="btn btn-secondary min-h-[40px] px-3.5 inline-flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
+                className="btn btn-secondary min-h-[44px] px-3.5 inline-flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-brand' : ''}`} />
                 <span>Refresh</span>
@@ -60,7 +56,7 @@ export const AuditLogsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleExport}
-                className="btn btn-primary min-h-[40px] px-4 inline-flex items-center gap-2 cursor-pointer shadow-xs"
+                className="btn btn-primary min-h-[44px] px-4 inline-flex items-center gap-2 cursor-pointer shadow-xs"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Export Audit CSV</span>
@@ -92,11 +88,11 @@ export const AuditLogsPage: React.FC = () => {
               <div className="mt-4 pt-3 border-t border-brand/20 grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
                   <span className="text-ink-muted block text-[11px]">Success Metric</span>
-                  <span className="font-bold text-status-approved text-sm tabular-nums">{stats.successRate}%</span>
+                  <span className="font-mono font-bold text-status-approved text-sm tabular-nums">{stats.successRate}%</span>
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
                   <span className="text-ink-muted block text-[11px]">Today Submissions</span>
-                  <span className="font-bold text-brand text-sm tabular-nums">{stats.applicationsToday}</span>
+                  <span className="font-mono font-bold text-brand text-sm tabular-nums">{stats.applicationsToday}</span>
                 </div>
               </div>
             </div>

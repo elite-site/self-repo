@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Calendar, ShieldAlert, Layers, Users, Video, ClipboardList, Lock, DownloadCloud, ShieldCheck } from 'lucide-react';
+import { Calendar, ShieldAlert, Layers, Users, Video, ClipboardList, Lock, ShieldCheck } from 'lucide-react';
 import { ACTIVE_EVENT_ID } from '@/shared/layout';
 import { registrationsApi } from '../api/index';
 import { ExportCard, DatasetItem } from '../components/ExportCard';
@@ -84,12 +84,8 @@ export const ExportsPage: React.FC = () => {
         <AsymFeatured cols={8}>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-edge">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-soft text-brand-soft-text text-xs font-semibold mb-2">
-                <DownloadCloud size={13} className="shrink-0" />
-                <span>Accreditation & Data Warehousing</span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-sans">
-                Data Exports & Reporting Hub
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-display">
+                Data Exports &amp; Reporting Hub
               </h1>
               <p className="text-xs sm:text-sm text-ink-secondary mt-1">
                 Generate and download standard Microsoft Excel (.xlsx) workbooks for accreditation, departmental audits, and event logistics.

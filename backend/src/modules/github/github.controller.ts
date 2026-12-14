@@ -2,8 +2,10 @@ import { Request, Response } from 'express';
 import { env } from '../../config/env';
 import { AppError, ForbiddenError, RateLimitError } from '../../utils/appError';
 import {
+  AllowedGithubReturnPath,
   parseCallbackQuery,
   validateRepoId,
+  validateReturnTo,
   validateShowcaseRepoIds,
   validateShowcaseSkillIds,
   validateStudentId,
@@ -14,30 +16,50 @@ import { GithubSyncCooldownError, GithubSyncDailyCapError } from './services/git
 
 // --- Student Endpoints ---
 
+function buildGithubRedirectUrl(
+  frontendOrigin: string,
+  returnTo: AllowedGithubReturnPath,
+  queryParams: string
+): string {
+  if (returnTo === '/onboarding') {
+    return `${frontendOrigin}/onboarding?step=1&${queryParams}`;
+  }
+  return `${frontendOrigin}/github?${queryParams}`;
+}
+
 export async function handleCallback(req: Request, res: Response): Promise<void> {
-  const frontendGithubUrl = env.STUDENT_APP_LOGIN_URL
-    ? env.STUDENT_APP_LOGIN_URL.replace(/\/login\/?$/, '/github')
-    : 'http://localhost:5173/github';
+  const frontendOrigin = env.STUDENT_APP_LOGIN_URL
+    ? env.STUDENT_APP_LOGIN_URL.replace(/\/login\/?$/, '')
+    : 'http://localhost:5173';
 
   const { code, state, error, errorDescription } = parseCallbackQuery(req.query as Record<string, unknown>);
 
   if (error) {
+    const returnTo = await service.resolveReturnPathForState(state);
     const errorMsg = errorDescription || error;
-    res.redirect(`${frontendGithubUrl}?error=${encodeURIComponent(errorMsg)}`);
+    res.redirect(buildGithubRedirectUrl(frontendOrigin, returnTo, `error=${encodeURIComponent(errorMsg)}`));
     return;
   }
 
   if (!code || !state) {
-    res.redirect(`${frontendGithubUrl}?error=${encodeURIComponent('Missing authorization code or state')}`);
+    const returnTo = await service.resolveReturnPathForState(state);
+    res.redirect(
+      buildGithubRedirectUrl(
+        frontendOrigin,
+        returnTo,
+        `error=${encodeURIComponent('Missing authorization code or state')}`
+      )
+    );
     return;
   }
 
   try {
-    await service.handleOAuthCallback(code, state);
-    res.redirect(`${frontendGithubUrl}?connected=1`);
+    const result = await service.handleOAuthCallback(code, state);
+    res.redirect(buildGithubRedirectUrl(frontendOrigin, result.returnTo, 'connected=1'));
   } catch (err: any) {
+    const returnTo = await service.resolveReturnPathForState(state);
     const message = err?.message || 'Failed to complete GitHub account connection';
-    res.redirect(`${frontendGithubUrl}?error=${encodeURIComponent(message)}`);
+    res.redirect(buildGithubRedirectUrl(frontendOrigin, returnTo, `error=${encodeURIComponent(message)}`));
   }
 }
 
@@ -65,8 +87,9 @@ export async function connect(req: Request, res: Response): Promise<void> {
     throw new ForbiddenError('GitHub Portfolio integration is currently disabled.', 'FEATURE_DISABLED');
   }
   const studentId = validateStudentId(req);
+  const returnTo = validateReturnTo(req.body?.returnTo);
   try {
-    const url = await service.initiateGithubConnect(studentId);
+    const url = await service.initiateGithubConnect(studentId, returnTo);
     res.json({ url });
   } catch (err: any) {
     if (err instanceof GithubAccountError) {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Megaphone, Plus, AlertCircle, Inbox, Send, CheckCircle } from 'lucide-react';
+import { Plus, AlertCircle, Inbox, Send, CheckCircle } from 'lucide-react';
 import { useAnnouncements } from '../hooks/useAnnouncements';
 import { ComposeAnnouncementDialog } from '../components/ComposeAnnouncementDialog';
 import { AnnouncementCard } from '../components/AnnouncementCard';
@@ -50,11 +50,7 @@ export const AnnouncementsPage: React.FC = () => {
         <AsymFeatured cols={8}>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-edge">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-soft text-brand-soft-text text-xs font-semibold mb-2">
-                <Megaphone size={13} className="shrink-0" />
-                <span>Department Broadcast Hub</span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-sans">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-display">
                 Announcements
               </h1>
               <p className="text-xs sm:text-sm text-ink-secondary mt-1">
@@ -63,7 +59,7 @@ export const AnnouncementsPage: React.FC = () => {
             </div>
             <button
               onClick={() => setShowCompose(true)}
-              className="btn btn-primary text-xs sm:text-sm min-h-[40px] px-4 inline-flex items-center gap-2 cursor-pointer shadow-xs self-start sm:self-auto"
+              className="btn btn-primary text-xs sm:text-sm min-h-[44px] px-4 inline-flex items-center gap-2 cursor-pointer shadow-xs self-start sm:self-auto"
             >
               <Plus className="w-4 h-4" />
               <span>New Announcement</span>
@@ -73,11 +69,11 @@ export const AnnouncementsPage: React.FC = () => {
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-1">
             <div className="p-3.5 rounded-xl bg-surface border border-edge shadow-xs card-hover">
               <span className="text-xs text-ink-muted block font-medium">Broadcast Notices</span>
-              <span className="text-2xl font-bold text-ink tabular-nums">{totalAnnouncements}</span>
+              <span className="text-2xl font-mono font-bold text-ink tabular-nums">{totalAnnouncements}</span>
             </div>
             <div className="p-3.5 rounded-xl bg-surface border border-edge shadow-xs card-hover">
               <span className="text-xs text-ink-muted block font-medium">High / Urgent Priority</span>
-              <span className="text-2xl font-bold text-status-rejected tabular-nums">{urgentCount}</span>
+              <span className="text-2xl font-mono font-bold text-status-rejected tabular-nums">{urgentCount}</span>
             </div>
             <div className="p-3.5 rounded-xl bg-surface border border-edge shadow-xs card-hover col-span-2 sm:col-span-1">
               <span className="text-xs text-ink-muted block font-medium">Delivery Mode</span>

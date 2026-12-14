@@ -1,5 +1,34 @@
 import { AppError } from '../../utils/appError';
 
+export const ALLOWED_GITHUB_RETURN_PATHS = ['/github', '/onboarding'] as const;
+export type AllowedGithubReturnPath = (typeof ALLOWED_GITHUB_RETURN_PATHS)[number];
+
+export function validateReturnTo(raw?: unknown): AllowedGithubReturnPath {
+  if (raw === undefined || raw === null || raw === '') {
+    return '/github';
+  }
+  if (typeof raw !== 'string') {
+    throw new AppError(
+      'ONBOARDING_INVALID_RETURN_URL',
+      'Return path must be an allowlisted internal route.',
+      400,
+      'github.schema:validateReturnTo',
+      [{ field: 'returnTo', message: 'returnTo must be /github or /onboarding.' }]
+    );
+  }
+  const trimmed = raw.trim();
+  if (!(ALLOWED_GITHUB_RETURN_PATHS as readonly string[]).includes(trimmed)) {
+    throw new AppError(
+      'ONBOARDING_INVALID_RETURN_URL',
+      'Invalid return path. Allowed paths: /github, /onboarding.',
+      400,
+      'github.schema:validateReturnTo',
+      [{ field: 'returnTo', message: 'returnTo must be /github or /onboarding.' }]
+    );
+  }
+  return trimmed as AllowedGithubReturnPath;
+}
+
 export interface GithubCallbackQuery {
   code?: string;
   state?: string;

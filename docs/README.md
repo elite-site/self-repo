@@ -18,6 +18,8 @@ document should be corrected in the same change (`DOC-1` in `AGENTS.md`).
 | [operations.md](./operations.md) | Build, checks, health probes, scheduled work and runbooks |
 | [testing.md](./testing.md) | Test tooling, commands, coverage expectations and known gaps |
 | [style-and-principles.md](./style-and-principles.md) | Engineering principles, naming, comments and hard limits |
+| [features/live-intro-studio.md](./features/live-intro-studio.md) | Proposed Live Intro Studio onboarding, reactive mascot & auto-build blueprint |
+| [research/28-platform-reverse-engineering.md](./research/28-platform-reverse-engineering.md) | Deep reverse-engineering teardowns of 28 upskilling, showcase & motion websites |
 | [team/README.md](./team/README.md) | 5-member team roles, folder access, beginner crash course and feature splits |
 
 `decisions/` holds short ADRs: why a decision was made, not how the code works.

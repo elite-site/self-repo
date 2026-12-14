@@ -18,6 +18,8 @@ import {
   MailOpen,
   ChevronDown,
   ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
   Layers,
   HardDrive,
   GraduationCap,
@@ -135,51 +137,105 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
 
 export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab, onLogout }) => {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [railCollapsed, setRailCollapsed] = useState(false);
 
   const toggle = (label: string) =>
     setCollapsed((c) => ({ ...c, [label]: !c[label] }));
 
+  const renderNavItem = (item: { id: AdminTab; label: string; icon: React.FC<{ className?: string }> }) => {
+    const Icon = item.icon;
+    const isActive = activeTab === item.id;
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => onSelectTab(item.id)}
+        onMouseEnter={() => prefetchAdminRoute(item.id)}
+        onFocus={() => prefetchAdminRoute(item.id)}
+        title={railCollapsed ? item.label : undefined}
+        aria-label={item.label}
+        aria-current={isActive ? 'page' : undefined}
+        aria-pressed={isActive}
+        className={`relative w-full min-h-[44px] flex items-center ${
+          railCollapsed ? 'justify-center px-2' : 'gap-2.5 px-3'
+        } py-2 rounded-lg text-xs font-medium transition-colors duration-fast cursor-pointer group ${
+          isActive
+            ? 'bg-brand-soft text-brand-soft-text font-semibold'
+            : 'text-ink-secondary hover:text-ink hover:bg-surface-sunken'
+        }`}
+      >
+        {isActive && (
+          <span
+            aria-hidden="true"
+            className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-brand transition-transform duration-fast motion-reduce:transition-none"
+          />
+        )}
+        <Icon
+          className={`w-4 h-4 shrink-0 transition-colors duration-fast ${
+            isActive ? 'text-brand' : 'text-ink-muted group-hover:text-ink'
+          }`}
+          aria-hidden="true"
+        />
+        {!railCollapsed && <span className="truncate">{item.label}</span>}
+        {railCollapsed && (
+          <span
+            role="tooltip"
+            className="pointer-events-none invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100 fixed left-[78px] z-toast px-2.5 py-1.5 rounded-md bg-surface-inverse text-ink-inverse text-xs font-medium whitespace-nowrap shadow-raised transition-opacity duration-fast motion-reduce:transition-none"
+          >
+            {item.label}
+          </span>
+        )}
+      </button>
+    );
+  };
+
   return (
-    <aside className="w-60 bg-surface border-r border-edge flex flex-col shrink-0 h-[100dvh] sticky top-0 text-left z-sticky select-none">
-      <div className="flex flex-col h-full overflow-y-auto">
+    <aside
+      className={`${
+        railCollapsed ? 'w-[72px]' : 'w-64'
+      } bg-surface border-r border-edge flex flex-col shrink-0 h-[100dvh] sticky top-0 text-left z-sticky select-none transition-[width] duration-normal ease-snappy motion-reduce:transition-none`}
+    >
+      <div className="flex flex-col h-full overflow-y-auto overflow-x-hidden">
         {/* BRAND */}
-        <div className="p-4 border-b border-edge flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-brand-soft text-brand-soft-text flex items-center justify-center shrink-0 border border-brand-soft">
-            <UserRound strokeWidth={1.75} className="w-4 h-4" />
-          </div>
-          <div>
-            <div className="flex items-center gap-1 font-heading text-sm font-semibold tracking-tight leading-tight">
-              <span className="text-brand">ELITE</span>
-              <span className="text-ink">Portal</span>
+        <div className={`h-16 px-3.5 border-b border-edge flex items-center ${railCollapsed ? 'justify-center' : 'justify-between'} gap-2 shrink-0`}>
+          {!railCollapsed && (
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-brand text-on-primary flex items-center justify-center shrink-0 shadow-xs">
+                <UserRound strokeWidth={2} className="w-4 h-4" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1 font-display text-sm font-bold tracking-tight leading-tight">
+                  <span className="text-ink">ELITE</span>
+                  <span className="text-brand">Admin</span>
+                </div>
+                <div className="text-[11px] font-mono text-ink-muted truncate">Control Studio</div>
+              </div>
             </div>
-            <div className="text-xs text-ink-muted font-semibold">Admin Control</div>
-          </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setRailCollapsed((prev) => !prev)}
+            aria-label={railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!railCollapsed}
+            title={railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="hidden md:inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg text-ink-muted hover:text-ink hover:bg-surface-sunken transition-colors duration-fast cursor-pointer shrink-0"
+          >
+            {railCollapsed ? (
+              <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
+            ) : (
+              <PanelLeftClose className="w-4 h-4" aria-hidden="true" />
+            )}
+          </button>
         </div>
 
         {/* NAV GROUPS */}
-        <nav className="flex-1 p-2.5 space-y-1 overflow-y-auto" aria-label="Admin navigation">
+        <nav className="flex-1 p-2.5 space-y-2 overflow-y-auto" aria-label="Admin navigation">
           {ADMIN_NAV_GROUPS.map((group) => {
             if (group.items.length === 1) {
-              const item = group.items[0];
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
               return (
-                <div key={group.label} className="mb-2">
-                  <button
-                    onClick={() => onSelectTab(item.id)}
-                    onMouseEnter={() => prefetchAdminRoute(item.id)}
-                    onFocus={() => prefetchAdminRoute(item.id)}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                      isActive
-                        ? 'bg-brand-soft text-brand-soft-text font-semibold'
-                        : 'text-ink-secondary hover:text-ink hover:bg-surface-sunken'
-                    }`}
-                    aria-current={isActive ? 'page' : undefined}
-                    aria-pressed={isActive}
-                  >
-                    <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-brand' : 'text-ink-muted'}`} aria-hidden="true" />
-                    <span className="truncate">{item.label}</span>
-                  </button>
+                <div key={group.label} className="pb-1">
+                  {renderNavItem(group.items[0])}
                 </div>
               );
             }
@@ -187,46 +243,38 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab, onLogo
             // The group holding the current page can never be collapsed, so the
             // sidebar always shows where the admin is rather than hiding the page
             // they are looking at behind a closed disclosure.
-            const isOpen = hasActive || !collapsed[group.label];
+            const isOpen = railCollapsed || hasActive || !collapsed[group.label];
+            const groupSlug = group.label.replace(/\s+/g, '-').toLowerCase();
+
             return (
-              <div key={group.label} className="mb-2">
-                <button
-                  onClick={() => toggle(group.label)}
-                  className="w-full flex items-center justify-between px-2.5 py-1.5 font-heading text-xs font-semibold text-ink-muted hover:text-ink-secondary transition-colors cursor-pointer"
-                  aria-expanded={isOpen}
-                  aria-controls={`nav-group-${group.label.replace(/\s+/g, '-').toLowerCase()}`}
-                >
-                  <span id={`nav-group-label-${group.label.replace(/\s+/g, '-').toLowerCase()}`} className={hasActive ? 'text-brand' : ''}>{group.label}</span>
-                  {isOpen ? (
-                    <ChevronDown className="w-3 h-3" aria-hidden="true" />
-                  ) : (
-                    <ChevronRight className="w-3 h-3" aria-hidden="true" />
-                  )}
-                </button>
+              <div key={group.label} className="pt-1 border-t border-edge/60 first:border-t-0 first:pt-0">
+                {!railCollapsed && (
+                  <button
+                    type="button"
+                    onClick={() => toggle(group.label)}
+                    className="w-full min-h-[36px] flex items-center justify-between px-2.5 py-1.5 font-ui text-[11px] uppercase tracking-wider font-semibold text-ink-muted hover:text-ink transition-colors duration-fast cursor-pointer"
+                    aria-expanded={isOpen}
+                    aria-controls={`nav-group-${groupSlug}`}
+                  >
+                    <span id={`nav-group-label-${groupSlug}`} className={hasActive ? 'text-brand' : ''}>
+                      {group.label}
+                    </span>
+                    {isOpen ? (
+                      <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                    ) : (
+                      <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    )}
+                  </button>
+                )}
                 {isOpen && (
-                  <div id={`nav-group-${group.label.replace(/\s+/g, '-').toLowerCase()}`} className="space-y-0.5 mt-0.5" role="group" aria-labelledby={`nav-group-label-${group.label.replace(/\s+/g, '-').toLowerCase()}`}>
-                    {group.items.map((item) => {
-                      const Icon = item.icon;
-                      const isActive = activeTab === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          onClick={() => onSelectTab(item.id)}
-                          onMouseEnter={() => prefetchAdminRoute(item.id)}
-                          onFocus={() => prefetchAdminRoute(item.id)}
-                          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                            isActive
-                              ? 'bg-brand-soft text-brand-soft-text font-semibold'
-                              : 'text-ink-secondary hover:text-ink hover:bg-surface-sunken'
-                          }`}
-                          aria-current={isActive ? 'page' : undefined}
-                          aria-pressed={isActive}
-                        >
-                          <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-brand' : 'text-ink-muted'}`} aria-hidden="true" />
-                          <span className="truncate">{item.label}</span>
-                        </button>
-                      );
-                    })}
+                  <div
+                    id={`nav-group-${groupSlug}`}
+                    className="space-y-0.5 mt-0.5"
+                    role="group"
+                    aria-labelledby={railCollapsed ? undefined : `nav-group-label-${groupSlug}`}
+                    aria-label={railCollapsed ? group.label : undefined}
+                  >
+                    {group.items.map((item) => renderNavItem(item))}
                   </div>
                 )}
               </div>
@@ -235,13 +283,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab, onLogo
         </nav>
 
         {/* FOOTER */}
-        <div className="p-3 border-t border-edge">
+        <div className="p-2.5 border-t border-edge">
           <button
+            type="button"
             onClick={onLogout}
-            className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-ink-secondary hover:text-brand hover:bg-brand-soft rounded-lg transition-colors cursor-pointer"
+            title={railCollapsed ? 'Sign out' : undefined}
+            aria-label="Sign out"
+            className={`w-full min-h-[44px] flex items-center ${
+              railCollapsed ? 'justify-center px-2' : 'gap-2.5 px-3'
+            } py-2 text-xs font-semibold text-ink-secondary hover:text-brand hover:bg-brand-soft rounded-lg transition-colors duration-fast cursor-pointer`}
           >
-            <LogOut strokeWidth={1.75} className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Sign out</span>
+            <LogOut strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
+            {!railCollapsed && <span>Sign out</span>}
           </button>
         </div>
       </div>

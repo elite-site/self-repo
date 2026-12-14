@@ -4,6 +4,7 @@ import { env } from '../../../config/env';
 import { githubSyncService } from './github.sync.service';
 import { GithubSyncTrigger } from '@prisma/client';
 import { logger } from '../../../utils/logger';
+import type { AllowedGithubReturnPath } from '../github.schemas';
 
 export class GithubAccountError extends Error {
   statusCode: number;
@@ -21,7 +22,10 @@ export class GithubAccountService {
    * Generates a GitHub OAuth authorization URL with state and PKCE verifier.
    * State and verifier are persisted in GithubOAuthState for 10 minutes.
    */
-  async createConnectUrl(studentId: string): Promise<string> {
+  async createConnectUrl(
+    studentId: string,
+    returnTo: AllowedGithubReturnPath = '/github'
+  ): Promise<string> {
     const student = await repo.findStudentById(studentId);
     if (!student) {
       throw new GithubAccountError(404, 'Student not found', 'STUDENT_NOT_FOUND');
@@ -39,6 +43,7 @@ export class GithubAccountService {
       state,
       codeVerifier,
       expiresAt,
+      returnTo,
     });
 
     const params = new URLSearchParams({
@@ -151,11 +156,15 @@ export class GithubAccountService {
       logger.error('[GitHubSync] Initial connect sync failed', { studentId, err });
     });
 
+    const returnTo: AllowedGithubReturnPath =
+      stateRecord.returnTo === '/onboarding' ? '/onboarding' : '/github';
+
     return {
       id: account.id,
       login: account.login,
       avatarUrl: account.avatarUrl,
       githubUserId: String(account.githubUserId),
+      returnTo,
     };
   }
 
