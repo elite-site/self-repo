@@ -16,7 +16,7 @@ export async function getMe(req: Request, res: Response): Promise<void> {
 }
 
 export async function getDashboard(req: Request, res: Response): Promise<void> {
-  const studentId = (req as any).studentId || req.student?.studentId;
+  const studentId = req.studentId || req.student?.studentId;
   if (!studentId) {
     throw new AppError('UNAUTHORIZED', 'Authentication required', 401, 'overview.controller:getDashboard');
   }

@@ -7,10 +7,11 @@ import { prisma } from '../src/infrastructure/prisma';
 
 vi.mock('../src/infrastructure/prisma', () => ({
   prisma: {
+    // The over-time series is one grouped query, not a row fetch.
+    $queryRaw: vi.fn(),
     submission: {
       count: vi.fn(),
       groupBy: vi.fn(),
-      findMany: vi.fn(),
     },
     student: {
       count: vi.fn(),
@@ -77,9 +78,8 @@ describe('Admin Stats API (GET /admin/api/stats)', () => {
         { rating: 'AVERAGE', _count: { _all: 2 } },
       ]); // ratingGroups
 
-    (prisma.submission.findMany as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
-      { submittedAt: new Date('2026-10-01T10:00:00Z') },
-      { submittedAt: new Date('2026-10-01T12:00:00Z') },
+    (prisma.$queryRaw as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+      { date: '2026-10-01', count: 2 },
     ]);
 
     // Portal counts

@@ -74,7 +74,7 @@ docs/               decisions/ (ADRs), architecture/, perf/, runbooks/
 ```
 
 Existing domain modules: `admin, announcements, auth, codechef, email, events, github, learning-courses, learning-home, learning-progress, learning-quizzes, learning-reports, media, moderation, portfolio, public, resources, search, students, video-cache, voting`.
-Frontend features (web): `auth, codechef, dashboard, directory, events, github, learning, notifications, portfolio, profile, public-profile, resources, resume, teams, video, voting`.
+Frontend features (web): `auth, codechef, dashboard, directory, events, github, learning, notifications, onboarding, portfolio, profile, public-profile, resources, resume, teams, video, voting`.
 Frontend features (admin-client): `activity-log, analytics, announcements, codechef, email-automation, events, github, learning, moderation, registrations, resources, roles, settings, storage, students`.
 Path alias in the frontends: `@/*` maps to `src/*`.
 
@@ -329,7 +329,7 @@ Domain-specific codes (`ALREADY_VOTED`, `EVENT_CLOSED`) are allowed, are `UPPER_
 - **Integrity:** never disable or weaken auth, CORS, rate limits, validation, or security headers to make something work.
 - **Scope:** never delete features, routes, or data to make a task easier. Never replace real functionality with mock data.
 - **Honesty:** never mark unfinished work as done, never fabricate output.
-- **No color gradients:** never use CSS gradients (`linear-gradient`, `radial-gradient`, `conic-gradient`, `gradient-to-*` Tailwind utilities, `bg-gradient-*`) anywhere in the codebase — UI, tokens, or inline styles. Flat, solid color fills only.
+- **No color gradients:** never use CSS gradients (`linear-gradient`, `radial-gradient`, `conic-gradient`, `gradient-to-*` Tailwind utilities, `bg-gradient-*`) anywhere in the codebase — UI, tokens, or inline styles. Flat, solid color fills only. *(Scoped exemption: `web/src/features/onboarding/` is explicitly permitted ELITE-red-anchored radial stage halos, 3D mascot shading gradients, and shimmer borders per [docs/features/live-intro-studio.md](docs/features/live-intro-studio.md) §4, provided text remains WCAG AA-legible in both themes. Expressive motion, Web Audio SFX respecting `useReducedMotion()`, bespoke studio components, and lazy-chunk dependencies like `gsap` and `pdf-parse` are likewise exempted for Live Intro Studio.)*
 - **Brand color is red, not blue:** the interactive brand color is ELITE red (`red-600` / `#E11D48`). Never change `--brand`, `--brand-hover`, `--brand-active`, `--brand-soft`, `--text-brand`, `--focus`, `--border-brand`, or `--brand-ring` to blue, purple, or any non-red hue. The `blue` ramp in `tokens.mjs` exists only for semantic `info` and `review` status indicators.
 - **Portfolio page is frozen:** never modify any file under `web/src/features/portfolio/` or `backend/src/modules/portfolio/`. Leave those files exactly as they are unless the task is explicitly and exclusively about the portfolio feature.
 

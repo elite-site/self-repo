@@ -69,6 +69,27 @@ export const generalApiRateLimiter = rateLimit({
 });
 
 /**
+ * Admin API limiter.
+ *
+ * Every admin list/dashboard read fans out into aggregate queries, and none of
+ * the admin routers inherit the student-facing `/api` limiter. A ceiling here
+ * keeps a runaway refetch loop or a few open tabs from saturating the shared
+ * connection pool and starving student traffic. Sized for real admin work
+ * (tables, thumbnails, exports) while still catching a loop.
+ */
+export const adminApiRateLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 1500,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => getClientIdentity(req),
+  message: {
+    error: 'RATE_LIMITED',
+    message: 'Too many admin requests. Please wait a moment before trying again.',
+  },
+});
+
+/**
  * Video / file upload submission limiter:
  * Keyed per student so that multiple students uploading from a single campus lab
  * or Wi-Fi IP do not collide with each other. 10 attempts per minute per student.

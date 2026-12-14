@@ -220,6 +220,8 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
       setCurrentTime(time);
       currentTimeRef.current = time;
       if (wasPlaying) {
+        // Autoplay can be refused by browser policy; the player keeps its state
+        // and the learner presses play. Deliberately non-fatal.
         video.play().catch(() => {});
       }
     } else if (!hasInitializedTimeRef.current) {

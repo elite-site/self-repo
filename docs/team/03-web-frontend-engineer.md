@@ -23,7 +23,7 @@ You own the entire **student-facing & public web application** (`web/`): every p
 - `web/src/shared/layout/` (`AppLayout`, `Navbar`, `Sidebar`, `TopBar`, `BottomTabBar`, `CommandPalette`, `ThemeToggle`, `Footer`)
 - `web/src/shared/api/` (`client.ts`, `upload.ts`, `search.ts`, `publicVideos.ts`, `github.ts`, `oauth.ts`, `notificationPolling.ts`)
 - `web/src/shared/lib/` (`queryClient.ts`, `motion.ts`, `theme.ts`, `cn.ts`, `celebrate.ts`)
-- `web/src/shared/hooks/` (`useTheme`, `useReducedMotion`, `useCountUp`, `useSearch`, `usePublicVideos`, `useCommandPalette`)
+- `web/src/shared/hooks/` (`useTheme`, `useReducedMotion`, `useCountUp`, `useSearch`, `useMediaQuery`, `useCommandPalette`)
 - `web/src/context/` (`SessionContext.tsx`, `ThemeContext.tsx`)
 - `shared/tokens.mjs` & `shared/tokens.css` (coordinate token updates with Member 4 + Lead)
 

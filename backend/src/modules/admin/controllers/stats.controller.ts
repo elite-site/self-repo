@@ -13,5 +13,8 @@ export async function getStats(req: Request, res: Response): Promise<void> {
 
 export async function getPortalAnalytics(_req: Request, res: Response): Promise<void> {
   const analytics = await adminService.getPortalAnalytics();
+  // Same cached payload for every admin, but admin-only, so never shareable
+  // through a CDN or proxy cache.
+  res.setHeader('Cache-Control', 'private, max-age=60, must-revalidate');
   res.json(analytics);
 }

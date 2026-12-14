@@ -2,6 +2,7 @@ import { driveService } from '../../media';
 import { ActivityService } from './activity.service';
 import { notifyStudent, notifyVideoChangeRequested } from '../../students';
 import { AppError } from '../../../utils/appError';
+import { logger } from '../../../utils/logger';
 import * as adminRepo from '../admin.repository';
 
 export async function requestItemChange(
@@ -153,7 +154,14 @@ export async function deleteStudentItem(
     }
 
     if (item?.driveFileId) {
-      await driveService.deleteFileById(item.driveFileId, studentRelativePath).catch(() => {});
+      await driveService.deleteFileById(item.driveFileId, studentRelativePath).catch((err) => {
+        // Deleting the Drive copy is best-effort after the database change; the
+        // row is already gone, so a failure here must be logged, not surfaced.
+        logger.warn('[Admin] Drive cleanup failed for deleted item', {
+          err: String(err),
+          driveFileId: item.driveFileId,
+        });
+      });
     }
 
     await adminRepo.updateManyIntroVideos(
@@ -181,7 +189,12 @@ export async function deleteStudentItem(
     for (const sub of submissions) {
       if (sub.videoDriveId) {
         if (!item || sub.videoDriveId !== item.driveFileId) {
-          await driveService.deleteFileById(sub.videoDriveId, sub.driveFolderPath).catch(() => {});
+          await driveService.deleteFileById(sub.videoDriveId, sub.driveFolderPath).catch((err) => {
+            logger.warn('[Admin] Drive cleanup failed for deleted submission', {
+              err: String(err),
+              driveFileId: sub.videoDriveId,
+            });
+          });
         }
         await adminRepo.updateSubmission(sub.id, { videoDriveId: null });
       }
@@ -209,7 +222,14 @@ export async function deleteStudentItem(
       throw new AppError('NOT_FOUND', 'Resume not found.', 404);
     }
     if (item.driveFileId) {
-      await driveService.deleteFileById(item.driveFileId, studentRelativePath).catch(() => {});
+      await driveService.deleteFileById(item.driveFileId, studentRelativePath).catch((err) => {
+        // Deleting the Drive copy is best-effort after the database change; the
+        // row is already gone, so a failure here must be logged, not surfaced.
+        logger.warn('[Admin] Drive cleanup failed for deleted item', {
+          err: String(err),
+          driveFileId: item.driveFileId,
+        });
+      });
     }
     await adminRepo.deleteResume(itemId);
     await notifyStudent({
@@ -226,7 +246,12 @@ export async function deleteStudentItem(
       throw new AppError('NOT_FOUND', 'Achievement not found.', 404);
     }
     if (item.proofDriveId) {
-      await driveService.deleteFileById(item.proofDriveId, studentRelativePath).catch(() => {});
+      await driveService.deleteFileById(item.proofDriveId, studentRelativePath).catch((err) => {
+        logger.warn('[Admin] Drive cleanup failed for deleted achievement proof', {
+          err: String(err),
+          driveFileId: item.proofDriveId,
+        });
+      });
     }
     await adminRepo.deleteAchievement(itemId);
     await notifyStudent({
@@ -243,7 +268,12 @@ export async function deleteStudentItem(
       throw new AppError('NOT_FOUND', 'Certificate not found.', 404);
     }
     if (item.fileDriveId) {
-      await driveService.deleteFileById(item.fileDriveId, studentRelativePath).catch(() => {});
+      await driveService.deleteFileById(item.fileDriveId, studentRelativePath).catch((err) => {
+        logger.warn('[Admin] Drive cleanup failed for deleted certificate', {
+          err: String(err),
+          driveFileId: item.fileDriveId,
+        });
+      });
     }
     await adminRepo.deleteCertificate(itemId);
     await notifyStudent({

@@ -37,6 +37,7 @@ All limits use `express-rate-limit` and standard rate-limit headers. Identity is
 | `/api` general | 1000 requests / 5 min per client |
 | Uploads and submissions | 10 requests / 1 min |
 | Lesson playback requests and heartbeats | 60 requests / 1 min |
+| `/admin/api` general | 1500 requests / 5 min per client |
 | Admin login | 15 attempts / 15 min |
 | Student SSO login | 500 attempts / 5 min, successful requests skipped |
 

@@ -66,7 +66,9 @@ export async function uploadFile(
     if (existing.data.files && existing.data.files.length > 0) {
       for (const f of existing.data.files) {
         if (f.id) {
-          await ctx.drive.files.delete({ fileId: f.id, supportsAllDrives: true }).catch(() => {});
+          await ctx.drive.files.delete({ fileId: f.id, supportsAllDrives: true }).catch((err) => {
+            logger.warn('[Drive] Failed to discard a partial upload', { err: String(err) });
+          });
         }
       }
     }
@@ -240,7 +242,9 @@ export async function verifyUploadedVideoFile(
     }
 
     if (setViewerPermission) {
-      setViewerPermission(driveFileId).catch(() => {});
+      setViewerPermission(driveFileId).catch((err) => {
+        logger.warn('[Drive] Failed to grant viewer permission', { err: String(err) });
+      });
     }
 
     return {

@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import https from 'https';
 import { Readable } from 'stream';
+import { logger } from '../../../utils/logger';
 import { DriveContext } from './types';
 
 export async function createResumableUploadSession(
@@ -43,7 +44,9 @@ export async function createResumableUploadSession(
       if (existing.data.files && existing.data.files.length > 0) {
         for (const f of existing.data.files) {
           if (f.id) {
-            await ctx.drive.files.delete({ fileId: f.id, supportsAllDrives: true }).catch(() => {});
+            await ctx.drive.files.delete({ fileId: f.id, supportsAllDrives: true }).catch((err) => {
+              logger.warn('[Drive] Failed to delete a partial upload', { err: String(err) });
+            });
           }
         }
       }
@@ -157,7 +160,9 @@ export async function streamUploadToDrive(
             if (!parsed.id) return reject(new Error('[Drive] Response JSON has no id field'));
             const fileId = parsed.id;
             if (setViewerPermission) {
-              setViewerPermission(fileId).catch(() => {});
+              setViewerPermission(fileId).catch((err) => {
+                logger.warn('[Drive] Failed to grant viewer permission', { err: String(err) });
+              });
             }
             resolve(fileId);
           } catch {

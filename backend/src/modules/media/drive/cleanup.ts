@@ -127,7 +127,9 @@ export async function deleteFilesByPrefix(
     if (res.data.files) {
       for (const f of res.data.files) {
         if (f.id && f.name && f.name.startsWith(filePrefix)) {
-          await ctx.drive.files.delete({ fileId: f.id, supportsAllDrives: true }).catch(() => {});
+          await ctx.drive.files.delete({ fileId: f.id, supportsAllDrives: true }).catch((err) => {
+            logger.warn('[Drive] Cleanup failed to delete a file', { err: String(err) });
+          });
           deletedCount++;
         }
       }

@@ -94,12 +94,12 @@ export class CoursesService {
 
     try {
       let meta: { mimeType?: string; sizeBytes?: number } | null = null;
-      if (typeof (driveService as any).getFileMetadata === 'function') {
-        meta = await (driveService as any).getFileMetadata(driveFileId);
+      if (typeof driveService.getFileMetadata === 'function') {
+        meta = await driveService.getFileMetadata(driveFileId);
       } else if (typeof driveService.getFileStream === 'function') {
-        const res = await driveService.getFileStream(driveFileId);
-        if (res?.stream) res.stream.destroy();
-        meta = res;
+        const streamed = await driveService.getFileStream(driveFileId);
+        if (streamed?.stream) streamed.stream.destroy();
+        meta = streamed;
       }
 
       if (!meta || !meta.mimeType || !meta.mimeType.startsWith('video/')) {

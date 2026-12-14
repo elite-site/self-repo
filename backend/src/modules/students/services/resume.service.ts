@@ -41,24 +41,29 @@ export async function uploadStudentResume(studentId: string, resumeFile: Express
   const cleanRollNo = student.rollNo.toUpperCase().replace(/[^a-zA-Z0-9]/g, '');
   const relativePath = `Students/${cleanRollNo}`;
 
+  // typeof guards keep this resilient against partial driveService substitutes
+  // in tests; cleanup must never be the reason an upload fails.
   if (existingResume?.driveFileId) {
-    if (typeof (driveService as any).cleanupFailedUpload === 'function') {
+    if (typeof driveService.cleanupFailedUpload === 'function') {
       try {
-        await (driveService as any).cleanupFailedUpload([existingResume.driveFileId]);
+        await driveService.cleanupFailedUpload([existingResume.driveFileId]);
       } catch (e) {
         logger.warn('[resume.service:uploadStudentResume] Failed cleanupFailedUpload on old resume:', { error: e });
       }
     }
-    if (typeof (driveService as any).deleteFileById === 'function') {
+    if (typeof driveService.deleteFileById === 'function') {
       try {
-        await (driveService as any).deleteFileById(existingResume.driveFileId, relativePath);
+        await driveService.deleteFileById(existingResume.driveFileId, relativePath);
       } catch (e) {
         logger.warn('[resume.service:uploadStudentResume] Failed to delete old resume:', { error: e });
       }
     }
   }
-  if (typeof (driveService as any).deleteFilesByPrefix === 'function') {
-    await (driveService as any).deleteFilesByPrefix(relativePath, `${cleanRollNo}_resume`).catch(() => {});
+  if (typeof driveService.deleteFilesByPrefix === 'function') {
+    await driveService.deleteFilesByPrefix(relativePath, `${cleanRollNo}_resume`).catch((err: unknown) => {
+      // The new resume is already stored; the superseded copies are cleanup.
+      logger.warn('[Resume] Failed to delete superseded resume files', { err: String(err) });
+    });
   }
 
   const ext = path.extname(resumeFile.originalname) || '.pdf';
@@ -137,8 +142,8 @@ export async function withdrawStudentResume(studentId: string): Promise<void> {
   if (fileId) {
     try {
       const cleanRollNo = student.rollNo.toUpperCase().replace(/[^a-zA-Z0-9]/g, '');
-      if (typeof (driveService as any).deleteFileById === 'function') {
-        await (driveService as any).deleteFileById(fileId, `Students/${cleanRollNo}`);
+      if (typeof driveService.deleteFileById === 'function') {
+        await driveService.deleteFileById(fileId, `Students/${cleanRollNo}`);
       }
     } catch (e) {
       logger.warn('[resume.service:withdrawStudentResume] Could not delete file:', { error: e });

@@ -4,7 +4,7 @@ import * as service from './voting.service';
 import { validateRequiredId, validateVotePayload } from './voting.schemas';
 
 function getStudentId(req: Request): string {
-  const studentId = req.student?.studentId || (req as any).studentId;
+  const studentId = req.student?.studentId || req.studentId;
   if (!studentId) {
     throw new UnauthorizedError('Authentication required');
   }
@@ -40,7 +40,7 @@ export async function getVotingCampaigns(req: Request, res: Response): Promise<v
 }
 
 export async function getVotingCampaignById(req: Request, res: Response): Promise<void> {
-  const studentId = (req as any).studentId || req.student?.studentId;
+  const studentId = req.studentId || req.student?.studentId;
   const id = validateRequiredId(req.params.id, 'Campaign ID');
   const result = await service.getVotingCampaignById(id, studentId);
   res.json(result);

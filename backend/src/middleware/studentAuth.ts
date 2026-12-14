@@ -16,6 +16,12 @@ declare global {
   namespace Express {
     interface Request {
       student?: StudentJwtPayload;
+      /**
+       * Legacy flat copy of `student.studentId`, set by `requireStudentAuth`.
+       * Present on every route that runs that middleware and absent elsewhere —
+       * which is why handlers behind it may read it as a string.
+       */
+      studentId: string;
     }
   }
 }
@@ -39,7 +45,7 @@ export const requireStudentAuth = (req: Request, _res: Response, next: NextFunct
   try {
     const decoded = jwt.verify(token, env.STUDENT_JWT_SECRET) as StudentJwtPayload;
     req.student = decoded;
-    (req as any).studentId = decoded.studentId;
+    req.studentId = decoded.studentId;
     next();
   } catch {
     next(new AppError('INVALID_TOKEN', 'Your session has expired or is invalid. Please log in again.', 401));

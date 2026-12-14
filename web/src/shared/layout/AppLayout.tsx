@@ -79,12 +79,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ session, unreadCount, onLo
       />
 
       <div className="flex min-h-[100dvh] min-w-0 flex-1 flex-col">
-        <TopBar
-          session={session}
-          unreadCount={unreadCount}
-          onLogout={onLogout}
-          onOpenPalette={palette.openPalette}
-        />
+        <TopBar session={session} unreadCount={unreadCount} onLogout={onLogout} />
 
         <main id="portal-main" className="flex-1 px-4 pt-5 pb-24 sm:px-6 sm:pt-6 md:px-8 md:pt-6 md:pb-12">
           <div className="mx-auto w-full max-w-canvas">

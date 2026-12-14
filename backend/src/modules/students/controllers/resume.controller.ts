@@ -7,7 +7,7 @@ import {
 import { validateResumeFile } from '../schemas/resume.schema';
 
 export async function getResumes(req: Request, res: Response): Promise<void> {
-  const studentId = (req as any).studentId || req.student?.studentId;
+  const studentId = req.studentId ?? req.student?.studentId;
   const resumes = await listStudentResumes(studentId);
 
   res.set('Cache-Control', 'private, max-age=30, must-revalidate');
@@ -15,7 +15,7 @@ export async function getResumes(req: Request, res: Response): Promise<void> {
 }
 
 export async function postResume(req: Request, res: Response): Promise<void> {
-  const studentId = (req as any).studentId || req.student?.studentId;
+  const studentId = req.studentId ?? req.student?.studentId;
   const rawFile = req.file || (req.files as any)?.resume?.[0] || (req.files as any)?.file?.[0];
   const resumeFile = validateResumeFile(rawFile);
 

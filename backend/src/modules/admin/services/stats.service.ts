@@ -1,39 +1,82 @@
 import { TtlCache } from '../../../utils/ttlCache';
 import * as adminRepo from '../admin.repository';
 
-const adminStatsCache = new TtlCache<any>(15_000, 10);
+type StatsCounts = Awaited<ReturnType<typeof adminRepo.getAdminStatsCounts>>;
+type VideoGroup = StatsCounts['videoGroups'][number];
+type RatingGroup = StatsCounts['ratingGroups'][number];
+type AnalyticsPayload = Awaited<ReturnType<typeof adminRepo.getAnalyticsCounts>>;
 
-export async function getAdminStats(eventId: string) {
-  const cached = adminStatsCache.get(eventId);
-  if (cached) return { data: cached, cached: true };
+export interface AdminStatsSection {
+  label: string;
+  year: number;
+  branch: string;
+  section: string;
+  submitted: number;
+}
 
+export interface AdminStatsPayload {
+  eventId: string;
+  totalSubmissions: number;
+  totalVideos: number;
+  totalRated: number;
+  byYear: Record<string, number>;
+  bySection: AdminStatsSection[];
+  byStatus: Record<string, number>;
+  byRating: Record<string, number>;
+  overTime: Array<{ date: string; count: number }>;
+  portal: {
+    totalStudents: number;
+    totalProfiles: number;
+    totalProjects: number;
+    totalAchievements: number;
+    totalCertificates: number;
+    totalResumes: number;
+    totalEvents: number;
+    totalRegistrations: number;
+    totalCampaigns: number;
+    totalVotes: number;
+    pendingModeration: number;
+  };
+}
+
+// Both endpoints run a burst of aggregate queries against the same tables.
+// A short TTL is not enough on its own: without `wrap`, every concurrent miss
+// (three admins opening the dashboard within the same second) runs the whole
+// burst. `wrap` makes the burst happen once and share the result.
+const STATS_TTL_MS = 15_000;
+const ANALYTICS_TTL_MS = 60_000;
+
+const adminStatsCache = new TtlCache<AdminStatsPayload>(STATS_TTL_MS, 10);
+const portalAnalyticsCache = new TtlCache<AnalyticsPayload>(ANALYTICS_TTL_MS, 1);
+
+function formatYearLabel(y: number | string): string {
+  const num = parseInt(String(y), 10);
+  if (isNaN(num)) return String(y);
+  if (num === 2) return '2nd Year';
+  if (num === 3) return '3rd Year';
+  if (num === 4) return '4th Year';
+  return `${num}th Year`;
+}
+
+async function buildAdminStats(eventId: string): Promise<AdminStatsPayload> {
   const counts = await adminRepo.getAdminStatsCounts(eventId);
 
-  const formatYearLabel = (y: number | string): string => {
-    const num = parseInt(String(y), 10);
-    if (isNaN(num)) return String(y);
-    if (num === 2) return '2nd Year';
-    if (num === 3) return '3rd Year';
-    if (num === 4) return '4th Year';
-    return `${num}th Year`;
-  };
-
-  const bySection = (counts.videoGroups || [])
-    .map((g: any) => ({
+  const bySection: AdminStatsSection[] = counts.videoGroups
+    .map((g: VideoGroup) => ({
       label: `${formatYearLabel(g.year)} · ${(g.branch || 'IT').trim()}-${(g.section || '').trim()}`,
       year: g.year,
       branch: g.branch,
       section: g.section,
       submitted: g._count?._all || 0,
     }))
-    .sort((a: any, b: any) => {
+    .sort((a, b) => {
       if (a.year !== b.year) return a.year - b.year;
-      if ((a.branch || '') !== (b.branch || '')) return (a.branch || '').localeCompare(b.branch || '');
-      return (a.section || '').localeCompare(b.section || '');
+      if (a.branch !== b.branch) return a.branch.localeCompare(b.branch);
+      return a.section.localeCompare(b.section);
     });
 
   const byYear: Record<string, number> = {};
-  (counts.videoGroups || []).forEach((g: any) => {
+  counts.videoGroups.forEach((g: VideoGroup) => {
     const key = `Year ${g.year}`;
     byYear[key] = (byYear[key] || 0) + (g._count?._all || 0);
   });
@@ -44,38 +87,11 @@ export async function getAdminStats(eventId: string) {
   });
 
   const byRating: Record<string, number> = {};
-  (counts.ratingGroups || []).forEach((g: any) => {
+  counts.ratingGroups.forEach((g: RatingGroup) => {
     if (g.rating) byRating[g.rating] = g._count?._all || 0;
   });
 
-  const dateCounts: Record<string, number> = {};
-  (counts.overTimeRows || []).forEach((s: any) => {
-    if (s.submittedAt) {
-      const dateKey = s.submittedAt.toISOString().split('T')[0];
-      dateCounts[dateKey] = (dateCounts[dateKey] || 0) + 1;
-    }
-  });
-  const overTime = Object.entries(dateCounts).map(([date, count]) => ({ date, count }));
-
-  const portal = {
-    totalStudents: counts.totalStudents,
-    totalProfiles: counts.totalProfiles,
-    totalProjects: counts.totalProjects,
-    totalAchievements: counts.totalAchievements,
-    totalCertificates: counts.totalCertificates,
-    totalResumes: counts.totalResumes,
-    totalEvents: counts.totalEvents,
-    totalRegistrations: counts.totalRegistrations,
-    totalCampaigns: counts.totalCampaigns,
-    totalVotes: counts.totalVotes,
-    pendingModeration:
-      (counts.pendingProjects || 0) +
-      (counts.pendingAchievements || 0) +
-      (counts.pendingCertificates || 0) +
-      (counts.pendingResumes || 0),
-  };
-
-  const responsePayload = {
+  return {
     eventId,
     totalSubmissions: counts.totalVideos,
     totalVideos: counts.totalVideos,
@@ -84,14 +100,35 @@ export async function getAdminStats(eventId: string) {
     bySection,
     byStatus,
     byRating,
-    overTime,
-    portal,
+    overTime: counts.overTimeRows.map((row) => ({ date: row.date, count: row.count })),
+    portal: {
+      totalStudents: counts.totalStudents,
+      totalProfiles: counts.totalProfiles,
+      totalProjects: counts.totalProjects,
+      totalAchievements: counts.totalAchievements,
+      totalCertificates: counts.totalCertificates,
+      totalResumes: counts.totalResumes,
+      totalEvents: counts.totalEvents,
+      totalRegistrations: counts.totalRegistrations,
+      totalCampaigns: counts.totalCampaigns,
+      totalVotes: counts.totalVotes,
+      pendingModeration:
+        (counts.pendingProjects || 0) +
+        (counts.pendingAchievements || 0) +
+        (counts.pendingCertificates || 0) +
+        (counts.pendingResumes || 0),
+    },
   };
-
-  adminStatsCache.set(eventId, responsePayload);
-  return { data: responsePayload, cached: false };
 }
 
-export async function getPortalAnalytics() {
-  return adminRepo.getAnalyticsCounts();
+export async function getAdminStats(eventId: string) {
+  const cached = adminStatsCache.get(eventId);
+  if (cached) return { data: cached, cached: true };
+
+  const data = await adminStatsCache.wrap(eventId, () => buildAdminStats(eventId));
+  return { data, cached: false };
+}
+
+export async function getPortalAnalytics(): Promise<AnalyticsPayload> {
+  return portalAnalyticsCache.wrap('portal', () => adminRepo.getAnalyticsCounts());
 }

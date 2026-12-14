@@ -7,7 +7,7 @@ import {
 import * as service from './resources.service';
 
 export async function getStudentResources(req: Request, res: Response): Promise<void> {
-  const studentId = req.student?.studentId || (req as any).studentId;
+  const studentId = req.student?.studentId || req.studentId;
   const filter = validateStudentResourcesQuery(req.query);
 
   const result = await service.getStudentResources(studentId, filter);
@@ -16,7 +16,7 @@ export async function getStudentResources(req: Request, res: Response): Promise<
 }
 
 export async function getStudentSemesters(req: Request, res: Response): Promise<void> {
-  const studentId = req.student?.studentId || (req as any).studentId;
+  const studentId = req.student?.studentId || req.studentId;
   const result = await service.getStudentAllowedSemesters(studentId);
   res.setHeader('Cache-Control', 'private, max-age=60');
   res.json(result);

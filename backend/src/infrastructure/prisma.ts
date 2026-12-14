@@ -88,6 +88,43 @@ export { dbTimingStorage };
 const DATABASE_URL = buildDatabaseUrl(env.DATABASE_URL_RAW);
 const SLOW_QUERY_THRESHOLD_MS = env.SLOW_QUERY_THRESHOLD_MS;
 
+/**
+ * Prisma actions that can be replayed without changing the database.
+ *
+ * Retrying a write is not safe: an `update` that increments a counter, or a
+ * `create` that committed before the socket dropped, would be applied twice.
+ * Under pool pressure the retry is also self-defeating — every request that
+ * times out re-enters the same saturated queue — so only reads qualify.
+ */
+const RETRYABLE_READ_ACTIONS = new Set([
+  'findUnique',
+  'findUniqueOrThrow',
+  'findFirst',
+  'findFirstOrThrow',
+  'findMany',
+  'count',
+  'aggregate',
+  'groupBy',
+]);
+
+/** Transient failures are connection-level drops, not query or constraint errors. */
+export function isTransientConnectionError(err: unknown): boolean {
+  const candidate = err as { code?: string; message?: string } | null;
+  return (
+    candidate?.code === 'P1017' || // Server has closed the connection
+    candidate?.code === 'P1001' || // Can't reach database server
+    candidate?.code === 'P1002' || // Database server timed out
+    candidate?.code === 'P2024' || // Timed out fetching a new connection from the pool
+    /ECONNRESET|Connection terminated|server closed the connection|socket hang up/i.test(
+      candidate?.message || '',
+    )
+  );
+}
+
+export function shouldRetryTransient(action: string, err: unknown): boolean {
+  return RETRYABLE_READ_ACTIONS.has(action) && isTransientConnectionError(err);
+}
+
 function createPrismaClient(): PrismaClient {
   const client = new PrismaClient({
     datasources: DATABASE_URL
@@ -116,20 +153,11 @@ function createPrismaClient(): PrismaClient {
       }
 
       return result;
-    } catch (err: any) {
-      // Check for transient connection resets or pool exhaustion drops from Supabase pooler
-      const isTransientConnectionError =
-        err?.code === 'P1017' || // Server has closed the connection
-        err?.code === 'P1001' || // Can't reach database server
-        err?.code === 'P1002' || // Database server timed out
-        err?.code === 'P2024' || // Timed out fetching a new connection from the pool
-        /ECONNRESET|Connection terminated|server closed the connection|socket hang up/i.test(
-          err?.message || ''
-        );
-
-      if (isTransientConnectionError) {
+    } catch (err: unknown) {
+      if (shouldRetryTransient(params.action, err)) {
+        const candidate = err as { code?: string; message?: string };
         logger.warn(
-          `[Prisma TRANSIENT RETRY] Retrying ${params.model || 'Unknown'}.${params.action} after transient connection error: ${err.code || err.message}`
+          `[Prisma TRANSIENT RETRY] Retrying read ${params.model || 'Unknown'}.${params.action} after transient connection error: ${candidate.code || candidate.message}`,
         );
         // Small delay to allow the connection pool / network socket to recover
         await new Promise((resolve) => setTimeout(resolve, 150));

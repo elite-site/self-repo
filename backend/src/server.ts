@@ -21,7 +21,7 @@ import { connectDatabase } from './infrastructure/prisma';
 import { healthCheckHandler, readyCheckHandler } from './infrastructure/health';
 import { autoMigratePendingItems } from './modules/admin/services/backlogMigration.service';
 import { driveService } from './modules/media/drive';
-import { generalApiRateLimiter } from './middleware/rateLimiter';
+import { adminApiRateLimiter, generalApiRateLimiter } from './middleware/rateLimiter';
 import publicRoutes, { publicStudentRouter as publicStudentRoutes, publicVideoRouter as publicVideoRoutes } from './modules/public';
 import studentRoutes, { studentProfileRouter as studentProfileRoutes, studentInteractionsRouter as studentInteractionsRoutes } from './modules/students';
 import { portfolioRouter as studentPortfolioRoutes } from './modules/portfolio';
@@ -160,6 +160,11 @@ app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // General rate limiter on all /api student-facing routes
 app.use('/api', generalApiRateLimiter);
+
+// Admin routers are mounted after this point and would otherwise be unlimited.
+// Their reads fan out into aggregate queries on every page view, so they need
+// their own ceiling to protect the shared connection pool.
+app.use('/admin/api', adminApiRateLimiter);
 
 // Healthcheck & Readiness
 app.get('/health', healthCheckHandler);

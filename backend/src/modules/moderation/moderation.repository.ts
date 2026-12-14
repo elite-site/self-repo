@@ -1,4 +1,5 @@
 import { prisma } from '../../infrastructure/prisma';
+import { logger } from '../../utils/logger';
 import type { ModerationUpdate } from './moderation.types';
 
 const studentSelect = {
@@ -197,7 +198,11 @@ export async function updateSubmissionStatusByRollNo(rollNo: string, status: any
   return prisma.submission.updateMany({
     where: { rollNo },
     data: { status },
-  }).catch(() => {});
+  }).catch((err) => {
+    // Mirrors a moderation decision onto legacy submissions; the authoritative
+    // record is updated elsewhere, so this must not fail the request.
+    logger.warn('[Moderation] Legacy submission mirror failed', { err: String(err), rollNo });
+  });
 }
 
 export async function updateResume(id: string, data: ModerationUpdate) {

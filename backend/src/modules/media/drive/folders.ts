@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { env } from '../../../config/env';
+import { logger } from '../../../utils/logger';
 import { mediaRepo } from '../index';
 import { DriveContext, StudentFolderMeta } from './types';
 
@@ -49,7 +50,9 @@ export async function getOrCreateDriveFolder(
       ctx.folderMemoryCache.set(cacheKey, folderId);
       await mediaRepo.upsertFolderCache(cacheKey, folderId);
     }
-    if (setViewerPermission) setViewerPermission(folderId).catch(() => {});
+    if (setViewerPermission) setViewerPermission(folderId).catch((err) => {
+      logger.warn('[Drive] Failed to grant viewer permission on folder', { err: String(err) });
+    });
     return folderId;
   }
 
@@ -67,7 +70,9 @@ export async function getOrCreateDriveFolder(
   ctx.folderMemoryCache.set(memoryKey, folderId);
   if (cacheKey) ctx.folderMemoryCache.set(cacheKey, folderId);
 
-  if (setViewerPermission) setViewerPermission(folderId).catch(() => {});
+  if (setViewerPermission) setViewerPermission(folderId).catch((err) => {
+      logger.warn('[Drive] Failed to grant viewer permission on folder', { err: String(err) });
+    });
   if (cacheKey) {
     await mediaRepo.upsertFolderCache(cacheKey, folderId);
   }

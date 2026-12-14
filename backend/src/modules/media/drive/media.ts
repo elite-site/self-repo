@@ -63,7 +63,11 @@ export async function setViewerPermission(ctx: DriveContext, fileOrFolderId?: st
       fileId: fileOrFolderId,
       requestBody: { copyRequiresWriterPermission: false },
       supportsAllDrives: true,
-    }).catch(() => {});
+    }).catch((err) => {
+      // Readers can already open the file; copy/download restrictions are a
+      // nicer default, not a requirement of the share.
+      logger.warn('[Drive] Failed to relax copy restrictions', { err: String(err) });
+    });
     return true;
   } catch (permErr: any) {
     const msg = permErr?.message || String(permErr);
@@ -146,7 +150,11 @@ export async function probeDirectLink(ctx: DriveContext, directLink: string, fil
       headers: { Range: 'bytes=0-0' },
       signal: AbortSignal.timeout(3000),
     });
-    if (resp.body) await resp.body.cancel().catch(() => {});
+    if (resp.body) {
+      await resp.body.cancel().catch((err) => {
+        logger.warn('[Drive] Failed to cancel an aborted response body', { err: String(err) });
+      });
+    }
     if (resp.status === 200 || resp.status === 206) {
       ctx.directLinkProbeCache.set(cacheKey, Date.now() + 60_000);
       return true;

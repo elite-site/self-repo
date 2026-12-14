@@ -27,6 +27,10 @@ const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPag
 const ProfilePage = lazy(() => import('@/features/profile/pages/ProfilePage'));
 const EditProfilePage = lazy(() => import('@/features/profile/pages/EditProfilePage'));
 const PortfolioPage = lazy(() => import('@/features/portfolio/pages/PortfolioPage'));
+const OnboardingStudioPage = lazy(() => import('@/features/onboarding/pages/OnboardingStudioPage'));
+const MascotCompanion = lazy(() =>
+  import('@/features/onboarding/components/mascot/MascotCompanion'),
+);
 const GithubPage = lazy(() => import('@/features/github/pages/GithubPage'));
 const VideoPage = lazy(() => import('@/features/video/pages/VideoPage'));
 const ResumePage = lazy(() => import('@/features/resume/pages/ResumePage'));
@@ -66,6 +70,20 @@ const RouteLoadingFallback: React.FC = () => (
 );
 
 
+/**
+ * The signed-in shell plus the corner mascot. Both branches that render the
+ * portal layout (the protected routes and the signed-in `/events` route) use
+ * this, so the companion is never missing and never mounted twice.
+ */
+const PortalShell: React.FC<React.ComponentProps<typeof AppLayout>> = (props) => (
+  <StudentThemeProvider>
+    <AppLayout {...props} />
+    <Suspense fallback={null}>
+      <MascotCompanion />
+    </Suspense>
+  </StudentThemeProvider>
+);
+
 const AuthWrapper: React.FC = () => {
   const { session, authChecking, sessionError, retrySessionCheck, logout, setPhoto } = useSession();
   const navigate = useNavigate();
@@ -102,9 +120,12 @@ const AuthWrapper: React.FC = () => {
       return <Navigate to="/" replace />;
     }
     return (
-      <StudentThemeProvider>
-        <AppLayout session={session} unreadCount={unreadCount} onLogout={handleLogout} onPhotoChange={setPhoto} />
-      </StudentThemeProvider>
+      <PortalShell
+        session={session}
+        unreadCount={unreadCount}
+        onLogout={handleLogout}
+        onPhotoChange={setPhoto}
+      />
     );
   };
 
@@ -170,9 +191,12 @@ const AuthWrapper: React.FC = () => {
             authChecking && hasStoredToken() ? (
               <RouteLoadingFallback />
             ) : session ? (
-              <StudentThemeProvider>
-                <AppLayout session={session} unreadCount={unreadCount} onLogout={handleLogout} onPhotoChange={setPhoto} />
-              </StudentThemeProvider>
+              <PortalShell
+                session={session}
+                unreadCount={unreadCount}
+                onLogout={handleLogout}
+                onPhotoChange={setPhoto}
+              />
             ) : (
               <PublicThemeProvider>
                 <Outlet />
@@ -205,6 +229,7 @@ const AuthWrapper: React.FC = () => {
         {/* Protected Student Portal Routes: Isolated Student Theme */}
         <Route element={protectedShell()}>
           <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/onboarding" element={<OnboardingStudioPage />} />
           <Route path="/resources" element={<ResourcesPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/profile/edit" element={<EditProfilePage />} />

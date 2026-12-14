@@ -1,4 +1,5 @@
 import path from 'path';
+import type { Prisma } from '@prisma/client';
 import * as repo from '../students.repository';
 import { driveService } from '../../media';
 import { env } from '../../../config/env';
@@ -27,16 +28,18 @@ export async function uploadProfilePhoto(
     const ext = path.extname(file.originalname) || '.jpg';
     const fileName = `${cleanRollNo}_photo${ext}`;
 
-    if (typeof (driveService as any).deleteFileById === 'function' && student?.profile?.photoDriveId) {
-      await Promise.resolve((driveService as any).deleteFileById(student.profile.photoDriveId, relativePath)).catch((err: any) => {
+    // The typeof guards are not defensive noise: tests substitute a partial
+    // driveService, and cleanup must never be the reason an upload fails.
+    if (typeof driveService.deleteFileById === 'function' && student?.profile?.photoDriveId) {
+      await Promise.resolve(driveService.deleteFileById(student.profile.photoDriveId, relativePath)).catch((err: unknown) => {
         logger.warn('Non-fatal: could not delete previous photo by ID', { error: err });
       });
     }
-    if (typeof (driveService as any).deleteFilesByPrefix === 'function') {
-      await Promise.resolve((driveService as any).deleteFilesByPrefix(relativePath, `${cleanRollNo}_photo`)).catch((err: any) => {
+    if (typeof driveService.deleteFilesByPrefix === 'function') {
+      await Promise.resolve(driveService.deleteFilesByPrefix(relativePath, `${cleanRollNo}_photo`)).catch((err: unknown) => {
         logger.warn('Non-fatal: could not delete previous photo by roll prefix', { error: err });
       });
-      await Promise.resolve((driveService as any).deleteFilesByPrefix(relativePath, 'photo')).catch((err: any) => {
+      await Promise.resolve(driveService.deleteFilesByPrefix(relativePath, 'photo')).catch((err: unknown) => {
         logger.warn('Non-fatal: could not delete previous photo by prefix', { error: err });
       });
     }
@@ -57,12 +60,12 @@ export async function uploadProfilePhoto(
         throw new Error('Storage returned no file id for the profile photo.');
       }
       photoUrl = `/api/public/media/photo/${studentId}`;
-    } catch (err: any) {
+    } catch (err) {
       logger.error(`[profilePhoto.service:uploadProfilePhoto] Storage upload failed for studentId=${studentId}:`, { error: err });
       throw new AppError('PHOTO_UPLOAD_FAILED', 'Could not save your photo. Please try again.', 502, 'profilePhoto.service:uploadProfilePhoto');
     }
 
-    const updateData: any = { photoDriveId: driveFileId, photoUrl };
+    const updateData: Prisma.StudentProfileUncheckedUpdateInput = { photoDriveId: driveFileId, photoUrl };
     if (cropData.photoOffsetX !== undefined) updateData.photoOffsetX = cropData.photoOffsetX;
     if (cropData.photoOffsetY !== undefined) updateData.photoOffsetY = cropData.photoOffsetY;
     if (cropData.photoZoom !== undefined) updateData.photoZoom = cropData.photoZoom;
@@ -83,10 +86,11 @@ export async function uploadProfilePhoto(
       photoOffsetY: profile.photoOffsetY,
       photoZoom: profile.photoZoom
     };
-  } catch (err: any) {
+  } catch (err) {
     if (err instanceof AppError) throw err;
-    if (err.code === 'P2021' || err.message?.includes('does not exist')) {
-      logger.error(`[profilePhoto.service:uploadProfilePhoto] studentProfile table missing for studentId=${studentId}:`, { error: err.message });
+    const { code, message } = err as { code?: string; message?: string };
+    if (code === 'P2021' || message?.includes('does not exist')) {
+      logger.error(`[profilePhoto.service:uploadProfilePhoto] studentProfile table missing for studentId=${studentId}:`, { error: message });
       throw new AppError('PROFILE_STORAGE_UNAVAILABLE', 'Profile storage is not initialised yet. Please try again later.', 500, 'profilePhoto.service:uploadProfilePhoto');
     }
     logger.error(`[profilePhoto.service:uploadProfilePhoto] Error saving profile photo for studentId=${studentId}:`, { error: err });
@@ -100,16 +104,16 @@ export async function deleteProfilePhoto(studentId: string) {
     if (student?.profile?.photoDriveId || student?.rollNo) {
       const cleanRollNo = (student?.rollNo || 'STUDENT').toUpperCase().replace(/[^a-zA-Z0-9]/g, '');
       const relativePath = `Students/${cleanRollNo}`;
-      if (typeof (driveService as any).deleteFileById === 'function' && student?.profile?.photoDriveId) {
-        await Promise.resolve((driveService as any).deleteFileById(student.profile.photoDriveId, relativePath)).catch((err: any) => {
+      if (typeof driveService.deleteFileById === 'function' && student?.profile?.photoDriveId) {
+        await Promise.resolve(driveService.deleteFileById(student.profile.photoDriveId, relativePath)).catch((err: unknown) => {
           logger.warn('Non-fatal: could not delete file by ID during profile photo removal', { error: err });
         });
       }
-      if (typeof (driveService as any).deleteFilesByPrefix === 'function') {
-        await Promise.resolve((driveService as any).deleteFilesByPrefix(relativePath, `${cleanRollNo}_photo`)).catch((err: any) => {
+      if (typeof driveService.deleteFilesByPrefix === 'function') {
+        await Promise.resolve(driveService.deleteFilesByPrefix(relativePath, `${cleanRollNo}_photo`)).catch((err: unknown) => {
           logger.warn('Non-fatal: could not delete by roll prefix during profile photo removal', { error: err });
         });
-        await Promise.resolve((driveService as any).deleteFilesByPrefix(relativePath, 'photo')).catch((err: any) => {
+        await Promise.resolve(driveService.deleteFilesByPrefix(relativePath, 'photo')).catch((err: unknown) => {
           logger.warn('Non-fatal: could not delete by prefix during profile photo removal', { error: err });
         });
       }
@@ -119,7 +123,7 @@ export async function deleteProfilePhoto(studentId: string) {
     await repo.clearStudentPhoto(studentId);
     clearPublicStudentCaches();
     return { success: true, message: 'Profile photo removed.' };
-  } catch (err: any) {
+  } catch (err) {
     logger.error(`[profilePhoto.service:deleteProfilePhoto] Internal server error for studentId=${studentId}:`, { error: err });
     throw new AppError('SERVER_ERROR', 'An unexpected error occurred. Please try again later.', 500, 'profilePhoto.service:deleteProfilePhoto');
   }

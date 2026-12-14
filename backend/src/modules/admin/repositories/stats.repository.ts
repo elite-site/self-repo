@@ -2,13 +2,7 @@ import { prisma } from '../../../infrastructure/prisma';
 import { EXCLUDE_INTERNAL_EVENT } from '../../../config/constants';
 
 export async function getAdminStatsCounts(eventId: string) {
-  const [
-    totalVideos,
-    totalRated,
-    videoGroups,
-    ratingGroups,
-    overTimeRows,
-  ] = await Promise.all([
+  const [totalVideos, totalRated, videoGroups, ratingGroups] = await Promise.all([
     prisma.submission.count({ where: { eventId, videoDriveId: { not: null } } }),
     prisma.submission.count({ where: { eventId, rating: { not: null } } }),
     prisma.submission.groupBy({
@@ -21,12 +15,20 @@ export async function getAdminStatsCounts(eventId: string) {
       where: { eventId, rating: { not: null } },
       _count: { _all: true },
     }),
-    prisma.submission.findMany({
-      where: { eventId, videoDriveId: { not: null } },
-      select: { submittedAt: true },
-      orderBy: { submittedAt: 'asc' },
-    }),
   ]);
+
+  // Aggregated in the database rather than by streaming every submission row
+  // into the process to bucket dates in JavaScript. That unbounded findMany was
+  // the largest thing this endpoint did and grew with the submission count.
+  // `to_char` keeps the UTC day bucket the JS version produced via toISOString.
+  const overTimeRows = await prisma.$queryRaw<Array<{ date: string; count: number }>>`
+    SELECT to_char(date_trunc('day', "submittedAt"), 'YYYY-MM-DD') AS date,
+           count(*)::int AS count
+    FROM "Submission"
+    WHERE "eventId" = ${eventId} AND "videoDriveId" IS NOT NULL
+    GROUP BY 1
+    ORDER BY 1 ASC
+  `;
 
   const [
     totalStudents,

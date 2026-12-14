@@ -14,7 +14,7 @@ import * as teamsService from '../services/teams.service';
 import * as teamInvitationsService from '../services/teamInvitations.service';
 
 function getStudentId(req: Request): string {
-  const studentId = req.student?.studentId || (req as any).studentId;
+  const studentId = req.student?.studentId || req.studentId;
   if (!studentId) {
     throw new AppError('UNAUTHORIZED', 'Authentication required', 401);
   }
@@ -28,7 +28,7 @@ export async function getVotingCampaigns(req: Request, res: Response): Promise<v
 }
 
 export async function getVotingCampaignById(req: Request, res: Response): Promise<void> {
-  const studentId = (req as any).studentId || req.student?.studentId;
+  const studentId = req.studentId || req.student?.studentId;
   const id = validateRequiredId(req.params.id, 'Campaign ID');
   const result = await votingService.getVotingCampaignById(id, studentId);
   res.json(result);

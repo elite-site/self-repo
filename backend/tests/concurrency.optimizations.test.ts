@@ -1,7 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
-import { buildDatabaseUrl } from '../src/infrastructure/prisma';
+import {
+  buildDatabaseUrl,
+  isTransientConnectionError,
+  shouldRetryTransient,
+} from '../src/infrastructure/prisma';
 import { getClientIdentity } from '../src/middleware/rateLimiter';
 import { STUDENT_SESSION_COOKIE_NAME } from '../src/middleware/studentAuth';
 import app from '../src/server';
@@ -114,6 +118,33 @@ describe('Campus NAT-Friendly Rate Limiter Client Identity', () => {
   it('extracts client IP from x-forwarded-for header when behind proxy', () => {
     const req = { headers: { 'x-forwarded-for': '203.0.113.195, 70.41.3.18' } };
     expect(getClientIdentity(req)).toBe('ip_203.0.113.195');
+  });
+});
+
+describe('Transient Retry Policy', () => {
+  it('classifies pool and socket failures as transient', () => {
+    expect(isTransientConnectionError({ code: 'P2024' })).toBe(true);
+    expect(isTransientConnectionError({ code: 'P1017' })).toBe(true);
+    expect(isTransientConnectionError(new Error('socket hang up'))).toBe(true);
+    expect(isTransientConnectionError({ code: 'P2002' })).toBe(false);
+    expect(isTransientConnectionError(new Error('Unique constraint failed'))).toBe(false);
+  });
+
+  it('retries reads after a transient failure', () => {
+    expect(shouldRetryTransient('findMany', { code: 'P2024' })).toBe(true);
+    expect(shouldRetryTransient('count', { code: 'P1017' })).toBe(true);
+    expect(shouldRetryTransient('groupBy', new Error('Connection terminated'))).toBe(true);
+  });
+
+  it('never replays writes, which could apply an update twice', () => {
+    expect(shouldRetryTransient('update', { code: 'P2024' })).toBe(false);
+    expect(shouldRetryTransient('updateMany', { code: 'P2024' })).toBe(false);
+    expect(shouldRetryTransient('create', { code: 'P1017' })).toBe(false);
+    expect(shouldRetryTransient('delete', new Error('server closed the connection'))).toBe(false);
+  });
+
+  it('does not retry a read that failed for a non-transient reason', () => {
+    expect(shouldRetryTransient('findMany', { code: 'P2002' })).toBe(false);
   });
 });
 

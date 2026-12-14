@@ -1,6 +1,7 @@
 import { prisma } from '../../infrastructure/prisma';
 import type { Prisma } from '@prisma/client';
 import { EXCLUDE_INTERNAL_EVENT } from '../../config/constants';
+import { logger } from '../../utils/logger';
 
 // Public Events
 export async function findPublicEvents() {
@@ -133,18 +134,25 @@ export async function findSubmissionByIdOrRollNo(id: string) {
 }
 
 export async function updateResumeThumbnail(id: string, thumbnail: Buffer) {
-  return prisma.resume.update({ where: { id }, data: { thumbnail } }).catch(() => {});
+  return prisma.resume.update({ where: { id }, data: { thumbnail } }).catch((err) => {
+    // Thumbnails are decorative: a failed write must not fail the public read.
+    logger.warn('[Public] Resume thumbnail write failed', { err: String(err), resumeId: id });
+  });
 }
 
 export async function updateVideoThumbnail(id: string, thumbnail: Buffer) {
-  return prisma.introVideo.update({ where: { id }, data: { thumbnail } }).catch(() => {});
+  return prisma.introVideo.update({ where: { id }, data: { thumbnail } }).catch((err) => {
+    logger.warn('[Public] Video thumbnail write failed', { err: String(err), videoId: id });
+  });
 }
 
 export async function updateVideoThumbnailByDriveId(driveFileId: string, thumbnail: Buffer) {
   return prisma.introVideo.updateMany({
     where: { driveFileId },
     data: { thumbnail },
-  }).catch(() => {});
+  }).catch((err) => {
+    logger.warn('[Public] Video thumbnail write failed', { err: String(err), driveFileId });
+  });
 }
 
 export async function updateAchievementThumbnail(id: string, thumbnail: Buffer) {

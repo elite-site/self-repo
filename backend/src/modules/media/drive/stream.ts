@@ -162,7 +162,9 @@ export async function streamDriveFile(options: StreamDriveFileOptions): Promise<
     mimeType = cachedMeta.mimeType;
   } else {
     if (!viewerPermissionCache.has(fileId)) {
-      setViewerPermission(fileId).catch(() => {});
+      setViewerPermission(fileId).catch((err) => {
+        logger.warn('[Drive] Failed to grant viewer permission', { err: String(err) });
+      });
     }
     const metadata = await drive.files.get({
       fileId,

@@ -1,3 +1,4 @@
+import type { Writable } from 'stream';
 import { Request, Response } from 'express';
 import { logger } from '../../../utils/logger';
 import * as adminService from '../admin.service';
@@ -8,13 +9,14 @@ export async function getActivityLogs(req: Request, res: Response): Promise<void
 }
 
 export async function exportActivityLogs(_req: Request, res: Response): Promise<void> {
-  const workbook = await adminService.exportActivityLogsWorkbook();
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   res.setHeader('Content-Disposition', `attachment; filename=activity-logs-${Date.now()}.xlsx`);
 
   try {
-    await workbook.xlsx.write(res);
+    // Node's ServerResponse is a Writable; express does not type it as one.
+    const written = await adminService.streamActivityLogWorkbook(res as unknown as Writable);
     res.end();
+    logger.info('Activity log export streamed', { route: 'GET /admin/api/activity-logs/export', rows: written });
   } catch (err) {
     // The workbook writes straight to the response; once it has flushed headers
     // the only safe failure signal is an aborted connection, not a JSON body.

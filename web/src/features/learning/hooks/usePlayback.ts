@@ -173,6 +173,8 @@ export function usePlayback(lessonId: string): UsePlaybackReturn {
       clearAllTimers();
       if (lessonId) {
         sendBeaconRelease(lessonId);
+        // Best-effort on unload: the server expires stale leases anyway, so a
+        // failed release must never interrupt navigation. Deliberately non-fatal.
         learningApi.releasePlayback(lessonId).catch(() => {});
       }
     };
