@@ -29,7 +29,8 @@ export const HomePage: React.FC<HomePageProps> = ({ session, onLogout }) => {
   } = useQuery({
     queryKey: ['public', 'home-random-students'],
     queryFn: () => directoryApi.getPublicRandomStudents(),
-    staleTime: 5 * 60_000,
+    staleTime: 60_000, // re-randomize roughly every minute so the homepage feels fresh
+    gcTime: 5 * 60_000,
   });
 
   const spotlightStudents = Array.isArray(randomData?.spotlight)

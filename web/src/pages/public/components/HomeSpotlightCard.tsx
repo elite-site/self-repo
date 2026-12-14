@@ -108,8 +108,9 @@ const StudentCard: React.FC<{
               </p>
               <p className="mt-0.5 truncate font-mono text-xs tabular-nums text-ink-muted">
                 {student.rollNo}
-                {student.year ? ` · Y${student.year}` : ''}
-                {student.section ? `-${student.section}` : ''}
+                <span className="mx-0.5">·</span>
+                {student.year ? `Y${student.year}` : ''}
+                {student.section ? ` · Sec ${student.section}` : ''}
               </p>
             </div>
           </div>

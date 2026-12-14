@@ -193,7 +193,7 @@ export async function getPublicRandomStudents(_req: Request, res: Response): Pro
 
   const [spotlight, strip] = await Promise.all([
     service.findPublicRandomStudents(3),
-    service.findPublicRandomStudents(2),
+    service.findPublicRandomStudents(6),
   ]);
 
   const mapRow = (row: any) => ({
