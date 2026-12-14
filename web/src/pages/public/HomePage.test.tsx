@@ -12,6 +12,7 @@ vi.mock('@/shared/layout/Footer', () => ({
 }));
 vi.mock('@/features/directory/api', () => ({
   directoryApi: {
+    getPublicRandomStudents: vi.fn().mockResolvedValue({ spotlight: [], strip: [] }),
     getPublicStudents: vi.fn().mockResolvedValue({ students: [], total: 0 }),
   },
 }));

@@ -8,6 +8,11 @@ export const directoryApi = {
     return Array.isArray(res.data) ? res.data : [];
   },
 
+  async getPublicRandomStudents(signal?: AbortSignal): Promise<{ spotlight: DirectoryStudent[]; strip: DirectoryStudent[] }> {
+    const res = await client.get('/public/students/random', { signal });
+    return res.data;
+  },
+
   async getPublicStudents(params?: any, signal?: AbortSignal): Promise<{ students: DirectoryStudent[]; total: number; page: number; totalPages: number }> {
     const hasFilters = params && (
       params.search ||

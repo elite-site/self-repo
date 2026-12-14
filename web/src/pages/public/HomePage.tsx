@@ -22,81 +22,60 @@ export const HomePage: React.FC<HomePageProps> = ({ session, onLogout }) => {
   const navigate = useNavigate();
 
   const {
-    data: featuredData,
+    data: randomData,
     isPending: studentsLoading,
     error: studentsQueryError,
     refetch: loadFeaturedStudents,
   } = useQuery({
-    queryKey: ['public', 'home-students'],
-    queryFn: () => directoryApi.getPublicStudents({ limit: 6 }),
+    queryKey: ['public', 'home-random-students'],
+    queryFn: () => directoryApi.getPublicRandomStudents(),
     staleTime: 5 * 60_000,
   });
 
-  const rawStudents = Array.isArray(featuredData?.students)
-    ? featuredData.students
+  const spotlightStudents = Array.isArray(randomData?.spotlight)
+    ? randomData.spotlight
         .filter((s): s is typeof s & { id: string; name: string } => Boolean(s.id && s.name))
+        .map((s) => ({
+          id: s.id,
+          name: s.name,
+          rollNo: s.rollNo,
+          year: s.year ?? undefined,
+          section: s.section ?? undefined,
+          profile: s.profile
+            ? {
+                photoUrl: typeof (s.profile as { photoUrl?: string }).photoUrl
+                  ? (s.profile as { photoUrl?: string }).photoUrl
+                  : undefined,
+                bio: (s.profile as any).bio ?? undefined,
+              }
+            : undefined,
+        }))
     : [];
 
-  // Compute a completeness score (0-1) for each student:
-  //   - has photo (0.3)
-  //   - has bio (0.3)
-  //   - has skills (0.4)
-  // Sort by completeness first, then shuffle within buckets for randomness
-  const scored = rawStudents.map((s) => {
-    const profile = s.profile || {};
-    const hasPhoto = Boolean(profile.photoUrl);
-    const bioExists = Boolean((profile as any).bio);
-    const skillCount = (profile.skills || []).length;
-    const completeness = Math.min(
-      0.3 * (hasPhoto ? 1 : 0) +
-        0.3 * (bioExists ? 1 : 0) +
-        0.4 * Math.min(1, skillCount / Math.max(1, skillCount)),
-      1,
-    );
-    return { student: s, score: completeness };
-  });
+  const stripStudents = Array.isArray(randomData?.strip)
+    ? randomData.strip
+        .filter((s): s is typeof s & { id: string; name: string } => Boolean(s.id && s.name))
+        .map((s) => ({
+          id: s.id,
+          name: s.name,
+          rollNo: s.rollNo,
+          year: s.year ?? undefined,
+          section: s.section ?? undefined,
+          profile: s.profile
+            ? {
+                photoUrl: typeof (s.profile as { photoUrl?: string }).photoUrl
+                  ? (s.profile as { photoUrl?: string }).photoUrl
+                  : undefined,
+                bio: (s.profile as any).bio ?? undefined,
+              }
+            : undefined,
+        }))
+    : [];
 
-  // Sort descending by completeness score
-  scored.sort((a, b) => b.score - a.score);
+  // Combined list for the hero's featuredStudents prop (strip + spotlight, deduped by id)
+  const featuredStudents = [...stripStudents, ...spotlightStudents.filter((s) => !stripStudents.some((t) => t.id === s.id))];
 
-  // Shuffle within same-score buckets so high-completeness students still rise
-  // but there's randomness among similarly-scored students
-  const shuffled: typeof scored = [];
-  let i = scored.length - 1;
-  while (i >= 0) {
-    const currentScore = scored[i].score;
-    const bucket: typeof scored = [];
-    while (i >= 0 && scored[i].score === currentScore) {
-      bucket.push(scored[i]);
-      i--;
-    }
-    // Fisher-Yates shuffle this bucket
-    for (let j = bucket.length - 1; j > 0; j--) {
-      const k = Math.floor(Math.random() * (j + 1));
-      ;[bucket[j], bucket[k]] = [bucket[k], bucket[j]];
-    }
-    shuffled.push(...bucket);
-  }
-
-  const featuredStudents = shuffled
-    .slice(0, 6)
-    .map((s) => ({
-      id: s.student.id,
-      name: s.student.name,
-      rollNo: s.student.rollNo,
-      year: s.student.year ?? undefined,
-      section: s.student.section ?? undefined,
-      profile: s.student.profile
-        ? {
-            photoUrl: typeof (s.student.profile as { photoUrl?: string }).photoUrl
-              ? (s.student.profile as { photoUrl?: string }).photoUrl
-              : undefined,
-            bio: (s.student.profile as any).bio ?? undefined,
-          }
-        : undefined,
-    }));
-
-  const studentTotal = typeof featuredData?.total === 'number' ? featuredData.total : null;
+  const studentTotal = spotlightStudents.length + stripStudents.length;
   const studentsError = studentsQueryError
     ? (studentsQueryError instanceof Error ? studentsQueryError.message : 'Unable to load spotlight students.')
     : null;
@@ -123,9 +102,6 @@ export const HomePage: React.FC<HomePageProps> = ({ session, onLogout }) => {
     window.location.href = authApi.getOAuthAuthorizeUrl();
   };
 
-  // Split students: first 3 go to spotlight cards, all go to the marquee strip
-  const spotlightStudents = featuredStudents.slice(0, 3);
-
   return (
     <div className="flex min-h-[100dvh] flex-col bg-surface-canvas text-ink">
       <Navbar session={session} onLogout={onLogout} />
@@ -141,8 +117,8 @@ export const HomePage: React.FC<HomePageProps> = ({ session, onLogout }) => {
           featuredStudents={featuredStudents}
         />
 
-        {/* 2. Living proof: scrolling strip of student avatar chips */}
-        <HomeStudentStrip students={featuredStudents} loading={studentsLoading} />
+        {/* 2. Living proof: scrolling strip of 2 random student avatar chips */}
+        <HomeStudentStrip students={stripStudents} loading={studentsLoading} />
 
         {/* 3. Spotlight cards — 3 students, scroll-reveal stagger */}
         <HomeSpotlightSection

@@ -241,6 +241,29 @@ export async function findActiveSkills() {
   });
 }
 
+// Public random students (homepage spotlight / strip). Year 4 students are
+// excluded here only; the search directory (/students) still includes them.
+export async function findPublicRandomStudents(take: number) {
+  return prisma.$queryRawUnsafe<Array<{
+    id: string;
+    rollNo: string;
+    name: string;
+    year: number;
+    section: string;
+    status: string;
+    photoUrl: string | null;
+    bio: string | null;
+  }>>(`
+    SELECT s."id", s."rollNo", s."name", s."year", s."section", s."status",
+           p."photoUrl", p."biography" AS "bio"
+    FROM "Student" s
+    LEFT JOIN "StudentProfile" p ON p."studentId" = s."id"
+    WHERE s."status" IN ('ACTIVE', 'GRADUATED') AND s."year" IN (2, 3)
+    ORDER BY RANDOM()
+    LIMIT $1
+  `, take);
+}
+
 export async function loadPublicProfile(rollNo: string) {
   return prisma.student.findUnique({
     relationLoadStrategy: 'join',

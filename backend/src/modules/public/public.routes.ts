@@ -21,6 +21,7 @@ export const publicStudentRouter = Router();
 
 publicStudentRouter.get('/', asyncHandler(controller.listPublicStudents));
 publicStudentRouter.get('/index', asyncHandler(controller.getPublicStudentsIndex));
+publicStudentRouter.get('/random', asyncHandler(controller.getPublicRandomStudents));
 publicStudentRouter.get('/skills', asyncHandler(controller.listPublicSkills));
 publicStudentRouter.get('/events', asyncHandler(controller.getPublicStudentsEvents));
 publicStudentRouter.get('/:rollNo', asyncHandler(controller.getPublicStudentByRollNo));

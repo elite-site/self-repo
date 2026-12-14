@@ -188,6 +188,39 @@ export async function listPublicStudents(req: Request, res: Response): Promise<v
   });
 }
 
+export async function getPublicRandomStudents(_req: Request, res: Response): Promise<void> {
+  res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+
+  const [spotlight, strip] = await Promise.all([
+    service.findPublicRandomStudents(3),
+    service.findPublicRandomStudents(2),
+  ]);
+
+  const mapRow = (row: any) => ({
+    id: row.id,
+    rollNo: row.rollNo,
+    name: row.name,
+    year: row.year,
+    section: row.section,
+    status: row.status,
+    profile: row.photoUrl
+      ? {
+          id: row.id,
+          photoUrl: `/api/public/media/photo/${row.id}`,
+          photoOffsetX: null,
+          photoOffsetY: null,
+          photoZoom: null,
+          bio: row.bio || undefined,
+        }
+      : undefined,
+  });
+
+  res.json({
+    spotlight: spotlight.map(mapRow),
+    strip: strip.map(mapRow),
+  });
+}
+
 export async function listPublicSkills(_req: Request, res: Response): Promise<void> {
   const skills = await service.skillsCache.wrap('all', () => service.findActiveSkills());
   res.setHeader('Cache-Control', 'public, max-age=300');

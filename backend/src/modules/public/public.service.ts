@@ -173,6 +173,8 @@ export const findPublicStudentEvents = delegateToRepository(repo.findPublicStude
 export const loadPublicProfile = delegateToRepository(repo.loadPublicProfile);
 export const findPublicStudentWithResume = delegateToRepository(repo.findPublicStudentWithResume);
 
+export const findPublicRandomStudents = delegateToRepository(repo.findPublicRandomStudents);
+
 export const findCertificateById = delegateToRepository(repo.findCertificateById);
 export const findAchievementById = delegateToRepository(repo.findAchievementById);
 export const findResumeById = delegateToRepository(repo.findResumeById);
