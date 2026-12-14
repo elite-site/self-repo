@@ -31,7 +31,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ notes, className }) => {
         '[&_ul]:mb-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:text-sm [&_ul]:text-ink-secondary',
         '[&_ol]:mb-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:text-sm [&_ol]:text-ink-secondary',
         '[&_li]:mb-1',
-        '[&_blockquote]:border-l-4 [&_blockquote]:border-brand [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-ink-muted',
+        '[&_blockquote]:border-l [&_blockquote]:border-brand [&_blockquote]:bg-surface-sunken/70 [&_blockquote]:rounded-r-lg [&_blockquote]:py-2 [&_blockquote]:px-4 [&_blockquote]:italic [&_blockquote]:text-ink-muted',
         '[&_code]:rounded [&_code]:bg-surface-sunken [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-xs [&_code]:text-ink',
         '[&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-surface-sunken [&_pre]:p-4 [&_pre]:font-mono [&_pre]:text-xs',
         '[&_table]:w-full [&_table]:border-collapse [&_table]:text-sm',

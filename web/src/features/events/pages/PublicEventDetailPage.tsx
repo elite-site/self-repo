@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Calendar, Clock, Users, ArrowLeft, ShieldCheck, AlertCircle, Sparkles } from 'lucide-react';
+import { Calendar, Clock, Users, ArrowLeft, ShieldCheck, AlertCircle } from 'lucide-react';
 import { eventsApi } from '../api';
 import { PublicEventDetail } from '../types';
 import { StudentSession } from '@/shared/types';
 import { Navbar } from '@/shared/layout/Navbar';
 import { FooterReveal } from '@/shared/layout/FooterReveal';
 import { SkeletonPage } from '@/shared/ui/Skeleton';
-import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
+import { AsymGrid, AsymFeatured, AsymSide } from '@/shared/layout/AsymLayout';
 import { authApi } from '@/features/auth/api';
 
 interface PublicEventDetailPageProps {
@@ -56,55 +56,62 @@ export const PublicEventDetailPage: React.FC<PublicEventDetailPageProps> = ({ se
         <div className="mx-auto max-w-canvas px-6 sm:px-10">
           <Link
             to="/events"
-            className="inline-flex items-center gap-1.5 text-body-sm text-ink-secondary hover:text-ink font-semibold mb-6 transition-colors"
+            className="mb-6 inline-flex min-h-[44px] items-center gap-1.5 text-body-sm font-semibold text-ink-secondary transition-colors hover:text-ink"
           >
-            <ArrowLeft className="w-4 h-4" /> Back to all events
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span>Back to all events</span>
           </Link>
 
           {loading ? (
             <SkeletonPage label="Loading event details" cards={1} rows={4} />
           ) : error || !event ? (
-            <div className="surface max-w-md mx-auto p-8 text-center space-y-4 rounded-2xl border border-edge">
-              <AlertCircle className="w-12 h-12 text-status-rejected mx-auto" />
-              <h1 className="font-heading text-headline-sm font-bold">{error || 'Event not found'}</h1>
-              <Link to="/events" className="btn btn-primary min-h-[44px]">Browse events</Link>
+            <div className="mx-auto max-w-md space-y-4 rounded-2xl border border-edge bg-surface p-8 text-center">
+              <AlertCircle className="mx-auto h-12 w-12 text-status-rejected" aria-hidden="true" />
+              <h1 className="font-display text-2xl font-bold text-ink">{error || 'Event not found'}</h1>
+              <Link to="/events" className="btn btn-primary min-h-[44px]">
+                Browse events
+              </Link>
             </div>
           ) : (
             <article className="space-y-8" data-reveal>
               <AsymGrid>
-                <AsymFeatured cols="8" className="surface p-6 sm:p-8 rounded-2xl border border-edge space-y-6">
+                <AsymFeatured cols="8" className="space-y-6 rounded-2xl border border-edge bg-surface p-6 sm:p-8">
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="badge badge-brand text-xs uppercase">{event.type || 'EVENT'}</span>
+                      <span className="badge badge-brand text-xs">{event.type || 'EVENT'}</span>
                       {event.eligibility && (
-                        <span className="badge badge-outline text-xs">{event.eligibility}</span>
+                        <span className="badge badge-draft text-xs">{event.eligibility}</span>
                       )}
                     </div>
-                    <h1 className="font-heading text-headline-lg font-bold text-ink sm:text-headline-xl">
+                    <h1 className="font-display text-3xl font-extrabold leading-[1.1] tracking-[-0.025em] text-ink sm:text-4xl">
                       {event.title}
                     </h1>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="surface-sunken p-4 rounded-xl flex items-center gap-3">
-                      <Calendar className="w-5 h-5 text-brand shrink-0" />
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="flex items-center gap-3 rounded-xl border border-edge bg-surface-sunken p-4">
+                      <Calendar className="h-5 w-5 shrink-0 text-ink-brand" aria-hidden="true" />
                       <div>
                         <div className="text-label-xs text-ink-muted">Event date</div>
-                        <div className="text-body-sm font-bold text-ink">{formatDate(event.date)}</div>
+                        <div className="font-mono text-sm font-bold tabular-nums text-ink">
+                          {formatDate(event.date)}
+                        </div>
                       </div>
                     </div>
-                    <div className="surface-sunken p-4 rounded-xl flex items-center gap-3">
-                      <Clock className="w-5 h-5 text-status-review shrink-0" />
+                    <div className="flex items-center gap-3 rounded-xl border border-edge bg-surface-sunken p-4">
+                      <Clock className="h-5 w-5 shrink-0 text-status-review" aria-hidden="true" />
                       <div>
                         <div className="text-label-xs text-ink-muted">Registration deadline</div>
-                        <div className="text-body-sm font-bold text-ink">{formatDate(event.deadline)}</div>
+                        <div className="font-mono text-sm font-bold tabular-nums text-ink">
+                          {formatDate(event.deadline)}
+                        </div>
                       </div>
                     </div>
-                    <div className="surface-sunken p-4 rounded-xl flex items-center gap-3">
-                      <Users className="w-5 h-5 text-status-changes shrink-0" />
+                    <div className="flex items-center gap-3 rounded-xl border border-edge bg-surface-sunken p-4">
+                      <Users className="h-5 w-5 shrink-0 text-status-changes" aria-hidden="true" />
                       <div>
                         <div className="text-label-xs text-ink-muted">Format</div>
-                        <div className="text-body-sm font-bold text-ink">
+                        <div className="font-mono text-sm font-bold tabular-nums text-ink">
                           {event.maxTeamSize && event.maxTeamSize > 1 ? `Team (max ${event.maxTeamSize})` : 'Individual'}
                         </div>
                       </div>
@@ -112,9 +119,9 @@ export const PublicEventDetailPage: React.FC<PublicEventDetailPageProps> = ({ se
                   </div>
 
                   {event.description && (
-                    <div className="space-y-3 pt-4 border-t border-edge">
-                      <h2 className="font-heading text-headline-sm font-bold text-ink">Event Overview</h2>
-                      <p className="text-body-md text-ink-secondary leading-relaxed whitespace-pre-wrap">
+                    <div className="space-y-3 border-t border-edge pt-5">
+                      <h2 className="font-display text-xl font-bold text-ink">Event Overview</h2>
+                      <p className="max-w-[65ch] whitespace-pre-wrap text-body-md leading-relaxed text-ink-secondary">
                         {event.description}
                       </p>
                     </div>
@@ -122,37 +129,40 @@ export const PublicEventDetailPage: React.FC<PublicEventDetailPageProps> = ({ se
                 </AsymFeatured>
 
                 <AsymSide cols="4">
-                  <AsymAccent className="flex flex-col justify-between h-full p-6 card-lift">
+                  <div className="flex h-full flex-col justify-between rounded-2xl border border-edge bg-surface p-6">
                     <div className="space-y-4">
-                      <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand">
-                        <Sparkles size={16} aria-hidden="true" />
-                        Join This Event
-                      </span>
-                      <p className="text-body-xs text-ink-secondary leading-relaxed">
-                        Registration is open exclusively to SASI students. Sign in to submit your entry or invite teammates to join your squad.
+                      <h2 className="font-display text-lg font-bold text-ink">
+                        Registration
+                      </h2>
+                      <p className="text-body-xs leading-relaxed text-ink-secondary">
+                        Registration is open exclusively to SASI students. Sign in to submit your entry or invite teammates to your squad.
                       </p>
-                      <div className="space-y-2 pt-2 text-label-xs font-mono text-ink-secondary">
-                        <div className="flex justify-between">
-                          <span>Eligibility:</span>
-                          <span className="text-ink font-sans">{event.eligibility || 'Open to All'}</span>
+                      <div className="space-y-2.5 border-t border-edge pt-4 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-ink-muted">Eligibility</span>
+                          <span className="font-semibold text-ink">
+                            {event.eligibility || 'Open to All'}
+                          </span>
                         </div>
-                        <div className="flex justify-between">
-                          <span>Team Max:</span>
-                          <span className="text-ink font-sans">{event.maxTeamSize || 1} members</span>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-ink-muted">Team max</span>
+                          <span className="font-mono tabular-nums font-semibold text-ink">
+                            {event.maxTeamSize || 1} {(event.maxTeamSize || 1) === 1 ? 'member' : 'members'}
+                          </span>
                         </div>
                       </div>
                     </div>
 
-                    <div className="pt-6 mt-6 border-t border-brand/20">
+                    <div className="mt-6 border-t border-edge pt-5">
                       <a
                         href={authApi.getOAuthAuthorizeUrl()}
-                        className="btn btn-primary w-full min-h-[44px] inline-flex items-center justify-center gap-2 shadow-sm"
+                        className="btn btn-primary w-full min-h-[44px] rounded-xl"
                       >
-                        <ShieldCheck className="w-4 h-4" />
+                        <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                         <span>Sign in to register</span>
                       </a>
                     </div>
-                  </AsymAccent>
+                  </div>
                 </AsymSide>
               </AsymGrid>
             </article>

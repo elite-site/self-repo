@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Search, CalendarX2, Sparkles, Calendar, ShieldCheck } from 'lucide-react';
+import { Search, CalendarX2, Calendar, ShieldCheck } from 'lucide-react';
 import { eventsApi } from '../api';
 import { Event } from '../types';
 import { StudentSession } from '@/shared/types';
@@ -8,8 +8,7 @@ import { FooterReveal } from '@/shared/layout/FooterReveal';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { SkeletonPage } from '@/shared/ui/Skeleton';
-import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
-import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryLayout';
+import { AsymGrid, AsymFeatured, AsymSide } from '@/shared/layout/AsymLayout';
 import { EventCard } from '../components';
 
 interface PublicEventsPageProps {
@@ -60,21 +59,19 @@ export const PublicEventsPage: React.FC<PublicEventsPageProps> = ({ session, onL
             <AsymGrid>
               <AsymFeatured cols="8" className="flex flex-col justify-between">
                 <div>
-                  <span className="badge badge-brand mb-3 uppercase tracking-widest text-[11px] font-bold inline-flex items-center gap-1.5">
-                    <Sparkles size={13} aria-hidden="true" />
-                    Department of Information Technology
-                  </span>
-                  <h1 className="mt-1 font-heading text-headline-xl-mobile font-extrabold tracking-tight text-ink sm:text-headline-xl">
+                  <h1 className="font-display text-4xl font-extrabold leading-[1.08] tracking-[-0.03em] text-ink sm:text-5xl">
                     Department Events
                   </h1>
-                  <p className="mt-3 text-body-lg text-ink-secondary max-w-2xl">
-                    Hackathons, technical symposiums, coding competitions and guest lectures hosted by SASI IT.
+                  <p className="mt-3 max-w-2xl text-body-lg text-ink-secondary">
+                    Hackathons, technical symposiums, coding competitions, and guest lectures hosted by SASI IT.
                   </p>
                 </div>
 
-                <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="relative w-full max-w-md">
-                    <label htmlFor="public-events-search" className="sr-only">Search events</label>
+                    <label htmlFor="public-events-search" className="sr-only">
+                      Search events
+                    </label>
                     <Search
                       size={16}
                       className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted"
@@ -85,35 +82,35 @@ export const PublicEventsPage: React.FC<PublicEventsPageProps> = ({ session, onL
                       type="search"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
-                      placeholder="Search events by title, description or type…"
-                      className="input pl-10 min-h-[42px]"
+                      placeholder="Search events by title, description, or type…"
+                      className="input min-h-[44px] rounded-xl pl-10"
                     />
                   </div>
-                  <p className="text-label-sm font-mono text-ink-muted shrink-0">
+                  <p className="shrink-0 font-mono text-xs tabular-nums text-ink-muted">
                     {filtered.length} {filtered.length === 1 ? 'event' : 'events'} listed
                   </p>
                 </div>
               </AsymFeatured>
 
               <AsymSide cols="4">
-                <AsymAccent className="flex flex-col justify-between h-full p-6 card-lift">
+                <div className="flex h-full flex-col justify-between rounded-2xl border border-edge bg-surface p-6">
                   <div className="space-y-3">
-                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand">
-                      <Calendar size={16} aria-hidden="true" />
+                    <div className="flex items-center gap-2 font-display text-base font-bold text-ink">
+                      <Calendar size={17} className="text-ink-brand" aria-hidden="true" />
                       <span>Participation Guide</span>
                     </div>
-                    <p className="text-body-xs text-ink-secondary leading-relaxed">
-                      All schedules and venue information are public. To register as an individual or team, sign in with your verified SASI student account.
+                    <p className="text-body-xs leading-relaxed text-ink-secondary">
+                      All schedules and venue details are public. To register as an individual or team, sign in with your verified SASI student account.
                     </p>
                   </div>
-                  <div className="pt-4 border-t border-brand/20 flex items-center justify-between text-label-xs font-mono text-ink-secondary">
-                    <span className="inline-flex items-center gap-1 text-ink-brand">
-                      <ShieldCheck size={14} />
-                      Verified Students
+                  <div className="mt-5 flex items-center justify-between border-t border-edge pt-4 font-mono text-xs text-ink-secondary">
+                    <span className="inline-flex items-center gap-1.5 text-ink-brand">
+                      <ShieldCheck size={14} aria-hidden="true" />
+                      <span>SASI Students</span>
                     </span>
                     <span className="badge badge-brand">Active Season</span>
                   </div>
-                </AsymAccent>
+                </div>
               </AsymSide>
             </AsymGrid>
           </header>
@@ -130,13 +127,17 @@ export const PublicEventsPage: React.FC<PublicEventsPageProps> = ({ session, onL
                 description={search ? 'Try clearing your search query.' : 'There are no department events scheduled at this moment.'}
               />
             ) : (
-              <MasonryGrid cols={3} role="list" aria-label="Department events">
+              <div
+                className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
+                role="list"
+                aria-label="Department events"
+              >
                 {filtered.map((e) => (
-                  <MasonryItem key={e.id} className="card-lift">
+                  <div key={e.id} className="card-lift rounded-2xl">
                     <EventCard event={e} />
-                  </MasonryItem>
+                  </div>
                 ))}
-              </MasonryGrid>
+              </div>
             )}
           </div>
         </div>

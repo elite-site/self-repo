@@ -76,7 +76,7 @@ export const DashboardLearningCard: React.FC<DashboardLearningCardProps> = ({ cl
           </div>
           <Link
             to="/learning"
-            className="flex items-center gap-1 text-label-sm font-semibold text-brand hover:underline"
+            className="inline-flex items-center gap-1 min-h-[44px] text-label-sm font-semibold text-brand hover:underline"
           >
             <span>Browse courses</span>
             <ChevronRight className="size-4" aria-hidden="true" />
@@ -103,7 +103,7 @@ export const DashboardLearningCard: React.FC<DashboardLearningCardProps> = ({ cl
 
     return (
       <Card
-        className={cn('p-5 sm:p-6 transition-all duration-normal border border-edge bg-surface shadow-xs', className)}
+        className={cn('p-5 sm:p-6 transition-[border-color] duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] border border-edge bg-surface shadow-none hover:border-edge-strong', className)}
         aria-labelledby="learninghub-dashboard-heading"
       >
         <div className="flex items-center justify-between gap-3 pb-3 border-b border-edge">
@@ -119,7 +119,7 @@ export const DashboardLearningCard: React.FC<DashboardLearningCardProps> = ({ cl
 
           <Link
             to="/learning"
-            className="flex items-center gap-1 text-label-sm font-semibold text-brand hover:underline shrink-0"
+            className="inline-flex items-center gap-1 min-h-[44px] text-label-sm font-semibold text-brand hover:underline shrink-0"
           >
             <span>All courses</span>
             <ChevronRight className="size-4" aria-hidden="true" />
@@ -171,13 +171,13 @@ export const DashboardLearningCard: React.FC<DashboardLearningCardProps> = ({ cl
             />
 
             <div className="pt-1 flex flex-wrap items-center gap-3">
-              <Link to={resumeLink} className="btn btn-primary text-xs sm:text-sm px-4 py-2 gap-1.5 shrink-0">
+              <Link to={resumeLink} className="btn btn-primary min-h-[44px] text-xs sm:text-sm px-4 py-2 gap-1.5 shrink-0">
                 <Play className="size-3.5 fill-current" aria-hidden="true" />
                 <span>Resume lesson</span>
               </Link>
               <Link
                 to={`/learning/courses/${courseSlug}`}
-                className="btn btn-secondary text-xs sm:text-sm px-3.5 py-2 shrink-0"
+                className="btn btn-secondary min-h-[44px] text-xs sm:text-sm px-3.5 py-2 shrink-0"
               >
                 Course syllabus
               </Link>
@@ -194,7 +194,7 @@ export const DashboardLearningCard: React.FC<DashboardLearningCardProps> = ({ cl
 
   return (
     <Card
-      className={cn('p-5 sm:p-6 transition-all duration-normal border border-edge bg-surface shadow-xs', className)}
+      className={cn('p-5 sm:p-6 transition-[border-color] duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] border border-edge bg-surface shadow-none hover:border-edge-strong', className)}
       aria-labelledby="learninghub-dashboard-heading"
     >
       <div className="flex items-center justify-between gap-3 pb-3 border-b border-edge">
@@ -210,7 +210,7 @@ export const DashboardLearningCard: React.FC<DashboardLearningCardProps> = ({ cl
 
         <Link
           to="/learning"
-          className="flex items-center gap-1 text-label-sm font-semibold text-brand hover:underline shrink-0"
+          className="inline-flex items-center gap-1 min-h-[44px] text-label-sm font-semibold text-brand hover:underline shrink-0"
         >
           <span>View all</span>
           <ChevronRight className="size-4" aria-hidden="true" />
@@ -236,13 +236,13 @@ export const DashboardLearningCard: React.FC<DashboardLearningCardProps> = ({ cl
 
         <div className="min-w-0 flex-1 space-y-2 w-full">
           <div>
-            <div className="flex flex-wrap items-center gap-2 mb-1">
-              {course.category && <span className="text-label-xs uppercase font-semibold text-brand tracking-wider">{course.category}</span>}
-              {course.level && <Badge label={course.level} variant="neutral" dot={false} />}
-            </div>
             <h3 className="font-heading text-headline-sm font-bold text-ink">
               {course.title}
             </h3>
+            <div className="flex flex-wrap items-center gap-2 mt-1">
+              {course.category && <span className="text-xs font-semibold text-brand">{course.category}</span>}
+              {course.level && <Badge label={course.level} variant="neutral" dot={false} />}
+            </div>
             {course.description && (
               <p className="mt-1 text-body-xs text-ink-secondary line-clamp-2">
                 {course.description}
@@ -250,7 +250,7 @@ export const DashboardLearningCard: React.FC<DashboardLearningCardProps> = ({ cl
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted tabular-nums">
             <span className="flex items-center gap-1">
               <BookOpen className="size-3.5" aria-hidden="true" />
               {course.lessonCount} {course.lessonCount === 1 ? 'lesson' : 'lessons'}
@@ -267,7 +267,7 @@ export const DashboardLearningCard: React.FC<DashboardLearningCardProps> = ({ cl
           </div>
 
           <div className="pt-2">
-            <Link to={coursePath} className="btn btn-primary text-xs sm:text-sm px-4 py-2 gap-1.5 shrink-0">
+            <Link to={coursePath} className="btn btn-primary min-h-[44px] text-xs sm:text-sm px-4 py-2 gap-1.5 shrink-0">
               <Play className="size-3.5 fill-current" aria-hidden="true" />
               <span>Try this course</span>
               <ArrowRight className="size-3.5" aria-hidden="true" />

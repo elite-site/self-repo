@@ -32,9 +32,8 @@ export const ResumePage: React.FC = () => {
       <AsymGrid>
         <AsymFeatured cols="8">
           <div className="space-y-4">
-            <header className="space-y-2">
-              <span className="badge badge-brand text-xs font-semibold">Career Credentials</span>
-              <h1 className="text-headline-md font-black text-ink font-heading sm:text-headline-lg">
+            <header className="space-y-1.5">
+              <h1 className="text-headline-md font-bold text-ink font-heading sm:text-headline-lg">
                 Resume & ATS Readiness
               </h1>
               <p className="text-body-md text-ink-secondary max-w-xl">
@@ -43,25 +42,23 @@ export const ResumePage: React.FC = () => {
             </header>
 
             {resumeData && (
-              <div className="card-lift">
-                <ResumeStatusCard
-                  resume={resumeData}
-                  deleting={deleting}
-                  onDelete={handleDelete}
-                />
-              </div>
+              <ResumeStatusCard
+                resume={resumeData}
+                deleting={deleting}
+                onDelete={handleDelete}
+              />
             )}
           </div>
         </AsymFeatured>
 
         <AsymSide cols="4">
-          <AsymAccent className="flex flex-col justify-between h-full">
+          <AsymAccent className="flex flex-col justify-between h-full shadow-none hover:translate-y-0 hover:shadow-none">
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand">
-                  <FileCheck2 size={16} aria-hidden="true" />
-                  ATS Readiness
-                </span>
+                <h2 className="font-heading text-headline-sm font-bold text-ink flex items-center gap-2">
+                  <FileCheck2 size={16} className="text-brand shrink-0" aria-hidden="true" />
+                  <span>ATS Readiness</span>
+                </h2>
                 <span className={`badge ${resumeData?.status === 'APPROVED' ? 'badge-approved' : 'badge-pending'} text-[11px]`}>
                   {resumeData?.status === 'APPROVED' ? 'Verified' : resumeData ? 'Under Review' : 'Missing'}
                 </span>
@@ -81,9 +78,9 @@ export const ResumePage: React.FC = () => {
                   href={downloadUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn btn-primary text-xs px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 min-h-[36px]"
+                  className="btn btn-primary text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 min-h-[44px] transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
                 >
-                  <Download size={13} />
+                  <Download size={13} aria-hidden="true" />
                   <span>Download Active Resume</span>
                 </a>
               </div>

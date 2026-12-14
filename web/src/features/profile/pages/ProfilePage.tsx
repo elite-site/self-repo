@@ -66,19 +66,19 @@ export const ProfilePage: React.FC = () => {
         </AsymFeatured>
 
         <AsymSide cols="4">
-          <AsymAccent className="flex flex-col justify-between h-full">
+          <AsymAccent className="flex flex-col justify-between h-full shadow-none hover:translate-y-0 hover:shadow-none">
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand">
-                  <ShieldCheck size={16} aria-hidden="true" />
-                  Academic Profile
-                </span>
+                <h2 className="font-heading text-headline-sm font-bold text-ink flex items-center gap-2">
+                  <ShieldCheck size={16} className="text-brand shrink-0" aria-hidden="true" />
+                  <span>Academic Profile</span>
+                </h2>
                 <span className="badge badge-brand text-[11px]">Verified</span>
               </div>
               <p className="text-body-xs text-ink-secondary leading-relaxed">
                 Official academic records are synchronized with the Department of Information Technology. If any information needs updating, submit a change request.
               </p>
-              <div className="space-y-1.5 pt-2 text-label-xs font-mono text-ink-secondary">
+              <div className="space-y-1.5 pt-2 text-label-xs font-mono text-ink-secondary tabular-nums">
                 <div>Roll No: <span className="font-bold text-ink">{profile.rollNo}</span></div>
                 <div>Batch: <span className="text-ink">Year {profile.year} - Sec {profile.section}</span></div>
                 <div>Department: <span className="text-ink">{profile.branch || 'IT'}</span></div>
@@ -89,13 +89,13 @@ export const ProfilePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setModalOpen(true)}
-                className="btn btn-secondary text-xs px-3 py-1.5 rounded-full"
+                className="btn btn-secondary text-xs px-3.5 py-2 min-h-[44px] rounded-full transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
               >
                 Request Correction
               </button>
               <Link
                 to="/profile/edit"
-                className="btn btn-primary text-xs px-3 py-1.5 rounded-full inline-flex items-center gap-1"
+                className="btn btn-primary text-xs px-3.5 py-2 min-h-[44px] rounded-full inline-flex items-center gap-1.5 transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
               >
                 <Edit3 size={12} aria-hidden="true" />
                 Edit Profile

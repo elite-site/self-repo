@@ -52,12 +52,11 @@ export const TeamsPage: React.FC = () => {
         <AsymFeatured cols="8">
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <span className="badge badge-brand text-xs font-semibold">Collaboration Hub</span>
-                <h1 className="mt-1 text-headline-md font-black text-ink font-heading sm:text-headline-lg">
+              <div className="space-y-1">
+                <h1 className="text-headline-md font-bold text-ink font-heading sm:text-headline-lg">
                   Hackathon & Project Teams
                 </h1>
-                <p className="mt-1 text-body-sm text-ink-muted">
+                <p className="text-body-sm text-ink-muted">
                   Form collaborative squads with peers across sections for department hackathons and challenges.
                 </p>
               </div>
@@ -67,7 +66,7 @@ export const TeamsPage: React.FC = () => {
                   onClick={openCreateModal}
                   disabled={events.length === 0}
                   title={events.length === 0 ? 'No active event available to create a team for.' : undefined}
-                  className="btn btn-primary inline-flex items-center gap-1.5 shrink-0 min-h-[44px] px-5 shadow-sm"
+                  className="btn btn-primary inline-flex items-center gap-1.5 shrink-0 min-h-[44px] px-5 transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
                 >
                   <Plus className="w-4 h-4" aria-hidden="true" />
                   <span>Create team</span>
@@ -84,21 +83,21 @@ export const TeamsPage: React.FC = () => {
         </AsymFeatured>
 
         <AsymSide cols="4">
-          <AsymAccent className="flex flex-col justify-between h-full">
+          <AsymAccent className="flex flex-col justify-between h-full shadow-none hover:translate-y-0 hover:shadow-none">
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand">
-                  <Sparkles size={16} aria-hidden="true" />
-                  Teamwork Spotlight
-                </span>
-                <span className="badge badge-brand text-[11px]">
+                <h2 className="font-heading text-headline-sm font-bold text-ink flex items-center gap-2">
+                  <Sparkles size={16} className="text-brand shrink-0" aria-hidden="true" />
+                  <span>Teamwork Spotlight</span>
+                </h2>
+                <span className="badge badge-brand text-[11px] tabular-nums">
                   {teams.length} Squads
                 </span>
               </div>
               <p className="text-body-xs text-ink-secondary leading-relaxed">
                 Connect and collaborate across academic sections. Team captains can invite members via student roll number.
               </p>
-              <div className="space-y-1.5 pt-1 text-label-xs font-mono text-ink-secondary">
+              <div className="space-y-1.5 pt-1 text-label-xs font-mono text-ink-secondary tabular-nums">
                 <div>Active Teams: <span className="font-bold text-ink">{teams.length}</span></div>
                 <div>Pending Invites: <span className="text-ink">{invitations.length}</span></div>
               </div>
@@ -108,9 +107,9 @@ export const TeamsPage: React.FC = () => {
               <div className="mt-4 pt-3 border-t border-brand/20">
                 <button
                   onClick={openCreateModal}
-                  className="btn btn-primary text-xs w-full min-h-[38px] inline-flex items-center justify-center gap-1.5"
+                  className="btn btn-primary text-xs w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
                 >
-                  <Plus size={14} />
+                  <Plus size={14} aria-hidden="true" />
                   <span>Start a New Team</span>
                 </button>
               </div>

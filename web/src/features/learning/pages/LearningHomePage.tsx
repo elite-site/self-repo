@@ -94,15 +94,17 @@ export const LearningHomePage: React.FC = () => {
           {hero ? (
             <section
               aria-label="Featured Course"
-              className="relative overflow-hidden rounded-2xl border border-edge bg-surface-raised p-6 shadow-sm sm:p-8 space-y-4"
+              className="relative overflow-hidden rounded-2xl border border-edge bg-surface-raised p-6 sm:p-8 space-y-4"
             >
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft/30 px-3 py-1 text-xs font-semibold text-brand">
-                <Sparkles className="size-3.5" aria-hidden="true" />
-                <span>{hero.isEnrolled ? 'Continue Learning' : 'Featured Course'}</span>
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl font-heading">
+                  {hero.title}
+                </h1>
+                <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand shrink-0">
+                  <Sparkles className="size-3.5" aria-hidden="true" />
+                  <span>{hero.isEnrolled ? 'Continue Learning' : 'Featured Course'}</span>
+                </span>
               </div>
-              <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl lg:text-4xl font-heading">
-                {hero.title}
-              </h1>
               <p className="line-clamp-2 text-sm text-ink-secondary leading-relaxed max-w-2xl">
                 {hero.description}
               </p>
@@ -120,15 +122,16 @@ export const LearningHomePage: React.FC = () => {
             </section>
           ) : (
             <div className="rounded-2xl border border-edge bg-surface-raised p-6 sm:p-8 space-y-3">
-              <span className="badge badge-brand text-xs">Department Learning Hub</span>
-              <h1 className="text-2xl sm:text-3xl font-bold text-ink font-heading">Learning Hub</h1>
-              <p className="text-sm text-ink-secondary max-w-xl">
-                Springboard your engineering skills with curated courses, verified certificates, and interactive lessons.
-              </p>
-              <div className="pt-2">
-                <Link to="/learning/courses" className="btn btn-primary inline-flex items-center gap-2 min-h-[44px]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <h1 className="text-2xl sm:text-3xl font-bold text-ink font-heading">Learning Hub</h1>
+                  <p className="text-sm text-ink-secondary max-w-xl">
+                    Springboard your engineering skills with curated courses, verified certificates, and interactive lessons.
+                  </p>
+                </div>
+                <Link to="/learning/courses" className="btn btn-primary inline-flex items-center gap-2 min-h-[44px] shrink-0 self-start sm:self-auto">
                   <span>Explore Catalog</span>
-                  <ArrowRight size={14} />
+                  <ArrowRight size={14} aria-hidden="true" />
                 </Link>
               </div>
             </div>
@@ -136,30 +139,27 @@ export const LearningHomePage: React.FC = () => {
         </AsymFeatured>
 
         <AsymSide cols="4">
-          <AsymAccent className="flex flex-col justify-between h-full">
+          <AsymAccent className="flex flex-col justify-between h-full shadow-none hover:translate-y-0 hover:shadow-none">
             <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand">
-                  <GraduationCap size={16} aria-hidden="true" />
-                  Learning Spotlight
-                </span>
-                <span className="badge badge-brand text-[11px]">Enrolled</span>
-              </div>
+              <h2 className="font-heading text-headline-sm font-bold text-ink flex items-center gap-2">
+                <GraduationCap size={18} className="text-brand shrink-0" aria-hidden="true" />
+                <span>Learning Spotlight</span>
+              </h2>
               <p className="text-body-xs text-ink-secondary leading-relaxed">
                 Complete assignments, quizzes, and projects to earn badges and boost your placement readiness.
               </p>
-              <div className="space-y-1 pt-1 text-label-xs font-mono text-ink-secondary">
+              <div className="space-y-1 pt-1 text-label-xs font-mono text-ink-secondary tabular-nums">
                 <div>Active: <span className="font-bold text-ink">{data.rows.continueLearning?.length || 0} courses</span></div>
                 <div>Assigned: <span className="text-ink">{data.rows.assignedToYou?.length || 0} tasks</span></div>
               </div>
             </div>
 
             <div className="mt-4 pt-3 border-t border-brand/20 flex flex-wrap items-center gap-2">
-              <Link to="/learning/my-learning" className="btn btn-primary text-xs px-3.5 py-1.5 rounded-full inline-flex items-center gap-1">
+              <Link to="/learning/my-learning" className="btn btn-primary text-xs px-4 py-2 min-h-[44px] rounded-full inline-flex items-center gap-1.5 transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]">
                 <span>My Learning</span>
-                <ArrowRight size={12} />
+                <ArrowRight size={12} aria-hidden="true" />
               </Link>
-              <Link to="/learning/courses" className="btn btn-secondary text-xs px-3.5 py-1.5 rounded-full">
+              <Link to="/learning/courses" className="btn btn-secondary text-xs px-4 py-2 min-h-[44px] rounded-full inline-flex items-center transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]">
                 All Courses
               </Link>
             </div>

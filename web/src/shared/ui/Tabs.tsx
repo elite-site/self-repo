@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { cn } from '@/shared/lib/cn';
-import { transitionTabSpring } from '@/shared/lib/motion';
+import { MOTION_SPRINGS } from '@/shared/lib/motion';
 
 /**
  * Tabs — REDESIGN_PLAN §4.8.
@@ -58,12 +58,16 @@ const LIST_CLASSES: Record<TabsVariant, string> = {
  * underline sits *on* the rule rather than floating above it, and `relative`
  * anchors the indicator to the trigger rather than to the whole list.
  */
-const TRIGGER_BASE = 'relative shrink-0 whitespace-nowrap transition-colors duration-quick';
+const TRIGGER_BASE =
+  'relative inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap ' +
+  'font-ui transition-colors duration-quick ' +
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring ' +
+  'focus-visible:ring-offset-2 focus-visible:ring-offset-surface';
 
 /** Active is never colour alone: it is also the heavier weight (§3.4). */
 const TRIGGER_CLASSES: Record<TabsVariant, { active: string; idle: string }> = {
   line: {
-    active: '-mb-px px-4 py-2.5 text-label-lg font-semibold text-brand',
+    active: '-mb-px px-4 py-2.5 text-label-lg font-semibold text-ink-brand',
     idle: '-mb-px px-4 py-2.5 text-label-lg text-ink-secondary hover:text-ink',
   },
   pill: {
@@ -73,8 +77,8 @@ const TRIGGER_CLASSES: Record<TabsVariant, { active: string; idle: string }> = {
 };
 
 const INDICATOR_CLASSES: Record<TabsVariant, string> = {
-  line: 'absolute inset-x-0 bottom-0 h-0.5 bg-brand',
-  pill: 'absolute inset-0 rounded-full bg-brand',
+  line: 'absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-brand',
+  pill: 'absolute inset-0 z-0 rounded-full bg-brand',
 };
 
 /**
@@ -193,7 +197,7 @@ export const TabsTrigger: React.FC<TabsTriggerProps> = ({
         className,
       )}
     >
-      {children}
+      <span className="relative z-10 flex items-center gap-2">{children}</span>
       {isSelected &&
         (config.reduced ? (
           <span aria-hidden="true" className={INDICATOR_CLASSES[variant]} />
@@ -202,7 +206,7 @@ export const TabsTrigger: React.FC<TabsTriggerProps> = ({
             aria-hidden="true"
             layoutId={config.layoutId}
             className={INDICATOR_CLASSES[variant]}
-            transition={transitionTabSpring}
+            transition={MOTION_SPRINGS.tab}
           />
         ))}
     </TabsPrimitive.Trigger>

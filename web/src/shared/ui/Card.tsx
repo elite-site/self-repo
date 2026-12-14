@@ -31,7 +31,7 @@ export interface CardProps extends Omit<HTMLMotionProps<'div'>, 'children'> {
 
 const BASE =
   'rounded-xl p-6 ' +
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ' +
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring ' +
   'focus-visible:ring-offset-2 focus-visible:ring-offset-surface';
 
 const VARIANT: Record<CardVariant, string> = {
@@ -42,7 +42,8 @@ const VARIANT: Record<CardVariant, string> = {
   ghost: 'border border-edge bg-transparent',
   // §4.8 subtle-brand fill; the preset spells that token `brand-soft`.
   brand: 'border border-brand bg-brand-soft',
-  interactive: 'border border-edge bg-surface shadow-sm enabled:hover:shadow-md',
+  interactive:
+    'border border-edge bg-surface shadow-sm transition-all duration-quick hover:border-edge-strong hover:shadow-md',
 };
 
 interface HoverProps {

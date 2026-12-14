@@ -27,8 +27,8 @@ const VARIANT: Record<BadgeVariant, string> = {
   danger: 'bg-danger-subtle text-danger',
   info: 'bg-info-subtle text-info',
   neutral: 'bg-surface-sunken text-ink-secondary',
-  // §4.8 subtle-brand fill; the preset spells that token `brand-soft`.
-  brand: 'bg-brand-soft text-brand',
+  // §4.8 subtle-brand fill; `brand-soft-text` maintains AA contrast in both themes.
+  brand: 'bg-brand-soft text-brand-soft-text',
 };
 
 export const Badge: React.FC<BadgeProps> = ({
@@ -40,7 +40,7 @@ export const Badge: React.FC<BadgeProps> = ({
 }) => (
   <span
     className={cn(
-      'inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-ui text-xs font-semibold',
+      'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-ui text-xs font-semibold tracking-tight',
       VARIANT[variant],
       className,
     )}

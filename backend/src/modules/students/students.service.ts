@@ -16,3 +16,5 @@ export * from './services/video.service';
 export * from './services/videoRecord.service';
 export * from './services/videoStream.service';
 export * from './services/resume.service';
+export * from './services/onboarding.service';
+export * from './services/resumeParser.service';

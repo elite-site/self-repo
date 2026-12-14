@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
-import { selectVariantsByName, transitionTabSpring } from '@/shared/lib/motion';
+import { MOTION_SPRINGS, selectVariantsByName } from '@/shared/lib/motion';
 import { prefetchRoute } from '@/shared/utils/prefetch';
 
 const isLearningHubEnabled = import.meta.env.VITE_FEATURE_LEARNINGHUB !== 'false';
@@ -212,6 +212,8 @@ export interface NavItemProps {
   layout?: 'inline' | 'stacked';
   /** Closes the sheet the row lives in. */
   onNavigate?: () => void;
+  /** Suppresses the shared layoutId indicator (e.g. when a sibling tab like "More" owns it). */
+  hideActiveIndicator?: boolean;
   className?: string;
 }
 
@@ -225,9 +227,8 @@ const ICON_SIZE = 18;
  *
  * Three things carry "you are here", not one (§3.4, "colour alone is never the
  * sole differentiator"): react-router puts `aria-current="page"` on the active
- * link, the row goes to `font-semibold`, and a marker appears — a trailing dot
- * inline, the travelling rule when stacked. A background tint alone would leave
- * the row unlabelled for a screen reader and hard to find at a glance.
+ * link, the row goes to `font-semibold`, and a marker appears — a sliding bar/pill
+ * inline, the travelling rule when stacked.
  */
 export const NavItem: React.FC<NavItemProps> = ({
   entry,
@@ -236,6 +237,7 @@ export const NavItem: React.FC<NavItemProps> = ({
   badge = 0,
   layout = 'inline',
   onNavigate,
+  hideActiveIndicator = false,
   className,
 }) => {
   const shouldReduce = useReducedMotion();
@@ -243,6 +245,7 @@ export const NavItem: React.FC<NavItemProps> = ({
   const stacked = layout === 'stacked';
   const count = formatCount(badge);
   const pressProps = selectVariantsByName(shouldReduce, 'buttonPress');
+  const usesSidebarIndicator = !stacked && !showDescription;
 
   return (
     <NavLink
@@ -255,16 +258,18 @@ export const NavItem: React.FC<NavItemProps> = ({
         cn(
           'group relative flex min-h-11 rounded-xl font-ui text-label-lg',
           'transition-colors duration-quick',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring',
           'focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
           stacked ? 'flex-col items-center gap-1 px-1 py-1.5 text-center' : 'items-center gap-3 px-3 py-2.5',
           collapsed && 'justify-center px-0',
           showDescription && 'items-start',
           isActive
-            ? 'bg-brand-soft font-semibold text-brand'
+            ? stacked
+              ? 'font-semibold text-ink-brand'
+              : usesSidebarIndicator
+                ? 'font-semibold text-brand-soft-text'
+                : 'bg-brand-soft font-semibold text-brand-soft-text'
             : 'text-ink-secondary hover:bg-surface-sunken hover:text-ink',
-          // The bottom tab bar has no fill behind the active row: five tinted
-          // blocks across a phone screen read as buttons, not as a tab bar.
           stacked && !isActive && 'bg-transparent',
           className,
         )
@@ -272,7 +277,37 @@ export const NavItem: React.FC<NavItemProps> = ({
     >
       {({ isActive }) => (
         <>
-          <span className="relative flex shrink-0 items-center justify-center">
+          {usesSidebarIndicator && isActive && !hideActiveIndicator ? (
+            shouldReduce ? (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 rounded-xl border border-brand/15 bg-brand-soft"
+              >
+                <span
+                  className={cn(
+                    'absolute bottom-2.5 top-2.5 w-[3px] rounded-full bg-brand',
+                    collapsed ? 'left-0.5' : 'left-0',
+                  )}
+                />
+              </span>
+            ) : (
+              <motion.span
+                aria-hidden="true"
+                layoutId="sidebar-active-indicator"
+                transition={MOTION_SPRINGS.tab}
+                className="pointer-events-none absolute inset-0 rounded-xl border border-brand/15 bg-brand-soft"
+              >
+                <span
+                  className={cn(
+                    'absolute bottom-2.5 top-2.5 w-[3px] rounded-full bg-brand',
+                    collapsed ? 'left-0.5' : 'left-0',
+                  )}
+                />
+              </motion.span>
+            )
+          ) : null}
+
+          <span className="relative z-10 flex shrink-0 items-center justify-center">
             {stacked ? (
               <motion.span
                 aria-hidden="true"
@@ -282,7 +317,7 @@ export const NavItem: React.FC<NavItemProps> = ({
                 <Icon
                   size={ICON_SIZE + 2}
                   strokeWidth={1.75}
-                  className={cn(isActive ? 'text-brand' : 'text-ink-muted')}
+                  className={cn(isActive ? 'text-ink-brand' : 'text-ink-muted group-hover:text-ink')}
                 />
               </motion.span>
             ) : (
@@ -292,7 +327,7 @@ export const NavItem: React.FC<NavItemProps> = ({
                 aria-hidden="true"
                 className={cn(
                   'shrink-0 transition-colors duration-quick',
-                  isActive ? 'text-brand' : 'text-ink-muted',
+                  isActive ? 'text-brand-soft-text' : 'text-ink-muted group-hover:text-ink',
                 )}
               />
             )}
@@ -310,7 +345,12 @@ export const NavItem: React.FC<NavItemProps> = ({
             ) : null}
           </span>
 
-          <span className={cn(collapsed ? 'sr-only' : stacked ? 'w-full truncate' : 'min-w-0 flex-1 truncate')}>
+          <span
+            className={cn(
+              'relative z-10',
+              collapsed ? 'sr-only' : stacked ? 'w-full truncate' : 'min-w-0 flex-1 truncate',
+            )}
+          >
             <span className={cn('block', showDescription && 'text-label-lg font-semibold text-ink')}>
               {entry.label}
             </span>
@@ -321,17 +361,10 @@ export const NavItem: React.FC<NavItemProps> = ({
             ) : null}
           </span>
 
-          {!stacked && !collapsed && isActive ? (
-            <span
-              aria-hidden="true"
-              className={cn('size-1.5 shrink-0 rounded-full bg-brand', showDescription && 'mt-2')}
-            />
-          ) : null}
-
           {!stacked && !collapsed && count ? (
             <span
               className={cn(
-                'shrink-0 rounded-full bg-brand px-1.5 py-0.5 text-label-sm font-bold leading-tight text-on-brand',
+                'relative z-10 shrink-0 rounded-full bg-brand px-1.5 py-0.5 font-mono text-label-sm font-bold leading-tight tabular-nums text-on-brand',
                 showDescription && 'mt-0.5',
               )}
             >
@@ -342,20 +375,25 @@ export const NavItem: React.FC<NavItemProps> = ({
           {/*
             §5.2's travelling indicator. One `layoutId` across every tab and the
             More button, so Framer moves the single element between positions
-            instead of cross-fading two.
+            instead of cross-fading two. Collapses to static under reduced motion.
           */}
-          {stacked ? (
-            <AnimatePresence initial={false}>
-              {isActive ? (
+          {stacked && isActive && !hideActiveIndicator ? (
+            shouldReduce ? (
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-3 -top-px h-0.5 rounded-full bg-brand"
+              />
+            ) : (
+              <AnimatePresence initial={false}>
                 <motion.span
-                  key="tab-indicator"
-                  layoutId="tab-indicator"
+                  key="bottom-tab-active"
+                  layoutId="bottom-tab-active"
                   aria-hidden="true"
-                  transition={transitionTabSpring}
+                  transition={MOTION_SPRINGS.tab}
                   className="absolute inset-x-3 -top-px h-0.5 rounded-full bg-brand"
                 />
-              ) : null}
-            </AnimatePresence>
+              </AnimatePresence>
+            )
           ) : null}
 
           {/*

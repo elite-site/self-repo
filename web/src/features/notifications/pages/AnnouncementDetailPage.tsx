@@ -30,24 +30,29 @@ export const AnnouncementDetailPage: React.FC = () => {
 
   return (
     <div className="max-w-3xl mx-auto space-y-5 text-left">
-      <Link to="/notifications" className="inline-flex items-center gap-2 text-xs font-bold text-ink-secondary hover:text-brand transition-colors">
-        <ArrowLeft className="w-4 h-4" />
+      <Link
+        to="/notifications"
+        className="inline-flex items-center gap-2 min-h-[44px] text-xs font-bold text-ink-secondary hover:text-brand transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+      >
+        <ArrowLeft className="w-4 h-4" aria-hidden="true" />
         Back to notifications
       </Link>
 
-      <article className="bg-surface border border-edge rounded-lg shadow-card overflow-hidden">
-        <div className="bg-surface-inverse px-6 sm:px-8 py-7 text-on-primary">
-          <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-brand-soft mb-4">
-            <Megaphone className="w-4 h-4 text-brand-soft" />
-            Department announcement
+      <article className="bg-surface border border-edge rounded-2xl overflow-hidden">
+        <div className="bg-surface-inverse px-6 sm:px-8 py-7 text-on-primary space-y-3">
+          <h1 className="text-xl sm:text-2xl font-bold font-heading leading-tight">{announcement.title}</h1>
+          <div className="flex flex-wrap items-center gap-4 text-xs text-ink-inverse/80 tabular-nums">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-brand-soft">
+              <Megaphone className="w-3.5 h-3.5" aria-hidden="true" />
+              Department announcement
+            </span>
+            {publishedAt && (
+              <span className="inline-flex items-center gap-1.5">
+                <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{new Date(publishedAt).toLocaleString()}</span>
+              </span>
+            )}
           </div>
-          <h1 className="text-xl sm:text-2xl font-black font-heading leading-tight">{announcement.title}</h1>
-          {publishedAt && (
-            <div className="flex items-center gap-2 mt-4 text-xs text-ink-muted">
-              <CalendarDays className="w-3.5 h-3.5" />
-              <span>{new Date(publishedAt).toLocaleString()}</span>
-            </div>
-          )}
         </div>
 
         <div className="p-6 sm:p-8">

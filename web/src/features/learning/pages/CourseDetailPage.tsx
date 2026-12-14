@@ -81,18 +81,17 @@ export const CourseDetailPage: React.FC = () => {
       {/* 1. ASYMMETRIC COURSE HERO */}
       <AsymGrid>
         <AsymFeatured cols="8">
-          <div className="rounded-2xl border border-edge bg-surface-raised p-6 shadow-xs sm:p-8 space-y-4">
+          <div className="rounded-2xl border border-edge bg-surface-raised p-6 sm:p-8 space-y-4">
+            <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl font-heading">{course.title}</h1>
             <div className="flex flex-wrap items-center gap-2">
               {course.category && <Badge label={course.category} variant="neutral" dot={false} />}
               {course.level && <Badge label={course.level} variant="info" />}
               {course.instructor && (
                 <span className="text-xs font-medium text-ink-muted flex items-center gap-1">
-                  <UserCheck className="size-3.5 text-brand" /> {course.instructor}
+                  <UserCheck className="size-3.5 text-brand" aria-hidden="true" /> {course.instructor}
                 </span>
               )}
             </div>
-
-            <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl font-heading">{course.title}</h1>
             <p className="text-sm leading-relaxed text-ink-secondary">{course.description}</p>
 
             {dueDate && (
@@ -132,14 +131,14 @@ export const CourseDetailPage: React.FC = () => {
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-4 text-xs text-ink-muted border-t border-edge pt-3">
+            <div className="flex flex-wrap items-center gap-4 text-xs text-ink-muted border-t border-edge pt-3 tabular-nums">
               {course.estimatedHours !== null && course.estimatedHours !== undefined && (
                 <span className="flex items-center gap-1">
-                  <Clock className="size-3.5" /> {course.estimatedHours}h total
+                  <Clock className="size-3.5" aria-hidden="true" /> {course.estimatedHours}h total
                 </span>
               )}
               <span className="flex items-center gap-1">
-                <BookOpen className="size-3.5" /> {course.lessons.length} lessons
+                <BookOpen className="size-3.5" aria-hidden="true" /> {course.lessons.length} lessons
               </span>
             </div>
 
@@ -182,12 +181,12 @@ export const CourseDetailPage: React.FC = () => {
         </AsymFeatured>
 
         <AsymSide cols="4">
-          <AsymAccent className="flex flex-col justify-between h-full">
+          <AsymAccent className="flex flex-col justify-between h-full shadow-none hover:translate-y-0 hover:shadow-none">
             <div className="space-y-3">
-              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand">
+              <h2 className="font-heading text-headline-sm font-bold text-ink">
                 {needsEnrollment ? 'Course Enrolment Status' : 'Direct Play Course'}
-              </span>
-              <p className="text-body-xs text-ink-secondary leading-relaxed">
+              </h2>
+              <p className="text-body-xs text-ink-secondary leading-relaxed tabular-nums">
                 {enrollment.enrolled
                   ? `You are currently enrolled. Progress: ${enrollment.progressPercent}% completed.`
                   : needsEnrollment
@@ -201,7 +200,7 @@ export const CourseDetailPage: React.FC = () => {
             </div>
 
             <div className="mt-4 pt-3 border-t border-brand/20 flex items-center justify-between">
-              <Link to="/learning/courses" className="text-label-xs font-semibold text-brand hover:underline">
+              <Link to="/learning/courses" className="inline-flex items-center min-h-[44px] text-label-xs font-semibold text-brand hover:underline">
                 Back to Catalog
               </Link>
             </div>
@@ -244,21 +243,21 @@ export const CourseDetailPage: React.FC = () => {
                 description="The syllabus for this course is being prepared by faculty."
               />
             ) : (
-              <div className="divide-y divide-edge rounded-2xl border border-edge bg-surface overflow-hidden shadow-xs">
+              <div className="divide-y divide-edge rounded-2xl border border-edge bg-surface overflow-hidden">
                 {course.lessons.map((lesson) => {
                   const Icon = TYPE_ICONS[lesson.type] || FileText;
                   return (
                     <Link
                       key={lesson.id}
                       to={`/learning/lessons/${lesson.id}`}
-                      className="flex items-center justify-between p-4 transition-colors hover:bg-surface-sunken"
+                      className="flex items-center justify-between min-h-[48px] p-4 transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-surface-sunken"
                     >
-                      <div className="flex items-center gap-3">
-                        <span className="text-xs font-semibold text-ink-muted w-5">{lesson.order}.</span>
-                        <Icon className="size-4 text-ink-muted" />
-                        <span className="text-sm font-medium text-ink">{lesson.title}</span>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="text-xs font-semibold text-ink-muted w-5 tabular-nums shrink-0">{lesson.order}.</span>
+                        <Icon className="size-4 text-ink-muted shrink-0" />
+                        <span className="text-sm font-medium text-ink truncate">{lesson.title}</span>
                       </div>
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3 shrink-0 tabular-nums">
                         {lesson.durationSec && (
                           <span className="text-xs text-ink-muted">{Math.round(lesson.durationSec / 60)} min</span>
                         )}

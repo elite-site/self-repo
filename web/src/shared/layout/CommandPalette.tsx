@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Command } from 'cmdk';
+import type { Variants } from 'framer-motion';
 import {
   AlertCircle,
   Award,
@@ -17,6 +18,7 @@ import {
   Moon,
   Pencil,
   PlayCircle,
+  Search,
   Sun,
   Upload,
   User,
@@ -24,6 +26,8 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { Modal } from '@/shared/ui/Modal';
 import { useThemeState } from '@/context/ThemeContext';
+import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
+import { MOTION_EASINGS, selectVariants, transitionReduced } from '@/shared/lib/motion';
 import { SIDEBAR_NAV, type NavEntry } from './NavItem';
 import { useSearchQuery } from '@/shared/hooks/useSearch';
 import type { SearchItem } from '@/shared/api/search';
@@ -81,14 +85,36 @@ interface PaletteAction {
 }
 
 const ITEM_CLASS =
-  'flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-3 py-2 font-ui text-label-lg ' +
+  'flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 font-ui text-label-lg ' +
   'text-ink-secondary outline-none transition-colors duration-quick ' +
-  'data-[selected]:bg-brand-soft data-[selected]:font-semibold data-[selected]:text-brand';
+  'data-[selected]:bg-brand-soft data-[selected]:font-semibold data-[selected]:text-brand-soft-text';
 
 const GROUP_CLASS =
-  '[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:text-label-sm ' +
+  '[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1 ' +
+  '[&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-[11px] ' +
   '[&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase ' +
-  '[&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-ink-muted';
+  '[&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-ink-muted';
+
+const KBD_CLASS =
+  'inline-flex shrink-0 items-center justify-center rounded-md border border-edge bg-surface ' +
+  'px-1.5 py-0.5 font-mono text-[11px] font-medium leading-none tabular-nums text-ink-muted shadow-xs';
+
+const PALETTE_TRANSITION = {
+  duration: 0.16,
+  ease: MOTION_EASINGS.snappy,
+};
+
+const PALETTE_PANEL_VARIANTS: Variants = {
+  hidden: { opacity: 0, scale: 0.97, y: 8 },
+  visible: { opacity: 1, scale: 1, y: 0, transition: PALETTE_TRANSITION },
+  exit: { opacity: 0, scale: 0.97, y: 6, transition: PALETTE_TRANSITION },
+};
+
+const REDUCED_PALETTE_PANEL_VARIANTS: Variants = {
+  hidden: { opacity: 0 },
+  visible: { opacity: 1, transition: transitionReduced },
+  exit: { opacity: 0, transition: transitionReduced },
+};
 
 const TYPE_META: Record<SearchItem['type'], { icon: LucideIcon; label: string }> = {
   course: { icon: GraduationCap, label: 'Course' },
@@ -123,13 +149,12 @@ export const CommandPalette: React.FC<{
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
   const { resolvedTheme, toggleTheme } = useThemeState();
+  const shouldReduce = useReducedMotion();
 
   /** `debouncedQuery` filters the results; the input itself is never gated. */
   const query = palette.debouncedQuery.trim().toLowerCase();
   const hasRemoteQuery = query.length >= 2;
   const searchResults = useSearchQuery(palette.debouncedQuery, palette.open);
-
-  if (!palette.open) return null;
 
   const isSearching = hasRemoteQuery && searchResults.isLoading;
   const resultItems: SearchItem[] = hasRemoteQuery ? (searchResults.data?.items ?? []) : [];
@@ -201,15 +226,21 @@ export const CommandPalette: React.FC<{
 
   return (
     <Modal
-      open
+      open={palette.open}
       onClose={palette.closePalette}
       title="Search"
       description="Search courses, projects, resumes, resources, events, or jump to a page"
       size="lg"
       initialFocusRef={inputRef}
+      panelVariants={selectVariants(
+        shouldReduce,
+        PALETTE_PANEL_VARIANTS,
+        REDUCED_PALETTE_PANEL_VARIANTS,
+      )}
     >
       <Command label="Command palette" shouldFilter={false}>
-        <div className="flex items-center gap-2 rounded-lg border border-edge bg-surface-sunken px-3">
+        <div className="flex items-center gap-2.5 rounded-xl border border-edge bg-surface-sunken px-3.5 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand-ring">
+          <Search size={16} strokeWidth={1.75} className="shrink-0 text-ink-muted" aria-hidden="true" />
           <Command.Input
             ref={inputRef}
             value={palette.query}
@@ -218,6 +249,9 @@ export const CommandPalette: React.FC<{
             aria-label="Search the portal"
             className="h-11 w-full bg-transparent text-body-lg text-ink outline-none placeholder:text-ink-muted"
           />
+          <kbd aria-hidden="true" className={KBD_CLASS}>
+            ESC
+          </kbd>
         </div>
 
         <Command.List className="mt-2 max-h-[60vh] overflow-y-auto">
@@ -295,7 +329,7 @@ export const CommandPalette: React.FC<{
                           {item.description}
                         </span>
                       ) : null}
-                      <span className="shrink-0 rounded border border-edge bg-surface-sunken px-1.5 py-0.5 text-label-sm text-ink-muted">
+                      <span className="shrink-0 rounded-md border border-edge bg-surface-sunken px-1.5 py-0.5 font-mono text-[11px] text-ink-muted">
                         {meta.label}
                       </span>
                     </Command.Item>
@@ -347,6 +381,26 @@ export const CommandPalette: React.FC<{
             </Command.Group>
           ) : null}
         </Command.List>
+
+        <div
+          aria-hidden="true"
+          className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-edge pt-2.5 text-label-sm text-ink-muted"
+        >
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-1.5">
+              <kbd className={KBD_CLASS}>↑↓</kbd>
+              <span>Navigate</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <kbd className={KBD_CLASS}>↵</kbd>
+              <span>Select</span>
+            </span>
+          </div>
+          <span className="inline-flex items-center gap-1.5">
+            <kbd className={KBD_CLASS}>⌘K</kbd>
+            <span>Toggle</span>
+          </span>
+        </div>
       </Command>
     </Modal>
   );

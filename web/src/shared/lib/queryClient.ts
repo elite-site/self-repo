@@ -25,6 +25,9 @@ export const PUBLIC_VIDEOS_QUERY_KEY = ['public', 'videos'] as const;
 /** Unread notification badge count shared between the shell and dashboard. */
 export const UNREAD_COUNT_QUERY_KEY = ['student', 'notifications', 'unread-count'] as const;
 
+/** Guided Live Intro Studio onboarding payload. */
+export const ONBOARDING_QUERY_KEY = ['student', 'onboarding'] as const;
+
 export const CACHE_STORAGE_KEY = 'elite_query_cache_v1';
 const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 hours
 

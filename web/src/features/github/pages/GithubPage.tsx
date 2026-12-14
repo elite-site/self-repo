@@ -88,13 +88,13 @@ export const GithubPage: React.FC = () => {
         </AsymFeatured>
 
         <AsymSide cols="4">
-          <AsymAccent className="flex flex-col justify-between h-full">
+          <AsymAccent className="flex flex-col justify-between h-full shadow-none hover:translate-y-0 hover:shadow-none">
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand">
-                  <GitBranch size={16} aria-hidden="true" />
-                  GitHub Sync Spotlight
-                </span>
+                <h2 className="font-heading text-headline-sm font-bold text-ink flex items-center gap-2">
+                  <GitBranch size={16} className="text-brand shrink-0" aria-hidden="true" />
+                  <span>GitHub Sync</span>
+                </h2>
                 <span className="badge badge-brand text-[11px]">
                   {isSyncActive ? 'Syncing…' : 'Active'}
                 </span>
@@ -102,7 +102,7 @@ export const GithubPage: React.FC = () => {
               <p className="text-body-xs text-ink-secondary leading-relaxed">
                 Featured repositories power your public portfolio and verified skill tags. Showcase up to 30 projects.
               </p>
-              <div className="space-y-1 pt-1 text-label-xs font-mono text-ink-secondary">
+              <div className="space-y-1 pt-1 text-label-xs font-mono text-ink-secondary tabular-nums">
                 <div>Selected: <span className="font-bold text-ink">{showcaseIds.length}</span> / 30</div>
                 <div>Public Repos: <span className="text-ink">{filteredRepos.length}</span></div>
               </div>
@@ -113,9 +113,9 @@ export const GithubPage: React.FC = () => {
                 type="button"
                 onClick={handleSync}
                 disabled={syncing || isSyncActive || isCooldown}
-                className="btn btn-primary text-xs px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5"
+                className="btn btn-primary text-xs px-4 py-2 min-h-[44px] rounded-full inline-flex items-center gap-1.5 transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
               >
-                <RefreshCw size={12} className={syncing || isSyncActive ? 'animate-spin' : ''} />
+                <RefreshCw size={12} className={syncing || isSyncActive ? 'animate-spin' : ''} aria-hidden="true" />
                 <span>{isCooldown ? cooldownText : syncing || isSyncActive ? 'Syncing...' : 'Sync Repos'}</span>
               </button>
             </div>
@@ -142,7 +142,7 @@ export const GithubPage: React.FC = () => {
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="font-heading text-headline-sm font-bold text-ink">
+            <h2 className="font-heading text-headline-sm font-bold text-ink tabular-nums">
               Showcase Repositories ({showcaseIds.length}/30)
             </h2>
             <p className="text-body-sm text-ink-secondary">

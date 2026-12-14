@@ -36,18 +36,18 @@ export const DashboardActivityFeed: React.FC<DashboardActivityFeedProps> = ({
   clearing = false,
 }) => {
   return (
-    <section className="surface p-4 sm:p-5 lg:p-6" aria-labelledby="activity-heading">
+    <section className="rounded-2xl border border-edge bg-surface p-4 sm:p-5 lg:p-6" aria-labelledby="activity-heading">
       <div className="flex items-center justify-between gap-3">
         <h2 id="activity-heading" className="font-heading text-headline-md text-ink">
           Recent activity
         </h2>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           {notifications.length > 0 && onClearAll && (
             <button
               type="button"
               onClick={onClearAll}
               disabled={clearing}
-              className="text-xs font-semibold text-ink-muted hover:text-ink transition-colors cursor-pointer disabled:opacity-50"
+              className="min-h-[44px] px-2.5 text-xs font-semibold text-ink-muted hover:text-ink transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer disabled:opacity-50"
               aria-label="Clear all recent activities"
             >
               {clearing ? 'Clearing...' : 'Clear all'}
@@ -55,7 +55,7 @@ export const DashboardActivityFeed: React.FC<DashboardActivityFeedProps> = ({
           )}
           <Link
             to="/notifications"
-            className="flex items-center gap-1 text-label-lg font-semibold text-ink-brand transition-colors hover:text-brand-hover"
+            className="inline-flex items-center gap-1 min-h-[44px] px-2 text-label-lg font-semibold text-ink-brand transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:text-brand-hover"
           >
             <span>See all</span>
             <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -82,7 +82,7 @@ export const DashboardActivityFeed: React.FC<DashboardActivityFeedProps> = ({
                   <button
                     type="button"
                     onClick={() => onNotificationClick(n)}
-                    className="w-full cursor-pointer rounded-lg px-2 py-3 text-left transition-colors duration-fast hover:bg-surface-sunken"
+                    className="w-full min-h-[44px] cursor-pointer rounded-lg px-2 py-3 text-left transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-surface-sunken"
                   >
                     <span className="flex items-start gap-2">
                       {isUnread && (
@@ -103,7 +103,7 @@ export const DashboardActivityFeed: React.FC<DashboardActivityFeedProps> = ({
                         <span className="mt-0.5 line-clamp-2 block text-body-sm text-ink-secondary">
                           {n.message || (n as any).content}
                         </span>
-                        <span className="mt-1 block text-label-md text-ink-muted">
+                        <span className="mt-1 block text-label-md text-ink-muted tabular-nums">
                           {relativeTime(n.createdAt)}
                         </span>
                       </span>

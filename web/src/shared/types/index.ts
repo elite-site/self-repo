@@ -84,6 +84,9 @@ export interface StudentProfile {
    * number the server enforces, instead of duplicating the default here.
    */
   maxVideoSizeMb?: number;
+  onboardingStatus?: 'PENDING' | 'DISMISSED' | 'COMPLETED';
+  onboardingStep?: number;
+  focusIntent?: string | null;
 }
 
 export interface StudentSession {

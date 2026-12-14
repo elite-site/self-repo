@@ -1,4 +1,4 @@
-import type { StudentStatus } from '@prisma/client';
+import type { OnboardingStatus, StudentStatus } from '@prisma/client';
 
 export interface StudentProfileData {
   id: string;
@@ -11,6 +11,9 @@ export interface StudentProfileData {
   branch: string;
   status: StudentStatus;
   graduatedAt: Date | null;
+  onboardingStatus?: OnboardingStatus;
+  onboardingStep?: number;
+  focusIntent?: string | null;
   profile?: {
     id?: string;
     photoDriveId?: string | null;
@@ -43,6 +46,9 @@ export function serializeStudentView(
     branch: student.branch,
     status: student.status,
     graduatedAt: student.graduatedAt,
+    onboardingStatus: student.onboardingStatus ?? 'PENDING',
+    onboardingStep: student.onboardingStep ?? 0,
+    focusIntent: student.focusIntent ?? null,
     photoUrl: photoUrl || undefined,
     viewUrl: photoUrl || undefined,
     hasPhoto: Boolean(photoUrl),

@@ -19,6 +19,7 @@ registerRoutePrefetchLoaders({
   '/settings': () => import('@/features/profile/pages/SettingsPage'),
   '/login': () => import('@/features/auth/pages/LoginPage'),
   '/dashboard': () => import('@/features/dashboard/pages/DashboardPage'),
+  '/onboarding': () => import('@/features/onboarding/pages/OnboardingStudioPage'),
   '/learning': () => import('@/features/learning/pages/LearningHomePage'),
   '/learning/courses': () => import('@/features/learning/pages/CoursesGridPage'),
   '/learning/my-learning': () => import('@/features/learning/pages/MyLearningPage'),

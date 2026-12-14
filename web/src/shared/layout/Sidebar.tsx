@@ -109,7 +109,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
     >
       {/* §5.1: 56px brand row with a border under it, monogram only once collapsed. */}
-      <div className="flex h-14 shrink-0 items-center gap-2 border-b border-edge px-6">
+      <div
+        className={cn(
+          'flex h-14 shrink-0 items-center border-b border-edge',
+          collapsed ? 'justify-center px-2' : 'gap-2.5 px-5',
+        )}
+      >
         <picture className="flex shrink-0 items-center">
           <source srcSet="/elite-logo.webp" type="image/webp" />
           <img
@@ -122,9 +127,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           />
         </picture>
         {!collapsed ? (
-          <span className="min-w-0 truncate font-heading text-label-lg font-bold tracking-tight text-brand">
-            ELITE
-          </span>
+          <div className="flex min-w-0 items-baseline gap-1.5">
+            <span className="truncate font-heading text-label-lg font-extrabold tracking-tight text-ink-brand">
+              ELITE
+            </span>
+            <span className="truncate font-mono text-[10px] font-medium uppercase tracking-widest text-ink-muted">
+              Portal
+            </span>
+          </div>
         ) : null}
       </div>
 
@@ -157,7 +167,7 @@ interface SidebarFooterProps {
   session: StudentSession | null;
 }
 
-/** §5.1: identity block at 56px, then the collapse toggle. */
+/** §5.1: identity card + 44px+ collapse toggle. */
 const SidebarFooter: React.FC<SidebarFooterProps> = ({ collapsed, onToggle, session }) => {
   const shouldReduce = useReducedMotion();
   const student = session?.student;
@@ -166,23 +176,29 @@ const SidebarFooter: React.FC<SidebarFooterProps> = ({ collapsed, onToggle, sess
   const photo = student?.photoUrl ? resolveMediaUrl(student.photoUrl) : undefined;
 
   return (
-    <div className="shrink-0 border-t border-edge">
+    <div className="shrink-0 border-t border-edge p-2.5">
       <div
         className={cn(
-          'flex h-14 items-center gap-3 px-6',
-          collapsed && 'justify-center px-0',
+          'flex min-h-11 items-center rounded-xl transition-colors duration-quick',
+          collapsed
+            ? 'justify-center px-0 py-1.5'
+            : 'gap-3 border border-edge bg-surface-sunken/70 px-3 py-2.5',
         )}
       >
         <Avatar name={name} src={photo} size="sm" />
         {collapsed ? null : (
           <div className="min-w-0 flex-1">
-            <p className="truncate text-label-md font-semibold text-ink">{name}</p>
-            <p className="truncate font-mono text-label-sm text-ink-muted">{rollNo}</p>
+            <p className="truncate font-ui text-label-md font-semibold text-ink">{name}</p>
+            {rollNo ? (
+              <p className="truncate font-mono text-label-sm tabular-nums text-ink-muted">
+                {rollNo}
+              </p>
+            ) : null}
           </div>
         )}
       </div>
 
-      <div className={cn('flex items-center px-3 pb-3', collapsed && 'justify-center px-0')}>
+      <div className={cn('mt-2 flex items-center', collapsed ? 'justify-center' : '')}>
         <button
           type="button"
           onClick={onToggle}
@@ -191,10 +207,11 @@ const SidebarFooter: React.FC<SidebarFooterProps> = ({ collapsed, onToggle, sess
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           className={cn(
-            'flex size-9 shrink-0 items-center justify-center rounded-md text-ink-muted',
+            'flex min-h-11 items-center rounded-xl font-ui text-label-md font-medium text-ink-muted',
             'transition-colors duration-quick hover:bg-surface-sunken hover:text-ink',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring',
             'focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
+            collapsed ? 'size-11 justify-center' : 'w-full gap-2.5 px-3',
           )}
         >
           {/* §5.1: the chevron rotates 180° as the rail collapses. */}
@@ -202,9 +219,11 @@ const SidebarFooter: React.FC<SidebarFooterProps> = ({ collapsed, onToggle, sess
             aria-hidden="true"
             animate={{ rotate: collapsed ? 180 : 0 }}
             transition={selectVariantsByName(shouldReduce, 'sidebar')}
+            className="flex shrink-0 items-center justify-center"
           >
             <ChevronsLeft size={18} strokeWidth={1.75} />
           </motion.span>
+          {!collapsed ? <span className="truncate">Collapse rail</span> : null}
         </button>
       </div>
     </div>

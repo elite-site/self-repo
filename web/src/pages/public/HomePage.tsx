@@ -86,8 +86,15 @@ export const HomePage: React.FC<HomePageProps> = ({ session, onLogout }) => {
       <Navbar session={session} onLogout={onLogout} />
 
       <main className="flex-1">
-        {/* 1. Full-width hero with word-stagger headline */}
-        <HomeHero onSignIn={handleSignIn} studentTotal={studentTotal} />
+        {/* 1. Asymmetric 12-col editorial-kinetic showcase */}
+        <HomeHero
+          onSignIn={handleSignIn}
+          studentTotal={studentTotal}
+          searchQuery={searchQuery}
+          setSearchQuery={setSearchQuery}
+          onSearch={handleSearch}
+          featuredStudents={featuredStudents}
+        />
 
         {/* 2. Living proof: scrolling strip of student avatar chips */}
         <HomeStudentStrip students={featuredStudents} loading={studentsLoading} />

@@ -1,7 +1,9 @@
 import { prisma } from '../../infrastructure/prisma';
 import { isTestEnv } from '../../config/env';
 import { TtlCache } from '../../utils/ttlCache';
-import type { Prisma } from '@prisma/client';
+import type { OnboardingStatus, Prisma } from '@prisma/client';
+import { AppError } from '../../utils/appError';
+import { ONBOARDING_INVALID_SKILLS } from './students.errors';
 
 export async function findStudentById(id: string, includeProfile: boolean = false) {
   return prisma.student.findUnique({
@@ -520,7 +522,20 @@ export async function findDashboardNotifications(studentId: string) {
 export async function findStudentForMe(studentId: string) {
   return prisma.student.findUnique({
     where: { id: studentId },
-    include: {
+    select: {
+      id: true,
+      rollNo: true,
+      email: true,
+      name: true,
+      year: true,
+      semester: true,
+      section: true,
+      branch: true,
+      status: true,
+      graduatedAt: true,
+      onboardingStatus: true,
+      onboardingStep: true,
+      focusIntent: true,
       profile: {
         select: {
           id: true,
@@ -830,6 +845,307 @@ export async function deleteTeamTransaction(teamId: string) {
     prisma.teamMember.deleteMany({ where: { teamId } }),
     prisma.team.delete({ where: { id: teamId } }),
   ]);
+}
+
+// --- Live Intro Studio Onboarding Operations ---
+
+export async function findStudentOnboardingDetails(studentId: string) {
+  return prisma.student.findUnique({
+    where: { id: studentId },
+    select: {
+      id: true,
+      rollNo: true,
+      name: true,
+      year: true,
+      branch: true,
+      onboardingStatus: true,
+      onboardingStep: true,
+      onboardingCompletedAt: true,
+      onboardingDismissedAt: true,
+      focusIntent: true,
+      createdAt: true,
+      profile: {
+        select: {
+          id: true,
+          biography: true,
+          photoDriveId: true,
+          photoUrl: true,
+          photoOffsetX: true,
+          photoOffsetY: true,
+          photoZoom: true,
+          githubUrl: true,
+          linkedinUrl: true,
+          codechefUrl: true,
+          leetcodeUrl: true,
+          hackerrankUrl: true,
+          codeforcesUrl: true,
+          portfolioUrl: true,
+          isPublic: true,
+          skills: {
+            select: {
+              skill: {
+                select: { id: true, name: true, category: true },
+              },
+            },
+          },
+        },
+      },
+      githubAccount: {
+        select: {
+          id: true,
+          login: true,
+          syncStatus: true,
+        },
+      },
+      githubRepos: {
+        where: { removedFromGithub: false },
+        orderBy: [{ isShowcased: 'desc' }, { stars: 'desc' }, { pushedAt: 'desc' }],
+        take: 20,
+        select: {
+          id: true,
+          name: true,
+          fullName: true,
+          description: true,
+          primaryLanguage: true,
+          stars: true,
+          isShowcased: true,
+          htmlUrl: true,
+        },
+      },
+      githubSkills: {
+        orderBy: [{ repoCount: 'desc' }, { totalBytes: 'desc' }],
+        select: {
+          skillId: true,
+          repoCount: true,
+          skill: {
+            select: { id: true, name: true, category: true },
+          },
+        },
+      },
+      codechefAccount: {
+        select: {
+          id: true,
+          handle: true,
+          verified: true,
+          currentRating: true,
+          stars: true,
+          totalSolved: true,
+        },
+      },
+      resumes: {
+        orderBy: { submittedAt: 'desc' },
+        take: 1,
+        select: {
+          id: true,
+          status: true,
+          driveFileId: true,
+        },
+      },
+      introVideos: {
+        orderBy: { submittedAt: 'desc' },
+        take: 1,
+        select: {
+          id: true,
+          status: true,
+          isPublic: true,
+        },
+      },
+    },
+  });
+}
+
+export async function findAllActiveSkillsForOnboarding() {
+  return prisma.skill.findMany({
+    where: { isActive: true },
+    orderBy: { name: 'asc' },
+    select: { id: true, name: true, category: true },
+  });
+}
+
+export async function findAllSkillSourceMapsForOnboarding() {
+  return prisma.skillSourceMap.findMany({
+    select: {
+      sourceKey: true,
+      skill: { select: { name: true } },
+    },
+  });
+}
+
+export async function findRecommendedCoursesForOnboarding(studentId: string) {
+  const [courses, enrollments] = await Promise.all([
+    prisma.course.findMany({
+      where: { status: 'PUBLISHED' },
+      orderBy: [{ featured: 'desc' }, { createdAt: 'desc' }],
+      take: 12,
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        category: true,
+        level: true,
+      },
+    }),
+    prisma.enrollment.findMany({
+      where: { studentId },
+      select: { courseId: true },
+    }),
+  ]);
+
+  const enrolledSet = new Set(enrollments.map((e) => e.courseId));
+  const unenrolled = courses.filter((c) => !enrolledSet.has(c.id));
+  const enrolled = courses.filter((c) => enrolledSet.has(c.id));
+  return [...unenrolled, ...enrolled].slice(0, 6);
+}
+
+export async function updateStudentOnboardingProgress(
+  studentId: string,
+  data: {
+    onboardingStep?: number;
+    onboardingStatus?: OnboardingStatus;
+    onboardingCompletedAt?: Date | null;
+    onboardingDismissedAt?: Date | null;
+    focusIntent?: string | null;
+  }
+) {
+  return prisma.student.update({
+    where: { id: studentId },
+    data,
+    select: {
+      id: true,
+      onboardingStatus: true,
+      onboardingStep: true,
+      onboardingCompletedAt: true,
+      onboardingDismissedAt: true,
+      focusIntent: true,
+    },
+  });
+}
+
+export interface ApplyOnboardingDraftRepoPayload {
+  biography?: string;
+  links: Partial<
+    Record<
+      | 'githubUrl'
+      | 'linkedinUrl'
+      | 'leetcodeUrl'
+      | 'codechefUrl'
+      | 'hackerrankUrl'
+      | 'codeforcesUrl'
+      | 'portfolioUrl',
+      string
+    >
+  >;
+  isPublic?: boolean;
+  focusIntent?: string | null;
+  skillIds?: string[];
+  featuredRepoIds?: string[];
+}
+
+export async function applyOnboardingDraftTransaction(
+  studentId: string,
+  payload: ApplyOnboardingDraftRepoPayload
+) {
+  return prisma.$transaction(async (tx) => {
+    const updateProfileData: Prisma.StudentProfileUncheckedUpdateInput = {};
+    const createProfileData: Prisma.StudentProfileUncheckedCreateInput = {
+      studentId,
+      isPublic: payload.isPublic ?? true,
+    };
+
+    if (payload.biography !== undefined) {
+      updateProfileData.biography = payload.biography;
+      createProfileData.biography = payload.biography;
+    }
+    if (payload.isPublic !== undefined) {
+      updateProfileData.isPublic = payload.isPublic;
+      createProfileData.isPublic = payload.isPublic;
+    }
+    for (const [key, val] of Object.entries(payload.links)) {
+      if (val !== undefined) {
+        (updateProfileData as Record<string, unknown>)[key] = val;
+        (createProfileData as Record<string, unknown>)[key] = val;
+      }
+    }
+
+    const profile = await tx.studentProfile.upsert({
+      where: { studentId },
+      update: updateProfileData,
+      create: createProfileData,
+      select: { id: true },
+    });
+
+    if (payload.skillIds !== undefined) {
+      if (payload.skillIds.length > 0) {
+        const existingSkills = await tx.skill.findMany({
+          where: { id: { in: payload.skillIds }, isActive: true },
+          select: { id: true },
+        });
+        const existingSet = new Set(existingSkills.map((s) => s.id));
+        const invalidIds = payload.skillIds.filter((id) => !existingSet.has(id));
+        if (invalidIds.length > 0) {
+          throw new AppError(
+            ONBOARDING_INVALID_SKILLS,
+            'One or more selected skills do not exist or are inactive.',
+            400,
+            'students.repository:applyOnboardingDraftTransaction',
+            [{ field: 'skillIds', message: 'One or more selected skills are invalid.' }]
+          );
+        }
+      }
+
+      await tx.studentSkill.deleteMany({ where: { profileId: profile.id } });
+      if (payload.skillIds.length > 0) {
+        await tx.studentSkill.createMany({
+          data: payload.skillIds.map((skillId) => ({ profileId: profile.id, skillId })),
+          skipDuplicates: true,
+        });
+      }
+    }
+
+    if (payload.focusIntent !== undefined) {
+      await tx.student.update({
+        where: { id: studentId },
+        data: { focusIntent: payload.focusIntent },
+        select: { id: true },
+      });
+    }
+
+    if (payload.featuredRepoIds !== undefined) {
+      if (payload.featuredRepoIds.length > 0) {
+        const ownedRepos = await tx.githubRepo.findMany({
+          where: {
+            id: { in: payload.featuredRepoIds },
+            studentId,
+            removedFromGithub: false,
+          },
+          select: { id: true },
+        });
+        if (ownedRepos.length !== payload.featuredRepoIds.length) {
+          throw new AppError(
+            'INVALID_REPOSITORIES',
+            'One or more selected repositories do not exist or belong to another student.',
+            400,
+            'students.repository:applyOnboardingDraftTransaction',
+            [{ field: 'featuredRepoIds', message: 'Contains invalid repository IDs.' }]
+          );
+        }
+      }
+
+      await tx.githubRepo.updateMany({
+        where: { studentId },
+        data: { isShowcased: false, showcaseRank: null },
+      });
+
+      for (let i = 0; i < payload.featuredRepoIds.length; i += 1) {
+        await tx.githubRepo.update({
+          where: { id: payload.featuredRepoIds[i] },
+          data: { isShowcased: true, showcaseRank: i + 1 },
+        });
+      }
+    }
+
+    return profile;
+  });
 }
 
 

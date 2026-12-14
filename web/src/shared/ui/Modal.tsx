@@ -42,6 +42,8 @@ export interface ModalProps {
   initialFocusRef?: React.RefObject<HTMLElement>;
   /** Action row below the body — §4.8's footer. */
   footer?: React.ReactNode;
+  /** Optional Framer Motion variants overriding the default panel entrance/exit. */
+  panelVariants?: Variants;
   className?: string;
   children?: React.ReactNode;
 }
@@ -59,6 +61,7 @@ export const Modal: React.FC<ModalProps> = ({
   size = 'md',
   initialFocusRef,
   footer,
+  panelVariants,
   className,
   children,
 }) => {
@@ -126,7 +129,7 @@ export const Modal: React.FC<ModalProps> = ({
             >
               <motion.div
                 ref={panelRef}
-                variants={selectPanelVariants(shouldReduce)}
+                variants={panelVariants ?? selectPanelVariants(shouldReduce)}
                 initial="hidden"
                 animate="visible"
                 exit="exit"

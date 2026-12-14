@@ -41,15 +41,14 @@ export const CoursesGridPage: React.FC = () => {
       {/* 1. ASYMMETRICAL CATALOG HERO BANNER */}
       <AsymGrid>
         <AsymFeatured cols="8">
-          <div>
-            <span className="badge badge-brand text-xs font-semibold">Course Catalog</span>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-3xl font-heading">
+          <header className="space-y-1.5">
+            <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl font-heading">
               Explore Engineering Courses
             </h1>
-            <p className="mt-1 text-sm text-ink-muted max-w-xl">
+            <p className="text-sm text-ink-muted max-w-xl">
               Curated masterclasses, hands-on tutorials, and project-based assignments across technology domains.
             </p>
-          </div>
+          </header>
 
           <div className="space-y-3 pt-2">
             <form
@@ -76,9 +75,9 @@ export const CoursesGridPage: React.FC = () => {
                   type="button"
                   onClick={() => updateParam('category', cat)}
                   className={cn(
-                    'rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors min-h-[36px]',
+                    'rounded-full px-3.5 py-2 text-xs font-semibold transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] min-h-[44px]',
                     category === cat
-                      ? 'bg-brand text-on-brand shadow-sm'
+                      ? 'bg-brand text-on-brand'
                       : 'border border-edge bg-surface text-ink-secondary hover:bg-surface-sunken hover:border-brand-ring'
                   )}
                 >
@@ -92,7 +91,7 @@ export const CoursesGridPage: React.FC = () => {
                   type="button"
                   onClick={() => updateParam('level', lvl)}
                   className={cn(
-                    'rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors min-h-[36px]',
+                    'rounded-full px-3.5 py-2 text-xs font-semibold transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] min-h-[44px]',
                     level === lvl
                       ? 'bg-ink text-surface'
                       : 'border border-edge bg-surface text-ink-secondary hover:bg-surface-sunken'
@@ -106,17 +105,17 @@ export const CoursesGridPage: React.FC = () => {
         </AsymFeatured>
 
         <AsymSide cols="4">
-          <AsymAccent className="flex flex-col justify-between h-full">
+          <AsymAccent className="flex flex-col justify-between h-full shadow-none hover:translate-y-0 hover:shadow-none">
             <div className="space-y-2">
-              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand">
-                <Sparkles size={14} aria-hidden="true" />
-                Continuous Learning
-              </span>
+              <h2 className="font-heading text-headline-sm font-bold text-ink flex items-center gap-2">
+                <Sparkles size={16} className="text-brand shrink-0" aria-hidden="true" />
+                <span>Continuous Learning</span>
+              </h2>
               <p className="text-body-xs text-ink-secondary leading-relaxed">
                 Filter courses by difficulty level to match your current academic year and career trajectory.
               </p>
             </div>
-            <div className="mt-4 pt-3 border-t border-brand/20 flex items-center justify-between text-label-xs text-ink-muted">
+            <div className="mt-4 pt-3 border-t border-brand/20 flex items-center justify-between text-label-xs text-ink-muted tabular-nums">
               <span>{data?.pagination?.total ? `${data.pagination.total} total courses` : 'Curated catalog'}</span>
               <span className="font-semibold text-brand">Page {page} / {data?.pagination?.totalPages || 1}</span>
             </div>
@@ -166,12 +165,12 @@ export const CoursesGridPage: React.FC = () => {
 
       {data?.pagination && data.pagination.totalPages > 1 && (
         <div className="flex items-center justify-between border-t border-edge pt-4">
-          <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => updateParam('page', String(page - 1))}>
-            <ChevronLeft className="size-4" /> Previous
+          <Button variant="secondary" size="sm" className="min-h-[44px]" disabled={page <= 1} onClick={() => updateParam('page', String(page - 1))}>
+            <ChevronLeft className="size-4" aria-hidden="true" /> Previous
           </Button>
-          <span className="text-xs text-ink-muted">Page {data.pagination.page} of {data.pagination.totalPages}</span>
-          <Button variant="secondary" size="sm" disabled={page >= data.pagination.totalPages} onClick={() => updateParam('page', String(page + 1))}>
-            Next <ChevronRight className="size-4" />
+          <span className="text-xs text-ink-muted tabular-nums">Page {data.pagination.page} of {data.pagination.totalPages}</span>
+          <Button variant="secondary" size="sm" className="min-h-[44px]" disabled={page >= data.pagination.totalPages} onClick={() => updateParam('page', String(page + 1))}>
+            Next <ChevronRight className="size-4" aria-hidden="true" />
           </Button>
         </div>
       )}

@@ -53,7 +53,7 @@ export const PublicStudentProfilePage: React.FC<PublicProfileProps> = () => {
 
   if (error && !student) {
     return (
-      <div className="min-h-[100dvh] bg-surface-canvas text-ink flex items-center justify-center p-6">
+      <div className="flex min-h-[100dvh] items-center justify-center bg-surface-canvas p-6 text-ink">
         <ErrorState
           title="Unable to load profile"
           message={error}
@@ -68,7 +68,7 @@ export const PublicStudentProfilePage: React.FC<PublicProfileProps> = () => {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-surface-canvas text-ink font-sans selection:bg-brand selection:text-ink antialiased overflow-x-clip scroll-smooth print:bg-white print:text-black">
+    <div className="min-h-[100dvh] overflow-x-clip scroll-smooth bg-surface-canvas font-sans text-ink antialiased selection:bg-brand selection:text-on-primary print:bg-white print:text-black">
       <style>{`
         @media print {
           *, *::before, *::after {
@@ -80,7 +80,6 @@ export const PublicStudentProfilePage: React.FC<PublicProfileProps> = () => {
           }
         }
       `}</style>
-      <div className="pointer-events-none fixed inset-0 -z-10 bg-scrim/20 print:hidden" />
 
       {/* Sticky Navbar */}
       <PublicProfileNavbar
@@ -94,7 +93,7 @@ export const PublicStudentProfilePage: React.FC<PublicProfileProps> = () => {
         onShare={handleShare}
       />
 
-      <main className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 space-y-14 sm:space-y-20 pb-20 print:p-0 print:space-y-8">
+      <main className="mx-auto max-w-[1200px] space-y-12 px-4 pb-20 sm:space-y-16 sm:px-6 lg:px-8 print:space-y-8 print:p-0">
         <PublicProfileHero
           student={student}
           firstName={firstName}
@@ -109,6 +108,8 @@ export const PublicStudentProfilePage: React.FC<PublicProfileProps> = () => {
           imageError={imageError}
           setImageError={setImageError}
           department={department}
+          projectsCount={allProjects.length}
+          skillsCount={githubSkills.length}
         />
 
         <PublicProfileAbout
@@ -121,7 +122,7 @@ export const PublicStudentProfilePage: React.FC<PublicProfileProps> = () => {
         <PublicProfileSkills skills={githubSkills} />
 
         {student?.codechef && (
-          <section className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 mt-8">
+          <section className="border-t border-edge pt-10 print:break-inside-avoid">
             <CodeChefPublicSection data={student.codechef} />
           </section>
         )}
@@ -142,10 +143,10 @@ export const PublicStudentProfilePage: React.FC<PublicProfileProps> = () => {
       </main>
 
       {/* Compact Footer */}
-      <footer className="border-t border-edge/80 py-8 text-xs text-ink-muted print:hidden">
-        <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <footer className="border-t border-edge py-8 text-xs text-ink-muted print:hidden">
+        <div className="mx-auto flex max-w-[1200px] flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6 lg:px-8">
           <p>© {new Date().getFullYear()} {name}. All rights reserved.</p>
-          <p className="text-ink-muted">Built using modern web technologies · ELITE Portal</p>
+          <p className="font-mono text-xs text-ink-muted">ELITE Portfolio Studio · SASI IT</p>
         </div>
       </footer>
 
@@ -154,11 +155,11 @@ export const PublicStudentProfilePage: React.FC<PublicProfileProps> = () => {
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="fixed bottom-6 right-6 z-40 min-h-[44px] min-w-[44px] flex items-center justify-center p-3 rounded-full bg-surface-inset text-ink shadow-lg  hover:bg-brand-hover transition-all duration-200 print:hidden"
+          className="fixed bottom-6 right-6 z-40 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-edge bg-surface-raised p-3 text-ink shadow-lg transition-colors duration-fast hover:border-edge-strong hover:bg-surface-sunken print:hidden"
           style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}
           aria-label="Scroll to top"
         >
-          <ChevronUp size={18} />
+          <ChevronUp size={18} aria-hidden="true" />
         </button>
       )}
     </div>

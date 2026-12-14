@@ -24,9 +24,14 @@ export const SettingsPage: React.FC = () => {
   };
 
   return (
-    <div className="py-2 sm:py-4">
-      <div className="max-w-md w-full bg-surface rounded-2xl shadow-sm p-6 sm:p-8 border border-edge">
-        <h1 className="font-ui text-headline-md font-bold text-ink mb-6">Settings</h1>
+    <div className="py-2 sm:py-4 max-w-2xl">
+      <div className="w-full bg-surface rounded-2xl p-6 sm:p-8 border border-edge">
+        <header className="mb-6 space-y-1">
+          <h1 className="font-heading text-headline-md font-bold text-ink">Settings</h1>
+          <p className="text-body-sm text-ink-secondary">
+            Manage portal appearance and session preferences.
+          </p>
+        </header>
 
         <div className="mb-4">
           <Select
@@ -39,17 +44,18 @@ export const SettingsPage: React.FC = () => {
               { value: 'dark', label: 'Dark' },
             ]}
             onChange={(e) => handleThemeChange(e.target.value as Theme)}
-            className="bg-surface-sunken"
+            className="bg-surface-sunken min-h-[44px]"
           />
         </div>
 
-        <div className="mt-8 pt-8 border-t border-edge">
+        <div className="mt-8 pt-6 border-t border-edge">
           <Button
+            variant="danger"
             onClick={async () => {
               await logout();
               navigate('/', { replace: true });
             }}
-            className="w-full text-left justify-start px-6 py-3 rounded-xl bg-status-solid-rejected text-on-primary hover:bg-brand transition-colors"
+            className="w-full justify-center min-h-[44px] px-6 py-3 rounded-xl transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
           >
             Sign out
           </Button>

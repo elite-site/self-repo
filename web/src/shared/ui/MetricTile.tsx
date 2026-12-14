@@ -17,6 +17,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Card } from './Card';
 import { useCountUp } from '@/shared/hooks/useCountUp';
+import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { cn } from '@/shared/lib/cn';
 
 export interface MetricTileProps {
@@ -53,21 +54,25 @@ export const MetricTile: React.FC<MetricTileProps> = ({
   className,
 }) => {
   const animatedValue = useCountUp(value);
+  const shouldReduce = useReducedMotion();
+  const interactive = Boolean(to || onClick);
 
   const content = (
     <>
-      <div className="flex items-center gap-2">
-        <span className="text-brand shrink-0">{icon}</span>
-        <span className="text-xs font-semibold uppercase tracking-wider text-ink-muted truncate">
+      <div className="flex items-center gap-2.5">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-soft-text">
+          {icon}
+        </span>
+        <span className="truncate font-ui text-xs font-semibold uppercase tracking-wider text-ink-secondary">
           {label}
         </span>
       </div>
-      <p className="font-ui text-headline-md sm:text-headline-lg font-bold text-ink tabular-nums leading-none tracking-tight">
+      <p className="font-ui text-headline-md sm:text-headline-lg font-bold tabular-nums leading-none tracking-tight text-ink">
         {animatedValue}
         {suffix}
       </p>
       {subLabel && (
-        <p className="text-xs font-medium text-ink-secondary truncate" title={subLabel}>
+        <p className="truncate font-body text-xs font-medium text-ink-secondary" title={subLabel}>
           {subLabel}
         </p>
       )}
@@ -75,14 +80,19 @@ export const MetricTile: React.FC<MetricTileProps> = ({
   );
 
   const cardClasses = cn(
-    'rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 transition-all duration-quick border border-edge bg-surface shadow-xs',
-    (to || onClick) && 'hover:-translate-y-0.5 hover:shadow-md hover:border-brand/40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2',
+    'flex min-h-[44px] flex-col justify-between gap-3 rounded-xl border border-edge bg-surface p-4 sm:p-5 shadow-xs transition-all duration-quick',
+    interactive &&
+      'cursor-pointer hover:border-brand/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
+    interactive && !shouldReduce && 'hover:-translate-y-0.5',
     className,
   );
 
   if (to) {
     return (
-      <Link to={to} className="block h-full no-underline group focus-visible:outline-none">
+      <Link
+        to={to}
+        className="group block h-full rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+      >
         <Card className={cardClasses}>{content}</Card>
       </Link>
     );

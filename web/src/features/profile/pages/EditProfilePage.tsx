@@ -61,11 +61,11 @@ export const EditProfilePage: React.FC = () => {
             <div>
               <Link
                 to="/profile"
-                className="inline-flex items-center gap-1.5 text-body-sm text-ink-secondary hover:text-ink font-semibold"
+                className="inline-flex items-center gap-1.5 min-h-[44px] text-body-sm text-ink-secondary hover:text-ink font-semibold transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
               >
-                <ArrowLeft className="w-4 h-4" /> Back to Profile
+                <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Back to Profile
               </Link>
-              <h1 className="mt-2 font-heading text-headline-md font-bold text-ink">
+              <h1 className="mt-1 font-heading text-headline-md font-bold text-ink sm:text-headline-lg">
                 Edit Student Profile
               </h1>
               <p className="text-body-sm text-ink-secondary">
@@ -97,12 +97,12 @@ export const EditProfilePage: React.FC = () => {
         </AsymFeatured>
 
         <AsymSide cols="4">
-          <AsymAccent className="flex flex-col justify-between h-full">
+          <AsymAccent className="flex flex-col justify-between h-full shadow-none hover:translate-y-0 hover:shadow-none">
             <div className="space-y-2">
-              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand">
-                <Sparkles size={14} aria-hidden="true" />
-                Profile Guidelines
-              </span>
+              <h2 className="font-heading text-headline-sm font-bold text-ink flex items-center gap-2">
+                <Sparkles size={16} className="text-brand shrink-0" aria-hidden="true" />
+                <span>Profile Guidelines</span>
+              </h2>
               <p className="text-body-xs text-ink-secondary leading-relaxed">
                 A clear headshot and complete LinkedIn and GitHub links significantly improve your visibility to recruiters in the public directory.
               </p>

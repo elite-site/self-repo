@@ -40,28 +40,41 @@ export const RadialRing: React.FC<RadialRingProps> = ({
   label,
 }) => {
   const circleRef = useRef<SVGCircleElement>(null);
+  const guideRef = useRef<SVGCircleElement>(null);
   const shouldReduce = useReducedMotion();
 
-  const radius = (size - strokeWidth) / 2;
+  const outerRadius = Math.max((size - 2) / 2, 1);
+  const radius = Math.max((size - strokeWidth) / 2 - 3, strokeWidth);
   const circumference = 2 * Math.PI * radius;
   const center = size / 2;
 
   useEffect(() => {
     const el = circleRef.current;
+    const guideEl = guideRef.current;
     if (!el) return;
 
     const targetOffset = circumference * (1 - Math.min(Math.max(value, 0), 100) / 100);
 
     if (shouldReduce) {
+      el.style.transition = '';
       el.style.strokeDashoffset = String(targetOffset);
+      if (guideEl) {
+        guideEl.style.transition = '';
+        guideEl.style.opacity = '1';
+      }
       return;
     }
 
     // Start fully hidden, then animate to target.
     el.style.strokeDashoffset = String(circumference);
+    if (guideEl) guideEl.style.opacity = '0';
     const raf = requestAnimationFrame(() => {
-      el.style.transition = 'stroke-dashoffset 0.8s cubic-bezier(0.4, 0, 0.2, 1)';
+      el.style.transition = 'stroke-dashoffset 0.8s cubic-bezier(0.16, 1, 0.3, 1)';
       el.style.strokeDashoffset = String(targetOffset);
+      if (guideEl) {
+        guideEl.style.transition = 'opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1)';
+        guideEl.style.opacity = '1';
+      }
     });
 
     return () => cancelAnimationFrame(raf);
@@ -81,7 +94,7 @@ export const RadialRing: React.FC<RadialRingProps> = ({
         className="absolute inset-0 -rotate-90"
         aria-hidden="true"
       >
-        {/* Track */}
+        {/* Main track — kept as first <circle> with stroke-edge for test contract */}
         <circle
           cx={center}
           cy={center}
@@ -89,6 +102,17 @@ export const RadialRing: React.FC<RadialRingProps> = ({
           fill="none"
           strokeWidth={strokeWidth}
           className="stroke-edge"
+        />
+        {/* Subtle concentric outer guide track ring */}
+        <circle
+          ref={guideRef}
+          cx={center}
+          cy={center}
+          r={outerRadius}
+          fill="none"
+          strokeWidth={1}
+          strokeDasharray="2 3"
+          className="stroke-edge-strong/70"
         />
         {/* Progress arc */}
         <circle
@@ -106,7 +130,7 @@ export const RadialRing: React.FC<RadialRingProps> = ({
       {/* Inner content */}
       <div className="relative z-10 flex flex-col items-center justify-center">
         {children ?? (
-          <span className="font-heading text-headline-sm tabular-nums text-ink">
+          <span className="font-heading text-headline-sm font-bold tabular-nums text-ink">
             {value}%
           </span>
         )}

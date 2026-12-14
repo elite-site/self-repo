@@ -1,45 +1,37 @@
 import React, { useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar, ArrowRight } from 'lucide-react';
+import { Calendar, ArrowRight, Users, Trophy, Clock } from 'lucide-react';
 import { motion, useInView, type Variants } from 'framer-motion';
 import { MOTION_DURATIONS, MOTION_EASINGS } from '@/shared/lib/motion';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 
-const makeScaleVariants = (shouldReduce: boolean): Variants =>
+const makePanelVariants = (shouldReduce: boolean): Variants =>
   shouldReduce
-    ? { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { duration: MOTION_DURATIONS.moderate } } }
+    ? {
+        hidden: { opacity: 0 },
+        visible: { opacity: 1, transition: { duration: MOTION_DURATIONS.normal } },
+      }
     : {
-        hidden: { opacity: 0, scale: 0.97, y: 20 },
-        visible: { opacity: 1, scale: 1, y: 0, transition: { duration: MOTION_DURATIONS.slow, ease: MOTION_EASINGS.out } },
-      };
-
-const makeIconVariants = (shouldReduce: boolean): Variants =>
-  shouldReduce
-    ? { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { duration: MOTION_DURATIONS.moderate, delay: 0.1 } } }
-    : {
-        hidden: { opacity: 0, scale: 0.5, rotate: -15 },
+        hidden: { opacity: 0, y: 20 },
         visible: {
-          opacity: 1, scale: 1, rotate: 0,
-          transition: { delay: 0.2, duration: MOTION_DURATIONS.moderate, type: 'spring', stiffness: 300, damping: 20 },
+          opacity: 1,
+          y: 0,
+          transition: { duration: MOTION_DURATIONS.deliberate, ease: MOTION_EASINGS.snappy },
         },
       };
 
-const makeTextVariants = (shouldReduce: boolean): Variants =>
-  shouldReduce
-    ? { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { duration: MOTION_DURATIONS.moderate, delay: 0.1 } } }
-    : {
-        hidden: { opacity: 0, y: 12 },
-        visible: { opacity: 1, y: 0, transition: { delay: 0.15, duration: MOTION_DURATIONS.moderate, ease: MOTION_EASINGS.out } },
-      };
+const EVENT_PILLARS = [
+  { label: 'Schedules & venues', detail: 'Publicly viewable', icon: Clock },
+  { label: 'Team & solo formats', detail: 'Squad codes supported', icon: Users },
+  { label: 'Hackathons & labs', detail: 'SASI IT calendar', icon: Trophy },
+] as const;
 
 export const HomeEventsBand: React.FC = () => {
   const shouldReduce = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
   const inView = useInView(ref, { once: true, margin: '-60px 0px' });
 
-  const panelVariants = makeScaleVariants(shouldReduce);
-  const iconVariants = makeIconVariants(shouldReduce);
-  const textVariants = makeTextVariants(shouldReduce);
+  const panelVariants = makePanelVariants(shouldReduce);
 
   return (
     <section
@@ -52,71 +44,62 @@ export const HomeEventsBand: React.FC = () => {
           variants={panelVariants}
           initial="hidden"
           animate={inView ? 'visible' : 'hidden'}
-          className="relative overflow-hidden rounded-3xl border border-brand/20 bg-brand-soft px-8 py-14 text-center sm:px-16 sm:py-20"
+          className="relative overflow-hidden rounded-3xl border border-edge bg-surface p-8 shadow-sm sm:p-12 lg:p-14"
         >
-          {/* Background dot pattern — SVG, no gradient */}
-          <svg
-            className="pointer-events-none absolute inset-0 h-full w-full opacity-20"
-            aria-hidden="true"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <defs>
-              <pattern id="events-dots" width="20" height="20" patternUnits="userSpaceOnUse">
-                <circle cx="1" cy="1" r="1" fill="var(--border-brand)" />
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#events-dots)" />
-          </svg>
+          {/* Precision ELITE Red top keyline */}
+          <div className="absolute inset-x-0 top-0 h-1 bg-brand" aria-hidden="true" />
 
-          <div className="relative">
-            {/* Icon */}
-            <motion.div
-              variants={iconVariants}
-              initial="hidden"
-              animate={inView ? 'visible' : 'hidden'}
-              className="mb-6 inline-flex h-16 w-16 items-center justify-center rounded-2xl border border-brand/20 bg-surface"
-            >
-              <Calendar size={28} strokeWidth={1.5} className="text-brand" aria-hidden="true" />
-            </motion.div>
-
-            {/* Text */}
-            <motion.div
-              variants={textVariants}
-              initial="hidden"
-              animate={inView ? 'visible' : 'hidden'}
-            >
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-7">
               <h2
                 id="events-band-title"
-                className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl lg:text-4xl"
+                className="font-display text-3xl font-bold tracking-[-0.025em] text-ink sm:text-4xl"
               >
                 Department events are open to everyone
               </h2>
-              <p className="mx-auto mt-4 max-w-[46ch] text-body-lg leading-relaxed text-ink-secondary">
-                Browse the schedule, eligibility, and venue details before you sign in.
-                Registration opens to students&nbsp;only.
+              <p className="mt-4 max-w-[48ch] text-body-lg leading-relaxed text-ink-secondary">
+                Browse schedules, eligibility, and venue details before you sign in.
+                Registration opens to verified students only.
               </p>
 
-              <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                <motion.div
-                  whileHover={shouldReduce ? undefined : { scale: 1.03 }}
-                  whileTap={shouldReduce ? undefined : { scale: 0.97 }}
-                  transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <Link
+                  to="/events"
+                  className="btn btn-primary min-h-[48px] rounded-xl px-6 py-3 text-base"
                 >
-                  <Link to="/events" className="btn btn-primary min-h-[48px] px-7 py-3 text-base">
-                    <Calendar size={18} strokeWidth={1.75} aria-hidden="true" />
-                    <span>Browse department events</span>
-                  </Link>
-                </motion.div>
+                  <Calendar size={18} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Browse department events</span>
+                </Link>
 
                 <Link
                   to="/students"
-                  className="inline-flex min-h-[48px] items-center gap-1.5 px-2 text-label-lg font-semibold text-brand-soft-text hover:text-brand"
+                  className="btn btn-ghost min-h-[48px] rounded-xl px-4 text-ink-secondary hover:text-ink"
                 >
-                  <span>Or explore student profiles</span>
+                  <span>Explore student profiles</span>
                   <ArrowRight size={15} strokeWidth={2} aria-hidden="true" />
                 </Link>
               </div>
-            </motion.div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:col-span-5 lg:grid-cols-1">
+              {EVENT_PILLARS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.label}
+                    className="flex items-center gap-3.5 rounded-2xl border border-edge bg-surface-sunken px-4 py-3.5"
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-soft-text">
+                      <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-ink">{item.label}</p>
+                      <p className="font-mono text-xs text-ink-muted">{item.detail}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </motion.div>
       </div>

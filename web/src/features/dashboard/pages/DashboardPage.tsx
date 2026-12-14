@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ExternalLink, ArrowRight, Clock } from 'lucide-react';
+import { ExternalLink, ArrowRight, Clock, Sparkles } from 'lucide-react';
 import { Card } from '@/shared/ui/Card';
 import { RadialRing } from '@/shared/ui/RadialRing';
 import { MetricTile } from '@/shared/ui/MetricTile';
@@ -9,6 +9,7 @@ import { ErrorState } from '@/shared/ui/ErrorState';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { selectVariantsByName } from '@/shared/lib/motion';
+import { prefetchRoute } from '@/shared/utils/prefetch';
 import { useDashboard } from '../hooks/useDashboard';
 import {
   DashboardSkeleton,
@@ -69,7 +70,10 @@ export const DashboardPage: React.FC = () => {
       <motion.div variants={staggerItem}>
         <AsymGrid>
           <AsymFeatured cols="8">
-            <Card className="h-full flex items-center rounded-2xl p-6 sm:p-8 bg-surface border border-edge shadow-xs transition-all duration-quick hover:shadow-md card-lift">
+            <Card
+              style={{ viewTransitionName: 'student-intro-card' }}
+              className="h-full flex items-center rounded-2xl p-6 sm:p-8 bg-surface border border-edge transition-[border-color,background-color] duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-edge-strong"
+            >
               <div className="flex w-full flex-col sm:flex-row sm:items-center gap-6 sm:gap-8">
                 <div className="shrink-0 flex items-center justify-center sm:justify-start">
                   <RadialRing
@@ -86,7 +90,7 @@ export const DashboardPage: React.FC = () => {
                   </RadialRing>
                 </div>
 
-                <div className="min-w-0 flex-1 space-y-2">
+                <div className="min-w-0 flex-1 space-y-2.5">
                   <h1 className="font-ui text-headline-lg-mobile sm:text-headline-lg font-bold text-ink tracking-tight">
                     Welcome back, {firstName}
                   </h1>
@@ -94,19 +98,34 @@ export const DashboardPage: React.FC = () => {
                     {contextLine || 'Welcome to engineering edtech student portal dashboard!'}
                   </p>
 
-                  <div className="pt-2 flex flex-wrap items-center gap-3">
+                  <div className="pt-2 flex flex-wrap items-center gap-2.5">
                     <Link
                       to="/learning"
-                      className="btn btn-primary rounded-full px-5 py-2.5 text-xs sm:text-sm font-semibold shadow-sm inline-flex items-center gap-2"
+                      className="btn btn-primary rounded-full px-5 py-2.5 min-h-[44px] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
                     >
                       <span>{courseProgress.value > 0 ? 'Continue Learning' : 'Explore Courses'}</span>
                       <ArrowRight size={15} aria-hidden="true" />
                     </Link>
 
+                    <Link
+                      to="/onboarding"
+                      viewTransition
+                      onMouseEnter={() => prefetchRoute('/onboarding')}
+                      onFocus={() => prefetchRoute('/onboarding')}
+                      className="btn btn-secondary rounded-full px-4 py-2 min-h-[44px] text-xs sm:text-sm inline-flex items-center gap-1.5 transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+                    >
+                      <Sparkles size={14} aria-hidden="true" />
+                      <span>
+                        {completionPercentage < 100
+                          ? 'Continue in Intro Studio'
+                          : 'Replay Intro Showcase'}
+                      </span>
+                    </Link>
+
                     {profile?.rollNo && (
                       <Link
                         to={`/students/${profile.rollNo}`}
-                        className="btn btn-secondary rounded-full px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5"
+                        className="btn btn-secondary rounded-full px-4 py-2 min-h-[44px] text-xs sm:text-sm inline-flex items-center gap-1.5 transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
                       >
                         <span>Public showcase</span>
                         <ExternalLink size={13} strokeWidth={2} aria-hidden="true" />
@@ -119,27 +138,27 @@ export const DashboardPage: React.FC = () => {
           </AsymFeatured>
 
           <AsymSide cols="4">
-            <AsymAccent className="h-full flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-brand">Placement Priority</span>
-                  <span className="badge badge-brand text-[11px]">Spotlight</span>
-                </div>
-                <p className="text-body-sm font-medium text-ink-secondary">
+            <AsymAccent className="h-full flex flex-col justify-between gap-4 shadow-none hover:translate-y-0 hover:shadow-none transition-[border-color] duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-brand/40">
+              <div className="space-y-2">
+                <h2 className="font-heading text-headline-sm font-bold text-ink flex items-center gap-2">
+                  <span className="size-2 rounded-full bg-brand shrink-0" aria-hidden="true" />
+                  <span>Placement Priority</span>
+                </h2>
+                <p className="text-body-sm text-ink-secondary leading-relaxed">
                   Keep your skills, resume, and showcase projects up to date for upcoming campus hiring.
                 </p>
               </div>
-              <div className="mt-4 flex flex-wrap items-center gap-2">
+              <div className="pt-3 border-t border-brand/15 flex flex-wrap items-center gap-2">
                 <Link
                   to="/resume"
-                  className="btn btn-primary text-xs px-3.5 py-2 rounded-full inline-flex items-center gap-1.5"
+                  className="btn btn-primary text-xs px-4 py-2 min-h-[44px] rounded-full inline-flex items-center gap-1.5 transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
                 >
                   <span>Update Resume</span>
                   <ArrowRight size={12} aria-hidden="true" />
                 </Link>
                 <Link
                   to="/portfolio"
-                  className="btn btn-secondary text-xs px-3.5 py-2 rounded-full"
+                  className="btn btn-secondary text-xs px-4 py-2 min-h-[44px] rounded-full inline-flex items-center transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
                 >
                   Portfolio
                 </Link>

@@ -1,14 +1,16 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useId } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, Hourglass, ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { CheckCircle2, CircleDashed, Clock, ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react';
 import { Card } from '@/shared/ui/Card';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { cn } from '@/shared/lib/cn';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
+import { transitionTabSpring } from '@/shared/lib/motion';
 import type { DashboardTask, DashboardTaskState } from '../types';
 
 const COLUMNS: ReadonlyArray<{ id: DashboardTaskState; title: string; empty: string }> = [
-  { id: 'todo', title: 'To Do', empty: 'Nothing left to do 🎉' },
+  { id: 'todo', title: 'To Do', empty: 'All setup tasks complete.' },
   { id: 'progress', title: 'In Progress', empty: 'Nothing is waiting on review' },
   { id: 'done', title: 'Done', empty: 'Finished sections land here' },
 ];
@@ -22,9 +24,15 @@ const TILE: Record<DashboardTaskState, string> = {
 
 /** The glyph in that tile — a second, non-colour signal for the same state. */
 const STATE_ICON: Record<DashboardTaskState, LucideIcon> = {
-  todo: Hourglass,
-  progress: Hourglass,
+  todo: CircleDashed,
+  progress: Clock,
   done: CheckCircle2,
+};
+
+const STATE_ICON_TONE: Record<DashboardTaskState, string> = {
+  todo: 'text-ink-muted',
+  progress: 'text-status-pending',
+  done: 'text-status-approved',
 };
 
 const TaskCard: React.FC<{ task: DashboardTask }> = ({ task }) => {
@@ -36,7 +44,7 @@ const TaskCard: React.FC<{ task: DashboardTask }> = ({ task }) => {
   return (
     <Card
       variant="interactive"
-      className="p-3.5 sm:p-4 h-full flex flex-col justify-between"
+      className="p-4 h-full flex flex-col justify-between shadow-none hover:border-brand/40 transition-[border-color,transform] duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
       onClick={() => navigate(task.to)}
     >
       <div>
@@ -62,12 +70,12 @@ const TaskCard: React.FC<{ task: DashboardTask }> = ({ task }) => {
             size={16}
             strokeWidth={2}
             aria-hidden="true"
-            className="mt-0.5 shrink-0 text-ink-muted"
+            className={cn('mt-0.5 shrink-0', STATE_ICON_TONE[task.state])}
           />
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-edge/50">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-edge">
         <span className="inline-flex flex-wrap items-center gap-1.5">
           <span className={cn('badge text-xs', task.tone)}>{task.badge}</span>
           {task.dateChip && (
@@ -152,7 +160,7 @@ const TaskRowCarousel: React.FC<TaskRowCarouselProps> = ({ tasks, title }) => {
             type="button"
             onClick={() => handleScroll('left')}
             aria-label={`Scroll ${title} tasks left`}
-            className="pointer-events-auto ml-1 flex size-8 items-center justify-center rounded-full border border-edge bg-surface/90 backdrop-blur text-ink-secondary hover:text-ink hover:border-brand shadow-md transition-all duration-fast focus:outline-none focus:ring-2 focus:ring-focus"
+            className="pointer-events-auto ml-1 flex size-11 items-center justify-center rounded-full border border-edge bg-surface/95 text-ink-secondary hover:text-ink hover:border-brand shadow-sm transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] focus:outline-none focus:ring-2 focus:ring-focus"
           >
             <ChevronLeft className="size-4" aria-hidden="true" />
           </button>
@@ -191,7 +199,7 @@ const TaskRowCarousel: React.FC<TaskRowCarouselProps> = ({ tasks, title }) => {
             type="button"
             onClick={() => handleScroll('right')}
             aria-label={`Scroll ${title} tasks right`}
-            className="pointer-events-auto mr-1 flex size-8 items-center justify-center rounded-full border border-edge bg-surface/90 backdrop-blur text-ink-secondary hover:text-ink hover:border-brand shadow-md transition-all duration-fast focus:outline-none focus:ring-2 focus:ring-focus"
+            className="pointer-events-auto mr-1 flex size-11 items-center justify-center rounded-full border border-edge bg-surface/95 text-ink-secondary hover:text-ink hover:border-brand shadow-sm transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] focus:outline-none focus:ring-2 focus:ring-focus"
           >
             <ChevronRight className="size-4" aria-hidden="true" />
           </button>
@@ -207,61 +215,71 @@ export interface DashboardTaskBoardProps {
 
 export const DashboardTaskBoard: React.FC<DashboardTaskBoardProps> = ({ tasks }) => {
   const [selectedFilter, setSelectedFilter] = useState<'all' | DashboardTaskState>('all');
+  const shouldReduce = useReducedMotion();
+  const tabLayoutId = useId();
   const doneCount = tasks.filter((task) => task.state === 'done').length;
 
   const visibleColumns = selectedFilter === 'all'
     ? COLUMNS
     : COLUMNS.filter((col) => col.id === selectedFilter);
 
+  const filterTabs: Array<{ id: 'all' | DashboardTaskState; label: string; count: number }> = [
+    { id: 'all', label: 'All', count: tasks.length },
+    ...COLUMNS.map((col) => ({
+      id: col.id,
+      label: col.title,
+      count: tasks.filter((t) => t.state === col.id).length,
+    })),
+  ];
+
   return (
-    <section className="surface p-4 sm:p-5 lg:p-6" aria-labelledby="task-board-heading">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+    <section className="rounded-2xl border border-edge bg-surface p-4 sm:p-5 lg:p-6" aria-labelledby="task-board-heading">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div>
           <h2 id="task-board-heading" className="font-heading text-headline-md text-ink">
             Your setup
           </h2>
-          <p className="text-label-sm text-ink-muted">
+          <p className="text-label-sm text-ink-muted tabular-nums">
             {doneCount} of {tasks.length} done
           </p>
         </div>
 
-        {/* Status filter pills */}
+        {/* Status filter pills with shared layoutId indicator */}
         <div
-          className="flex items-center gap-1 rounded-lg border border-edge bg-surface-sunken/60 p-1 text-label-xs"
+          className="flex flex-wrap items-center gap-1 rounded-xl border border-edge bg-surface-sunken/70 p-1 text-label-xs"
           role="tablist"
           aria-label="Filter tasks by status"
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={selectedFilter === 'all'}
-            onClick={() => setSelectedFilter('all')}
-            className={cn(
-              'rounded-md px-2.5 py-1 font-medium transition-colors duration-fast',
-              selectedFilter === 'all'
-                ? 'bg-surface text-ink shadow-xs border border-edge font-semibold'
-                : 'text-ink-secondary hover:text-ink'
-            )}
-          >
-            All ({tasks.length})
-          </button>
-          {COLUMNS.map((col) => {
-            const count = tasks.filter((t) => t.state === col.id).length;
+          {filterTabs.map((tab) => {
+            const isSelected = selectedFilter === tab.id;
             return (
               <button
-                key={col.id}
+                key={tab.id}
                 type="button"
                 role="tab"
-                aria-selected={selectedFilter === col.id}
-                onClick={() => setSelectedFilter(col.id)}
+                aria-selected={isSelected}
+                onClick={() => setSelectedFilter(tab.id)}
                 className={cn(
-                  'rounded-md px-2.5 py-1 font-medium transition-colors duration-fast',
-                  selectedFilter === col.id
-                    ? 'bg-surface text-ink shadow-xs border border-edge font-semibold'
-                    : 'text-ink-secondary hover:text-ink'
+                  'relative rounded-lg px-3 py-2 min-h-[44px] inline-flex items-center gap-1.5 font-medium transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]',
+                  isSelected ? 'text-ink font-semibold' : 'text-ink-secondary hover:text-ink',
                 )}
               >
-                {col.title} ({count})
+                {isSelected &&
+                  (shouldReduce ? (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-lg bg-surface border border-edge"
+                    />
+                  ) : (
+                    <motion.span
+                      aria-hidden="true"
+                      layoutId={`task-filter-${tabLayoutId}`}
+                      transition={transitionTabSpring}
+                      className="absolute inset-0 rounded-lg bg-surface border border-edge"
+                    />
+                  ))}
+                <span className="relative z-10">{tab.label}</span>
+                <span className="relative z-10 tabular-nums text-ink-muted">({tab.count})</span>
               </button>
             );
           })}

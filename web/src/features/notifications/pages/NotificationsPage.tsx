@@ -35,13 +35,12 @@ export const NotificationsPage: React.FC = () => {
         <AsymFeatured cols="8">
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <span className="badge badge-brand text-xs font-semibold">Activity Hub</span>
-                <div className="mt-1 flex items-center gap-2.5">
-                  <h1 className="text-xl sm:text-2xl font-black text-ink font-heading">Notification Inbox</h1>
-                  {unreadCount > 0 && <span className="badge badge-brand">{unreadCount} Unread</span>}
+              <div className="space-y-1">
+                <div className="flex items-center gap-2.5">
+                  <h1 className="text-xl sm:text-2xl font-bold text-ink font-heading">Notification Inbox</h1>
+                  {unreadCount > 0 && <span className="badge badge-brand tabular-nums">{unreadCount} Unread</span>}
                 </div>
-                <p className="mt-1 text-body-sm text-ink-secondary">
+                <p className="text-body-sm text-ink-secondary">
                   Announcements, event confirmations, change request decisions, and system alerts.
                 </p>
               </div>
@@ -51,7 +50,7 @@ export const NotificationsPage: React.FC = () => {
                   <button
                     onClick={handleMarkAllRead}
                     disabled={markingAll}
-                    className="btn btn-secondary min-h-[44px]"
+                    className="btn btn-secondary min-h-[44px] transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
                     aria-label={markingAll ? 'Marking all as read' : `Mark all ${unreadCount} notifications as read`}
                   >
                     <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
@@ -61,7 +60,7 @@ export const NotificationsPage: React.FC = () => {
 
                 <button
                   onClick={() => loadNotifications()}
-                  className="btn btn-ghost p-2.5 min-h-[44px] min-w-[44px] rounded-xl"
+                  className="btn btn-ghost p-2.5 min-h-[44px] min-w-[44px] rounded-xl transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
                   aria-label="Refresh notifications"
                 >
                   <RefreshCw className="w-4 h-4" aria-hidden="true" />
@@ -78,14 +77,14 @@ export const NotificationsPage: React.FC = () => {
         </AsymFeatured>
 
         <AsymSide cols="4">
-          <AsymAccent className="flex flex-col justify-between h-full">
+          <AsymAccent className="flex flex-col justify-between h-full shadow-none hover:translate-y-0 hover:shadow-none">
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand">
-                  <Inbox size={16} aria-hidden="true" />
-                  Inbox Summary
-                </span>
-                <span className="badge badge-brand text-[11px]">
+                <h2 className="font-heading text-headline-sm font-bold text-ink flex items-center gap-2">
+                  <Inbox size={16} className="text-brand shrink-0" aria-hidden="true" />
+                  <span>Inbox Summary</span>
+                </h2>
+                <span className="badge badge-brand text-[11px] tabular-nums">
                   {unreadCount} New
                 </span>
               </div>
@@ -93,7 +92,7 @@ export const NotificationsPage: React.FC = () => {
                 Clicking any item routes directly to the relevant event, submission feedback, or election ballot.
               </p>
             </div>
-            <div className="mt-4 pt-3 border-t border-brand/20 text-label-xs text-ink-muted">
+            <div className="mt-4 pt-3 border-t border-brand/20 text-label-xs text-ink-muted tabular-nums">
               <span>Showing {filteredNotifs.length} notifications</span>
             </div>
           </AsymAccent>

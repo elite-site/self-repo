@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
-import { Navigate } from 'react-router-dom';
-import { AlertCircle } from 'lucide-react';
+import { Link, Navigate } from 'react-router-dom';
+import { AlertCircle, ArrowLeft } from 'lucide-react';
 import { StudentSession } from '@/shared/types';
 import { LoginCard } from '../components';
 
@@ -26,30 +26,38 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   }
 
   if (session) {
-    return <Navigate to="/dashboard" replace />;
+    const target = session.student.onboardingStatus === 'PENDING' ? '/onboarding' : '/dashboard';
+    return <Navigate to={target} replace />;
   }
 
   if (sessionError) {
     return (
-      <div className="min-h-[100dvh] bg-surface-canvas flex items-center justify-center px-6 py-8">
-        <div className="card max-w-md w-full text-center p-8 bg-surface border border-edge rounded-2xl shadow-modal space-y-4">
+      <div className="flex min-h-[100dvh] items-center justify-center bg-surface-canvas px-6 py-8">
+        <div className="w-full max-w-md space-y-4 rounded-2xl border border-edge bg-surface p-8 text-center shadow-modal">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-status-bg-rejected text-status-rejected">
             <AlertCircle size={24} aria-hidden="true" />
           </div>
-          <h1 className="font-heading text-headline-sm font-bold text-ink">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
             Unable to verify your session
           </h1>
-          <p className="text-body-sm text-ink-secondary leading-relaxed">
+          <p className="text-body-sm leading-relaxed text-ink-secondary">
             {sessionError}
           </p>
-          <div className="pt-2">
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
               type="button"
               onClick={onRetry}
-              className="btn btn-primary min-h-[44px] px-6 py-2.5 rounded-xl font-bold card-lift cursor-pointer"
+              className="btn btn-primary min-h-[44px] rounded-xl px-6 py-2.5 font-semibold"
             >
               Retry verification
             </button>
+            <Link
+              to="/"
+              className="btn btn-ghost min-h-[44px] rounded-xl px-4 text-ink-secondary"
+            >
+              <ArrowLeft size={15} aria-hidden="true" />
+              <span>Home</span>
+            </Link>
           </div>
         </div>
       </div>
@@ -57,8 +65,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   }
 
   return (
-    <div className="min-h-[100dvh] bg-surface-canvas flex items-center justify-center px-6 sm:px-8 py-10">
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-surface-canvas px-6 py-10 sm:px-8">
       <LoginCard />
+      <Link
+        to="/"
+        className="mt-6 inline-flex min-h-[44px] items-center gap-1.5 px-3 text-label-md font-semibold text-ink-muted transition-colors hover:text-ink"
+      >
+        <ArrowLeft size={14} aria-hidden="true" />
+        <span>Back to public showcase</span>
+      </Link>
     </div>
   );
 };

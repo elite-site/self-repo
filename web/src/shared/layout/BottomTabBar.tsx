@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { MoreHorizontal } from 'lucide-react';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { cn } from '@/shared/lib/cn';
-import { selectVariantsByName, transitionTabSpring } from '@/shared/lib/motion';
+import { MOTION_SPRINGS, selectVariantsByName } from '@/shared/lib/motion';
 import { BOTTOM_TAB_NAV, NavItem } from './NavItem';
 import { DoorsMenu } from './DoorsMenu';
 
@@ -34,12 +34,17 @@ export const BottomTabBar: React.FC<{
     <>
       <nav
         aria-label="Primary"
-        className="safe-area-pb fixed inset-x-0 bottom-0 z-sticky border-t border-edge bg-surface pt-1 md:hidden"
+        className="safe-area-pb fixed inset-x-0 bottom-0 z-sticky border-t border-edge bg-surface/95 backdrop-blur-md pt-1 md:hidden"
       >
         <ul className="flex items-stretch px-1">
           {BOTTOM_TAB_NAV.map((entry) => (
             <li key={entry.path} className="flex-1">
-              <NavItem entry={entry} layout="stacked" onNavigate={() => setSheetOpen(false)} />
+              <NavItem
+                entry={entry}
+                layout="stacked"
+                hideActiveIndicator={sheetOpen}
+                onNavigate={() => setSheetOpen(false)}
+              />
             </li>
           ))}
 
@@ -55,9 +60,9 @@ export const BottomTabBar: React.FC<{
                 'group relative flex min-h-11 w-full flex-col items-center justify-center gap-1',
                 'rounded-lg px-1 py-1.5 text-center font-ui text-label-lg',
                 'transition-colors duration-quick',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring',
                 'focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
-                sheetOpen ? 'font-semibold text-brand' : 'text-ink-muted',
+                sheetOpen ? 'font-semibold text-ink-brand' : 'text-ink-muted hover:text-ink',
               )}
             >
               <span className="relative flex items-center justify-center">
@@ -81,17 +86,24 @@ export const BottomTabBar: React.FC<{
                 {moreHasBadge ? <span className="sr-only">({unreadCount} unread)</span> : null}
               </span>
 
-              <AnimatePresence initial={false}>
-                {sheetOpen ? (
-                  <motion.span
-                    key="more-indicator"
-                    layoutId="tab-indicator"
+              {sheetOpen ? (
+                shouldReduce ? (
+                  <span
                     aria-hidden="true"
-                    transition={transitionTabSpring}
                     className="absolute inset-x-3 -top-px h-0.5 rounded-full bg-brand"
                   />
-                ) : null}
-              </AnimatePresence>
+                ) : (
+                  <AnimatePresence initial={false}>
+                    <motion.span
+                      key="bottom-tab-active"
+                      layoutId="bottom-tab-active"
+                      aria-hidden="true"
+                      transition={MOTION_SPRINGS.tab}
+                      className="absolute inset-x-3 -top-px h-0.5 rounded-full bg-brand"
+                    />
+                  </AnimatePresence>
+                )
+              ) : null}
             </button>
           </li>
         </ul>

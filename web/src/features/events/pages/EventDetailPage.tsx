@@ -65,8 +65,11 @@ export const EventDetailPage: React.FC = () => {
   return (
     <div className="space-y-8 text-left page-enter max-w-6xl mx-auto pb-12" role="main">
       <div>
-        <Link to="/events" className="inline-flex items-center gap-1.5 text-body-sm text-ink-secondary hover:text-ink font-semibold">
-          <ArrowLeft className="w-4 h-4" /> Back to events
+        <Link
+          to="/events"
+          className="inline-flex items-center gap-1.5 min-h-[44px] text-body-sm text-ink-secondary hover:text-ink font-semibold transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+        >
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Back to events
         </Link>
       </div>
 
@@ -76,9 +79,11 @@ export const EventDetailPage: React.FC = () => {
           <div className="surface p-6 sm:p-8 space-y-6 rounded-2xl border border-edge">
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-edge pb-6">
               <div className="space-y-2">
-                <span className="badge badge-brand text-xs uppercase">{event.type || 'EVENT'}</span>
-                <h1 className="text-xl sm:text-2xl font-black text-ink font-heading">{event.title}</h1>
-                <p className="text-body-sm text-ink-secondary">{event.eligibility || 'Open to all students'}</p>
+                <h1 className="text-xl sm:text-2xl font-bold text-ink font-heading">{event.title}</h1>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="badge badge-brand text-xs">{event.type || 'Event'}</span>
+                  <p className="text-body-sm text-ink-secondary">{event.eligibility || 'Open to all students'}</p>
+                </div>
               </div>
 
               <div className="flex items-center gap-2">
@@ -104,23 +109,23 @@ export const EventDetailPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 tabular-nums">
               <div className="surface-sunken p-4 rounded-xl flex items-center gap-3">
-                <Calendar className="w-5 h-5 text-brand" />
+                <Calendar className="w-5 h-5 text-brand" aria-hidden="true" />
                 <div>
                   <div className="text-label-xs text-ink-muted">Event date</div>
                   <div className="text-body-sm font-bold text-ink">{formatDate(event.date)}</div>
                 </div>
               </div>
               <div className="surface-sunken p-4 rounded-xl flex items-center gap-3">
-                <Clock className="w-5 h-5 text-status-review" />
+                <Clock className="w-5 h-5 text-status-review" aria-hidden="true" />
                 <div>
                   <div className="text-label-xs text-ink-muted">Deadline</div>
                   <div className="text-body-sm font-bold text-ink">{formatDate(event.deadline)}</div>
                 </div>
               </div>
               <div className="surface-sunken p-4 rounded-xl flex items-center gap-3">
-                <Users className="w-5 h-5 text-status-changes" />
+                <Users className="w-5 h-5 text-status-changes" aria-hidden="true" />
                 <div>
                   <div className="text-label-xs text-ink-muted">Team size</div>
                   <div className="text-body-sm font-bold text-ink">
@@ -142,12 +147,12 @@ export const EventDetailPage: React.FC = () => {
         </AsymFeatured>
 
         <AsymSide cols="4">
-          <AsymAccent className="flex flex-col justify-between h-full">
+          <AsymAccent className="flex flex-col justify-between h-full shadow-none hover:translate-y-0 hover:shadow-none">
             <div className="space-y-3">
-              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand">
-                <Sparkles size={16} aria-hidden="true" />
-                Registration Status
-              </span>
+              <h2 className="font-heading text-headline-sm font-bold text-ink flex items-center gap-2">
+                <Sparkles size={16} className="text-brand shrink-0" aria-hidden="true" />
+                <span>Registration Status</span>
+              </h2>
               <p className="text-body-xs text-ink-secondary leading-relaxed">
                 {registration
                   ? `You are registered for this event. Status: ${registration.status}.`
@@ -164,9 +169,9 @@ export const EventDetailPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setTeamModalOpen(true)}
-                  className="btn btn-primary text-xs w-full min-h-[40px] inline-flex items-center justify-center gap-1.5"
+                  className="btn btn-primary text-xs w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
                 >
-                  <Plus size={14} />
+                  <Plus size={14} aria-hidden="true" />
                   <span>Create / Join Team</span>
                 </button>
               </div>

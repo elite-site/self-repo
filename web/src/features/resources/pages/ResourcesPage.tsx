@@ -38,10 +38,9 @@ export const ResourcesPage: React.FC = () => {
       {/* 1. ASYMMETRIC RESOURCE HERO */}
       <AsymGrid>
         <AsymFeatured cols="8">
-          <header className="space-y-2">
-            <span className="badge badge-brand text-xs font-semibold">Department Library</span>
+          <header className="space-y-1.5">
             <div className="flex items-center gap-2.5">
-              <div className="flex size-10 items-center justify-center rounded-xl bg-brand-soft text-brand">
+              <div className="flex size-10 items-center justify-center rounded-xl bg-brand-soft text-brand shrink-0">
                 <BookOpen className="size-5" aria-hidden="true" />
               </div>
               <h1 className="font-heading text-title-md sm:text-headline-lg font-bold text-ink">
@@ -72,21 +71,21 @@ export const ResourcesPage: React.FC = () => {
         </AsymFeatured>
 
         <AsymSide cols="4">
-          <AsymAccent className="flex flex-col justify-between h-full">
+          <AsymAccent className="flex flex-col justify-between h-full shadow-none hover:translate-y-0 hover:shadow-none">
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand">
-                  <Sparkles size={16} aria-hidden="true" />
-                  Resource Spotlight
-                </span>
-                <span className="badge badge-brand text-[11px]">
+                <h2 className="font-heading text-headline-sm font-bold text-ink flex items-center gap-2">
+                  <Sparkles size={16} className="text-brand shrink-0" aria-hidden="true" />
+                  <span>Resource Spotlight</span>
+                </h2>
+                <span className="badge badge-brand text-[11px] tabular-nums">
                   Semester {selectedSemester}
                 </span>
               </div>
               <p className="text-body-xs text-ink-secondary leading-relaxed">
                 Study materials are reviewed by faculty for curriculum alignment and exam preparation.
               </p>
-              <div className="space-y-1.5 pt-1 text-label-xs font-mono text-ink-secondary">
+              <div className="space-y-1.5 pt-1 text-label-xs font-mono text-ink-secondary tabular-nums">
                 <div>Subjects: <span className="font-bold text-ink">{groupedBySubject.length}</span></div>
                 <div>Available Documents: <span className="text-ink">{totalMaterials}</span></div>
               </div>
@@ -140,7 +139,7 @@ export const ResourcesPage: React.FC = () => {
                   setSearchQuery('');
                   setSelectedType('ALL');
                 }}
-                className="btn btn-secondary text-sm"
+                className="btn btn-secondary text-sm min-h-[44px]"
               >
                 Clear all filters
               </button>

@@ -1,11 +1,15 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { Search, CalendarX2, Sparkles, ArrowRight } from 'lucide-react';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { SkeletonPage } from '@/shared/ui/Skeleton';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
 import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryLayout';
+import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
+import { transitionTabSpring } from '@/shared/lib/motion';
+import { cn } from '@/shared/lib/cn';
 import { useEvents } from '../hooks/useEvents';
 import { EventCard } from '../components';
 
@@ -36,6 +40,8 @@ export const EventsPage: React.FC = () => {
     );
   }
 
+  const shouldReduce = useReducedMotion();
+  const tabLayoutId = useId();
   const spotlightEvent = filteredEvents.find((e) => e.status === 'PUBLISHED') || filteredEvents[0];
 
   return (
@@ -43,8 +49,7 @@ export const EventsPage: React.FC = () => {
       {/* 1. ASYMMETRICAL UPCOMING EVENT SPOTLIGHT */}
       <AsymGrid>
         <AsymFeatured cols="8">
-          <header className="space-y-2">
-            <span className="badge badge-brand text-xs font-semibold">Department Activities</span>
+          <header className="space-y-1.5">
             <h1 className="font-heading text-headline-lg-mobile text-ink sm:text-headline-lg font-bold">
               Events & Hackathons
             </h1>
@@ -57,24 +62,40 @@ export const EventsPage: React.FC = () => {
             <div
               role="tablist"
               aria-label="Filter events"
-              className="flex shrink-0 gap-1 rounded-xl border border-edge bg-surface-sunken p-1 min-h-[44px] items-center"
+              className="flex shrink-0 gap-1 rounded-xl border border-edge bg-surface-sunken p-1 items-center"
             >
-              {(['All', 'Open', 'Registered'] as const).map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={`rounded-lg px-4 py-2 text-label-sm font-semibold transition-colors cursor-pointer min-h-[36px] ${
-                    activeTab === tab
-                      ? 'bg-surface text-ink shadow-xs'
-                      : 'text-ink-secondary hover:text-ink'
-                  }`}
-                >
-                  {tab}
-                </button>
-              ))}
+              {(['All', 'Open', 'Registered'] as const).map((tab) => {
+                const isSelected = activeTab === tab;
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => setActiveTab(tab)}
+                    className={cn(
+                      'relative rounded-lg px-4 py-2 text-label-sm font-semibold transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer min-h-[44px]',
+                      isSelected ? 'text-ink' : 'text-ink-secondary hover:text-ink',
+                    )}
+                  >
+                    {isSelected &&
+                      (shouldReduce ? (
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-0 rounded-lg bg-surface border border-edge"
+                        />
+                      ) : (
+                        <motion.span
+                          aria-hidden="true"
+                          layoutId={`events-tab-${tabLayoutId}`}
+                          transition={transitionTabSpring}
+                          className="absolute inset-0 rounded-lg bg-surface border border-edge"
+                        />
+                      ))}
+                    <span className="relative z-10">{tab}</span>
+                  </button>
+                );
+              })}
             </div>
 
             <div className="relative min-w-0 flex-1 sm:max-w-xs">
@@ -97,14 +118,14 @@ export const EventsPage: React.FC = () => {
         </AsymFeatured>
 
         <AsymSide cols="4">
-          <AsymAccent className="flex flex-col justify-between h-full">
+          <AsymAccent className="flex flex-col justify-between h-full shadow-none hover:translate-y-0 hover:shadow-none">
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand">
-                  <Sparkles size={14} aria-hidden="true" />
-                  Event Spotlight
-                </span>
-                <span className="badge badge-brand text-[11px]">
+                <h2 className="font-heading text-headline-sm font-bold text-ink flex items-center gap-2">
+                  <Sparkles size={16} className="text-brand shrink-0" aria-hidden="true" />
+                  <span>Event Spotlight</span>
+                </h2>
+                <span className="badge badge-brand text-[11px] tabular-nums">
                   {registeredEventIds.size} Registered
                 </span>
               </div>
@@ -125,10 +146,10 @@ export const EventsPage: React.FC = () => {
             <div className="mt-4 pt-3 border-t border-brand/20 flex items-center justify-between">
               <Link
                 to="/events/registrations"
-                className="btn btn-primary text-xs px-3.5 py-1.5 rounded-full inline-flex items-center gap-1"
+                className="btn btn-primary text-xs px-4 py-2 min-h-[44px] rounded-full inline-flex items-center gap-1.5 transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
               >
                 <span>My Registrations</span>
-                <ArrowRight size={12} />
+                <ArrowRight size={12} aria-hidden="true" />
               </Link>
             </div>
           </AsymAccent>

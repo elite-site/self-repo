@@ -74,19 +74,19 @@ export const CodeChefPage: React.FC = () => {
         </AsymFeatured>
 
         <AsymSide cols="4">
-          <AsymAccent className="flex flex-col justify-between h-full">
+          <AsymAccent className="flex flex-col justify-between h-full shadow-none hover:translate-y-0 hover:shadow-none">
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand">
-                  <Star size={16} className="text-amber-500 fill-amber-500" aria-hidden="true" />
-                  CodeChef Spotlight
-                </span>
+                <h2 className="font-heading text-headline-sm font-bold text-ink flex items-center gap-2">
+                  <Star size={16} className="text-award-gold fill-award-gold shrink-0" aria-hidden="true" />
+                  <span>CodeChef Sync</span>
+                </h2>
                 <span className="badge badge-approved text-[11px]">Connected</span>
               </div>
               <p className="text-body-xs text-ink-secondary leading-relaxed">
                 Competitive programming rating, contest rank, and badges are highlighted on your student profile.
               </p>
-              <div className="space-y-1 pt-1 text-label-xs font-mono text-ink-secondary">
+              <div className="space-y-1 pt-1 text-label-xs font-mono text-ink-secondary tabular-nums">
                 <div>Handle: <span className="font-bold text-ink">{status.handle}</span></div>
                 {status.currentRating !== null && status.currentRating !== undefined && (
                   <div>Rating: <span className="font-bold text-ink">{status.currentRating} ({status.stars || 1}★)</span></div>
@@ -100,9 +100,9 @@ export const CodeChefPage: React.FC = () => {
                 type="button"
                 onClick={sync}
                 disabled={!canSync || syncing}
-                className="btn btn-primary text-xs px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5"
+                className="btn btn-primary text-xs px-4 py-2 min-h-[44px] rounded-full inline-flex items-center gap-1.5 transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
               >
-                <RefreshCw size={12} className={syncing ? 'animate-spin' : ''} />
+                <RefreshCw size={12} className={syncing ? 'animate-spin' : ''} aria-hidden="true" />
                 <span>{cooldownText || (syncing ? 'Syncing...' : 'Sync CodeChef')}</span>
               </button>
             </div>

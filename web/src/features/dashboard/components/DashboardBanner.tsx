@@ -1,9 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Plus } from 'lucide-react';
+import { CheckCircle2, Plus, Sparkles } from 'lucide-react';
 import { Card } from '@/shared/ui/Card';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { useCountUp } from '@/shared/hooks/useCountUp';
+import { prefetchRoute } from '@/shared/utils/prefetch';
 import { DashboardTask } from '../types';
 
 interface DashboardBannerProps {
@@ -43,7 +44,7 @@ export const DashboardBanner: React.FC<DashboardBannerProps> = ({
             {isComplete ? (
               <span className="badge badge-approved text-xs">Complete</span>
             ) : (
-              <span className="text-label-xs sm:text-label-sm font-medium text-ink-muted">
+              <span className="text-label-xs sm:text-label-sm font-medium text-ink-muted tabular-nums">
                 {completedCount} of {tasks.length} done
               </span>
             )}
@@ -76,42 +77,64 @@ export const DashboardBanner: React.FC<DashboardBannerProps> = ({
             <CheckCircle2 size={16} strokeWidth={2.5} aria-hidden="true" />
             <span>All {tasks.length} sections are done.</span>
           </p>
-          <Link
-            to="/profile"
-            className="btn btn-secondary text-xs sm:text-sm px-3.5 py-1.5 sm:px-4 sm:py-2 shrink-0"
-          >
-            Review profile
-          </Link>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link
+              to="/onboarding"
+              viewTransition
+              onMouseEnter={() => prefetchRoute('/onboarding')}
+              onFocus={() => prefetchRoute('/onboarding')}
+              className="btn btn-secondary text-xs sm:text-sm px-3.5 py-2 sm:px-4 inline-flex items-center gap-1.5 min-h-[44px]"
+            >
+              <Sparkles size={14} aria-hidden="true" />
+              <span>Replay Intro Showcase</span>
+            </Link>
+            <Link
+              to="/profile"
+              className="btn btn-secondary text-xs sm:text-sm px-3.5 py-2 sm:px-4 inline-flex items-center min-h-[44px] shrink-0"
+            >
+              Review profile
+            </Link>
+          </div>
         </div>
       ) : (
         <div className="mt-3 sm:mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-0.5">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <span className="text-label-xs sm:text-label-sm font-semibold uppercase tracking-wider text-ink-muted shrink-0 mr-0.5">
+              <span className="text-label-xs sm:text-label-sm font-semibold text-ink-muted shrink-0 mr-0.5">
                 Next up:
               </span>
               {nextMissing.map((item) => (
                 <Link
                   key={item.id}
                   to={item.to}
-                  className="inline-flex items-center gap-1 rounded-full border border-edge bg-surface px-2.5 py-1 text-label-xs sm:text-label-sm text-ink-secondary transition-colors duration-fast hover:border-brand-ring hover:text-ink hover:bg-surface-sunken shrink-0"
+                  className="inline-flex items-center gap-1 rounded-full border border-edge bg-surface px-3 py-1.5 min-h-[44px] text-label-xs sm:text-label-sm text-ink-secondary transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-brand-ring hover:text-ink hover:bg-surface-sunken shrink-0"
                 >
                   <Plus size={12} strokeWidth={2.5} aria-hidden="true" />
                   <span>{item.title}</span>
                 </Link>
               ))}
               {remainingItems.length > nextMissing.length && (
-                <span className="text-label-xs text-ink-muted px-0.5">
+                <span className="text-label-xs text-ink-muted px-0.5 tabular-nums">
                   +{remainingItems.length - nextMissing.length} more
                 </span>
               )}
             </div>
           </div>
 
-          <div className="shrink-0 self-start sm:self-auto">
+          <div className="shrink-0 self-start sm:self-auto flex flex-wrap items-center gap-2">
+            <Link
+              to="/onboarding"
+              viewTransition
+              onMouseEnter={() => prefetchRoute('/onboarding')}
+              onFocus={() => prefetchRoute('/onboarding')}
+              className="btn btn-primary text-xs sm:text-sm px-3.5 py-2 sm:px-4 inline-flex items-center gap-1.5 shrink-0 min-h-[44px]"
+            >
+              <Sparkles size={14} aria-hidden="true" />
+              <span>Continue in Intro Studio</span>
+            </Link>
             <Link
               to="/profile/edit"
-              className="btn btn-primary text-xs sm:text-sm px-3.5 py-1.5 sm:px-4 sm:py-2 shrink-0"
+              className="btn btn-secondary text-xs sm:text-sm px-3.5 py-2 sm:px-4 inline-flex items-center min-h-[44px] shrink-0"
             >
               Complete profile
             </Link>

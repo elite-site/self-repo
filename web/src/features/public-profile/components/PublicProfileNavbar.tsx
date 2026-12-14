@@ -38,41 +38,41 @@ export const PublicProfileNavbar: React.FC<PublicProfileNavbarProps> = ({
   onShare,
 }) => {
   return (
-    <nav className="sticky top-0 z-50 w-full safe-area-pt backdrop-blur-xl bg-surface-canvas/80 border-b border-edge/80 print:hidden">
+    <nav className="sticky top-0 z-50 w-full safe-area-pt border-b border-edge bg-surface-canvas/90 backdrop-blur-xl print:hidden">
       <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Left: Directory Link + Personal Logo Mark */}
         <div className="flex items-center gap-3">
           <Link
             to="/students"
-            className="group inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-ink-muted hover:text-ink transition-colors py-2 px-2.5 rounded-lg hover:bg-surface-raised/60"
+            className="group inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-ink-muted transition-colors hover:bg-surface-raised hover:text-ink"
             title="Return to Student Directory"
           >
-            <ArrowLeft size={14} className="transition-transform group-hover:-translate-x-0.5" />
+            <ArrowLeft size={14} className="transition-transform group-hover:-translate-x-0.5" aria-hidden="true" />
             <span>Directory</span>
           </Link>
 
-          <div className="h-4 w-px bg-surface-raised hidden sm:block" />
+          <div className="hidden h-4 w-px bg-edge-strong sm:block" aria-hidden="true" />
 
-          <a href="#home" className="flex items-center gap-2.5 min-h-[44px]">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-brand font-heading text-xs font-bold text-ink shadow-sm">
+          <a href="#home" className="flex min-h-[44px] items-center gap-2.5">
+            <span className="flex size-8 items-center justify-center rounded-lg bg-brand font-display text-xs font-bold text-on-primary shadow-xs">
               {initials}
             </span>
-            <span className="font-heading text-sm font-bold text-ink tracking-tight hidden md:inline">
+            <span className="hidden font-display text-sm font-bold tracking-tight text-ink md:inline">
               {name}
             </span>
           </a>
         </div>
 
         {/* Center: Desktop Navigation Links */}
-        <div className="hidden lg:flex items-center gap-1 rounded-full border border-edge/80 bg-surface/60 p-1 backdrop-blur-md">
+        <div className="hidden items-center gap-1 rounded-full border border-edge bg-surface p-1 lg:flex">
           {NAV_LINKS.map((item) => (
             <a
               key={item.id}
               href={`#${item.id}`}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors duration-fast ${
                 activeSection === item.id
-                  ? 'bg-surface-inset/20 text-ink-brand border border-edge/30 shadow-sm'
-                  : 'text-ink-muted hover:text-ink hover:bg-surface-raised/60'
+                  ? 'bg-brand-soft text-brand-soft-text'
+                  : 'text-ink-muted hover:bg-surface-sunken hover:text-ink'
               }`}
             >
               {item.label}
@@ -85,20 +85,22 @@ export const PublicProfileNavbar: React.FC<PublicProfileNavbarProps> = ({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex min-h-[44px] items-center gap-1.5 p-2 sm:px-3 sm:py-2 rounded-lg border border-edge/80 bg-surface/60 text-xs font-semibold text-ink-secondary hover:text-ink hover:bg-surface-raised transition-colors"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-edge bg-surface p-2 text-xs font-semibold text-ink-secondary transition-colors hover:border-edge-strong hover:text-ink sm:px-3 sm:py-2"
             title="Save PDF / Print"
+            aria-label="Save PDF or Print"
           >
-            <Printer size={15} />
+            <Printer size={15} aria-hidden="true" />
             <span className="hidden sm:inline">Save PDF</span>
           </button>
 
           <button
             type="button"
             onClick={onShare}
-            className="inline-flex min-h-[44px] items-center gap-1.5 p-2 sm:px-3 sm:py-2 rounded-lg border border-edge/80 bg-surface/60 text-xs font-semibold text-ink-secondary hover:text-ink hover:bg-surface-raised transition-colors"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-edge bg-surface p-2 text-xs font-semibold text-ink-secondary transition-colors hover:border-edge-strong hover:text-ink sm:px-3 sm:py-2"
             title="Share portfolio"
+            aria-label="Share portfolio"
           >
-            <Share2 size={15} />
+            <Share2 size={15} aria-hidden="true" />
             <span className="hidden sm:inline">Share</span>
           </button>
 
@@ -107,9 +109,9 @@ export const PublicProfileNavbar: React.FC<PublicProfileNavbarProps> = ({
               href={resumeDownloadHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden sm:inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-ink shadow-sm hover:bg-brand-hover transition-all"
+              className="btn btn-primary hidden min-h-[44px] rounded-lg px-3 py-2 text-xs sm:inline-flex"
             >
-              <FileText size={14} />
+              <FileText size={14} aria-hidden="true" />
               <span>Resume</span>
             </a>
           )}
@@ -118,42 +120,42 @@ export const PublicProfileNavbar: React.FC<PublicProfileNavbarProps> = ({
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden min-h-[44px] min-w-[44px] flex items-center justify-center p-2 rounded-lg text-ink-secondary hover:text-ink hover:bg-surface-raised"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 text-ink-secondary hover:bg-surface-raised hover:text-ink lg:hidden"
             aria-label="Toggle navigation menu"
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-nav-menu"
           >
-            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+            {mobileMenuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
           </button>
         </div>
       </div>
 
       {/* Mobile dropdown menu */}
       {mobileMenuOpen && (
-        <div id="mobile-nav-menu" className="lg:hidden border-b border-edge bg-surface-canvas/95 backdrop-blur-xl px-4 py-4 space-y-1">
+        <div id="mobile-nav-menu" className="space-y-1 border-b border-edge bg-surface px-4 py-4 lg:hidden">
           {NAV_LINKS.map((item) => (
             <a
               key={item.id}
               href={`#${item.id}`}
               onClick={() => setMobileMenuOpen(false)}
-              className={`min-h-[44px] flex items-center px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${
+              className={`flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
                 activeSection === item.id
-                  ? 'bg-surface-inset/15 text-ink-brand'
-                  : 'text-ink-secondary hover:text-ink hover:bg-surface-raised/60'
+                  ? 'bg-brand-soft text-brand-soft-text'
+                  : 'text-ink-secondary hover:bg-surface-sunken hover:text-ink'
               }`}
             >
               {item.label}
             </a>
           ))}
           {hasResume && resumeDownloadHref && (
-            <div className="pt-2 border-t border-edge/80">
+            <div className="border-t border-edge pt-2">
               <a
                 href={resumeDownloadHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex min-h-[44px] items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-brand text-xs font-semibold text-ink"
+                className="btn btn-primary min-h-[44px] w-full rounded-xl py-2.5 text-xs"
               >
-                <FileText size={15} />
+                <FileText size={15} aria-hidden="true" />
                 <span>Download Resume PDF</span>
               </a>
             </div>

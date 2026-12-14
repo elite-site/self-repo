@@ -61,7 +61,7 @@ export const VideoPage: React.FC = () => {
       <AsymGrid>
         <AsymFeatured cols="8">
           <div className="surface p-6 sm:p-8 rounded-2xl border border-edge space-y-4">
-            <h1 className="text-xl sm:text-2xl font-black text-ink font-heading">Self-Introduction Video</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-ink font-heading">Self-Introduction Video</h1>
             <p className="text-body-sm text-ink-secondary">
               Record a 60–90 second video introducing your engineering passion, projects, and career ambitions.
             </p>
@@ -107,13 +107,13 @@ export const VideoPage: React.FC = () => {
         </AsymFeatured>
 
         <AsymSide cols="4">
-          <AsymAccent className="flex flex-col justify-between h-full">
+          <AsymAccent className="flex flex-col justify-between h-full shadow-none hover:translate-y-0 hover:shadow-none">
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand">
-                  <VideoIcon size={16} aria-hidden="true" />
-                  Video Spotlight
-                </span>
+                <h2 className="font-heading text-headline-sm font-bold text-ink flex items-center gap-2">
+                  <VideoIcon size={16} className="text-brand shrink-0" aria-hidden="true" />
+                  <span>Video Spotlight</span>
+                </h2>
                 <span className={`badge ${video?.status === 'APPROVED' ? 'badge-approved' : video?.status === 'REJECTED' ? 'badge-rejected' : 'badge-pending'} text-[11px]`}>
                   {video?.status || 'Draft'}
                 </span>
@@ -121,7 +121,7 @@ export const VideoPage: React.FC = () => {
               <p className="text-body-xs text-ink-secondary leading-relaxed">
                 Your video is reviewed by faculty mentors. Once approved, it can be published to your public student profile for recruiter evaluation.
               </p>
-              <div className="space-y-1 pt-1 text-label-xs font-mono text-ink-secondary">
+              <div className="space-y-1 pt-1 text-label-xs font-mono text-ink-secondary tabular-nums">
                 <div>Max Size: <span className="font-bold text-ink">{maxVideoSizeMb || 25} MB</span></div>
                 <div>Status: <span className="text-ink">{videoStatus || 'NOT SUBMITTED'}</span></div>
               </div>

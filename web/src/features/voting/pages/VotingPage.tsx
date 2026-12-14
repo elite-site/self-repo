@@ -34,9 +34,8 @@ export const VotingPage: React.FC = () => {
       {/* 1. ASYMMETRICAL CAMPAIGN BANNER */}
       <AsymGrid>
         <AsymFeatured cols="8">
-          <header className="space-y-2">
-            <span className="badge badge-brand text-xs font-semibold">Student Democracy</span>
-            <h1 className="text-headline-md font-black text-ink font-heading sm:text-headline-lg">
+          <header className="space-y-1.5">
+            <h1 className="text-headline-md font-bold text-ink font-heading sm:text-headline-lg">
               Department Elections & Voting
             </h1>
             <p className="text-body-md text-ink-secondary max-w-xl">
@@ -46,14 +45,14 @@ export const VotingPage: React.FC = () => {
         </AsymFeatured>
 
         <AsymSide cols="4">
-          <AsymAccent className="flex flex-col justify-between h-full">
+          <AsymAccent className="flex flex-col justify-between h-full shadow-none hover:translate-y-0 hover:shadow-none">
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand">
-                  <ShieldCheck size={16} aria-hidden="true" />
-                  Voting Spotlight
-                </span>
-                <span className="badge badge-brand text-[11px]">
+                <h2 className="font-heading text-headline-sm font-bold text-ink flex items-center gap-2">
+                  <ShieldCheck size={16} className="text-brand shrink-0" aria-hidden="true" />
+                  <span>Voting Spotlight</span>
+                </h2>
+                <span className="badge badge-brand text-[11px] tabular-nums">
                   {campaigns.length} Active
                 </span>
               </div>

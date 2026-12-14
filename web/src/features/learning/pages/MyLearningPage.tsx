@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useId } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { AlertCircle, BookOpen, CheckCircle2, Clock, Sparkles } from 'lucide-react';
 import { useMyLearningQuery } from '../hooks';
 import { CourseCard } from '../components';
@@ -8,6 +9,8 @@ import { Button } from '@/shared/ui/Button';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
 import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryLayout';
+import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
+import { transitionTabSpring } from '@/shared/lib/motion';
 import { cn } from '@/shared/lib/cn';
 
 type TabKey = 'inProgress' | 'completed' | 'deadlines';
@@ -15,6 +18,8 @@ type TabKey = 'inProgress' | 'completed' | 'deadlines';
 export const MyLearningPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabKey>('inProgress');
   const { data, isLoading, error, refetch } = useMyLearningQuery();
+  const shouldReduce = useReducedMotion();
+  const tabLayoutId = useId();
 
   const tabs: Array<{ key: TabKey; label: string; count?: number }> = [
     { key: 'inProgress', label: 'In Progress', count: data?.inProgress?.length },
@@ -27,45 +32,60 @@ export const MyLearningPage: React.FC = () => {
       {/* 1. ASYMMETRICAL LEARNING TRACKER HEADER */}
       <AsymGrid>
         <AsymFeatured cols="8">
-          <div>
-            <span className="badge badge-brand text-xs font-semibold">Learning Progress</span>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-3xl font-heading">
+          <header className="space-y-1.5">
+            <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl font-heading">
               My Learning Dashboard
             </h1>
-            <p className="mt-1 text-sm text-ink-muted max-w-xl">
+            <p className="text-sm text-ink-muted max-w-xl">
               Track your enrolled courses, completions, assessment deadlines, and verified certificates.
             </p>
-          </div>
+          </header>
 
-          <div className="flex border-b border-edge pt-2">
-            {tabs.map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setActiveTab(tab.key)}
-                className={cn(
-                  'flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors min-h-[44px]',
-                  activeTab === tab.key ? 'border-brand text-brand' : 'border-transparent text-ink-secondary hover:text-ink',
-                )}
-              >
-                <span>{tab.label}</span>
-                {tab.count !== undefined && (
-                  <span className="rounded-full bg-surface-sunken px-2 py-0.5 text-xs font-normal text-ink-muted">
-                    {tab.count}
-                  </span>
-                )}
-              </button>
-            ))}
+          <div className="flex border-b border-edge pt-2" role="tablist" aria-label="Learning progress sections">
+            {tabs.map((tab) => {
+              const isSelected = activeTab === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => setActiveTab(tab.key)}
+                  className={cn(
+                    'relative -mb-px flex items-center gap-2 px-4 py-2.5 text-sm font-semibold transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] min-h-[44px]',
+                    isSelected ? 'text-brand' : 'text-ink-secondary hover:text-ink',
+                  )}
+                >
+                  <span>{tab.label}</span>
+                  {tab.count !== undefined && (
+                    <span className="rounded-full bg-surface-sunken px-2 py-0.5 text-xs font-medium text-ink-muted tabular-nums">
+                      {tab.count}
+                    </span>
+                  )}
+                  {isSelected &&
+                    (shouldReduce ? (
+                      <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-brand" />
+                    ) : (
+                      <motion.span
+                        aria-hidden="true"
+                        layoutId={`my-learning-tab-${tabLayoutId}`}
+                        transition={transitionTabSpring}
+                        className="absolute inset-x-0 bottom-0 h-0.5 bg-brand"
+                      />
+                    ))}
+                </button>
+              );
+            })}
           </div>
         </AsymFeatured>
 
         <AsymSide cols="4">
-          <AsymAccent className="flex flex-col justify-between h-full">
+          <AsymAccent className="flex flex-col justify-between h-full shadow-none hover:translate-y-0 hover:shadow-none">
             <div className="space-y-2">
-              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand">
-                <Sparkles size={14} aria-hidden="true" />
-                Completion Spotlight
-              </span>
+              <h2 className="font-heading text-headline-sm font-bold text-ink flex items-center gap-2">
+                <Sparkles size={16} className="text-brand shrink-0" aria-hidden="true" />
+                <span>Completion Spotlight</span>
+              </h2>
               <p className="text-body-xs text-ink-secondary leading-relaxed">
                 Finished courses are automatically eligible for verified digital certificates on your student portfolio.
               </p>
@@ -73,7 +93,7 @@ export const MyLearningPage: React.FC = () => {
             <div className="mt-4 pt-3 border-t border-brand/20 flex items-center justify-between">
               <Link
                 to="/learning/courses"
-                className="text-label-xs font-semibold text-brand hover:underline inline-flex items-center gap-1"
+                className="inline-flex items-center min-h-[44px] text-label-xs font-semibold text-brand hover:underline"
               >
                 <span>Browse All Courses</span>
               </Link>

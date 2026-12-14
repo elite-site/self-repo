@@ -57,6 +57,7 @@ export const MOTION_EASINGS = {
   in: [0.4, 0, 1, 1], // accelerating — exits
   inOut: [0.4, 0, 0.2, 1], // symmetric — movement
   gentle: [0.25, 0.46, 0.45, 0.94], // smooth, premium
+  snappy: [0.16, 1, 0.3, 1], // kinetic exponential deceleration
 } satisfies Record<string, Easing>;
 
 /**
@@ -91,6 +92,10 @@ export const transitionModerate: Transition = {
 export const transitionSlow: Transition = {
   duration: MOTION_DURATIONS.slow,
   ease: MOTION_EASINGS.out,
+};
+export const transitionSnappy: Transition = {
+  duration: MOTION_DURATIONS.normal,
+  ease: MOTION_EASINGS.snappy,
 };
 export const transitionSpring: Transition = MOTION_SPRINGS.spring;
 export const transitionTabSpring: Transition = MOTION_SPRINGS.tab;

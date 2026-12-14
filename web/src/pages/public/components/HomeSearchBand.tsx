@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { Search, ArrowRight } from 'lucide-react';
 import { motion, useInView, type Variants } from 'framer-motion';
 import { MOTION_DURATIONS, MOTION_EASINGS } from '@/shared/lib/motion';
@@ -10,22 +11,22 @@ interface HomeSearchBandProps {
   onSearch: (e: React.FormEvent) => void;
 }
 
-const makeSlideVariants = (xOffset: number, delay = 0): Variants => ({
-  hidden: { opacity: 0, x: xOffset },
-  visible: {
-    opacity: 1,
-    x: 0,
-    transition: { duration: MOTION_DURATIONS.slow, ease: MOTION_EASINGS.out, delay },
-  },
-});
+const QUICK_FILTERS = ['React', 'Python', 'TypeScript', 'Java', 'Node.js'] as const;
 
-const makeFadeVariants = (delay = 0): Variants => ({
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { duration: MOTION_DURATIONS.moderate, delay },
-  },
-});
+const makeRevealVariants = (shouldReduce: boolean, delay = 0): Variants =>
+  shouldReduce
+    ? {
+        hidden: { opacity: 0 },
+        visible: { opacity: 1, transition: { duration: MOTION_DURATIONS.normal, delay } },
+      }
+    : {
+        hidden: { opacity: 0, y: 18 },
+        visible: {
+          opacity: 1,
+          y: 0,
+          transition: { duration: MOTION_DURATIONS.deliberate, ease: MOTION_EASINGS.snappy, delay },
+        },
+      };
 
 export const HomeSearchBand: React.FC<HomeSearchBandProps> = ({
   searchQuery,
@@ -36,9 +37,8 @@ export const HomeSearchBand: React.FC<HomeSearchBandProps> = ({
   const ref = useRef<HTMLElement>(null);
   const inView = useInView(ref, { once: true, margin: '-80px 0px' });
 
-  const containerVariants = shouldReduce ? makeFadeVariants(0) : makeSlideVariants(-32, 0);
-  const formVariants = shouldReduce ? makeFadeVariants(0.05) : makeSlideVariants(32, 0.1);
-
+  const leftVariants = makeRevealVariants(shouldReduce, 0);
+  const rightVariants = makeRevealVariants(shouldReduce, 0.08);
   const animateState = inView ? 'visible' : 'hidden';
 
   return (
@@ -49,42 +49,35 @@ export const HomeSearchBand: React.FC<HomeSearchBandProps> = ({
     >
       <div className="mx-auto max-w-canvas px-6 py-16 sm:px-10 sm:py-20">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-16">
-
-          {/* Copy */}
           <motion.div
-            variants={containerVariants}
+            variants={leftVariants}
             initial="hidden"
             animate={animateState}
             className="lg:col-span-5"
           >
-            <div className="inline-flex items-center gap-2 rounded-full border border-edge bg-surface-sunken px-3 py-1 text-label-md font-semibold text-ink-secondary">
-              <Search size={12} strokeWidth={2} aria-hidden="true" />
-              <span>Directory</span>
-            </div>
             <h2
               id="directory-search-title"
-              className="mt-4 font-display text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl"
+              className="font-display text-3xl font-bold leading-tight tracking-[-0.025em] text-ink sm:text-4xl"
             >
-              Search the student directory
+              Find peers by skill, batch, or roll number
             </h2>
             <p className="mt-4 max-w-[44ch] text-body-lg leading-relaxed text-ink-secondary">
-              Find students by name, roll number, or skill and open their
-              verified profile, portfolio, and resume.
+              Open any student&apos;s verified GitHub stack, introduction video,
+              and downloadable resume in seconds.
             </p>
           </motion.div>
 
-          {/* Search form */}
           <motion.div
-            variants={formVariants}
+            variants={rightVariants}
             initial="hidden"
             animate={animateState}
             className="lg:col-span-7"
           >
             <form onSubmit={onSearch}>
-              <label htmlFor="directory-search" className="label">
-                Search students
+              <label htmlFor="directory-search-band" className="label">
+                Filter directory by keyword
               </label>
-              <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+              <div className="mt-2 flex flex-col gap-2.5 sm:flex-row">
                 <div className="relative flex-1">
                   <Search
                     size={16}
@@ -92,32 +85,39 @@ export const HomeSearchBand: React.FC<HomeSearchBandProps> = ({
                     className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted"
                     aria-hidden="true"
                   />
-                  <motion.input
-                    id="directory-search"
+                  <input
+                    id="directory-search-band"
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Name, roll number, or skill"
-                    className="input min-h-[48px] pl-11 text-base transition-shadow duration-quick focus:shadow-sm"
-                    whileFocus={shouldReduce ? undefined : { scale: 1.01 }}
-                    transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+                    placeholder="Try React, 23A91A, or a classmate's name"
+                    className="input min-h-[48px] rounded-xl pl-11 text-base"
                   />
                 </div>
-                <motion.button
+                <button
                   type="submit"
-                  className="btn btn-primary min-h-[48px] shrink-0 px-6"
-                  whileHover={shouldReduce ? undefined : { scale: 1.03 }}
-                  whileTap={shouldReduce ? undefined : { scale: 0.97 }}
-                  transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+                  className="btn btn-primary min-h-[48px] shrink-0 rounded-xl px-6"
                 >
                   <span>Search</span>
                   <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
-                </motion.button>
+                </button>
               </div>
-              <p className="hint mt-2">Leave the field empty to browse all students.</p>
+              <p className="hint mt-2">Leave empty to view the complete department roster.</p>
             </form>
-          </motion.div>
 
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <span className="font-mono text-xs text-ink-muted">Popular stacks:</span>
+              {QUICK_FILTERS.map((skill) => (
+                <Link
+                  key={skill}
+                  to={`/students?search=${encodeURIComponent(skill)}`}
+                  className="inline-flex min-h-[36px] items-center rounded-full border border-edge bg-surface-sunken px-3 py-1 text-xs font-semibold text-ink-secondary transition-colors hover:border-brand-ring hover:bg-brand-soft hover:text-brand-soft-text"
+                >
+                  {skill}
+                </Link>
+              ))}
+            </div>
+          </motion.div>
         </div>
       </div>
     </section>

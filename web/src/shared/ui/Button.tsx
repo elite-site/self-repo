@@ -1,10 +1,9 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import type { TargetAndTransition, Transition, HTMLMotionProps } from 'framer-motion';
+import type { HTMLMotionProps } from 'framer-motion';
 import { Loader2, type LucideIcon } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
-import { selectVariantsByName } from '@/shared/lib/motion';
 
 /**
  * The portal's only button. REDESIGN_PLAN §4.8.
@@ -57,13 +56,10 @@ export type ButtonProps = LabelledButtonProps | IconOnlyButtonProps;
 
 const BASE =
   'inline-flex items-center justify-center gap-2 rounded-full font-ui font-semibold ' +
-  // §4.8 "Active/Pressed". The scale half of the press is Framer's `whileTap`
-  // below — a CSS `active:scale-*` would write a transform that the inline one
-  // silently overwrites, so only the colour shift lives in CSS.
-  'transition-all duration-fast ease-standard active:brightness-90 ' +
+  'transition-all duration-fast ease-standard active:brightness-95 ' +
   // §4.8 "Focus". `ring-offset-surface` rather than Tailwind's white default,
   // which would be an invisible gap in the dark theme.
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ' +
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring ' +
   'focus-visible:ring-offset-2 focus-visible:ring-offset-surface ' +
   // §4.8 "Disabled". The `enabled:` prefix on every hover rule below is what
   // actually implements "no hover effects": `:hover` still matches a disabled
@@ -71,8 +67,8 @@ const BASE =
   'disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none';
 
 const SIZE: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-sm',
-  md: 'h-10 px-4 text-sm',
+  sm: 'h-9 px-3.5 text-sm',
+  md: 'h-11 px-4 text-sm',
   lg: 'h-12 px-5 text-base',
 };
 
@@ -80,23 +76,16 @@ const SIZE: Record<ButtonSize, string> = {
 const ICON_SIZE: Record<ButtonSize, number> = { sm: 16, md: 18, lg: 20 };
 
 /** Square, because the icon is the whole content. */
-const ICON_ONLY_SIZE: Record<ButtonSize, string> = { sm: 'size-8', md: 'size-10', lg: 'size-12' };
+const ICON_ONLY_SIZE: Record<ButtonSize, string> = { sm: 'size-9', md: 'size-11', lg: 'size-12' };
 
 const VARIANT: Record<Exclude<ButtonVariant, 'icon-only'>, string> = {
   primary: 'bg-brand text-on-brand enabled:hover:bg-brand-hover enabled:hover:shadow-brand',
-  secondary: 'border border-edge bg-surface text-ink enabled:hover:bg-surface-sunken',
+  secondary: 'border border-edge bg-surface text-ink enabled:hover:border-edge-strong enabled:hover:bg-surface-sunken',
   ghost: 'bg-transparent text-ink-secondary enabled:hover:bg-surface-sunken enabled:hover:text-ink',
   // "darker red" in §4.8. The solid status step is the theme-invariant one, so
   // the hover stays a real colour change in both themes.
   danger: 'bg-danger text-on-brand enabled:hover:bg-status-solid-rejected',
 };
-
-/** The press prop bag, widened so the union from the registry spreads cleanly. */
-interface PressProps {
-  whileHover?: TargetAndTransition;
-  whileTap?: TargetAndTransition;
-  transition?: Transition;
-}
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   {
@@ -122,12 +111,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
   // also asks for `iconOnly` alongside a coloured variant.
   const isIconOnly = iconOnlyProp ?? variant === 'icon-only';
   const colour = variant === 'icon-only' ? 'secondary' : variant;
-
-  // A disabled button still matches `:hover`, and Framer listens for
-  // `pointerenter`, so the inert states get no motion props at all rather than
-  // relying on the browser to suppress them.
-  const pressProps: PressProps =
-    disabled || loading ? {} : selectVariantsByName(shouldReduce, 'buttonPress');
+  const isInert = disabled || loading;
 
   const iconSize = ICON_SIZE[size];
   const iconNode = loading ? (
@@ -140,11 +124,11 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
     <motion.button
       ref={ref}
       type={type}
-      disabled={disabled || loading}
+      disabled={isInert}
       aria-busy={loading || undefined}
-      {...pressProps}
       className={cn(
         BASE,
+        !shouldReduce && !isInert && 'active:scale-[0.985]',
         isIconOnly ? `${ICON_ONLY_SIZE[size]} p-0` : SIZE[size],
         VARIANT[colour],
         loading && 'opacity-80',

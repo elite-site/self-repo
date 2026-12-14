@@ -11,18 +11,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>ELITE Student Portal, Department of Information Technology</title>
     <meta name="description" content="ELITE Student Portal for the Department of Information Technology, SASI Institute of Technology and Engineering. Manage your academic profile, portfolio, intro video, resume, and events." />
-    <!-- The four families of the type system (REDESIGN_PLAN §4.2), one role each:
-         Playfair Display = display, Inter = body, DM Sans = UI, JetBrains Mono =
-         mono. `display=swap` so text paints immediately in the fallback and
-         reflows when the face arrives, and `preconnect` so the stylesheet
-         request starts on the first bytes rather than after the CSS parses.
-         One request for all four; the weights are the ones the roles use. -->
+    <!-- Kinetic Proof Studio type system: Bricolage Grotesque (display),
+         Geist + Inter fallback (UI/body), JetBrains Mono (tabular telemetry). -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://self-repo.onrender.com" />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
     />
     <!-- Theme init, REDESIGN_PLAN §7.5. Runs before first paint so a dark-mode
          visitor never sees a light frame first. Reads localStorage (or the OS

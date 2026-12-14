@@ -77,7 +77,7 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({ ac
             type="button"
             onClick={() => handleScroll('left')}
             aria-label="Scroll quick actions left"
-            className="pointer-events-auto ml-1 sm:ml-2 flex size-8 sm:size-9 items-center justify-center rounded-full border border-edge bg-surface/90 backdrop-blur text-ink-secondary hover:text-ink hover:border-brand shadow-md transition-all duration-fast focus:outline-none focus:ring-2 focus:ring-focus"
+            className="pointer-events-auto ml-1 sm:ml-2 flex size-11 items-center justify-center rounded-full border border-edge bg-surface/95 text-ink-secondary hover:text-ink hover:border-brand shadow-sm transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] focus:outline-none focus:ring-2 focus:ring-focus"
           >
             <ChevronLeft className="size-4 sm:size-5" aria-hidden="true" />
           </button>
@@ -97,7 +97,7 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({ ac
           <Link
             key={action.to + action.label}
             to={action.to}
-            className="flex flex-col items-center justify-center text-center gap-1.5 sm:gap-2 rounded-xl border border-edge bg-surface p-2.5 sm:p-4 transition-all duration-fast hover:-translate-y-1 hover:border-brand hover:shadow-md shrink-0 w-[120px] sm:w-[136px] md:w-[148px] xl:flex-1 min-w-[115px]"
+            className="flex flex-col items-center justify-center text-center gap-2 rounded-xl border border-edge bg-surface p-3 sm:p-4 min-h-[84px] transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:border-brand motion-reduce:hover:translate-y-0 shrink-0 w-[124px] sm:w-[138px] md:w-[148px] xl:flex-1 min-w-[115px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
             <span className="flex size-8 sm:size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-soft-text">
               <action.icon className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={2} aria-hidden="true" />
@@ -122,7 +122,7 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({ ac
             type="button"
             onClick={() => handleScroll('right')}
             aria-label="Scroll quick actions right"
-            className="pointer-events-auto mr-1 sm:mr-2 flex size-8 sm:size-9 items-center justify-center rounded-full border border-edge bg-surface/90 backdrop-blur text-ink-secondary hover:text-ink hover:border-brand shadow-md transition-all duration-fast focus:outline-none focus:ring-2 focus:ring-focus"
+            className="pointer-events-auto mr-1 sm:mr-2 flex size-11 items-center justify-center rounded-full border border-edge bg-surface/95 text-ink-secondary hover:text-ink hover:border-brand shadow-sm transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] focus:outline-none focus:ring-2 focus:ring-focus"
           >
             <ChevronRight className="size-4 sm:size-5" aria-hidden="true" />
           </button>

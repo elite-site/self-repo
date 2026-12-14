@@ -17,51 +17,53 @@ export const PublicProfileAbout: React.FC<PublicProfileAboutProps> = ({
   introVideo,
 }) => {
   return (
-    <section id="about" className="scroll-mt-24 pt-6">
+    <section id="about" className="scroll-mt-24 border-t border-edge pt-10">
       <div className="mb-6">
-        <span className="text-xs font-bold uppercase tracking-wider text-ink-muted">Overview</span>
-        <h2 className="mt-1 font-heading text-2xl sm:text-3xl font-bold tracking-tight text-ink">About & Introduction</h2>
+        <h2 className="font-display text-2xl font-bold tracking-[-0.025em] text-ink sm:text-3xl">
+          About &amp; Introduction
+        </h2>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
         {/* Left: About Me & Features */}
-        <div className="lg:col-span-6 space-y-6">
+        <div className="space-y-6 lg:col-span-6">
           {bio ? (
-            <div className="rounded-2xl border border-edge/80 bg-surface/60 p-6 backdrop-blur-sm space-y-3">
-              <h3 className="font-heading text-base font-bold text-ink">About Me</h3>
-              <p className="text-sm sm:text-base text-ink-secondary leading-relaxed whitespace-pre-line">
+            <div className="space-y-3 rounded-2xl border border-edge bg-surface p-6">
+              <h3 className="font-display text-base font-bold text-ink">About Me</h3>
+              <p className="max-w-[65ch] whitespace-pre-line text-body-md leading-relaxed text-ink-secondary">
                 {bio}
               </p>
             </div>
           ) : null}
 
-          {/* Special Qualities */}
           {specialQualities ? (
-            <div className="rounded-xl border border-edge/80 bg-surface/50 p-4 space-y-2">
-              <h4 className="text-xs font-bold text-ink uppercase tracking-wide">Special Qualities</h4>
-              <p className="text-sm text-ink-secondary leading-relaxed whitespace-pre-line">{specialQualities}</p>
+            <div className="space-y-2 rounded-2xl border border-edge bg-surface-sunken p-5">
+              <h3 className="font-display text-sm font-bold text-ink">Special Qualities</h3>
+              <p className="max-w-[65ch] whitespace-pre-line text-sm leading-relaxed text-ink-secondary">
+                {specialQualities}
+              </p>
             </div>
           ) : null}
         </div>
 
         {/* Right: Introduction Video Player */}
         <div className="lg:col-span-6 print:hidden">
-          <div className="rounded-2xl border border-edge/80 bg-surface/60 p-5 backdrop-blur-sm space-y-4">
-            <div className="flex items-center justify-between">
+          <div className="space-y-4 rounded-2xl border border-edge bg-surface p-5">
+            <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <VideoIcon size={18} className="text-ink-muted" />
-                <h3 className="font-heading text-base font-bold text-ink">Introduction Video</h3>
+                <VideoIcon size={18} className="text-ink-brand" aria-hidden="true" />
+                <h3 className="font-display text-base font-bold text-ink">Introduction Video</h3>
               </div>
-              <span className="text-xs text-ink-muted">Department Verified Recording</span>
+              <span className="font-mono text-[11px] text-ink-muted">Faculty Verified</span>
             </div>
 
             {introVideo?.streamUrl ? (
-              <div className="w-full overflow-hidden rounded-xl border border-edge bg-surface-canvas aspect-[4/3] min-h-[240px] sm:aspect-video sm:min-h-0 shadow-md">
+              <div className="aspect-[4/3] min-h-[240px] w-full overflow-hidden rounded-xl border border-edge bg-surface-canvas shadow-sm sm:aspect-video sm:min-h-0">
                 {introVideo.driveFileId && !introVideo.driveFileId.startsWith('mock_') ? (
                   <iframe
                     src={`https://drive.google.com/file/d/${introVideo.driveFileId}/preview`}
                     allow="autoplay; fullscreen"
-                    className="w-full h-full border-0 rounded-xl"
+                    className="h-full w-full rounded-xl border-0"
                     title={`${name}'s introduction video`}
                   />
                 ) : (
@@ -74,17 +76,19 @@ export const PublicProfileAbout: React.FC<PublicProfileAboutProps> = ({
                     preload="metadata"
                     playsInline
                     aria-label={`${name}'s introduction video`}
-                    className="w-full h-full object-contain"
+                    className="h-full w-full object-contain"
                   >
                     Your browser does not support video playback.
                   </video>
                 )}
               </div>
             ) : (
-              <div className="py-12 px-4 text-center rounded-xl border border-dashed border-edge bg-surface-canvas/60 space-y-2">
-                <VideoIcon size={28} className="text-ink-muted mx-auto" />
-                <h4 className="text-xs font-semibold text-ink-secondary">No introduction video published yet</h4>
-                <p className="text-xs text-ink-muted max-w-xs mx-auto">
+              <div className="space-y-2 rounded-xl border border-dashed border-edge bg-surface-canvas px-4 py-12 text-center">
+                <VideoIcon size={28} className="mx-auto text-ink-muted" aria-hidden="true" />
+                <h4 className="text-xs font-semibold text-ink-secondary">
+                  No introduction video published yet
+                </h4>
+                <p className="mx-auto max-w-xs text-xs text-ink-muted">
                   A video preview appears here once faculty approve it.
                 </p>
               </div>
