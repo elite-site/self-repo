@@ -27,6 +27,9 @@ export class ValidationService {
   /** Hard ceiling for a single study resource. Mirrors `resourceUpload`. */
   public static readonly MAX_RESOURCE_SIZE_MB = 50;
 
+  /** Hard ceiling for student resume PDFs. Mirrors `resumeUpload`. */
+  public static readonly MAX_PDF_SIZE_MB = 10;
+
   private static readonly RESOURCE_MIME_BY_EXTENSION: Record<string, string[]> = {
     pdf: ['application/pdf'],
     doc: ['application/msword', 'application/x-cfb', 'application/vnd.ms-office'],
@@ -266,6 +269,52 @@ export class ValidationService {
     }
 
     return { valid: true, detectedMime };
+  }
+
+  /**
+   * Validates a resume PDF against size limit (10 MB), non-empty content,
+   * and real PDF magic bytes via `file-type`.
+   */
+  public static async validatePdf(
+    fileBuffer: Buffer,
+    fileName: string,
+    fileSize: number
+  ): Promise<FileValidationResult> {
+    const maxSizeBytes = this.MAX_PDF_SIZE_MB * 1024 * 1024;
+    if (fileSize <= 0 || fileBuffer.length === 0) {
+      return {
+        valid: false,
+        error: `Resume "${fileName}" is empty.`,
+      };
+    }
+
+    if (fileSize > maxSizeBytes || fileBuffer.length > maxSizeBytes) {
+      const mbSize = (fileSize / (1024 * 1024)).toFixed(1);
+      return {
+        valid: false,
+        error: `Resume "${fileName}" is ${mbSize} MB. Maximum allowed size is ${this.MAX_PDF_SIZE_MB} MB.`,
+      };
+    }
+
+    try {
+      const type = await this.sniffMime(fileBuffer);
+      if (!type || type.mime !== 'application/pdf') {
+        return {
+          valid: false,
+          error: `File "${fileName}" is not a valid PDF document. Detected: ${type?.mime || 'unknown'}`,
+        };
+      }
+
+      return {
+        valid: true,
+        detectedMime: type.mime,
+      };
+    } catch {
+      return {
+        valid: false,
+        error: `Could not verify the PDF content of "${fileName}".`,
+      };
+    }
   }
 
   /**

@@ -51,6 +51,12 @@ enum StudentStatus {
   GRADUATED
 }
 
+enum OnboardingStatus {
+  PENDING
+  DISMISSED
+  COMPLETED
+}
+
 // ── New enums added for full portal ────────────────────────────────
 
 enum ContentStatus {
@@ -391,6 +397,13 @@ model Student {
 
   // Video cache leases
   videoLeases                VideoLease[]
+
+  // Guided Intro Studio onboarding state (additive Expand fields)
+  onboardingStatus      OnboardingStatus @default(PENDING)
+  onboardingStep        Int              @default(0)
+  onboardingCompletedAt DateTime?
+  onboardingDismissedAt DateTime?
+  focusIntent           String?          @db.VarChar(40)
 
   @@index([name])
   @@index([section, year])
@@ -1126,6 +1139,7 @@ model GithubOAuthState {
   codeVerifier String
   expiresAt    DateTime
   usedAt       DateTime?
+  returnTo     String?   @db.VarChar(64)
 
   @@index([studentId])
 }
