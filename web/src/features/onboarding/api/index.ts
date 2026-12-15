@@ -4,7 +4,10 @@ import type {
   ApplyOnboardingDraftPayload,
   FocusIntent,
   OnboardingData,
+  OnboardingDerivedSuggestions,
+  OnboardingFieldHelp,
   OnboardingLinks,
+  OnboardingProjectSuggestion,
   OnboardingRepoItem,
   OnboardingStepIndex,
   ResumeExtractionResult,
@@ -33,12 +36,17 @@ interface RawBackendCodechef {
   totalSolved?: number | null;
 }
 
-interface RawOnboardingResponse extends Omit<OnboardingData, 'integrations'> {
+interface RawOnboardingResponse extends Omit<OnboardingData, 'integrations' | 'derived' | 'fieldHelp'> {
   integrations: OnboardingData['integrations'] & {
     githubLogin?: string | null;
   };
   githubRepos?: RawBackendRepo[];
   codechef?: RawBackendCodechef | null;
+  derived?: {
+    links?: Partial<OnboardingLinks> | null;
+    projectSuggestions?: Array<Partial<OnboardingProjectSuggestion> & { id?: string; name?: string }>;
+  } | null;
+  fieldHelp?: Partial<OnboardingFieldHelp> | null;
 }
 
 function normalizeLinks(raw?: Partial<OnboardingLinks> | null): OnboardingLinks {
@@ -75,9 +83,57 @@ function normalizeRepos(
   }));
 }
 
+function normalizeProjectSuggestions(
+  raw?: Array<Partial<OnboardingProjectSuggestion> & { id?: string; name?: string }> | null,
+): OnboardingProjectSuggestion[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item): item is Partial<OnboardingProjectSuggestion> & { id: string; name: string } =>
+      Boolean(item && typeof item.id === 'string' && typeof item.name === 'string')
+    )
+    .map((item) => ({
+      id: item.id,
+      name: item.name,
+      fullName: item.fullName,
+      description: typeof item.description === 'string' ? item.description : '',
+      readmeExcerpt: typeof item.readmeExcerpt === 'string' ? item.readmeExcerpt : null,
+      language: typeof item.language === 'string' ? item.language : null,
+      stars: typeof item.stars === 'number' ? item.stars : 0,
+      url: typeof item.url === 'string' ? item.url : null,
+      isShowcased: Boolean(item.isShowcased),
+    }));
+}
+
+function normalizeDerived(raw?: RawOnboardingResponse['derived']): OnboardingDerivedSuggestions | undefined {
+  if (!raw) return undefined;
+  return {
+    links: normalizeLinks(raw.links ?? {}),
+    projectSuggestions: normalizeProjectSuggestions(raw.projectSuggestions),
+  };
+}
+
+function normalizeFieldHelp(raw?: RawOnboardingResponse['fieldHelp']): OnboardingFieldHelp | undefined {
+  if (!raw) return undefined;
+  const fallback: OnboardingFieldHelp = {
+    achievements: { title: 'Achievements', description: 'Awards, hackathons, leadership roles, and notable recognitions.' },
+    certificates: { title: 'Certificates', description: 'Professional or course certificates with issuer and proof of skill.' },
+    projects: { title: 'Projects', description: 'Projects you built. Describe the problem, your contribution, and tech stack.' },
+    links: { title: 'Profiles & Links', description: 'Coding and professional profile links used to auto-fill your showcase.' },
+  };
+  return {
+    achievements: raw.achievements?.title && raw.achievements?.description ? raw.achievements as OnboardingFieldHelp['achievements'] : fallback.achievements,
+    certificates: raw.certificates?.title && raw.certificates?.description ? raw.certificates as OnboardingFieldHelp['certificates'] : fallback.certificates,
+    projects: raw.projects?.title && raw.projects?.description ? raw.projects as OnboardingFieldHelp['projects'] : fallback.projects,
+    links: raw.links?.title && raw.links?.description ? raw.links as OnboardingFieldHelp['links'] : fallback.links,
+  };
+}
+
 function normalizeOnboardingData(raw: RawOnboardingResponse): OnboardingData {
   const stepNum = Number(raw.onboarding?.currentStep ?? 0);
   const clampedStep = Math.max(0, Math.min(5, Math.round(stepNum))) as OnboardingStepIndex;
+
+  const derived = normalizeDerived(raw.derived);
+  const fieldHelp = normalizeFieldHelp(raw.fieldHelp);
 
   return {
     onboarding: {
@@ -119,6 +175,8 @@ function normalizeOnboardingData(raw: RawOnboardingResponse): OnboardingData {
     },
     skillCatalog: raw.skillCatalog ?? [],
     recommendedCourses: raw.recommendedCourses ?? [],
+    ...(derived ? { derived } : {}),
+    ...(fieldHelp ? { fieldHelp } : {}),
   };
 }
 

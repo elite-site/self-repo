@@ -63,7 +63,7 @@ export const DoorsMenu: React.FC<DoorsMenuProps> = ({
               />
 
               <motion.div
-                className="relative flex h-full flex-col justify-center overflow-y-auto px-6 py-16"
+                className="relative flex h-full flex-col overflow-y-auto px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-16 safe-area-pb"
                 initial={{ opacity: 0, y: shouldReduce ? 0 : 12 }}
                 animate={{
                   opacity: 1,
@@ -72,7 +72,7 @@ export const DoorsMenu: React.FC<DoorsMenuProps> = ({
                 }}
                 exit={{ opacity: 0, transition: { duration: 0.12 } }}
               >
-                <ul className="mx-auto w-full max-w-sm space-y-1">
+                <ul className="w-full space-y-1">
                   {MORE_SHEET_NAV.map((entry) => (
                     <li key={entry.path}>
                       <NavItem
@@ -86,7 +86,7 @@ export const DoorsMenu: React.FC<DoorsMenuProps> = ({
                 </ul>
 
                 {onLogout ? (
-                  <div className="mx-auto mt-4 w-full max-w-sm border-t border-edge pt-4">
+                  <div className="mt-4 w-full border-t border-edge pt-4">
                     <button
                       type="button"
                       onClick={() => {

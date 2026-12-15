@@ -25,6 +25,7 @@ import {
   GraduationCap,
   LibraryBig,
   Terminal,
+  FileCheck,
 } from 'lucide-react';
 
 /**
@@ -59,6 +60,7 @@ export type AdminTab =
   | 'resources'
   | 'roles'
   | 'audit-logs'
+  | 'resume-jobs'
   | 'settings';
 
 interface SidebarProps {
@@ -130,6 +132,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
       { id: 'storage', label: 'Storage', icon: HardDrive },
       { id: 'roles', label: 'Roles & Permissions', icon: Lock },
       { id: 'audit-logs', label: 'Audit Logs', icon: ScrollText },
+      { id: 'resume-jobs', label: 'Resume Jobs', icon: FileCheck },
       { id: 'settings', label: 'Settings', icon: Settings },
     ],
   },

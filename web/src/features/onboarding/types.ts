@@ -48,6 +48,35 @@ export interface OnboardingRepoItem {
   isShowcased: boolean;
 }
 
+export interface OnboardingProjectSuggestion {
+  id: string;
+  name: string;
+  fullName?: string;
+  description: string;
+  readmeExcerpt?: string | null;
+  language?: string | null;
+  stars: number;
+  url?: string | null;
+  isShowcased: boolean;
+}
+
+export interface OnboardingFieldHelpItem {
+  title: string;
+  description: string;
+}
+
+export interface OnboardingFieldHelp {
+  achievements: OnboardingFieldHelpItem;
+  certificates: OnboardingFieldHelpItem;
+  projects: OnboardingFieldHelpItem;
+  links: OnboardingFieldHelpItem;
+}
+
+export interface OnboardingDerivedSuggestions {
+  links: Partial<OnboardingLinks>;
+  projectSuggestions: OnboardingProjectSuggestion[];
+}
+
 export interface OnboardingLinks {
   githubUrl: string;
   linkedinUrl: string;
@@ -121,6 +150,8 @@ export interface OnboardingData {
   };
   skillCatalog: SkillCatalogDomain[];
   recommendedCourses: RecommendedCourse[];
+  derived?: OnboardingDerivedSuggestions;
+  fieldHelp?: OnboardingFieldHelp;
 }
 
 export interface MergedSkillBadge {

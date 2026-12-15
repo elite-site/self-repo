@@ -225,12 +225,25 @@ export const OnboardingStudioPage: React.FC = () => {
                 )}
                 {step === 1 && (
                   <ActConnectProfiles
-                    integrations={data.integrations} links={draft.links} featuredRepoIds={draft.featuredRepoIds}
-                    isSyncingGithub={ob.isSyncingGithub} isConnectingGithub={ob.isConnectingGithub} isSaving={ob.isApplyingDraft}
-                    onConnectGithub={() => void ob.connectGithub()} onToggleFeaturedRepo={ob.toggleFeaturedRepo}
-                    onUpdateLinks={ob.updateLocalLinks} onFieldFocus={setActiveField} onTyping={handleTyping}
-                    onValidationError={mascot.triggerError} onClearValidationError={mascot.clearError}
-                    onBack={() => ob.goToStep(0)} onSkip={() => skipStepTo(2)}
+                    integrations={data.integrations}
+                    links={draft.links}
+                    derivedLinks={data.derived?.links}
+                    fieldHelpDescription={data.fieldHelp?.links.description}
+                    projectSuggestions={data.derived?.projectSuggestions}
+                    projectHelpDescription={data.fieldHelp?.projects.description}
+                    featuredRepoIds={draft.featuredRepoIds}
+                    isSyncingGithub={ob.isSyncingGithub}
+                    isConnectingGithub={ob.isConnectingGithub}
+                    isSaving={ob.isApplyingDraft}
+                    onConnectGithub={() => void ob.connectGithub()}
+                    onToggleFeaturedRepo={ob.toggleFeaturedRepo}
+                    onUpdateLinks={ob.updateLocalLinks}
+                    onFieldFocus={setActiveField}
+                    onTyping={handleTyping}
+                    onValidationError={mascot.triggerError}
+                    onClearValidationError={mascot.clearError}
+                    onBack={() => ob.goToStep(0)}
+                    onSkip={() => skipStepTo(2)}
                     onSaveAndContinue={async (links) => { await ob.applyDraft({ links, featuredRepoIds: draft.featuredRepoIds }); ob.goToStep(2); }}
                   />
                 )}

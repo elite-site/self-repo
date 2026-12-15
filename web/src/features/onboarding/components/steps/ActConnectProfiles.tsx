@@ -14,12 +14,16 @@ import { Card } from '@/shared/ui/Card';
 import { Input } from '@/shared/ui/Input';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { normalizeSocialLink, type SocialLinkKind } from '@/shared/utils/socialLinks';
-import type { OnboardingData, OnboardingLinks } from '../../types';
+import type { OnboardingData, OnboardingLinks, OnboardingProjectSuggestion } from '../../types';
 import { onboardingSfx } from '../../utils/soundEffects';
 
 export interface ActConnectProfilesProps {
   integrations: OnboardingData['integrations'];
   links: OnboardingLinks;
+  derivedLinks?: Partial<OnboardingLinks>;
+  fieldHelpDescription?: string;
+  projectSuggestions?: OnboardingProjectSuggestion[];
+  projectHelpDescription?: string;
   featuredRepoIds: string[];
   isSyncingGithub: boolean;
   isConnectingGithub: boolean;
@@ -78,6 +82,10 @@ const LINK_FIELDS: ReadonlyArray<{
 export const ActConnectProfiles: React.FC<ActConnectProfilesProps> = ({
   integrations,
   links,
+  derivedLinks,
+  fieldHelpDescription,
+  projectSuggestions,
+  projectHelpDescription,
   featuredRepoIds,
   isSyncingGithub,
   isConnectingGithub,
@@ -160,6 +168,18 @@ export const ActConnectProfiles: React.FC<ActConnectProfilesProps> = ({
     await onSaveAndContinue(normalizedPatch);
   };
 
+  const suggestedFields = useMemo(() => {
+    const out = new Set<keyof OnboardingLinks>();
+    for (const cfg of LINK_FIELDS) {
+      const derived = derivedLinks?.[cfg.field]?.trim() ?? '';
+      const current = links[cfg.field]?.trim() ?? '';
+      if (derived && current && derived === current) {
+        out.add(cfg.field);
+      }
+    }
+    return out;
+  }, [derivedLinks, links]);
+
   return (
     <Card className="space-y-5 p-5 sm:p-6">
       <div>
@@ -169,6 +189,17 @@ export const ActConnectProfiles: React.FC<ActConnectProfilesProps> = ({
         <p className="mt-1 font-body text-sm text-ink-secondary">
           Zero blank canvas—connect GitHub once to auto-map verified skills and repositories onto your Live Card.
         </p>
+        {fieldHelpDescription && (
+          <p className="mt-2 font-body text-xs text-ink-muted">{fieldHelpDescription}</p>
+        )}
+        {suggestedFields.size > 0 && (
+          <div className="mt-3 rounded-lg border border-brand-ring/40 bg-brand-soft/40 px-3 py-2">
+            <p className="font-ui text-xs font-semibold text-ink-brand">Suggested from your connected profiles</p>
+            <p className="mt-0.5 font-body text-xs text-ink-secondary">
+              We pre-filled links we could derive (GitHub/CodeChef/resume). Please confirm or edit them before continuing.
+            </p>
+          </div>
+        )}
       </div>
 
       {/* GitHub 1-Click OAuth Box */}
@@ -274,30 +305,84 @@ export const ActConnectProfiles: React.FC<ActConnectProfilesProps> = ({
         )}
       </div>
 
+      {/* Derived Project Suggestions (best-effort, confirm/edit in Resume Builder) */}
+      {projectSuggestions && projectSuggestions.length > 0 && (
+        <div className="rounded-xl border border-edge bg-surface-sunken/40 p-4">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h3 className="font-ui text-sm font-bold text-ink">Project details derived from GitHub (confirm / edit)</h3>
+              <p className="mt-1 font-body text-xs text-ink-secondary">
+                {projectHelpDescription || 'We pulled repo descriptions and README excerpts where available. You can edit project details later in Resume Builder.'}
+              </p>
+            </div>
+            <span className="rounded-full bg-surface px-2.5 py-1 font-mono text-[11px] text-ink-muted">
+              {projectSuggestions.length} suggestion{projectSuggestions.length === 1 ? '' : 's'}
+            </span>
+          </div>
+
+          <div className="mt-3 space-y-2.5">
+            {projectSuggestions.map((project) => (
+              <div key={project.id} className="rounded-lg border border-edge bg-surface p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-ui text-sm font-semibold text-ink">{project.name}</p>
+                  {project.language && (
+                    <span className="rounded-full border border-edge bg-surface-sunken px-2 py-0.5 font-ui text-[11px] text-ink-secondary">
+                      {project.language}
+                    </span>
+                  )}
+                  {project.isShowcased && (
+                    <span className="rounded-full bg-status-bg-approved px-2 py-0.5 font-ui text-[11px] font-semibold text-status-approved">
+                      Featured
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 font-body text-xs text-ink-secondary">
+                  {project.description || 'No repo description yet. Add one in GitHub or edit this project in Resume Builder.'}
+                </p>
+                {project.readmeExcerpt && (
+                  <p className="mt-2 rounded-md bg-surface-sunken px-2.5 py-2 font-body text-[11px] leading-relaxed text-ink-muted">
+                    <span className="font-ui font-semibold text-ink-secondary">README excerpt:</span> {project.readmeExcerpt}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Coding & Social Links Form */}
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {LINK_FIELDS.map((cfg) => (
-            <Input
-              key={cfg.field}
-              label={cfg.label}
-              value={links[cfg.field] ?? ''}
-              placeholder={cfg.placeholder}
-              helper={cfg.helper}
-              error={fieldErrors[cfg.field]}
-              icon={
-                cfg.field === 'codechefUrl' ? (
-                  <Code2 className="size-4" />
-                ) : (
-                  <Globe className="size-4" />
-                )
-              }
-              inputClassName="min-h-[44px]"
-              onFocus={() => onFieldFocus(cfg.field)}
-              onBlur={() => handleFieldBlur(cfg.field, cfg.kind)}
-              onChange={(e) => handleFieldChange(cfg.field, e.target.value)}
-            />
-          ))}
+          {LINK_FIELDS.map((cfg) => {
+            const isSuggested = suggestedFields.has(cfg.field);
+            return (
+              <div key={cfg.field} className="space-y-1">
+                <Input
+                  label={cfg.label}
+                  value={links[cfg.field] ?? ''}
+                  placeholder={cfg.placeholder}
+                  helper={cfg.helper}
+                  error={fieldErrors[cfg.field]}
+                  icon={
+                    cfg.field === 'codechefUrl' ? (
+                      <Code2 className="size-4" />
+                    ) : (
+                      <Globe className="size-4" />
+                    )
+                  }
+                  inputClassName="min-h-[44px]"
+                  onFocus={() => onFieldFocus(cfg.field)}
+                  onBlur={() => handleFieldBlur(cfg.field, cfg.kind)}
+                  onChange={(e) => handleFieldChange(cfg.field, e.target.value)}
+                />
+                {isSuggested && !fieldErrors[cfg.field] && (
+                  <p className="px-1 font-ui text-[11px] text-ink-brand">
+                    Suggested from your connected profile. Confirm or edit if needed.
+                  </p>
+                )}
+              </div>
+            );
+          })}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-edge pt-4">

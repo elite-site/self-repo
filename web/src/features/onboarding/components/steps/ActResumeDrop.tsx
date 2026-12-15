@@ -188,6 +188,9 @@ export const ActResumeDrop: React.FC<ActResumeDropProps> = ({
         <p className="mt-1 font-body text-sm text-ink-secondary">
           We scan your PDF securely in memory to match canonical skills and coding links—nothing overwrites your existing bio without permission.
         </p>
+        <p className="mt-2 font-body text-xs text-ink-muted">
+          Tip: after this, connect GitHub in the previous step to auto-derive project details (README/description) for confirmation. You can edit project descriptions later in Resume Builder.
+        </p>
       </div>
 
       {hasExistingResume && !resumeExtraction && (

@@ -39,6 +39,7 @@ import { startRetentionScheduler } from './jobs/retentionJob';
 import { studentLearningRouter, adminLearningRouter } from './modules/learning-home';
 import { studentResourcesRouter, adminResourcesRouter } from './modules/resources';
 import { searchRouter } from './modules/search';
+import { resumeRouter, adminResumeRouter } from './modules/resume';
 import { mountFrontend } from './config/staticAssets';
 import { requestIdMiddleware } from './middleware/requestId';
 import { installProcessGuards } from './infrastructure/processGuards';
@@ -210,6 +211,7 @@ app.use('/api/student/github', studentGithubRoutes);            // Phase 2: GitH
 app.use('/api/student/codechef', codechefFlagGuard, studentCodeChefRouter); // CodeChef integration
 app.use('/api/student/events', studentEventsRoutes);            // Phase 4: events
 app.use('/api/student/search', searchRouter);                   // Portal-wide search (student auth)
+app.use('/api/student/resume', resumeRouter);                   // Resume builder (drafts, jobs, download)
 app.use('/api/student', studentRoutes);                         // existing: SSO, me, video upload
 app.use('/api/student', studentInteractionsRoutes);             // Phase 5: voting, notifications, registrations, teams
 
@@ -230,6 +232,9 @@ app.use(['/api/admin', '/admin/api'], adminVideoCacheRouter);
 
 // 3. Admin API routes — existing (stats, submissions, media proxy, email)
 app.use('/admin/api', adminApiRoutes);
+
+// Admin resume jobs list
+app.use('/admin/api/resume', adminResumeRouter);
 
 // 4. Admin Portal Management routes — Phase 7 (moderation, events, voting, RBAC, settings …)
 // Both bases are load-bearing: the admin client calls /admin/api/portal/... (events, roles,

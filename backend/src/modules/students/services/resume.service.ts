@@ -28,73 +28,73 @@ export async function listStudentResumes(studentId: string) {
   });
 }
 
-export async function uploadStudentResume(studentId: string, resumeFile: Express.Multer.File) {
+export async function adoptStudentResumeBuffer(
+  studentId: string,
+  input: { buffer: Buffer; originalname: string; mimetype?: string; size: number },
+) {
   const [student, existingResume] = await Promise.all([
     repo.findStudentById(studentId),
     repo.findStudentResume(studentId),
   ]);
 
   if (!student) {
-    throw new AppError('NOT_FOUND', 'Student account not found.', 404, 'resume.service:uploadStudentResume');
+    throw new AppError('NOT_FOUND', 'Student account not found.', 404, 'resume.service:adoptStudentResumeBuffer');
   }
 
   const cleanRollNo = student.rollNo.toUpperCase().replace(/[^a-zA-Z0-9]/g, '');
   const relativePath = `Students/${cleanRollNo}`;
 
-  // typeof guards keep this resilient against partial driveService substitutes
-  // in tests; cleanup must never be the reason an upload fails.
   if (existingResume?.driveFileId) {
     if (typeof driveService.cleanupFailedUpload === 'function') {
       try {
         await driveService.cleanupFailedUpload([existingResume.driveFileId]);
       } catch (e) {
-        logger.warn('[resume.service:uploadStudentResume] Failed cleanupFailedUpload on old resume:', { error: e });
+        logger.warn('[resume.service:adoptStudentResumeBuffer] Failed cleanupFailedUpload on old resume:', { error: e });
       }
     }
     if (typeof driveService.deleteFileById === 'function') {
       try {
         await driveService.deleteFileById(existingResume.driveFileId, relativePath);
       } catch (e) {
-        logger.warn('[resume.service:uploadStudentResume] Failed to delete old resume:', { error: e });
+        logger.warn('[resume.service:adoptStudentResumeBuffer] Failed to delete old resume:', { error: e });
       }
     }
   }
   if (typeof driveService.deleteFilesByPrefix === 'function') {
     await driveService.deleteFilesByPrefix(relativePath, `${cleanRollNo}_resume`).catch((err: unknown) => {
-      // The new resume is already stored; the superseded copies are cleanup.
       logger.warn('[Resume] Failed to delete superseded resume files', { err: String(err) });
     });
   }
 
-  const ext = path.extname(resumeFile.originalname) || '.pdf';
+  const ext = path.extname(input.originalname) || '.pdf';
   const fileName = `${cleanRollNo}_resume${ext}`;
 
   const driveFileId = await driveService.uploadFile(
     {
-      buffer: resumeFile.buffer,
-      originalname: resumeFile.originalname,
-      mimetype: resumeFile.mimetype || 'application/pdf',
-      size: resumeFile.size,
+      buffer: input.buffer,
+      originalname: input.originalname,
+      mimetype: input.mimetype || 'application/pdf',
+      size: input.size,
     },
     fileName,
     env.GOOGLE_DRIVE_ROOT_FOLDER_ID || 'root',
     relativePath
   );
 
-  const sizeMb = parseFloat((resumeFile.size / (1024 * 1024)).toFixed(2));
+  const sizeMb = parseFloat((input.size / (1024 * 1024)).toFixed(2));
 
   let thumbnailBuffer: Buffer | null = null;
   if (driveFileId && typeof driveService.generateThumbnail === 'function') {
     try {
       thumbnailBuffer = await driveService.generateThumbnail(driveFileId, 'resume');
     } catch (thumbErr) {
-      logger.warn('[resume.service:uploadStudentResume] Failed to generate thumbnail:', { error: thumbErr });
+      logger.warn('[resume.service:adoptStudentResumeBuffer] Failed to generate thumbnail:', { error: thumbErr });
     }
   }
 
   const resumeData = {
     driveFileId,
-    filename: resumeFile.originalname,
+    filename: input.originalname,
     sizeMb,
     thumbnail: thumbnailBuffer,
     status: 'PENDING' as const,
@@ -113,6 +113,16 @@ export async function uploadStudentResume(studentId: string, resumeFile: Express
     ? `/api/public/media/thumbnail/resume/${resume.id}?v=${encodeURIComponent(driveFileId)}`
     : null;
 
+  ActivityService.logNonBlocking({
+    eventId: EVENT_ID,
+    category: 'FILE_UPLOAD',
+    action: 'Student saved generated resume as showcase',
+    details: `Roll: ${student.rollNo}`,
+    applicantName: student.name,
+    userEmail: student.rollNo,
+    status: 'SUCCESS',
+  });
+
   return {
     ...rest,
     hasFile: true,
@@ -120,6 +130,24 @@ export async function uploadStudentResume(studentId: string, resumeFile: Express
     fileUrl: viewUrl,
     thumbnailUrl,
   };
+}
+
+export async function uploadStudentResume(studentId: string, resumeFile: Express.Multer.File) {
+  const result = await adoptStudentResumeBuffer(studentId, {
+    buffer: resumeFile.buffer,
+    originalname: resumeFile.originalname,
+    mimetype: resumeFile.mimetype || 'application/pdf',
+    size: resumeFile.size,
+  });
+  ActivityService.logNonBlocking({
+    eventId: EVENT_ID,
+    category: 'FILE_UPLOAD',
+    action: 'Student uploaded resume',
+    details: `StudentId: ${studentId}`,
+    userEmail: studentId,
+    status: 'SUCCESS',
+  });
+  return result;
 }
 
 export async function withdrawStudentResume(studentId: string): Promise<void> {

@@ -1,146 +1,256 @@
-import React from 'react';
-import { AlertCircle, FileCheck2, Sparkles, Download, CheckCircle2 } from 'lucide-react';
-import { SkeletonPage } from '@/shared/ui/Skeleton';
-import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
-import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryLayout';
-import { useResume } from '../hooks/useResume';
-import { ResumeUploadCard, ResumeStatusCard } from '../components';
-import { resolveMediaUrl } from '@/shared/api';
+import React, { useCallback } from 'react';
+import { ArrowRight, Download, Loader2 } from 'lucide-react';
+import { Button } from '@/shared/ui/Button';
+import { ProgressBar } from '@/shared/ui/ProgressBar';
+import { useResumeBuilder, type ResumeFormData } from '../hooks/useResumeBuilder';
+import { ResumeMascot } from '../components/mascot/ResumeMascot';
+import PersonalStep from './steps/PersonalStep';
+import SummaryStep from './steps/SummaryStep';
+import EducationStep from './steps/EducationStep';
+import SkillsStep from './steps/SkillsStep';
+import ProjectsStep from './steps/ProjectsStep';
+import ExperienceStep from './steps/ExperienceStep';
+import AchievementsStep from './steps/AchievementsStep';
+import ReviewStep from './steps/ReviewStep';
+import { STEP_LABELS } from '../hooks/useResumeBuilder';
+import { ResumeUploadSection } from './ResumeUploadSection';
+
+type StepProps = {
+  value: ResumeFormData;
+  onChange: (patch: Partial<ResumeFormData>) => void;
+  goTo?: (step: number) => void;
+  missing?: string[];
+};
+
+const STEP_COMPONENTS: Record<number, React.FC<StepProps>> = {
+  1: PersonalStep,
+  2: SummaryStep,
+  3: EducationStep,
+  4: SkillsStep,
+  5: ProjectsStep,
+  6: ExperienceStep,
+  7: AchievementsStep,
+  8: ReviewStep,
+};
 
 export const ResumePage: React.FC = () => {
   const {
-    resumeData,
+    step,
+    data,
+    setData,
     loading,
-    uploading,
-    deleting,
+    saving,
+    job,
+    jobLoading,
     error,
-    fileInputRef,
-    loadResume,
-    handleDelete,
-    handleFileSelect,
-  } = useResume();
+    isComplete,
+    missing,
+    goTo,
+    next,
+    prev,
+    generatePDF,
+    adoptGenerated,
+    discardGenerated,
+  } = useResumeBuilder();
+
+  const StepComponent = STEP_COMPONENTS[step];
+
+  const isLast = step === 8;
+  const showDownload = job?.status === 'DONE';
+
+  const handleGenerate = useCallback(async () => {
+    await generatePDF();
+  }, [generatePDF]);
 
   if (loading) {
-    return <SkeletonPage label="Loading resume details" cards={2} rows={3} />;
+    return (
+      <div className="min-h-[100dvh] bg-surface-canvas flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="w-8 h-8 animate-spin text-brand" />
+          <p className="font-body text-sm text-ink-secondary">
+            Loading your drafts…
+          </p>
+        </div>
+      </div>
+    );
   }
 
-  const downloadUrl = resumeData?.fileUrl ? resolveMediaUrl(resumeData.fileUrl) : null;
+  const mascotMood = saving
+    ? 'saving'
+    : job?.status === 'DONE'
+      ? 'celebrating'
+      : job?.status === 'FAILED'
+        ? 'worried'
+        : isLast && !isComplete
+          ? 'worried'
+          : 'idle';
+
+  const mascotMessage = saving
+    ? 'Saving your draft…'
+    : job?.status === 'DONE'
+      ? 'Celebrating — your PDF is ready!'
+      : job?.status === 'FAILED'
+        ? 'Build failed — I emailed you what to check.'
+        : `Step ${step} of 8. Take your time — I autosave as you go.`;
 
   return (
-    <div className="space-y-8 text-left page-enter max-w-6xl mx-auto pb-12" role="main">
-      {/* 1. ASYMMETRICAL ATS SCORE & DOWNLOAD HEADER */}
-      <AsymGrid>
-        <AsymFeatured cols="8">
-          <div className="space-y-4">
-            <header className="space-y-1.5">
-              <h1 className="text-headline-md font-bold text-ink font-heading sm:text-headline-lg">
-                Resume & ATS Readiness
+    <div className="min-h-[100dvh] bg-surface-canvas">
+      {error && (
+        <div className="mx-auto mt-4 max-w-2xl p-4 rounded-xl border border-edge-strong bg-status-bg-rejected text-status-rejected text-sm flex items-center gap-3">
+          <span className="w-5 h-5 shrink-0">⚠</span>
+          <span>{error}</span>
+        </div>
+      )}
+      <div className="mx-auto max-w-[1200px] px-4 sm:px-6 py-6">
+        <div className="flex flex-col lg:flex-row gap-8">
+          {/* Form column */}
+          <div className="flex-1 min-w-0">
+            <header className="mb-6">
+              <h1 className="font-heading text-headline-lg font-bold text-ink">
+                Resume
               </h1>
-              <p className="text-body-md text-ink-secondary max-w-xl">
-                Upload and maintain your official academic and professional resume for department campus placement drives.
+              <p className="font-body text-sm text-ink-secondary mt-1">
+                Build an ATS-friendly PDF here, or upload an existing resume below.
               </p>
             </header>
 
-            {resumeData && (
-              <ResumeStatusCard
-                resume={resumeData}
-                deleting={deleting}
-                onDelete={handleDelete}
-              />
-            )}
-          </div>
-        </AsymFeatured>
+            <details className="mb-6 rounded-xl border border-border bg-surface/40 p-4">
+              <summary className="cursor-pointer font-ui text-sm font-semibold text-ink">
+                Upload an existing PDF instead
+              </summary>
+              <div className="mt-4">
+                <ResumeUploadSection />
+              </div>
+            </details>
 
-        <AsymSide cols="4">
-          <AsymAccent className="flex flex-col justify-between h-full shadow-none hover:translate-y-0 hover:shadow-none">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-heading text-headline-sm font-bold text-ink flex items-center gap-2">
-                  <FileCheck2 size={16} className="text-brand shrink-0" aria-hidden="true" />
-                  <span>ATS Readiness</span>
-                </h2>
-                <span className={`badge ${resumeData?.status === 'APPROVED' ? 'badge-approved' : 'badge-pending'} text-[11px]`}>
-                  {resumeData?.status === 'APPROVED' ? 'Verified' : resumeData ? 'Under Review' : 'Missing'}
+            {/* Progress */}
+            <div className="mb-6">
+              <div className="flex items-center justify-between mb-2">
+                <span className="font-ui text-label-xs font-semibold text-ink-secondary">
+                  Progress
+                </span>
+                <span className="font-ui text-label-xs font-semibold text-brand">
+                  {step} / 8
                 </span>
               </div>
-              <p className="text-body-xs text-ink-secondary leading-relaxed">
-                Recruiters filter resumes using Automated Tracking Systems (ATS). Use clean headers, bulleted impact metrics, and standard PDF formatting.
-              </p>
-              <div className="space-y-1.5 pt-1 text-label-xs font-mono text-ink-secondary">
-                <div>Format: <span className="font-bold text-ink">Standard PDF</span></div>
-                <div>Status: <span className="text-ink">{resumeData?.status || 'NOT UPLOADED'}</span></div>
-              </div>
+              <ProgressBar
+                label="Progress"
+                value={Math.round((step / 8) * 100)}
+                className="h-2"
+              />
             </div>
 
-            {downloadUrl && (
-              <div className="mt-4 pt-3 border-t border-brand/20 flex items-center justify-between">
-                <a
-                  href={downloadUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-primary text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 min-h-[44px] transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+            {/* Step content */}
+            <div className="space-y-6">
+              {step === 8 ? (
+                <ReviewStep
+                  value={data}
+                  onChange={(patch) => setData({ ...data, ...patch })}
+                  goTo={goTo}
+                  missing={missing}
+                />
+              ) : (
+                <StepComponent
+                  value={data}
+                  onChange={(patch) => setData({ ...data, ...patch })}
+                />
+              )}
+            </div>
+
+            {/* Step navigation */}
+            <div className="mt-8 flex items-center justify-between gap-3 border-t border-border pt-6">
+              {step > 1 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={prev}
+                  disabled={saving}
                 >
-                  <Download size={13} aria-hidden="true" />
-                  <span>Download Active Resume</span>
-                </a>
+                  <ArrowRight className="w-4 h-4 mr-2" rotate={180} /> Back
+                </Button>
+              )}
+              <span className="font-ui text-xs text-ink-secondary">
+                Optional steps can be skipped — gaps show on the Review step.
+              </span>
+              {step < 8 && (
+                <Button type="button" onClick={next} disabled={saving}>
+                  Next <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+              )}
+              {step === 8 && !showDownload && (
+                <Button
+                  type="button"
+                  onClick={handleGenerate}
+                  disabled={saving || jobLoading}
+                >
+                  {jobLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                      Building…
+                    </>
+                  ) : (
+                    'Generate PDF'
+                  )}
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {/* Mascot sidebar */}
+          <aside className="lg:w-64 shrink-0">
+            <div className="sticky top-6">
+              <ResumeMascot
+                mood={mascotMood}
+                step={step}
+                stepLabel={STEP_LABELS[step] ?? ''}
+                message={mascotMessage}
+              />
+              <div className="mt-4 p-3 rounded-lg border border-border bg-surface/50 text-xs text-ink-secondary">
+                {job?.status === 'DONE' && (
+                  <>
+                    <div className="flex items-center gap-2 mb-2">
+                      <Download className="w-4 h-4 text-status-approved" />
+                      <span className="font-semibold text-ink">PDF ready</span>
+                    </div>
+                    {job.adoptedAt ? (
+                      <p className="mb-3 text-ink-secondary">This generated resume is saved as your official showcase resume.</p>
+                    ) : (
+                      <p className="mb-3 text-ink-secondary">
+                        Use this as your official showcase resume? If you choose no, we’ll email a copy and remove the generated file.
+                      </p>
+                    )}
+                    <div className="flex flex-col gap-2">
+                      {job.downloadUrl ? (
+                        <a href={job.downloadUrl} className="btn btn-secondary w-full min-h-[44px] text-xs">
+                          Download PDF
+                        </a>
+                      ) : null}
+                      {!job.adoptedAt && (
+                        <>
+                          <Button type="button" className="w-full" onClick={() => void adoptGenerated()} disabled={jobLoading}>
+                            {jobLoading ? 'Saving…' : 'Yes, use as my showcase resume'}
+                          </Button>
+                          <Button type="button" variant="ghost" className="w-full" onClick={() => void discardGenerated()} disabled={jobLoading}>
+                            No, email copy and remove
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </>
+                )}
+                {job?.status === 'DISCARDED' && (
+                  <div className="text-xs text-ink-secondary">Generated file removed. You can generate a new one anytime.</div>
+                )}
+                {job?.status === 'FAILED' && (
+                  <div className="text-xs text-status-rejected">
+                    Build failed. We emailed you what to check — fix the fields and generate again.
+                  </div>
+                )}
               </div>
-            )}
-          </AsymAccent>
-        </AsymSide>
-      </AsymGrid>
-
-      {error && (
-        <div className="p-4 bg-status-bg-rejected border border-edge-strong rounded-2xl text-status-rejected text-body-sm flex items-center justify-between" role="alert">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>{error}</span>
-          </div>
-          <button onClick={loadResume} className="font-bold underline cursor-pointer">
-            Retry
-          </button>
+            </div>
+          </aside>
         </div>
-      )}
-
-      {/* 2. MASONRY SECTION EDITOR & GUIDELINES */}
-      <MasonryGrid cols={2}>
-        <MasonryItem>
-          <div className="card-lift">
-            <ResumeUploadCard
-              uploading={uploading}
-              fileInputRef={fileInputRef}
-              onFileSelect={handleFileSelect}
-              hasResume={Boolean(resumeData)}
-            />
-          </div>
-        </MasonryItem>
-
-        <MasonryItem>
-          <div className="surface p-6 sm:p-8 space-y-4 rounded-2xl border border-edge card-lift">
-            <h3 className="font-heading text-body-md font-bold text-ink flex items-center gap-2">
-              <Sparkles size={16} className="text-brand" />
-              ATS Best Practices & Guidelines
-            </h3>
-            <ul className="space-y-2.5 text-xs text-ink-secondary leading-relaxed">
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-status-approved shrink-0 mt-0.5" />
-                <span><strong>Clear Section Headings:</strong> Education, Technical Skills, Projects, Experience, and Certifications.</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-status-approved shrink-0 mt-0.5" />
-                <span><strong>Impact Statements:</strong> Use action verbs and quantify outcomes (e.g., "Reduced latency by 35%").</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-status-approved shrink-0 mt-0.5" />
-                <span><strong>Machine Readable:</strong> Avoid tables, multi-column nesting, icons as text replacements, or scanned images.</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-status-approved shrink-0 mt-0.5" />
-                <span><strong>Live Links:</strong> Ensure GitHub profile, LinkedIn, and project deployment URLs are hyperlinked.</span>
-              </li>
-            </ul>
-          </div>
-        </MasonryItem>
-      </MasonryGrid>
+      </div>
     </div>
   );
 };

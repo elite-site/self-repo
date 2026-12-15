@@ -49,6 +49,7 @@ function mergeLinks(
   serverLinks: Partial<OnboardingLinks> | undefined,
   localLinks: Partial<OnboardingLinks> | undefined,
   detectedLinks: Partial<OnboardingLinks> | undefined,
+  derivedLinks: Partial<OnboardingLinks> | undefined,
 ): OnboardingLinks {
   const merged: OnboardingLinks = { ...EMPTY_LINKS };
 
@@ -59,6 +60,14 @@ function mergeLinks(
 
     if (current.trim().length > 0) {
       merged[field] = current;
+      continue;
+    }
+
+    // Best-effort derived suggestion (e.g. GitHub login / CodeChef handle already known).
+    const derived = derivedLinks?.[field];
+    if (derived && derived.trim().length > 0) {
+      const normalized = normalizeSocialLink(kind, derived);
+      merged[field] = normalized.ok ? normalized.value : derived.trim();
       continue;
     }
 
@@ -127,6 +136,7 @@ export function deriveDraftMerge(
     serverData?.profile.links,
     localEdits.links,
     resumeExtraction?.extraction.detectedLinks,
+    serverData?.derived?.links,
   );
 
   const ignoredResumeSet = new Set(localEdits.ignoredResumeSkillIds ?? []);

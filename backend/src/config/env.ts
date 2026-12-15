@@ -175,6 +175,22 @@ export const env = {
   MAX_VIDEO_SIZE_HARD_CAP_MB: getMaxVideoSizeHardCapMb(),
   DB_CONNECTION_LIMIT: getDbConnectionLimit(),
   SLOW_QUERY_THRESHOLD_MS: parseInt(process.env.SLOW_QUERY_THRESHOLD_MS || process.env.PRISMA_SLOW_QUERY_THRESHOLD_MS || '500', 10),
+
+  // ── Resume Builder ───────────────────────────────────────────────────────
+  // Max resume generation jobs per student per day (rate limit, SEC-6).
+  RESUME_RATE_LIMIT_DAY: parseInt(process.env.RESUME_RATE_LIMIT_DAY || '5', 10),
+  // Soft queue cap: beyond this, the page tells the student the PDF will be
+  // emailed instead of shown inline.
+  RESUME_QUEUE_CAP: parseInt(process.env.RESUME_QUEUE_CAP || '50', 10),
+  // Local directory used to stage/compile PDFs in development. Production uses
+  // Google Drive via the media adapter (SEC-4: no raw Drive ids to clients).
+  RESUME_PDF_DIR: process.env.RESUME_PDF_DIR || 'storage/resumes',
+  // latexmk wall-clock timeout in seconds (plan: 60s).
+  RESUME_LATEX_TIMEOUT_SEC: parseInt(process.env.RESUME_LATEX_TIMEOUT_SEC || '60', 10),
+  // Worker poll interval in milliseconds (plan: 2000ms).
+  RESUME_WORKER_POLL_INTERVAL_MS: parseInt(process.env.RESUME_WORKER_POLL_INTERVAL_MS || '2000', 10),
+  // Retry backoff seconds for failed builds (plan: 30s, 2min, 10min).
+  RESUME_RETRY_BACKOFF_SEC: process.env.RESUME_RETRY_BACKOFF_SEC || '30,120,600',
 };
 
 

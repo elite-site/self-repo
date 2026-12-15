@@ -37,6 +37,7 @@ enum SubmissionRating {
 enum EmailTemplateType {
   WINNER
   PARTICIPANT_THANKYOU
+  RESUME
 }
 
 enum ActivityStatus {
@@ -367,6 +368,8 @@ model Student {
   profile         StudentProfile?
   introVideos     IntroVideo[]
   resumes         Resume[]
+  resumeDrafts    ResumeDraft[]
+  resumeJobs      ResumeJob[]
   projects        Project[]
   achievements    Achievement[]
   certificates    Certificate[]
@@ -418,9 +421,11 @@ model EmailLog {
   templateType EmailTemplateType
   sentAt       DateTime          @default(now())
   status       String
+  resumeJobId  String?           // links resume generation/delivery emails to a ResumeJob
 
   @@index([eventId])
   @@index([sentAt])
+  @@index([resumeJobId])
 }
 
 model DriveFolderCache {
@@ -1499,5 +1504,62 @@ model VideoLease {
   @@unique([studentId, lessonId])
   @@index([cacheId])
   @@index([expiresAt])
+}
+
+// ============================================================
+// RESUME BUILDER (drafts, generation queue, PDF delivery)
+// ============================================================
+
+enum ResumeJobStatus {
+  QUEUED
+  RENDERING
+  DONE
+  FAILED
+  DISCARDED
+}
+
+// One row per resume section (step). Students fill these step by step; nothing
+// is lost if the tab closes because every autosave writes here.
+model ResumeDraft {
+  id        String   @id @default(cuid())
+  studentId String
+  student   Student  @relation(fields: [studentId], references: [id])
+  // 1 = Personal, 2 = Summary, 3 = Education, 4 = Skills, 5 = Projects,
+  // 6 = Experience, 7 = Achievements, 8 = Review/Template
+  step      Int
+  data      Json     @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // One draft per student per step.
+  @@unique([studentId, step])
+  @@index([studentId])
+  @@index([updatedAt])
+}
+
+// The PDF generation queue. One job per "Generate PDF" click.
+model ResumeJob {
+  id          String          @id @default(cuid())
+  studentId   String
+  student     Student         @relation(fields: [studentId], references: [id])
+  status      ResumeJobStatus @default(QUEUED)
+  // Template key used to render (single ATS-friendly template to start).
+  template    String          @default("ats-1")
+  // Complete resume JSON to render (the student's submitted data).
+  data        Json            @default("{}")
+  filePath    String?         // local disk path (dev) / Drive file id (prod)
+  errorSummary String?        // sanitized error, never the student's raw data
+  attempt     Int             @default(0)
+  maxAttempts Int             @default(3)
+  retryAt     DateTime?       // next retry due (backoff: 30s, 2min, 10min)
+  emailedAt   DateTime?       // set once the result email is sent (dedup)
+  adoptedAt   DateTime?       // set when student saves generated PDF as official showcase resume
+  discardedAt DateTime?       // set when student declines and generated PDF is deleted
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([studentId])
+  @@index([status, retryAt])
+  @@index([createdAt])
 }
 

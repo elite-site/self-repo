@@ -19,6 +19,11 @@ import {
   OnboardingProgressInput,
 } from '../schemas/onboarding.schema';
 import { RESUME_EXTRACTION_UNSUPPORTED } from '../students.errors';
+import { getRepoReadmeExcerpt } from '../../github';
+
+const GITHUB_README_TIMEOUT_MS = 2500;
+const MAX_PROJECT_SUGGESTIONS = 5;
+const MAX_README_EXCERPT_CHARS = 280;
 
 const SKILL_CATALOG_CACHE_TTL_MS = 10 * 60 * 1000;
 const skillCatalogCache = new TtlCache<SkillCatalogEntry[]>(SKILL_CATALOG_CACHE_TTL_MS, 4);
@@ -133,6 +138,132 @@ function buildCourseRecommendationReason(
   return 'Recommended next step on LearningHub';
 }
 
+function buildDerivedLinkSuggestions(student: {
+  profile: { githubUrl: string | null; linkedinUrl: string | null; codechefUrl: string | null; leetcodeUrl: string | null; hackerrankUrl: string | null; codeforcesUrl: string | null; portfolioUrl: string | null } | null;
+  githubAccount: { login: string } | null;
+  codechefAccount: { handle: string } | null;
+}) {
+  const profile = student.profile;
+  const githubFromAccount = student.githubAccount?.login
+    ? `https://github.com/${student.githubAccount.login}`
+    : '';
+  const codechefFromAccount = student.codechefAccount?.handle
+    ? `https://www.codechef.com/users/${student.codechefAccount.handle}`
+    : '';
+
+  return {
+    githubUrl: profile?.githubUrl || githubFromAccount,
+    linkedinUrl: profile?.linkedinUrl || '',
+    codechefUrl: profile?.codechefUrl || codechefFromAccount,
+    leetcodeUrl: profile?.leetcodeUrl || '',
+    hackerrankUrl: profile?.hackerrankUrl || '',
+    codeforcesUrl: profile?.codeforcesUrl || '',
+    portfolioUrl: profile?.portfolioUrl || '',
+  };
+}
+
+function truncateText(value: string, maxChars: number): string {
+  if (value.length <= maxChars) return value;
+  const slice = value.slice(0, maxChars + 1);
+  const lastSpace = slice.lastIndexOf(' ');
+  const cut = lastSpace > 40 ? slice.slice(0, lastSpace) : value.slice(0, maxChars);
+  return `${cut.trimEnd()}...`;
+}
+
+async function getGithubProjectSuggestions(studentId: string, repos: Array<{
+  id: string;
+  name: string;
+  fullName: string;
+  description: string | null;
+  primaryLanguage: string | null;
+  stars: number;
+  isShowcased: boolean;
+  htmlUrl: string | null;
+}>): Promise<Array<{
+  id: string;
+  name: string;
+  fullName: string;
+  description: string;
+  readmeExcerpt: string | null;
+  language: string | null;
+  stars: number;
+  url: string | null;
+  isShowcased: boolean;
+}>> {
+  const ordered = [...repos]
+    .sort((a, b) => {
+      if (a.isShowcased !== b.isShowcased) return a.isShowcased ? -1 : 1;
+      return (b.stars || 0) - (a.stars || 0);
+    })
+    .slice(0, MAX_PROJECT_SUGGESTIONS);
+
+  if (ordered.length === 0) return [];
+
+  const suggestions = await Promise.all(
+    ordered.map(async (repo) => {
+      let readmeExcerpt: string | null = null;
+      try {
+        const result = await Promise.race([
+          getRepoReadmeExcerpt(studentId, repo.id),
+          new Promise<null>((resolve) => {
+            const timer = setTimeout(() => resolve(null), GITHUB_README_TIMEOUT_MS);
+            if (timer.unref) timer.unref();
+          }),
+        ]);
+        if (result && typeof result === 'object' && 'readmeExcerpt' in result) {
+          const raw = (result as { readmeExcerpt?: unknown }).readmeExcerpt;
+          if (typeof raw === 'string' && raw.trim()) {
+            readmeExcerpt = truncateText(raw.trim(), MAX_README_EXCERPT_CHARS);
+          }
+        }
+      } catch (err) {
+        // Best-effort only (`ERR-9`): missing README/API issues must not block onboarding.
+        logger.warn('[onboarding.service] Failed to load GitHub README excerpt for project suggestion', {
+          studentId,
+          repoId: repo.id,
+          errName: err instanceof Error ? err.name : 'UnknownError',
+        });
+      }
+
+      const description = (repo.description || '').trim();
+      return {
+        id: repo.id,
+        name: repo.name,
+        fullName: repo.fullName,
+        description,
+        readmeExcerpt,
+        language: repo.primaryLanguage || null,
+        stars: repo.stars || 0,
+        url: repo.htmlUrl || null,
+        isShowcased: Boolean(repo.isShowcased),
+      };
+    })
+  );
+
+  return suggestions;
+}
+
+function getOnboardingFieldHelp() {
+  return {
+    achievements: {
+      title: 'Achievements',
+      description: 'Awards, hackathon wins, scholarships, leadership roles, or notable recognitions. Add a short description so recruiters understand the impact.',
+    },
+    certificates: {
+      title: 'Certificates',
+      description: 'Course or professional certificates (e.g., AWS, Coursera, NPTEL). Include issuer and what skill it proves.',
+    },
+    projects: {
+      title: 'Projects',
+      description: 'Projects you built or contributed to. A good description explains the problem, what you built, and your tech stack. GitHub README details can be used as a starting point and edited in Resume Builder.',
+    },
+    links: {
+      title: 'Profiles & Links',
+      description: 'Connect coding and professional profiles so we can auto-fill your showcase. Confirm or edit any suggested link before saving.',
+    },
+  } as const;
+}
+
 export async function getOnboardingState(
   studentId: string,
   options: { logStarted?: boolean } = {}
@@ -154,6 +285,10 @@ export async function getOnboardingState(
   if (!student) {
     throw new NotFoundError('Student account not found.');
   }
+
+  const projectSuggestions = student.githubAccount
+    ? await getGithubProjectSuggestions(studentId, student.githubRepos)
+    : [];
 
   if (
     options.logStarted !== false &&
@@ -181,6 +316,15 @@ export async function getOnboardingState(
     hackerrankUrl: student.profile?.hackerrankUrl || '',
     codeforcesUrl: student.profile?.codeforcesUrl || '',
     portfolioUrl: student.profile?.portfolioUrl || '',
+  };
+
+  const derived = {
+    links: buildDerivedLinkSuggestions({
+      profile: student.profile,
+      githubAccount: student.githubAccount ? { login: student.githubAccount.login } : null,
+      codechefAccount: student.codechefAccount ? { handle: student.codechefAccount.handle } : null,
+    }),
+    projectSuggestions,
   };
 
   const manualSkillIds = (student.profile?.skills || []).map((s) => s.skill.id);
@@ -304,6 +448,8 @@ export async function getOnboardingState(
       level: course.level,
       reason: buildCourseRecommendationReason(course.category, student.focusIntent),
     })),
+    derived,
+    fieldHelp: getOnboardingFieldHelp(),
     readiness: {
       completionPct,
       completedPillars,

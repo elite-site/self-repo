@@ -307,7 +307,12 @@ export const NavItem: React.FC<NavItemProps> = ({
             )
           ) : null}
 
-          <span className="relative z-10 flex shrink-0 items-center justify-center">
+          <span
+            className={cn(
+              'relative z-10 flex shrink-0 items-center justify-center',
+              collapsed && 'ml-1'
+            )}
+          >
             {stacked ? (
               <motion.span
                 aria-hidden="true"

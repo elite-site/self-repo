@@ -22,6 +22,7 @@ const ADMIN_ROUTE_LOADERS: Record<string, AdminRouteLoader> = {
   roles: () => import('@/features/roles/pages/RolesPermissionsPage'),
   'audit-logs': () => import('@/features/activity-log/pages/AuditLogsPage'),
   activity: () => import('@/features/activity-log/pages/AuditLogsPage'),
+  'resume-jobs': () => import('@/features/resumes/pages/AdminResumeJobsPage'),
   settings: () => import('@/features/settings/pages/SettingsPage'),
 };
 

@@ -36,6 +36,7 @@ const StoragePage = React.lazy(() => import('@/features/storage/pages/StoragePag
 const AdminResourcesPage = React.lazy(() => import('@/features/resources/pages/AdminResourcesPage'));
 const RolesPermissionsPage = React.lazy(() => import('@/features/roles/pages/RolesPermissionsPage'));
 const AuditLogsPage = React.lazy(() => import('@/features/activity-log/pages/AuditLogsPage'));
+const AdminResumeJobsPage = React.lazy(() => import('@/features/resumes/pages/AdminResumeJobsPage'));
 const SettingsPage = React.lazy(() => import('@/features/settings/pages/SettingsPage'));
 const AdminGithubPage = React.lazy(() => import('@/features/github/pages/AdminGithubPage'));
 const AdminCodeChefPage = React.lazy(() => import('@/features/codechef/pages/AdminCodeChefPage'));
@@ -192,7 +193,7 @@ export const ProtectedLayout: React.FC = () => {
     'learning',
     'events', 'event-registrations', 'voting', 'voting-results',
     'communications', 'email-automation', 'email-history', 'analytics',
-    'exports', 'storage', 'resources', 'roles', 'audit-logs', 'settings'
+    'exports', 'storage', 'resources', 'roles', 'audit-logs', 'resume-jobs', 'settings'
   ];
 
   const currentPath = location.pathname.replace('/admin', '') || '/dashboard';
@@ -306,6 +307,7 @@ export const adminRoutes: RouteObject[] = [
   { path: 'resources', element: <AdminResourcesPage /> },
   { path: 'roles', element: <RolesPermissionsPage /> },
   { path: 'audit-logs', element: <AuditLogsPage /> },
+  { path: 'resume-jobs', element: <AdminResumeJobsPage /> },
   { path: 'settings', element: <SettingsPage /> },
   { path: '*', element: <Navigate to="/admin/dashboard" replace /> },
 ];

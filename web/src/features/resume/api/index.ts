@@ -1,13 +1,84 @@
 import { client } from '@/shared/api/client';
-import { ResumeData } from '../types';
+
+export interface ResumeDraftDTO {
+  step: number;
+  label: string;
+  data: unknown;
+  updatedAt: string;
+}
+
+export interface ResumeJobDTO {
+  id: string;
+  status: string;
+  template: string;
+  filePath: string | null;
+  errorSummary: string | null;
+  attempt: number;
+  maxAttempts: number;
+  retryAt: string | null;
+  emailedAt: string | null;
+  adoptedAt: string | null;
+  discardedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  queuePosition: number | null;
+  downloadUrl: string | null;
+}
+
+export const resumeBuilderApi = {
+  /** Autosave a single draft step. */
+  async saveDraft(step: number, data: unknown): Promise<{ ok: boolean; step: number; updatedAt: string }> {
+    const res = await client.post('/student/resume/draft', { step, data });
+    return res.data;
+  },
+
+  /** Get one draft step. */
+  async getDraft(step: number): Promise<{ ok: boolean; draft: ResumeDraftDTO | null }> {
+    const res = await client.get(`/student/resume/draft/${step}`);
+    return res.data;
+  },
+
+  /** List all draft steps (resume where you left off). */
+  async listDrafts(): Promise<{ ok: boolean; drafts: ResumeDraftDTO[] }> {
+    const res = await client.get('/student/resume/draft');
+    return res.data;
+  },
+
+  /** Queue a PDF build job. Backend returns 202 immediately. */
+  async createJob(payload: unknown): Promise<{ ok: boolean; jobId: string; status: string; totalQueued: number; queuePosition?: number | null; message?: string }> {
+    const res = await client.post('/student/resume/jobs', payload);
+    return res.data;
+  },
+
+  /** Poll job status + queue position. */
+  async getJobStatus(id: string): Promise<{ ok: boolean; job: ResumeJobDTO }> {
+    const res = await client.get(`/student/resume/jobs/${id}`);
+    return res.data;
+  },
+
+  /** Download URL for a completed job. */
+  jobDownloadUrl(id: string): string {
+    return `/student/resume/jobs/${id}/download`;
+  },
+
+  async adoptJob(id: string): Promise<{ ok: boolean; resume?: unknown }> {
+    const res = await client.post<{ ok: boolean; resume?: unknown }>(`/student/resume/jobs/${id}/adopt`);
+    return res.data;
+  },
+
+  async discardJob(id: string): Promise<{ ok: boolean }> {
+    const res = await client.post<{ ok: boolean }>(`/student/resume/jobs/${id}/discard`);
+    return res.data;
+  },
+};
 
 export const resumeApi = {
-  async getResume(): Promise<ResumeData | ResumeData[]> {
+  async getResume(): Promise<unknown> {
     const res = await client.get('/student/resume');
     return res.data;
   },
 
-  async uploadResume(formData: FormData, onProgress?: (ev: any) => void): Promise<{ success: boolean; resume?: ResumeData }> {
+  async uploadResume(formData: FormData, onProgress?: (ev: { loaded?: number; total?: number }) => void): Promise<{ success: boolean; resume?: unknown }> {
     const res = await client.post('/student/resume', formData, { onUploadProgress: onProgress });
     return res.data;
   },
