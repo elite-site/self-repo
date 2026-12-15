@@ -1,11 +1,19 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { GraduationCap, ShieldCheck, ArrowRight } from 'lucide-react';
+import { BentoCard, MorphActionButton } from '@/shared/motion';
 import { authApi } from '../api';
 
 export const LoginCard: React.FC = () => {
+  const [ssoStatus, setSsoStatus] = useState<'idle' | 'loading'>('idle');
+
+  const handleSsoLaunch = () => {
+    setSsoStatus('loading');
+    window.location.href = authApi.getOAuthAuthorizeUrl();
+  };
+
   return (
-    <div
-      className="relative max-w-md w-full overflow-hidden rounded-2xl border border-edge bg-surface p-7 shadow-modal sm:p-10 animate-scale-in"
+    <BentoCard
+      className="relative w-full max-w-md overflow-hidden p-7 shadow-modal sm:p-10"
       data-reveal
     >
       {/* Top ELITE Red precision keyline */}
@@ -44,16 +52,16 @@ export const LoginCard: React.FC = () => {
           </span>
         </div>
 
-        <h1 className="font-display text-3xl font-extrabold tracking-[-0.03em] text-ink">
+        <h2 className="font-display text-3xl font-extrabold tracking-[-0.03em] text-ink">
           ELITE Portal
-        </h1>
+        </h2>
         <p className="mt-1.5 text-body-sm text-ink-secondary">
           Department of Information Technology · SASI
         </p>
       </div>
 
       <div className="space-y-5">
-        <div className="rounded-xl border border-edge bg-surface-sunken p-4 text-center space-y-1.5">
+        <div className="space-y-1.5 rounded-xl border border-edge bg-surface-sunken p-4 text-center">
           <p className="text-label-md font-semibold text-ink">
             Institutional Single Sign-On
           </p>
@@ -64,14 +72,13 @@ export const LoginCard: React.FC = () => {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            window.location.href = authApi.getOAuthAuthorizeUrl();
-          }}
-          className="btn btn-primary w-full min-h-[48px] rounded-xl px-6 py-3 justify-between text-base font-bold shadow-brand"
-        >
-          <span className="inline-flex items-center gap-2.5">
+        <MorphActionButton
+          variant="primary"
+          status={ssoStatus}
+          label="Sign in with Google"
+          loadingLabel="Connecting to Google"
+          compactOnLoading={false}
+          icon={
             <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
               <path
                 fill="currentColor"
@@ -90,16 +97,17 @@ export const LoginCard: React.FC = () => {
                 d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
               />
             </svg>
-            <span>Sign in with Google</span>
-          </span>
-          <ArrowRight size={18} strokeWidth={2} aria-hidden="true" />
-        </button>
+          }
+          onClick={handleSsoLaunch}
+          className="w-full min-h-[48px] rounded-xl px-6 py-3 text-base font-bold"
+        />
 
         <div className="flex items-center justify-center gap-1.5 text-label-xs text-ink-muted">
           <ShieldCheck size={14} className="text-status-approved" aria-hidden="true" />
           <span>Encrypted institutional authentication</span>
+          <ArrowRight size={12} className="opacity-60" aria-hidden="true" />
         </div>
       </div>
-    </div>
+    </BentoCard>
   );
 };

@@ -1,12 +1,14 @@
-import React, { useEffect, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { StudentSession } from '@/shared/types';
-import { directoryApi } from '@/features/directory/api';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate, Navigate } from 'react-router-dom';
+import type { StudentSession } from '@/shared/types';
+import { useStudentIndex, type IndexedStudent } from '@/features/directory/hooks/useStudentIndex';
+import type { DirectoryStudent } from '@/features/directory/types';
 import { authApi } from '@/features/auth/api';
 import { Navbar } from '@/shared/layout/Navbar';
 import { FooterReveal } from '@/shared/layout/FooterReveal';
-import { HomeHero } from './components/HomeHero';
+import { usePublicShell } from '@/shared/layout/PublicShellContext';
+import { cn } from '@/shared/lib/cn';
+import { HomeHero, type HeroFeaturedStudent } from './components/HomeHero';
 import { HomeStudentStrip } from './components/HomeStudentStrip';
 import { HomeSearchBand } from './components/HomeSearchBand';
 import { HomeSpotlightSection } from './components/HomeSpotlightCard';
@@ -17,69 +19,103 @@ interface HomePageProps {
   onLogout: () => void;
 }
 
+function hashSeed(input: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function extractSkillNames(student: DirectoryStudent): string[] {
+  const raw = student.skills || student.profile?.skills || [];
+  return raw
+    .map((sk) => (typeof sk === 'string' ? sk : sk.skill?.name || sk.name || ''))
+    .filter(Boolean);
+}
+
+function toHeroStudent(s: DirectoryStudent): HeroFeaturedStudent {
+  const rawProfile = s.profile as (DirectoryStudent['profile'] & { bio?: string | null }) | null | undefined;
+  return {
+    id: s.id || s.rollNo,
+    name: s.name || s.rollNo,
+    rollNo: s.rollNo,
+    year: s.year ?? undefined,
+    section: s.section ?? undefined,
+    skills: extractSkillNames(s),
+    profile: rawProfile
+      ? {
+          photoUrl: typeof rawProfile.photoUrl === 'string' ? rawProfile.photoUrl : undefined,
+          bio: typeof rawProfile.bio === 'string' ? rawProfile.bio : undefined,
+        }
+      : undefined,
+  };
+}
+
 export const HomePage: React.FC<HomePageProps> = ({ session, onLogout }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const navigate = useNavigate();
+  const { hasShell } = usePublicShell();
+
+  // Fresh client-side random seed on every page refresh / mount.
+  const [refreshSeed] = useState(() => `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
   const {
-    data: randomData,
+    indexedStudents,
     isPending: studentsLoading,
     error: studentsQueryError,
     refetch: loadFeaturedStudents,
-  } = useQuery({
-    queryKey: ['public', 'home-random-students'],
-    queryFn: () => directoryApi.getPublicRandomStudents(),
-    staleTime: 60_000, // re-randomize roughly every minute so the homepage feels fresh
-    gcTime: 5 * 60_000,
-  });
+  } = useStudentIndex();
 
-  const spotlightStudents = Array.isArray(randomData?.spotlight)
-    ? randomData.spotlight
-        .filter((s): s is typeof s & { id: string; name: string } => Boolean(s.id && s.name))
-        .map((s) => ({
-          id: s.id,
-          name: s.name,
-          rollNo: s.rollNo,
-          year: s.year ?? undefined,
-          section: s.section ?? undefined,
-          profile: s.profile
-            ? {
-                photoUrl: typeof (s.profile as { photoUrl?: string }).photoUrl
-                  ? (s.profile as { photoUrl?: string }).photoUrl
-                  : undefined,
-                bio: (s.profile as any).bio ?? undefined,
-              }
-            : undefined,
-        }))
-    : [];
+  const { heroStudents, stripStudents, spotlightStudents } = useMemo(() => {
+    const valid = indexedStudents.filter(
+      (s): s is IndexedStudent & { name: string } => Boolean((s.id || s.rollNo) && s.name),
+    );
 
-  const stripStudents = Array.isArray(randomData?.strip)
-    ? randomData.strip
-        .filter((s): s is typeof s & { id: string; name: string } => Boolean(s.id && s.name))
-        .map((s) => ({
-          id: s.id,
-          name: s.name,
-          rollNo: s.rollNo,
-          year: s.year ?? undefined,
-          section: s.section ?? undefined,
-          profile: s.profile
-            ? {
-                photoUrl: typeof (s.profile as { photoUrl?: string }).photoUrl
-                  ? (s.profile as { photoUrl?: string }).photoUrl
-                  : undefined,
-                bio: (s.profile as any).bio ?? undefined,
-              }
-            : undefined,
-        }))
-    : [];
+    if (valid.length === 0) {
+      return { heroStudents: [], stripStudents: [], spotlightStudents: [] };
+    }
 
-  // Combined list for the hero's featuredStudents prop (strip + spotlight, deduped by id)
-  const featuredStudents = [...stripStudents, ...spotlightStudents.filter((s) => !stripStudents.some((t) => t.id === s.id))];
+    // Order client-side from the downloaded student index using the per-refresh seed.
+    const shuffled = [...valid]
+      .sort((a, b) => {
+        const ha = hashSeed(`${refreshSeed}:main:${a.id || a.rollNo}`);
+        const hb = hashSeed(`${refreshSeed}:main:${b.id || b.rollNo}`);
+        return ha - hb;
+      })
+      .map(toHeroStudent);
 
-  const studentTotal = spotlightStudents.length + stripStudents.length;
-  const studentsError = studentsQueryError
-    ? (studentsQueryError instanceof Error ? studentsQueryError.message : 'Unable to load spotlight students.')
-    : null;
+    const hero = shuffled.slice(0, Math.min(8, shuffled.length));
+
+    // Pick spotlight students starting after hero when enough students exist, otherwise wrap cleanly.
+    const spotlightPool =
+      shuffled.length >= 6
+        ? shuffled.slice(3, 6)
+        : shuffled.slice(0, Math.min(3, shuffled.length));
+
+    const strip = [...valid]
+      .sort((a, b) => {
+        const ha = hashSeed(`${refreshSeed}:strip:${a.id || a.rollNo}`);
+        const hb = hashSeed(`${refreshSeed}:strip:${b.id || b.rollNo}`);
+        return ha - hb;
+      })
+      .slice(0, Math.min(18, valid.length))
+      .map(toHeroStudent);
+
+    return {
+      heroStudents: hero,
+      stripStudents: strip,
+      spotlightStudents: spotlightPool,
+    };
+  }, [indexedStudents, refreshSeed]);
+
+  const studentsError =
+    studentsQueryError && indexedStudents.length === 0
+      ? studentsQueryError instanceof Error
+        ? studentsQueryError.message
+        : 'Unable to load spotlight students.'
+      : null;
 
   useEffect(() => {
     document.title = 'ELITE Student Portal — Department of IT, SASI';
@@ -104,39 +140,46 @@ export const HomePage: React.FC<HomePageProps> = ({ session, onLogout }) => {
   };
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-surface-canvas text-ink">
-      <Navbar session={session} onLogout={onLogout} />
+    <div
+      className={cn(
+        'flex min-h-[100dvh] flex-col bg-surface-canvas text-ink',
+        !hasShell && 'pb-24 md:pb-0',
+      )}
+    >
+      {!hasShell && <Navbar session={session} onLogout={onLogout} />}
 
       <main className="flex-1">
-        {/* 1. Asymmetric 12-col editorial-kinetic showcase */}
+        {/* 1. Full-viewport kinetic editorial showcase */}
         <HomeHero
           onSignIn={handleSignIn}
-          studentTotal={studentTotal}
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
           onSearch={handleSearch}
-          featuredStudents={featuredStudents}
+          featuredStudents={heroStudents}
         />
 
-        {/* 2. Living proof: scrolling strip of 2 random student avatar chips */}
-        <HomeStudentStrip students={stripStudents} loading={studentsLoading} />
+        {/* 2. Living showcase: scrolling strip of student avatar chips */}
+        <HomeStudentStrip
+          students={stripStudents}
+          loading={studentsLoading && stripStudents.length === 0}
+        />
 
-        {/* 3. Spotlight cards — 3 students, scroll-reveal stagger */}
+        {/* 3. Bento spotlight strip — asymmetric 12-col student cards */}
         <HomeSpotlightSection
-          loading={studentsLoading}
+          loading={studentsLoading && spotlightStudents.length === 0}
           students={spotlightStudents}
           error={studentsError}
           onRetry={loadFeaturedStudents}
         />
 
-        {/* 4. Search — slide-in-left/right reveal */}
+        {/* 4. Asymmetric directory search band */}
         <HomeSearchBand
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
           onSearch={handleSearch}
         />
 
-        {/* 5. Events CTA — scale-pop reveal */}
+        {/* 5. Asymmetric events showcase band */}
         <HomeEventsBand />
       </main>
 

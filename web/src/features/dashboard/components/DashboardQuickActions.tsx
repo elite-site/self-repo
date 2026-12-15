@@ -84,28 +84,26 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({ ac
         </div>
       )}
 
-      {/* Side-scrolling carousel: all items stay strictly on a single line */}
+      {/* Horizontal Sybiosme pill strip: no boxy card grids */}
       <div
         ref={scrollRef}
         onScroll={checkScroll}
         tabIndex={0}
         role="region"
-        aria-label="Quick actions carousel"
-        className="flex items-stretch gap-2 sm:gap-3 overflow-x-auto scroll-smooth py-1 px-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        aria-label="Quick actions"
+        className="flex items-center gap-2 overflow-x-auto scroll-smooth py-1 px-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {actions.map((action) => (
           <Link
             key={action.to + action.label}
             to={action.to}
-            className="flex flex-col items-center justify-center text-center gap-2 rounded-xl border border-edge bg-surface p-3 sm:p-4 min-h-[84px] transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:border-brand motion-reduce:hover:translate-y-0 shrink-0 w-[124px] sm:w-[138px] md:w-[148px] xl:flex-1 min-w-[115px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="group/pill inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-full border border-edge/80 bg-surface/75 px-3.5 py-2 transition-all duration-normal ease-in-out hover:border-brand/45 hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
-            <span className="flex size-8 sm:size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-soft-text">
-              <action.icon className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={2} aria-hidden="true" />
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-soft-text transition-colors duration-quick ease-in-out group-hover/pill:bg-brand group-hover/pill:text-on-brand">
+              <action.icon className="size-3.5" strokeWidth={2} aria-hidden="true" />
             </span>
-            <span className="min-w-0 w-full px-0.5">
-              <span className="block font-heading text-xs sm:text-sm font-bold leading-tight text-ink truncate">
-                {action.label}
-              </span>
+            <span className="whitespace-nowrap font-ui text-label-md font-semibold text-ink">
+              {action.label}
             </span>
           </Link>
         ))}

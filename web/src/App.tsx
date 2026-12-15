@@ -1,6 +1,7 @@
 import React, { useCallback, lazy, Suspense } from 'react';
-import { Routes, Route, Navigate, Outlet, useLocation, useNavigate, BrowserRouter } from 'react-router-dom';
-import { PublicThemeProvider, StudentThemeProvider } from './context/ThemeContext';
+import { Routes, Route, Navigate, useLocation, useNavigate, BrowserRouter } from 'react-router-dom';
+import { StudentThemeProvider } from './context/ThemeContext';
+import { PublicLayout } from '@/shared/layout/PublicLayout';
 import { SessionProvider, useSession } from './context/SessionContext';
 import { ToastProvider } from '@/shared/ui/Toast';
 import { ConfirmProvider } from '@/shared/ui/ConfirmDialog';
@@ -9,6 +10,7 @@ import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
 import { hasStoredToken } from '@/shared/utils/sessionBootstrap';
 import { prefetchRoute } from '@/shared/utils/prefetch';
 import { useUnreadCount } from '@/features/notifications/hooks/useUnreadCount';
+import { useSmoothScroll } from '@/shared/hooks/useSmoothScroll';
 import { prefetchAppShell } from './router/routePrefetch';
 
 // Public Pages (isolated chunk for public visitors)
@@ -133,16 +135,16 @@ const AuthWrapper: React.FC = () => {
     <ErrorBoundary>
       <Suspense fallback={<RouteLoadingFallback />}>
       <Routes>
-        {/* Public Pages: Strictly Home, Directory, and Student Details (Isolated Public Theme) */}
+        {/* Public Pages: Isolated Public Shell (Navbar, PageTransition, PublicBottomTabBar, Spark) */}
         <Route
           path="/"
           element={
             authChecking && hasStoredToken() ? (
               <RouteLoadingFallback />
             ) : (
-              <PublicThemeProvider>
+              <PublicLayout session={session} onLogout={handleLogout}>
                 <HomePage session={session} onLogout={handleLogout} />
-              </PublicThemeProvider>
+              </PublicLayout>
             )
           }
         />
@@ -152,37 +154,33 @@ const AuthWrapper: React.FC = () => {
             authChecking && hasStoredToken() ? (
               <RouteLoadingFallback />
             ) : (
-              <LoginPage
-                session={session}
-                authChecking={authChecking}
-                sessionError={sessionError}
-                onRetry={retrySessionCheck}
-              />
+              <PublicLayout session={session} onLogout={handleLogout} showNavbar={false}>
+                <LoginPage
+                  session={session}
+                  authChecking={authChecking}
+                  sessionError={sessionError}
+                  onRetry={retrySessionCheck}
+                />
+              </PublicLayout>
             )
           }
         />
-        <Route
-          path="/students"
-          element={
-            <PublicThemeProvider>
-              <StudentDirectoryPage session={session} onLogout={handleLogout} />
-            </PublicThemeProvider>
-          }
-        />
+        <Route element={<PublicLayout session={session} onLogout={handleLogout} />}>
+          <Route
+            path="/students"
+            element={<StudentDirectoryPage session={session} onLogout={handleLogout} />}
+          />
+          <Route
+            path="/students/:rollNo/resume"
+            element={<PublicResumeViewerPage session={session} onLogout={handleLogout} />}
+          />
+        </Route>
         <Route
           path="/students/:rollNo"
           element={
-            <PublicThemeProvider>
+            <PublicLayout session={session} onLogout={handleLogout} showNavbar={false}>
               <PublicStudentProfilePage session={session} onLogout={handleLogout} />
-            </PublicThemeProvider>
-          }
-        />
-        <Route
-          path="/students/:rollNo/resume"
-          element={
-            <PublicThemeProvider>
-              <PublicResumeViewerPage session={session} onLogout={handleLogout} />
-            </PublicThemeProvider>
+            </PublicLayout>
           }
         />
 
@@ -198,9 +196,7 @@ const AuthWrapper: React.FC = () => {
                 onPhotoChange={setPhoto}
               />
             ) : (
-              <PublicThemeProvider>
-                <Outlet />
-              </PublicThemeProvider>
+              <PublicLayout session={session} onLogout={handleLogout} />
             )
           }
         >
@@ -266,6 +262,8 @@ const AuthWrapper: React.FC = () => {
 };
 
 export const App: React.FC = () => {
+  useSmoothScroll();
+
   return (
     <ErrorBoundary>
       <BrowserRouter>

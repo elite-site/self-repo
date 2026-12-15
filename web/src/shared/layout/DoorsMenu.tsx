@@ -1,8 +1,14 @@
 import React from 'react';
+import { NavLink } from 'react-router-dom';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useDragControls, type PanInfo } from 'framer-motion';
 import { LogOut, X } from 'lucide-react';
-import { MORE_SHEET_NAV, NavItem } from './NavItem';
+import { cn } from '@/shared/lib/cn';
+import { MOTION_SPRINGS, transitionFast, transitionReduced } from '@/shared/lib/motion';
+import { prefetchRoute } from '@/shared/utils/prefetch';
+import { formatCount, MORE_SHEET_NAV } from './NavItem';
+import { ThemeToggle } from './ThemeToggle';
+import { useConfirm } from '@/shared/ui/ConfirmDialog';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
 export interface DoorsMenuProps {
@@ -12,9 +18,14 @@ export interface DoorsMenuProps {
   onLogout?: () => void;
 }
 
-const DOOR_TRANSITION = { duration: 0.45, ease: [0.76, 0, 0.24, 1] as const };
-const FADE_TRANSITION = { duration: 0.2 };
+const SHEET_DISMISS_OFFSET_PX = 100;
+const SHEET_DISMISS_VELOCITY_PX = 450;
 
+/**
+ * iOS draggable bottom sheet (`md:hidden`) for the Student Portal's `More` tab.
+ * Features a top grab pill (`drag="y"` with velocity snap-to-close), quick-launch
+ * Bento tiles for all secondary destinations, a theme switcher, and Sign Out.
+ */
 export const DoorsMenu: React.FC<DoorsMenuProps> = ({
   open,
   onClose,
@@ -22,7 +33,27 @@ export const DoorsMenu: React.FC<DoorsMenuProps> = ({
   onLogout,
 }) => {
   const shouldReduce = useReducedMotion();
-  const transition = shouldReduce ? FADE_TRANSITION : DOOR_TRANSITION;
+  const dragControls = useDragControls();
+  const confirm = useConfirm();
+
+  const handleConfirmLogout = async () => {
+    onClose();
+    if (!onLogout) return;
+    const ok = await confirm({
+      title: 'Sign out?',
+      description: 'You will be signed out of the portal and returned to the home page.',
+      confirmLabel: 'Sign out',
+      cancelLabel: 'Cancel',
+      tone: 'danger',
+    });
+    if (ok) onLogout();
+  };
+
+  const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+    if (info.offset.y > SHEET_DISMISS_OFFSET_PX || info.velocity.y > SHEET_DISMISS_VELOCITY_PX) {
+      onClose();
+    }
+  };
 
   return (
     <DialogPrimitive.Root
@@ -34,6 +65,17 @@ export const DoorsMenu: React.FC<DoorsMenuProps> = ({
       <AnimatePresence>
         {open && (
           <DialogPrimitive.Portal forceMount>
+            <DialogPrimitive.Overlay asChild forceMount>
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={shouldReduce ? transitionReduced : transitionFast}
+                onClick={onClose}
+                className="fixed inset-0 z-modal bg-scrim backdrop-blur-sm md:hidden"
+              />
+            </DialogPrimitive.Overlay>
+
             <DialogPrimitive.Content
               forceMount
               aria-describedby={undefined}
@@ -41,76 +83,141 @@ export const DoorsMenu: React.FC<DoorsMenuProps> = ({
                 event.preventDefault();
                 document.getElementById('more-sheet-trigger')?.focus();
               }}
-              className="fixed inset-0 z-modal outline-none md:hidden"
+              className="fixed inset-x-0 bottom-0 z-modal outline-none md:hidden"
             >
-              <DialogPrimitive.Title className="sr-only">More</DialogPrimitive.Title>
+              <DialogPrimitive.Title className="sr-only">More portal destinations</DialogPrimitive.Title>
 
               <motion.div
-                aria-hidden="true"
-                className="absolute inset-y-0 left-0 w-1/2 border-r border-edge bg-surface"
-                initial={shouldReduce ? { opacity: 0 } : { x: '-100%' }}
-                animate={shouldReduce ? { opacity: 1 } : { x: 0 }}
-                exit={shouldReduce ? { opacity: 0 } : { x: '-100%' }}
-                transition={transition}
-              />
-              <motion.div
-                aria-hidden="true"
-                className="absolute inset-y-0 right-0 w-1/2 bg-surface"
-                initial={shouldReduce ? { opacity: 0 } : { x: '100%' }}
-                animate={shouldReduce ? { opacity: 1 } : { x: 0 }}
-                exit={shouldReduce ? { opacity: 0 } : { x: '100%' }}
-                transition={transition}
-              />
-
-              <motion.div
-                className="relative flex h-full flex-col overflow-y-auto px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-16 safe-area-pb"
-                initial={{ opacity: 0, y: shouldReduce ? 0 : 12 }}
-                animate={{
-                  opacity: 1,
-                  y: 0,
-                  transition: { delay: shouldReduce ? 0 : 0.3, duration: 0.25 },
-                }}
-                exit={{ opacity: 0, transition: { duration: 0.12 } }}
+                initial={shouldReduce ? { opacity: 0 } : { y: '100%', opacity: 0.9 }}
+                animate={shouldReduce ? { opacity: 1 } : { y: 0, opacity: 1 }}
+                exit={shouldReduce ? { opacity: 0 } : { y: '100%', opacity: 0.9 }}
+                transition={shouldReduce ? transitionReduced : MOTION_SPRINGS.spring}
+                drag={shouldReduce ? false : 'y'}
+                dragControls={dragControls}
+                dragListener={false}
+                dragConstraints={{ top: 0, bottom: 0 }}
+                dragElastic={{ top: 0.04, bottom: 0.45 }}
+                onDragEnd={handleDragEnd}
+                className="flex max-h-[85dvh] flex-col rounded-t-[28px] border-t border-edge-strong/70 bg-surface/95 shadow-drawer backdrop-blur-2xl safe-area-pb"
               >
-                <ul className="w-full space-y-1">
-                  {MORE_SHEET_NAV.map((entry) => (
-                    <li key={entry.path}>
-                      <NavItem
-                        entry={entry}
-                        showDescription
-                        badge={entry.path === '/notifications' ? unreadCount : 0}
-                        onNavigate={onClose}
-                      />
-                    </li>
-                  ))}
-                </ul>
-
-                {onLogout ? (
-                  <div className="mt-4 w-full border-t border-edge pt-4">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose();
-                        onLogout();
-                      }}
-                      className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand-soft px-4 py-3 font-ui text-label-lg font-semibold text-brand transition-colors duration-quick hover:bg-brand hover:text-on-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-                    >
-                      <LogOut size={16} strokeWidth={1.75} aria-hidden="true" />
-                      <span>Sign out</span>
-                    </button>
-                  </div>
-                ) : null}
-              </motion.div>
-
-              <DialogPrimitive.Close asChild>
-                <button
-                  type="button"
-                  aria-label="Close menu"
-                  className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] flex size-11 items-center justify-center rounded-full bg-surface-sunken text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                {/* Grab pill + Header (drag handle) */}
+                <div
+                  onPointerDown={(e) => {
+                    if (!shouldReduce) dragControls.start(e);
+                  }}
+                  className="shrink-0 touch-none px-5 pb-3 pt-2.5"
                 >
-                  <X size={20} strokeWidth={1.75} aria-hidden="true" />
-                </button>
-              </DialogPrimitive.Close>
+                  <div
+                    aria-hidden="true"
+                    className="mx-auto mb-3 h-1.5 w-11 rounded-full bg-edge-strong"
+                  />
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="font-heading text-label-lg font-extrabold tracking-tight text-ink">
+                        Explore Portal
+                      </p>
+                      <p className="font-ui text-label-xs text-ink-muted">
+                        Quick-launch workspaces &amp; preferences
+                      </p>
+                    </div>
+                    <DialogPrimitive.Close asChild>
+                      <button
+                        type="button"
+                        aria-label="Close menu"
+                        className="flex size-11 items-center justify-center rounded-full border border-edge bg-surface-sunken text-ink transition-colors hover:border-edge-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring"
+                      >
+                        <X size={18} strokeWidth={1.85} aria-hidden="true" />
+                      </button>
+                    </DialogPrimitive.Close>
+                  </div>
+                </div>
+
+                {/* Scrollable Bento Quick-Launch Grid */}
+                <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+                  <ul className="grid grid-cols-2 gap-2.5">
+                    {MORE_SHEET_NAV.map((entry) => {
+                      const Icon = entry.icon;
+                      const badge = entry.path === '/notifications' ? formatCount(unreadCount) : '';
+
+                      return (
+                        <li key={entry.path}>
+                          <NavLink
+                            to={entry.path}
+                            data-nav-target={entry.path}
+                            onClick={onClose}
+                            onMouseEnter={() => prefetchRoute(entry.path)}
+                            onFocus={() => prefetchRoute(entry.path)}
+                            className={({ isActive }) =>
+                              cn(
+                                'group flex min-h-[76px] flex-col justify-between rounded-2xl border p-3.5 transition-colors duration-quick',
+                                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring',
+                                isActive
+                                  ? 'border-brand/30 bg-brand-soft text-brand-soft-text'
+                                  : 'border-edge bg-surface-sunken/60 text-ink hover:border-edge-strong hover:bg-surface-sunken',
+                              )
+                            }
+                          >
+                            {({ isActive }) => (
+                              <>
+                                <div className="flex items-center justify-between gap-2">
+                                  <span
+                                    className={cn(
+                                      'flex size-8 items-center justify-center rounded-xl',
+                                      isActive
+                                        ? 'bg-brand text-on-primary'
+                                        : 'bg-surface text-ink-secondary shadow-xs',
+                                    )}
+                                  >
+                                    <Icon size={16} strokeWidth={1.85} aria-hidden="true" />
+                                  </span>
+                                  {badge ? (
+                                    <span className="rounded-full bg-brand px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none tabular-nums text-on-brand">
+                                      {badge}
+                                    </span>
+                                  ) : null}
+                                </div>
+                                <div className="mt-2.5">
+                                  <span className="block font-ui text-label-md font-semibold text-ink">
+                                    {entry.label}
+                                  </span>
+                                  {entry.description ? (
+                                    <span className="mt-0.5 line-clamp-1 block text-[11px] text-ink-muted">
+                                      {entry.description}
+                                    </span>
+                                  ) : null}
+                                </div>
+                              </>
+                            )}
+                          </NavLink>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+
+                {/* Bottom Utility Row: Theme + Sign Out */}
+                <div className="shrink-0 border-t border-edge bg-surface px-4 py-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex min-h-11 items-center gap-2 rounded-xl border border-edge bg-surface-sunken/70 px-3 py-1">
+                      <ThemeToggle />
+                      <span className="font-ui text-label-sm font-medium text-ink-secondary">
+                        Theme
+                      </span>
+                    </div>
+
+                    {onLogout ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleConfirmLogout()}
+                        className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-soft px-4 py-2.5 font-ui text-label-lg font-semibold text-brand-soft-text transition-colors duration-quick hover:bg-brand hover:text-on-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring"
+                      >
+                        <LogOut size={16} strokeWidth={1.75} aria-hidden="true" />
+                        <span>Sign out</span>
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              </motion.div>
             </DialogPrimitive.Content>
           </DialogPrimitive.Portal>
         )}

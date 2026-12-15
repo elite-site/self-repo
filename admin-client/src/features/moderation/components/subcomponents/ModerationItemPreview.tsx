@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { UnifiedModerationItem } from '../../types';
 import { DocumentOrImagePreview, VideoPreviewPlayer } from '../ModerationPreview';
+import { MorphAccordion } from '@/shared/motion';
 
 interface ModerationItemPreviewProps {
   selectedItem: UnifiedModerationItem;
@@ -21,9 +22,9 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
   driveWatchUrl,
 }) => {
   return (
-    <div className="lg:col-span-8 flex flex-col justify-center items-center bg-surface-sunken rounded-xl p-4 min-h-[400px]">
+    <div className="w-full flex flex-col justify-center items-center bg-surface-sunken rounded-xl p-4 min-h-[400px] border border-edge">
       {/* Media Action Strip */}
-      <div className="w-full flex items-center justify-between pb-3 mb-4 border-b border-edge shrink-0">
+      <div className="w-full flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-edge shrink-0">
         <span className="text-label-sm font-semibold text-ink-muted">
           {selectedItem.itemType === 'video'
             ? 'Video Player'
@@ -35,13 +36,13 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
             ? 'Project Dossier'
             : 'Achievement Proof'}
         </span>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {driveWatchUrl && (
             <a
               href={driveWatchUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn btn-ghost text-label-sm py-1 px-2.5 inline-flex items-center gap-1.5"
+              className="btn btn-ghost text-label-sm min-h-[44px] py-1 px-2.5 inline-flex items-center gap-1.5"
             >
               <ExternalLink className="w-3.5 h-3.5 text-brand" />
               <span>Open in Drive</span>
@@ -52,7 +53,7 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
               href={selectedItem.fileUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn btn-ghost text-label-sm py-1 px-2.5 inline-flex items-center gap-1.5"
+              className="btn btn-ghost text-label-sm min-h-[44px] py-1 px-2.5 inline-flex items-center gap-1.5"
             >
               <ExternalLink className="w-3.5 h-3.5 text-brand" />
               <span>Open in new tab</span>
@@ -61,7 +62,7 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
           {selectedItem.fileUrl && (
             <a
               href={`${selectedItem.fileUrl}${selectedItem.fileUrl.includes('?') ? '&' : '?'}download=1`}
-              className="btn btn-ghost text-label-sm py-1 px-2.5 inline-flex items-center gap-1.5"
+              className="btn btn-ghost text-label-sm min-h-[44px] py-1 px-2.5 inline-flex items-center gap-1.5"
             >
               <Download className="w-3.5 h-3.5 text-brand" />
               <span>Download</span>
@@ -71,22 +72,26 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
       </div>
 
       {/* Media Container: Conditional per Artifact Type */}
-      <div className="w-full flex-1 flex flex-col items-center justify-center">
+      <div className="w-full flex-1 flex flex-col items-center justify-center space-y-4">
         {/* 1. INTRO VIDEO */}
         {selectedItem.itemType === 'video' && (
-          <div className="w-full flex flex-col items-center justify-center">
+          <div className="w-full flex flex-col items-center justify-center space-y-3">
             <VideoPreviewPlayer
               url={selectedItem.fileUrl}
               driveFileId={selectedItem.driveFileId}
               id={selectedItem.id}
               title={selectedItem.title}
             />
-            <div className="w-full text-label-sm text-ink-muted flex items-center justify-between px-1 mt-3">
-              <span>Submitted: {new Date(selectedItem.submittedAt).toLocaleString()}</span>
-              {selectedItem.driveFileId && (
-                <span className="font-mono text-xs">File ID: {selectedItem.driveFileId}</span>
-              )}
-            </div>
+            <MorphAccordion
+              title="Submission evidence & metadata"
+              subtitle={`Submitted ${new Date(selectedItem.submittedAt).toLocaleString()}`}
+              className="w-full"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums">
+                <span>Submitted: {new Date(selectedItem.submittedAt).toLocaleString()}</span>
+                {selectedItem.driveFileId && <span>File ID: {selectedItem.driveFileId}</span>}
+              </div>
+            </MorphAccordion>
           </div>
         )}
 
@@ -94,7 +99,7 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
         {selectedItem.itemType === 'resume' && (
           <div className="w-full flex-1 flex flex-col space-y-3">
             {selectedItem.fileUrl ? (
-              <div className="w-full h-[65vh] min-h-[420px] rounded-lg overflow-hidden border border-edge bg-surface">
+              <div className="w-full h-[60vh] min-h-[380px] rounded-lg overflow-hidden border border-edge bg-surface">
                 <iframe
                   src={selectedItem.fileUrl}
                   title={selectedItem.title}
@@ -110,10 +115,16 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
                 <p className="text-body-sm text-ink-muted">Resume document is ready for review.</p>
               </div>
             )}
-            <div className="text-label-sm text-ink-muted flex items-center justify-between px-1">
-              <span>Submitted: {new Date(selectedItem.submittedAt).toLocaleString()}</span>
-              <span>{selectedItem.description || 'PDF Document'}</span>
-            </div>
+            <MorphAccordion
+              title="Document evidence & details"
+              subtitle={selectedItem.description || 'PDF Document'}
+              className="w-full"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums">
+                <span>Submitted: {new Date(selectedItem.submittedAt).toLocaleString()}</span>
+                <span>{selectedItem.description || 'PDF Document'}</span>
+              </div>
+            </MorphAccordion>
           </div>
         )}
 
@@ -128,7 +139,7 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
                     url={certUrl}
                     title={selectedItem.title}
                     isPdfHint={Boolean(
-                      certUrl.toLowerCase().includes('.pdf') || certUrl.toLowerCase().includes('/pdf')
+                      certUrl.toLowerCase().includes('.pdf') || certUrl.toLowerCase().includes('/pdf'),
                     )}
                   />
                 ) : (
@@ -141,12 +152,16 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
                   </div>
                 )}
               </div>
-              <div className="p-3 surface rounded-lg border border-edge space-y-1 w-full">
-                <div className="font-bold text-ink text-body-sm">{selectedItem.title}</div>
-                {selectedItem.description && (
-                  <p className="text-body-sm text-ink-muted">{selectedItem.description}</p>
-                )}
-              </div>
+              <MorphAccordion
+                title={selectedItem.title}
+                subtitle="Certificate evidence & description"
+                defaultOpen={Boolean(selectedItem.description)}
+                className="w-full"
+              >
+                <p className="text-xs leading-relaxed">
+                  {selectedItem.description || 'No additional certificate description provided.'}
+                </p>
+              </MorphAccordion>
             </div>
           );
         })()}
@@ -170,7 +185,7 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
                   {selectedItem.technologies.map((tech, i) => (
                     <span
                       key={i}
-                      className="px-2.5 py-1 rounded-md text-label-sm font-medium bg-brand-soft text-brand border border-brand/20"
+                      className="px-2.5 py-1 rounded-md text-label-sm font-medium bg-brand-soft text-brand-soft-text border border-brand/20"
                     >
                       {tech}
                     </span>
@@ -185,7 +200,7 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
                   href={selectedItem.githubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn btn-secondary text-body-sm inline-flex items-center gap-2"
+                  className="btn btn-secondary min-h-[44px] text-body-sm inline-flex items-center gap-2"
                 >
                   <FolderGit2 className="w-4 h-4 text-brand" />
                   <span>GitHub Repository</span>
@@ -197,7 +212,7 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
                   href={selectedItem.driveVideoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn btn-secondary text-body-sm inline-flex items-center gap-2"
+                  className="btn btn-secondary min-h-[44px] text-body-sm inline-flex items-center gap-2"
                 >
                   <Film className="w-4 h-4 text-brand" />
                   <span>Demo Video</span>
@@ -219,7 +234,7 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
                     url={proofUrl}
                     title={selectedItem.title}
                     isPdfHint={Boolean(
-                      proofUrl.toLowerCase().includes('.pdf') || proofUrl.toLowerCase().includes('/pdf')
+                      proofUrl.toLowerCase().includes('.pdf') || proofUrl.toLowerCase().includes('/pdf'),
                     )}
                   />
                 ) : (
@@ -233,40 +248,35 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
                 )}
               </div>
 
-              <div className="space-y-3 p-4 surface rounded-xl border border-edge w-full">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="badge badge-pending text-xs font-semibold">
-                      {selectedItem.category || 'Achievement'}
-                    </span>
-                    {selectedItem.organization && (
-                      <span className="text-label-sm text-ink-muted">• {selectedItem.organization}</span>
-                    )}
-                  </div>
-                  <h3 className="text-headline-sm font-bold text-ink">{selectedItem.title}</h3>
+              <MorphAccordion
+                title={selectedItem.title}
+                subtitle={[selectedItem.category || 'Achievement', selectedItem.organization].filter(Boolean).join(' · ')}
+                defaultOpen
+                className="w-full"
+              >
+                <div className="space-y-3">
+                  {selectedItem.description && (
+                    <p className="text-body-sm text-ink leading-relaxed whitespace-pre-wrap">
+                      {selectedItem.description}
+                    </p>
+                  )}
+
+                  {proofUrl && (
+                    <div className="pt-2 border-t border-edge">
+                      <a
+                        href={proofUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-secondary min-h-[44px] text-body-sm inline-flex items-center gap-2"
+                      >
+                        <Award className="w-4 h-4 text-brand" />
+                        <span>Open Proof in New Tab</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                  )}
                 </div>
-
-                {selectedItem.description && (
-                  <p className="text-body-sm text-ink leading-relaxed whitespace-pre-wrap">
-                    {selectedItem.description}
-                  </p>
-                )}
-
-                {proofUrl && (
-                  <div className="pt-2 border-t border-edge">
-                    <a
-                      href={proofUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn btn-secondary text-body-sm inline-flex items-center gap-2"
-                    >
-                      <Award className="w-4 h-4 text-brand" />
-                      <span>Open Proof in New Tab</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  </div>
-                )}
-              </div>
+              </MorphAccordion>
             </div>
           );
         })()}

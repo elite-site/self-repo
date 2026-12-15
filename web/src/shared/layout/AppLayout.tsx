@@ -1,13 +1,11 @@
-import React, { Suspense, useEffect } from 'react';
+import React, { Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { SkeletonPage } from '@/shared/ui/Skeleton';
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
-import { useCommandPalette } from '@/shared/hooks/useCommandPalette';
 import type { StudentSession } from '@/shared/types';
-import { CommandPalette, recordRecentRoute } from './CommandPalette';
 import { BottomTabBar } from './BottomTabBar';
+import { CategorySubNav } from './CategorySubNav';
 import { PageTransition } from './PageTransition';
-import { Sidebar, useSidebarCollapsed } from './Sidebar';
 import { TopBar } from './TopBar';
 
 export interface AppLayoutProps {
@@ -27,35 +25,16 @@ export interface StudentOutletContext {
   onPhotoChange?: (photoUrl: string | null) => void;
 }
 
-/** The rail's two widths, as Tailwind spacing steps, for the content spacer. */
-const SPACER_EXPANDED = 'w-60'; // 240px — SIDEBAR_EXPANDED_WIDTH
-const SPACER_COLLAPSED = 'w-16'; // 64px — SIDEBAR_COLLAPSED_WIDTH
-
 /**
- * The authenticated portal shell (REDESIGN_PLAN §5): fixed rail on desktop, fixed
- * tab bar below `md`, sticky top bar, page transitions, and the command palette.
- *
- * The rail is `fixed`, so the content column is pushed clear of it by a spacer
- * that is a flex sibling of the column rather than by padding on it. The spacer's
- * width carries `transition-[width] duration-moderate ease-gentle` — the same
- * `MOTION_DURATIONS.moderate` / `MOTION_EASINGS.gentle` pair Framer Motion gets
- * from `sidebarTransition` — so the rail's edge and the content's edge move on
- * one clock and the page never squeezes. The spacer is `hidden` below `md`, where
- * the rail is too, so it contributes nothing and animates nothing.
+ * Authenticated Student Portal shell:
+ * Full-width canvas with Sybiosme-inspired sticky TopBar (desktop & tablet),
+ * BottomTabBar on mobile (`md:hidden`), and smooth route transitions.
  */
 export const AppLayout: React.FC<AppLayoutProps> = ({ session, unreadCount, onLogout, onPhotoChange }) => {
-  const { pathname } = useLocation();
-  const [collapsed, toggleCollapsed] = useSidebarCollapsed();
-  const palette = useCommandPalette({ onOpenChange: lockBodyScroll });
-
-  // §5.4's "Recent" group: a note of every page visit, written from the one
-  // place that already sees every route change.
-  useEffect(() => {
-    recordRecentRoute(pathname);
-  }, [pathname]);
+  const { pathname, search } = useLocation();
 
   return (
-    <div className="flex min-h-[100dvh] bg-surface-canvas">
+    <div className="flex min-h-[100dvh] flex-col bg-surface-canvas">
       <a
         href="#portal-main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-skip-link focus:rounded-md focus:bg-surface focus:px-4 focus:py-2 focus:font-ui focus:text-label-lg focus:font-semibold focus:text-brand focus:shadow-modal"
@@ -63,72 +42,32 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ session, unreadCount, onLo
         Skip to content
       </a>
 
-      <Sidebar
-        session={session}
-        collapsed={collapsed}
-        onToggle={toggleCollapsed}
-        unreadCount={unreadCount}
-      />
+      <TopBar session={session} unreadCount={unreadCount} onLogout={onLogout} />
 
-      {/* Mirrors the fixed rail so the content column never sits under it. */}
-      <div
-        aria-hidden="true"
-        className={`hidden shrink-0 transition-[width] duration-moderate ease-gentle md:block ${
-          collapsed ? SPACER_COLLAPSED : SPACER_EXPANDED
-        }`}
-      />
-
-      <div className="flex min-h-[100dvh] min-w-0 flex-1 flex-col">
-        <TopBar session={session} unreadCount={unreadCount} onLogout={onLogout} />
-
-        <main id="portal-main" className="flex-1 px-4 pt-5 pb-24 sm:px-6 sm:pt-6 md:px-8 md:pt-6 md:pb-12">
-          <div className="mx-auto w-full max-w-canvas">
-            {/*
-              This boundary is deliberately inside the shell: the nearest one
-              wins, so the rail, tab bar and top bar stay put and only the content
-              area swaps to a placeholder. Falling through to the app-level
-              boundary would blank the whole viewport on every click.
-            */}
-            <ErrorBoundary
-              fallbackTitle="Unable to load this section"
-              fallbackMessage="An error occurred while loading this section of the portal. Please retry."
-            >
-              <PageTransition>
-                <Suspense fallback={<SkeletonPage label="Loading page" />}>
-                  <Outlet context={{ onPhotoChange } satisfies StudentOutletContext} />
-                </Suspense>
-              </PageTransition>
-            </ErrorBoundary>
-          </div>
-        </main>
-      </div>
+      <main
+        id="portal-main"
+        data-scroll-blur
+        className="flex-1 px-4 pt-6 pb-24 sm:px-6 sm:pt-8 md:px-8 md:pt-8 md:pb-12"
+      >
+        <div className="mx-auto w-full max-w-canvas">
+          <CategorySubNav unreadCount={unreadCount} />
+          <ErrorBoundary
+            resetKeys={[pathname, search]}
+            fallbackTitle="Unable to load this section"
+            fallbackMessage="An error occurred while loading this section of the portal. Please retry."
+          >
+            <PageTransition>
+              <Suspense fallback={<SkeletonPage label="Loading page" />}>
+                <Outlet context={{ onPhotoChange } satisfies StudentOutletContext} />
+              </Suspense>
+            </PageTransition>
+          </ErrorBoundary>
+        </div>
+      </main>
 
       <BottomTabBar unreadCount={unreadCount} onLogout={onLogout} />
-      <CommandPalette palette={palette} onLogout={onLogout} />
     </div>
   );
 };
-
-/**
- * §9.1: "avoid synchronous localStorage reads in render". The palette's overlay
- * wants the page behind it locked the moment it opens, and the hook's
- * `onOpenChange` fires before React has committed anything, so the lock has to
- * live here rather than in an effect that runs afterwards. The previous inline
- * value is captured before the lock and put back on release, and `Modal`'s own
- * Radix lock counts its instances, so the two stack instead of fighting.
- */
-let previousBodyOverflow = '';
-
-function lockBodyScroll(open: boolean): void {
-  if (typeof document === 'undefined') return;
-
-  if (open) {
-    previousBodyOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return;
-  }
-
-  document.body.style.overflow = previousBodyOverflow;
-}
 
 export default AppLayout;

@@ -1,10 +1,11 @@
 import React from 'react';
-import { BookOpen, FolderOpen, Sparkles } from 'lucide-react';
+import { FolderOpen, Sparkles } from 'lucide-react';
 import { SkeletonPage } from '@/shared/ui/Skeleton';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
 import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryLayout';
+import { CountUpNumber, KineticHeading } from '@/shared/motion';
 import { useResources } from '../hooks/useResources';
 import { SemesterTabs } from '../components/SemesterTabs';
 import { ResourcesFilterBar } from '../components/ResourcesFilterBar';
@@ -34,19 +35,19 @@ export const ResourcesPage: React.FC = () => {
   const totalMaterials = groupedBySubject.reduce((sum, g) => sum + g.items.length, 0);
 
   return (
-    <div className="space-y-8 text-left page-enter max-w-6xl mx-auto pb-12 select-none" role="main">
+    <div className="space-y-8 text-left max-w-6xl mx-auto pb-12 select-none" role="main">
       {/* 1. ASYMMETRIC RESOURCE HERO */}
       <AsymGrid>
         <AsymFeatured cols="8">
-          <header className="space-y-1.5">
-            <div className="flex items-center gap-2.5">
-              <div className="flex size-10 items-center justify-center rounded-xl bg-brand-soft text-brand shrink-0">
-                <BookOpen className="size-5" aria-hidden="true" />
-              </div>
-              <h1 className="font-heading text-title-md sm:text-headline-lg font-bold text-ink">
-                Study Resources
-              </h1>
-            </div>
+          <header className="space-y-2">
+            <KineticHeading
+              as="h1"
+              indexLabel="09"
+              kicker="Academic Library"
+              className="text-2xl sm:text-4xl font-bold text-ink"
+            >
+              Study Resources
+            </KineticHeading>
             <p className="text-body-md text-ink-secondary max-w-xl">
               Verified lecture notes, presentation decks, past question papers, and lab manuals.
             </p>
@@ -85,9 +86,19 @@ export const ResourcesPage: React.FC = () => {
               <p className="text-body-xs text-ink-secondary leading-relaxed">
                 Study materials are reviewed by faculty for curriculum alignment and exam preparation.
               </p>
-              <div className="space-y-1.5 pt-1 text-label-xs font-mono text-ink-secondary tabular-nums">
-                <div>Subjects: <span className="font-bold text-ink">{groupedBySubject.length}</span></div>
-                <div>Available Documents: <span className="text-ink">{totalMaterials}</span></div>
+              <div className="grid grid-cols-2 gap-2 pt-1 text-label-xs font-mono text-ink-secondary tabular-nums">
+                <div className="rounded-xl border border-edge bg-surface/70 px-3 py-2">
+                  <div className="text-ink-muted">Subjects</div>
+                  <div className="font-bold text-ink text-sm mt-0.5">
+                    <CountUpNumber value={groupedBySubject.length} duration={0.45} />
+                  </div>
+                </div>
+                <div className="rounded-xl border border-edge bg-surface/70 px-3 py-2">
+                  <div className="text-ink-muted">Documents</div>
+                  <div className="font-bold text-ink text-sm mt-0.5">
+                    <CountUpNumber value={totalMaterials} duration={0.45} />
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -110,43 +121,41 @@ export const ResourcesPage: React.FC = () => {
       {/* 2. MASONRY RESOURCE CARDS */}
       <div className={`transition-opacity duration-200 ${isFetching ? 'opacity-60' : 'opacity-100'}`}>
         {groupedBySubject.length > 0 ? (
-        <MasonryGrid cols={2}>
-          {groupedBySubject.map((group) => (
-            <MasonryItem key={group.subject}>
-              <div className="card-lift">
+          <MasonryGrid cols={2}>
+            {groupedBySubject.map((group) => (
+              <MasonryItem key={group.subject}>
                 <SubjectCard
                   subject={group.subject}
                   items={group.items}
                 />
-              </div>
-            </MasonryItem>
-          ))}
-        </MasonryGrid>
-      ) : (
-        <EmptyState
-          icon={FolderOpen}
-          title="No materials uploaded yet for this semester"
-          description={
-            searchQuery || selectedType !== 'ALL'
-              ? 'No resources match your search criteria. Try clearing the filter or search term.'
-              : `Semester ${selectedSemester} study materials are currently being prepared and curated by department coordinators.`
-          }
-          action={
-            searchQuery || selectedType !== 'ALL' ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setSelectedType('ALL');
-                }}
-                className="btn btn-secondary text-sm min-h-[44px]"
-              >
-                Clear all filters
-              </button>
-            ) : undefined
-          }
-        />
-      )}
+              </MasonryItem>
+            ))}
+          </MasonryGrid>
+        ) : (
+          <EmptyState
+            icon={FolderOpen}
+            title="No materials uploaded yet for this semester"
+            description={
+              searchQuery || selectedType !== 'ALL'
+                ? 'No resources match your search criteria. Try clearing the filter or search term.'
+                : `Semester ${selectedSemester} study materials are currently being prepared and curated by department coordinators.`
+            }
+            action={
+              searchQuery || selectedType !== 'ALL' ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSelectedType('ALL');
+                  }}
+                  className="btn btn-secondary text-sm min-h-[44px]"
+                >
+                  Clear all filters
+                </button>
+              ) : undefined
+            }
+          />
+        )}
       </div>
     </div>
   );

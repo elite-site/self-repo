@@ -1,6 +1,7 @@
 import React from 'react';
 import { Key, Users } from 'lucide-react';
 import { RoleItem } from '../types';
+import { BentoCard, CountUpNumber } from '@/shared/motion';
 
 interface RolesCardsGridProps {
   roles: RoleItem[];
@@ -9,7 +10,7 @@ interface RolesCardsGridProps {
 export const RolesCardsGrid: React.FC<RolesCardsGridProps> = ({ roles }) => {
   return (
     <div>
-      <h2 className="text-base font-bold text-ink mb-3 flex items-center gap-2">
+      <h2 className="text-base font-display font-bold text-ink mb-3 flex items-center gap-2">
         <Key className="w-4 h-4 text-ink-brand" />
         Defined System Roles
       </h2>
@@ -17,10 +18,7 @@ export const RolesCardsGrid: React.FC<RolesCardsGridProps> = ({ roles }) => {
         {roles.map((role) => {
           const assignedCount = role.assignments?.length || 0;
           return (
-            <div
-              key={role.id}
-              className="bg-surface border border-edge rounded-xl p-5 shadow-sm hover:border-edge-strong transition-colors flex flex-col justify-between"
-            >
+            <BentoCard key={role.id} className="p-5 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <span className="font-mono text-xs font-semibold px-2.5 py-1 rounded bg-surface-sunken text-ink border border-edge">
@@ -38,15 +36,15 @@ export const RolesCardsGrid: React.FC<RolesCardsGridProps> = ({ roles }) => {
               </div>
 
               <div className="mt-4 pt-3 border-t border-edge flex items-center justify-between text-xs text-ink-muted">
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-1.5 font-mono tabular-nums">
                   <Users className="w-3.5 h-3.5 text-ink-muted" />
-                  {assignedCount} Assigned {assignedCount === 1 ? 'Admin' : 'Admins'}
+                  <CountUpNumber value={assignedCount} /> Assigned {assignedCount === 1 ? 'Admin' : 'Admins'}
                 </span>
                 <span className="text-xs text-status-approved font-semibold">
                   Full Scope
                 </span>
               </div>
-            </div>
+            </BentoCard>
           );
         })}
       </div>

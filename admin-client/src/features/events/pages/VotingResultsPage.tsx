@@ -1,7 +1,8 @@
 import React from 'react';
-import { BarChart3, Loader2, AlertTriangle } from 'lucide-react';
+import { BarChart3, AlertTriangle } from 'lucide-react';
 import { useVotingResults } from '../hooks/useVotingResults';
 import { VotingResultsView } from '../components/VotingResultsView';
+import { KineticHeading, MorphActionButton } from '@/shared/motion';
 
 export const VotingResultsPage: React.FC = () => {
   const {
@@ -19,7 +20,7 @@ export const VotingResultsPage: React.FC = () => {
   const isCampaignDataEmpty = !campaigns || campaigns.length === 0;
 
   return (
-    <div className="space-y-8 animate-fade-in-up">
+    <div className="space-y-8">
       {/* Finalize Confirm Dialog */}
       {showFinalizeConfirm && (
         <div className="fixed inset-0 z-modal bg-scrim flex items-center justify-center p-4">
@@ -40,39 +41,41 @@ export const VotingResultsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowFinalizeConfirm(false)}
-                className="btn btn-secondary flex-1 py-2 text-xs font-bold cursor-pointer"
+                className="btn btn-secondary flex-1 min-h-[44px] py-2 text-xs font-bold cursor-pointer"
               >
                 Cancel
               </button>
-              <button
-                type="button"
+              <MorphActionButton
+                status={finalizing ? 'loading' : 'idle'}
+                idleLabel="Yes, Finalize"
+                loadingLabel="Finalizing..."
+                variant="danger"
                 onClick={handleFinalize}
-                disabled={finalizing}
-                className="btn btn-primary flex-1 py-2 text-xs font-bold disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer bg-status-rejected text-on-primary hover:bg-status-rejected/90"
-              >
-                {finalizing && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                Yes, Finalize
-              </button>
+                className="flex-1"
+              />
             </div>
           </div>
         </div>
       )}
 
       {/* Top Header & Selector */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-edge">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-brand-soft text-brand-soft-text flex items-center justify-center border border-brand/20">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-3 border-b border-edge">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-xl bg-brand-soft text-brand-soft-text flex items-center justify-center border border-brand/20 shrink-0 mt-1">
             <BarChart3 className="w-5 h-5" />
           </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-display">Voting Results</h1>
-            <p className="text-xs sm:text-sm text-ink-secondary mt-0.5">Live turnout analytics and finalized electoral tallies</p>
-          </div>
+          <KineticHeading
+            kicker="ELECTORAL TELEMETRY"
+            subtitle="Live turnout analytics and finalized electoral tallies"
+          >
+            Voting Results
+          </KineticHeading>
         </div>
         {isLoading ? (
           <div className="skeleton h-11 w-48 rounded-lg" aria-hidden="true" />
         ) : campaigns.length > 0 ? (
           <select
+            aria-label="Select voting campaign"
             value={selectedId}
             onChange={(e) => setSelectedId(e.target.value)}
             className="select text-sm font-semibold min-h-[44px] cursor-pointer"

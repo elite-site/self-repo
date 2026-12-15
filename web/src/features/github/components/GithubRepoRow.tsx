@@ -1,5 +1,7 @@
 import React from 'react';
 import { Star, GitFork, ExternalLink, Check, Plus, ArrowUp, ArrowDown } from 'lucide-react';
+import { BentoCard } from '@/shared/motion';
+import { cn } from '@/shared/lib/cn';
 import { GithubRepoItem } from '../types';
 
 interface GithubRepoRowProps {
@@ -16,6 +18,7 @@ interface GithubRepoRowProps {
 export const GithubRepoRow: React.FC<GithubRepoRowProps> = ({
   repo: r,
   isShowcased,
+  showcaseRank,
   onToggleShowcase,
   onMoveUp,
   onMoveDown,
@@ -23,75 +26,85 @@ export const GithubRepoRow: React.FC<GithubRepoRowProps> = ({
   canMoveDown,
 }) => {
   return (
-    <div
-      className={`p-4 rounded-xl border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+    <BentoCard
+      interactive
+      spotlight
+      className={cn(
+        'p-4 sm:p-5 transition-colors',
         isShowcased
-          ? 'border-brand bg-brand-soft/30'
-          : 'border-edge hover:border-brand-hover bg-surface'
-      }`}
+          ? 'border-brand bg-brand-soft/20'
+          : 'border-edge hover:border-brand-hover bg-surface',
+      )}
     >
-      <div className="space-y-1.5 min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <a
-            href={r.htmlUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="font-heading text-body-md font-bold text-ink hover:text-brand transition-colors inline-flex items-center gap-1.5"
-          >
-            <span>{r.name}</span>
-            <ExternalLink size={13} className="text-ink-muted" />
-          </a>
-          {r.isFork && <span className="badge badge-draft text-xs">Fork</span>}
-          {r.language && <span className="badge badge-neutral text-xs">{r.language}</span>}
-        </div>
-
-        {r.description && (
-          <p className="text-body-sm text-ink-secondary line-clamp-2">{r.description}</p>
-        )}
-
-        <div className="flex items-center gap-3 text-label-xs text-ink-muted">
-          <span className="inline-flex items-center gap-1">
-            <Star size={12} /> {r.stargazersCount || 0}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <GitFork size={12} /> {r.forksCount || 0}
-          </span>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2 shrink-0">
-        {isShowcased && onMoveUp && onMoveDown && (
-          <div className="flex items-center gap-1 mr-2">
-            <button
-              type="button"
-              onClick={onMoveUp}
-              disabled={!canMoveUp}
-              className="p-1 rounded hover:bg-surface-sunken disabled:opacity-30 text-ink-secondary"
-              aria-label="Move up in showcase"
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {isShowcased && typeof showcaseRank === 'number' && showcaseRank >= 0 && (
+              <span className="inline-flex size-6 items-center justify-center rounded-full bg-brand font-mono text-[11px] font-bold tabular-nums text-on-primary">
+                #{showcaseRank + 1}
+              </span>
+            )}
+            <a
+              href={r.htmlUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 font-heading text-body-md font-bold text-ink transition-colors hover:text-ink-brand"
             >
-              <ArrowUp size={14} />
-            </button>
-            <button
-              type="button"
-              onClick={onMoveDown}
-              disabled={!canMoveDown}
-              className="p-1 rounded hover:bg-surface-sunken disabled:opacity-30 text-ink-secondary"
-              aria-label="Move down in showcase"
-            >
-              <ArrowDown size={14} />
-            </button>
+              <span>{r.name}</span>
+              <ExternalLink size={13} className="text-ink-muted" aria-hidden="true" />
+            </a>
+            {r.isFork && <span className="badge badge-draft text-xs">Fork</span>}
+            {r.language && <span className="badge badge-neutral text-xs">{r.language}</span>}
           </div>
-        )}
 
-        <button
-          type="button"
-          onClick={() => onToggleShowcase(r.id)}
-          className={`btn ${isShowcased ? 'btn-primary' : 'btn-secondary'} text-xs py-1.5 px-3 inline-flex items-center gap-1.5`}
-        >
-          {isShowcased ? <Check size={14} /> : <Plus size={14} />}
-          <span>{isShowcased ? 'Showcased' : 'Add to showcase'}</span>
-        </button>
+          {r.description && (
+            <p className="line-clamp-2 text-body-sm text-ink-secondary">{r.description}</p>
+          )}
+
+          <div className="flex items-center gap-3 font-mono text-label-xs tabular-nums text-ink-muted">
+            <span className="inline-flex items-center gap-1">
+              <Star size={12} className="text-award-gold" aria-hidden="true" /> {r.stargazersCount || 0}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <GitFork size={12} aria-hidden="true" /> {r.forksCount || 0}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2">
+          {isShowcased && onMoveUp && onMoveDown && (
+            <div className="mr-1 flex items-center gap-1">
+              <button
+                type="button"
+                onClick={onMoveUp}
+                disabled={!canMoveUp}
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-ink-secondary transition-colors hover:bg-surface-sunken disabled:opacity-30"
+                aria-label="Move up in showcase"
+              >
+                <ArrowUp size={15} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={onMoveDown}
+                disabled={!canMoveDown}
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-ink-secondary transition-colors hover:bg-surface-sunken disabled:opacity-30"
+                aria-label="Move down in showcase"
+              >
+                <ArrowDown size={15} aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onToggleShowcase(r.id)}
+            className={`btn min-h-[44px] ${isShowcased ? 'btn-primary' : 'btn-secondary'} inline-flex items-center gap-1.5 px-3.5 py-2 text-xs`}
+          >
+            {isShowcased ? <Check size={14} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
+            <span>{isShowcased ? 'Showcased' : 'Add to showcase'}</span>
+          </button>
+        </div>
       </div>
-    </div>
+    </BentoCard>
   );
 };

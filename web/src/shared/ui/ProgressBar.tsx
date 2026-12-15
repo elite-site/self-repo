@@ -3,7 +3,7 @@ import * as Progress from '@radix-ui/react-progress';
 import { motion } from 'framer-motion';
 import { cn } from '@/shared/lib/cn';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
-import { transitionNormal, transitionReduced } from '@/shared/lib/motion';
+import { transitionReduced } from '@/shared/lib/motion';
 
 export interface ProgressBarProps {
   /**
@@ -101,9 +101,13 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
         ) : (
           <motion.div
             // No `initial`, so the first paint is already at the right width
-            // and only later updates animate.
+            // and only later updates animate smoothly with ease-in-out.
             animate={{ width: `${percent}%` }}
-            transition={shouldReduce ? transitionReduced : transitionNormal}
+            transition={
+              shouldReduce
+                ? transitionReduced
+                : { duration: 0.45, ease: [0.4, 0, 0.2, 1] }
+            }
             className={cn('h-full rounded-full bg-brand', barClassName)}
           />
         )}

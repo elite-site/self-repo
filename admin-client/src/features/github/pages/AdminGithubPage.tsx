@@ -1,10 +1,11 @@
 import React from 'react';
-import { CheckCircle2, AlertCircle, GitBranch, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, AlertCircle, GitBranch, ShieldCheck, RefreshCw } from 'lucide-react';
 import { useGithub } from '../hooks/useGithub';
 import { GithubMetricsCards } from '../components/GithubMetricsCards';
 import { GithubAccountsTable } from '../components/GithubAccountsTable';
 import { GithubSyncLogsTable } from '../components/GithubSyncLogsTable';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymGrid';
+import { CountUpNumber, KineticHeading, MorphActionButton } from '@/shared/motion';
 
 export const AdminGithubPage: React.FC = () => {
   const {
@@ -16,9 +17,11 @@ export const AdminGithubPage: React.FC = () => {
     search,
     setSearch,
     resyncingId,
+    batchStatus,
     message,
     fetchData,
     handleResync,
+    handleBatchSync,
   } = useGithub();
 
   const accounts = overview.accounts || [];
@@ -27,17 +30,18 @@ export const AdminGithubPage: React.FC = () => {
   const syncRate = overview.total > 0 ? Math.round((activeSyncs / overview.total) * 100) : 100;
 
   return (
-    <div className="space-y-8 animate-fade-in-up">
+    <div className="space-y-8">
       {/* 1. ASYMMETRICAL SYNC STATUS & HERO */}
       <AsymGrid>
         <AsymFeatured cols={8}>
-          <div className="pb-2 border-b border-edge">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-display">
+          <div className="pb-3 border-b border-edge">
+            <KineticHeading
+              as="h1"
+              kicker="INTEGRATIONS · GITHUB"
+              subtitle="Monitor student GitHub connections, repository counts, sync activity, and trigger manual re-syncs."
+            >
               GitHub Portfolio Management
-            </h1>
-            <p className="text-xs sm:text-sm text-ink-secondary mt-1">
-              Monitor student GitHub connections, repository counts, sync activity, and trigger manual re-syncs.
-            </p>
+            </KineticHeading>
           </div>
 
           {/* Metrics Row */}
@@ -53,29 +57,46 @@ export const AdminGithubPage: React.FC = () => {
                   Sync Pipeline
                 </span>
                 <span className="text-xs font-mono font-semibold text-brand-soft-text">
-                  {syncRate}% Healthy
+                  <CountUpNumber value={syncRate} suffix="%" /> Healthy
                 </span>
               </div>
-              <h2 className="text-base font-bold text-ink">Automated GitHub Crawler</h2>
+              <h2 className="font-display text-base font-bold text-ink">Automated GitHub Crawler</h2>
               <p className="text-xs text-ink-secondary mt-1 leading-relaxed">
                 Background workers poll rate limits, parse README showcases, and fetch student commit histories.
               </p>
               <div className="mt-4 pt-3 border-t border-brand/20 grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
                   <span className="text-ink-muted block text-[11px]">Successful Syncs</span>
-                  <span className="font-mono font-bold text-status-approved text-sm tabular-nums">{activeSyncs}</span>
+                  <span className="font-mono font-bold text-status-approved text-sm tabular-nums">
+                    <CountUpNumber value={activeSyncs} />
+                  </span>
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
                   <span className="text-ink-muted block text-[11px]">Errors / Blocked</span>
                   <span className={`font-mono font-bold text-sm tabular-nums ${syncErrors > 0 ? 'text-status-rejected' : 'text-ink'}`}>
-                    {syncErrors}
+                    <CountUpNumber value={syncErrors} />
                   </span>
                 </div>
               </div>
             </div>
-            <div className="mt-4 flex items-center gap-2 text-xs text-ink-muted">
-              <ShieldCheck size={14} className="text-brand shrink-0" />
-              <span>Authenticated GitHub App token rotation</span>
+
+            <div className="mt-4 space-y-3">
+              <MorphActionButton
+                status={batchStatus}
+                onClick={handleBatchSync}
+                disabled={loading || accounts.length === 0}
+                variant="primary"
+                idleLabel={syncErrors > 0 ? `Sync ${syncErrors} Errored` : 'Batch Sync Queue'}
+                loadingLabel="Syncing queue…"
+                successLabel="Batch Queued"
+                errorLabel="Retry Sync"
+                icon={<RefreshCw className="w-3.5 h-3.5" />}
+                className="w-full"
+              />
+              <div className="flex items-center gap-2 text-xs text-ink-muted">
+                <ShieldCheck size={14} className="text-brand shrink-0" />
+                <span>Authenticated GitHub App token rotation</span>
+              </div>
             </div>
           </AsymAccent>
         </AsymSide>
@@ -83,6 +104,7 @@ export const AdminGithubPage: React.FC = () => {
 
       {message && (
         <div
+          role={message.type === 'error' ? 'alert' : 'status'}
           className={`p-4 rounded-xl text-xs sm:text-sm flex items-center gap-2.5 ${
             message.type === 'success'
               ? 'bg-status-approved/10 text-status-approved border border-status-approved/20'

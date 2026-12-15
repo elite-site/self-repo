@@ -1,6 +1,6 @@
 import React from 'react';
-import { Card } from '@/shared/ui/Card';
 import { Award } from 'lucide-react';
+import { BentoCard, CountUpNumber } from '@/shared/motion';
 import type { CodeChefDetails } from '../types';
 
 interface CodeChefBadgesProps {
@@ -13,35 +13,37 @@ export const CodeChefBadges: React.FC<CodeChefBadgesProps> = ({ badges }) => {
   }
 
   return (
-    <Card className="p-5 border border-border bg-surface text-foreground shadow-sm">
-      <div className="flex items-center gap-2 mb-4">
-        <Award className="w-5 h-5 text-amber-500" />
+    <BentoCard spotlight className="p-5 text-ink">
+      <div className="mb-4 flex items-center gap-2">
+        <Award className="h-5 w-5 text-award-gold" aria-hidden="true" />
         <div>
-          <h3 className="font-bold text-base text-foreground">Earned Badges</h3>
-          <p className="text-xs text-foreground-muted">{badges.length} CodeChef achievement badges</p>
+          <h3 className="font-heading text-base font-bold text-ink">Earned Badges</h3>
+          <p className="font-mono text-xs text-ink-muted">
+            <CountUpNumber value={badges.length} /> CodeChef achievement badges
+          </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
         {badges.map((b, idx) => (
           <div
-            key={idx}
-            className="p-3 bg-surface-sunken/50 border border-border rounded-xl flex flex-col items-center text-center hover:bg-surface-sunken transition-colors"
+            key={b.title || b.name || idx}
+            className="flex flex-col items-center rounded-xl border border-edge bg-surface-sunken/50 p-3 text-center transition-colors hover:bg-surface-sunken"
           >
             {b.icon && b.icon.startsWith('http') ? (
-              <img src={b.icon} alt={b.title || 'Badge'} className="w-12 h-12 object-contain mb-2" />
+              <img src={b.icon} alt={b.title || 'Badge'} className="mb-2 h-12 w-12 object-contain" />
             ) : (
-              <div className="w-12 h-12 rounded-full bg-amber-500/10 text-amber-500 flex items-center justify-center text-2xl mb-2">
+              <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-2xl text-ink-brand">
                 {b.icon || '🏅'}
               </div>
             )}
-            <h4 className="font-bold text-xs text-foreground truncate w-full">{b.title || b.name || 'Achievement'}</h4>
+            <h4 className="w-full truncate font-ui text-xs font-bold text-ink">{b.title || b.name || 'Achievement'}</h4>
             {b.description && (
-              <p className="text-[11px] text-foreground-muted line-clamp-2 mt-0.5">{b.description}</p>
+              <p className="mt-0.5 line-clamp-2 text-[11px] text-ink-muted">{b.description}</p>
             )}
           </div>
         ))}
       </div>
-    </Card>
+    </BentoCard>
   );
 };

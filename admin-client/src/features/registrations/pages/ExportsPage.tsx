@@ -5,6 +5,7 @@ import { registrationsApi } from '../api/index';
 import { ExportCard, DatasetItem } from '../components/ExportCard';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymGrid';
 import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryGrid';
+import { CountUpNumber, KineticHeading } from '@/shared/motion';
 
 export const ExportsPage: React.FC = () => {
   const [downloading, setDownloading] = useState<string | null>(null);
@@ -78,21 +79,19 @@ export const ExportsPage: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-8 animate-fade-in-up">
+    <div className="space-y-8">
       {/* 1. ASYMMETRICAL TOP SECTION */}
       <AsymGrid>
         <AsymFeatured cols={8}>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-edge">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-display">
-                Data Exports &amp; Reporting Hub
-              </h1>
-              <p className="text-xs sm:text-sm text-ink-secondary mt-1">
-                Generate and download standard Microsoft Excel (.xlsx) workbooks for accreditation, departmental audits, and event logistics.
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-2 px-3 py-1.5 bg-surface-sunken border border-edge rounded-lg text-xs font-medium text-ink-secondary">
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-3 border-b border-edge">
+            <KineticHeading
+              kicker="DATA EXPORTS"
+              subtitle="Generate and download standard Microsoft Excel (.xlsx) workbooks for accreditation, departmental audits, and event logistics."
+            >
+              Data Exports &amp; Reporting Hub
+            </KineticHeading>
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 px-3 py-2 min-h-[44px] bg-surface-sunken border border-edge rounded-xl text-xs font-medium text-ink-secondary">
                 <Calendar className="w-3.5 h-3.5 text-ink-muted" />
                 <span>Target Event:</span>
                 <span className="font-bold text-ink font-mono">{selectedEventId}</span>
@@ -132,7 +131,9 @@ export const ExportsPage: React.FC = () => {
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
                   <span className="text-ink-muted block text-[11px]">Datasets</span>
-                  <span className="font-bold text-brand text-sm">{exportDatasets.length} Available</span>
+                  <span className="font-bold text-brand text-sm font-mono tabular-nums">
+                    <CountUpNumber value={exportDatasets.length} suffix=" Available" />
+                  </span>
                 </div>
               </div>
             </div>

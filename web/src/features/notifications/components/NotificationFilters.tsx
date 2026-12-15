@@ -1,4 +1,5 @@
 import React from 'react';
+import { MorphFilterBar, type MorphFilterItem } from '@/shared/motion';
 import { NotificationFilterType } from '../types';
 
 interface NotificationFiltersProps {
@@ -7,32 +8,25 @@ interface NotificationFiltersProps {
   onFilterChange: (filter: NotificationFilterType) => void;
 }
 
-const FILTERS: NotificationFilterType[] = ['ALL', 'UNREAD', 'ACADEMIC', 'VOTING', 'VIDEO'];
-
 export const NotificationFilters: React.FC<NotificationFiltersProps> = ({
   activeFilter,
   unreadCount,
   onFilterChange,
 }) => {
+  const items: MorphFilterItem<NotificationFilterType>[] = [
+    { value: 'ALL', label: 'All Notifications' },
+    { value: 'UNREAD', label: 'Unread', count: unreadCount },
+    { value: 'ACADEMIC', label: 'Academic' },
+    { value: 'VOTING', label: 'Voting' },
+    { value: 'VIDEO', label: 'Video Reviews' },
+  ];
+
   return (
-    <div className="flex flex-wrap gap-2" role="tablist" aria-label="Notification filters">
-      {FILTERS.map((filter) => (
-        <button
-          key={filter}
-          onClick={() => onFilterChange(filter)}
-          role="tab"
-          aria-selected={activeFilter === filter}
-          className={`btn ${activeFilter === filter ? 'btn-primary' : 'btn-secondary'} text-xs`}
-        >
-          {filter === 'ALL'
-            ? 'All Notifications'
-            : filter === 'UNREAD'
-            ? `Unread (${unreadCount})`
-            : filter === 'VIDEO'
-            ? 'Video Reviews'
-            : filter}
-        </button>
-      ))}
-    </div>
+    <MorphFilterBar
+      items={items}
+      value={activeFilter}
+      onChange={onFilterChange}
+      ariaLabel="Notification filters"
+    />
   );
 };

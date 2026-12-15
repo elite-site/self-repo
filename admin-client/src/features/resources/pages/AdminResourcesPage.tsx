@@ -12,11 +12,24 @@ import {
   FolderOpen,
   ShieldCheck,
   FileText,
+  Table2,
+  LayoutGrid,
 } from 'lucide-react';
 import { Dialog } from '@/shared/ui/Dialog';
 import { adminResourcesApi } from '../api';
 import type { AdminResource, ResourceFormData, ResourceType } from '../types';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymGrid';
+import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryGrid';
+import {
+  BentoCard,
+  CountUpNumber,
+  KineticHeading,
+  MorphActionButton,
+  ViewModeMorph,
+  ViewModeStage,
+} from '@/shared/motion';
+
+type ResourcesViewMode = 'table' | 'grid';
 
 const RESOURCE_TYPES: { value: ResourceType; label: string }[] = [
   { value: 'NOTES', label: 'Notes' },
@@ -26,6 +39,14 @@ const RESOURCE_TYPES: { value: ResourceType; label: string }[] = [
   { value: 'SYLLABUS', label: 'Syllabus' },
   { value: 'OTHER', label: 'Other' },
 ];
+
+function extractErrorMessage(err: unknown, fallback: string): string {
+  if (err && typeof err === 'object') {
+    const record = err as { response?: { data?: { message?: string } }; message?: string };
+    return record.response?.data?.message || record.message || fallback;
+  }
+  return fallback;
+}
 
 function isDriveUrl(url: string): boolean {
   if (!url) return false;
@@ -41,11 +62,13 @@ function isDriveUrl(url: string): boolean {
 export const AdminResourcesPage: React.FC = () => {
   const queryClient = useQueryClient();
 
-  // Filters
+  // Filters & view mode
   const [selectedYear, setSelectedYear] = useState<number | 'ALL'>('ALL');
   const [selectedSemester, setSelectedSemester] = useState<number | 'ALL'>('ALL');
   const [selectedType, setSelectedType] = useState<ResourceType | 'ALL'>('ALL');
   const [search, setSearch] = useState('');
+  const [viewMode, setViewMode] = useState<ResourcesViewMode>('table');
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Dialog State
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -83,8 +106,8 @@ export const AdminResourcesPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['admin-resources'] });
       closeDialog();
     },
-    onError: (err: any) => {
-      setFormError(err?.response?.data?.message || err?.message || 'Failed to create resource');
+    onError: (err: unknown) => {
+      setFormError(extractErrorMessage(err, 'Failed to create resource'));
     },
   });
 
@@ -95,18 +118,19 @@ export const AdminResourcesPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['admin-resources'] });
       closeDialog();
     },
-    onError: (err: any) => {
-      setFormError(err?.response?.data?.message || err?.message || 'Failed to update resource');
+    onError: (err: unknown) => {
+      setFormError(extractErrorMessage(err, 'Failed to update resource'));
     },
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => adminResourcesApi.deleteResource(id),
     onSuccess: () => {
+      setDeleteError(null);
       queryClient.invalidateQueries({ queryKey: ['admin-resources'] });
     },
-    onError: (err: any) => {
-      alert(err?.response?.data?.message || err?.message || 'Failed to delete resource');
+    onError: (err: unknown) => {
+      setDeleteError(extractErrorMessage(err, 'Failed to delete resource'));
     },
   });
 
@@ -198,20 +222,27 @@ export const AdminResourcesPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8 animate-fade-in-up text-left">
+    <div className="space-y-8 text-left">
       {/* 1. TOP ASYMMETRICAL OVERVIEW */}
       <AsymGrid>
         <AsymFeatured cols={8}>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-edge">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-display">
-                Study Materials &amp; Syllabus
-              </h1>
-              <p className="text-xs sm:text-sm text-ink-secondary mt-1">
-                Curated lecture notes, previous exam question papers, lab manuals, and syllabus files
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-3 border-b border-edge">
+            <KineticHeading
+              kicker="ACADEMIC LIBRARY"
+              subtitle="Curated lecture notes, previous exam question papers, lab manuals, and syllabus files"
+            >
+              Study Materials &amp; Syllabus
+            </KineticHeading>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <ViewModeMorph
+                mode={viewMode}
+                onModeChange={setViewMode}
+                ariaLabel="Resources view mode"
+                options={[
+                  { id: 'table', label: 'Table', icon: <Table2 className="w-3.5 h-3.5" /> },
+                  { id: 'grid', label: 'Cards', icon: <LayoutGrid className="w-3.5 h-3.5" /> },
+                ]}
+              />
               <button
                 type="button"
                 onClick={openAddDialog}
@@ -224,26 +255,26 @@ export const AdminResourcesPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
-            <div className="p-3.5 rounded-xl surface border border-edge shadow-xs">
+            <BentoCard className="p-3.5">
               <span className="text-xs text-ink-muted block font-semibold mb-1">Cataloged Items</span>
-              <span className="text-2xl font-bold text-ink font-mono tabular-nums">{resources.length}</span>
-            </div>
-            <div className="p-3.5 rounded-xl surface border border-edge shadow-xs">
+              <CountUpNumber value={resources.length} className="text-2xl font-bold text-ink" />
+            </BentoCard>
+            <BentoCard className="p-3.5">
               <span className="text-xs text-ink-muted block font-semibold mb-1">Year Scope</span>
               <span className="text-2xl font-bold text-brand font-mono">
                 {selectedYear === 'ALL' ? '1st–4th' : `Year ${selectedYear}`}
               </span>
-            </div>
-            <div className="p-3.5 rounded-xl surface border border-edge shadow-xs">
+            </BentoCard>
+            <BentoCard className="p-3.5">
               <span className="text-xs text-ink-muted block font-semibold mb-1">Category</span>
               <span className="text-2xl font-bold text-ink font-mono">
                 {selectedType === 'ALL' ? 'All Types' : selectedType}
               </span>
-            </div>
-            <div className="p-3.5 rounded-xl surface border border-edge shadow-xs">
+            </BentoCard>
+            <BentoCard className="p-3.5">
               <span className="text-xs text-ink-muted block font-semibold mb-1">Access Protocol</span>
               <span className="text-2xl font-bold text-status-approved font-mono">Google Drive</span>
-            </div>
+            </BentoCard>
           </div>
         </AsymFeatured>
 
@@ -335,8 +366,8 @@ export const AdminResourcesPage: React.FC = () => {
           <label className="text-xs font-semibold text-ink-muted block mb-1">Document Type</label>
           <select
             value={selectedType}
-            onChange={(e) => setSelectedType(e.target.value as any)}
-            className="select text-xs sm:text-sm min-h-[40px] cursor-pointer"
+            onChange={(e) => setSelectedType(e.target.value as ResourceType | 'ALL')}
+            className="select text-xs sm:text-sm min-h-[44px] cursor-pointer"
           >
             <option value="ALL">All Types</option>
             {RESOURCE_TYPES.map((t) => (
@@ -346,95 +377,167 @@ export const AdminResourcesPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 3. RESPONSIVE TABLE CONTAINER - Strict horizontal container scrolling */}
-      <div className="surface rounded-xl border border-edge overflow-hidden shadow-xs">
-        {isLoading ? (
-          <div className="p-12 text-center text-ink-muted">
-            <Loader2 className="size-6 animate-spin mx-auto mb-2 text-brand" />
-            <span className="text-sm">Loading study resources…</span>
+      {deleteError && (
+        <div role="alert" className="p-3.5 rounded-xl bg-status-rejected/10 border border-status-rejected/30 text-xs text-status-rejected flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{deleteError}</span>
           </div>
-        ) : isError ? (
-          <div className="p-12 text-center text-status-rejected">
-            <AlertCircle className="size-6 mx-auto mb-2" />
-            <p className="text-sm font-semibold">Failed to load resources.</p>
-            <button onClick={() => refetch()} className="btn btn-secondary mt-3 min-h-[38px] text-xs">Retry</button>
-          </div>
-        ) : resources.length === 0 ? (
-          <div className="p-12 text-center text-ink-muted">
-            <BookOpen className="size-10 mx-auto mb-3 opacity-40 text-brand" />
-            <h3 className="font-heading text-base font-semibold text-ink">No resources found</h3>
-            <p className="text-xs mt-1">Click "Add Resource" above to upload study materials.</p>
-          </div>
-        ) : (
-          <div className="table-responsive">
-            <table className="w-full text-left text-sm border-collapse">
-              <thead className="bg-surface-sunken border-b border-edge text-ink-secondary text-xs font-semibold">
-                <tr>
-                  <th className="py-3 px-4">Title & Subject</th>
-                  <th className="py-3 px-4">Year / Sem</th>
-                  <th className="py-3 px-4">Type</th>
-                  <th className="py-3 px-4">Uploaded By</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-edge">
-                {resources.map((item) => (
-                  <tr key={item.id} className="hover:bg-brand-soft/40 transition-colors group">
-                    <td className="py-3.5 px-4">
-                      <div className="font-semibold text-ink group-hover:text-brand transition-colors text-sm break-words">
-                        {item.title}
+          <button type="button" onClick={() => setDeleteError(null)} className="min-h-[44px] px-2 font-bold underline cursor-pointer">
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* 3. RESPONSIVE TABLE OR MASONRY CARDS */}
+      {isLoading ? (
+        <div className="surface rounded-xl border border-edge p-12 text-center text-ink-muted">
+          <Loader2 className="size-6 animate-spin mx-auto mb-2 text-brand" />
+          <span className="text-sm">Loading study resources…</span>
+        </div>
+      ) : isError ? (
+        <div className="surface rounded-xl border border-edge p-12 text-center text-status-rejected">
+          <AlertCircle className="size-6 mx-auto mb-2" />
+          <p className="text-sm font-semibold">Failed to load resources.</p>
+          <button type="button" onClick={() => refetch()} className="btn btn-secondary mt-3 min-h-[44px] text-xs cursor-pointer">Retry</button>
+        </div>
+      ) : resources.length === 0 ? (
+        <div className="surface rounded-xl border border-edge p-12 text-center text-ink-muted">
+          <BookOpen className="size-10 mx-auto mb-3 opacity-40 text-brand" />
+          <h3 className="font-display text-base font-semibold text-ink">No resources found</h3>
+          <p className="text-xs mt-1">Click &ldquo;Add Resource&rdquo; above to upload study materials.</p>
+        </div>
+      ) : (
+        <ViewModeStage modeKey={viewMode}>
+          {viewMode === 'table' ? (
+            <div className="surface rounded-xl border border-edge overflow-hidden shadow-xs">
+              <div className="table-responsive">
+                <table className="w-full text-left text-sm border-collapse">
+                  <thead className="bg-surface-sunken border-b border-edge text-ink-secondary text-xs font-semibold">
+                    <tr>
+                      <th className="py-3 px-4">Title &amp; Subject</th>
+                      <th className="py-3 px-4">Year / Sem</th>
+                      <th className="py-3 px-4">Type</th>
+                      <th className="py-3 px-4">Uploaded By</th>
+                      <th className="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-edge">
+                    {resources.map((item) => (
+                      <tr key={item.id} className="hover:bg-brand-soft/40 transition-colors group">
+                        <td className="py-3.5 px-4">
+                          <div className="font-semibold text-ink group-hover:text-brand transition-colors text-sm break-words">
+                            {item.title}
+                          </div>
+                          <div className="text-xs text-ink-muted font-mono">{item.subject}</div>
+                        </td>
+                        <td className="py-3.5 px-4 whitespace-nowrap text-xs font-mono tabular-nums">
+                          <span className="font-medium text-ink">Year {item.year}</span>
+                          <span className="text-ink-muted block">Sem {item.semester}</span>
+                        </td>
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-soft text-brand border border-brand/20">
+                            <FileText className="w-3 h-3" />
+                            {item.type.replace(/_/g, ' ')}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-xs text-ink-muted whitespace-nowrap">
+                          {item.uploadedBy || 'Admin'}
+                        </td>
+                        <td className="py-3.5 px-4 text-right whitespace-nowrap space-x-1.5">
+                          <a
+                            href={item.previewUrl || item.driveLink}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="btn btn-secondary py-1.5 px-2.5 text-xs min-h-[44px] inline-flex items-center gap-1 cursor-pointer shadow-2xs"
+                            title="Open in Google Drive"
+                          >
+                            <ExternalLink className="size-3.5 text-brand" />
+                            <span className="hidden sm:inline">Drive</span>
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => openEditDialog(item)}
+                            className="btn btn-secondary py-1.5 px-2.5 text-xs min-h-[44px] inline-flex items-center gap-1 cursor-pointer shadow-2xs"
+                            title="Edit Resource"
+                          >
+                            <Edit2 className="size-3.5" />
+                            <span className="hidden sm:inline">Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(item.id, item.title)}
+                            className="btn py-1.5 px-2.5 text-xs min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1 text-status-rejected hover:bg-status-rejected/10 rounded-lg cursor-pointer transition-colors"
+                            title="Delete Resource"
+                            aria-label={`Delete ${item.title}`}
+                          >
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : (
+            <MasonryGrid cols={3}>
+              {resources.map((item) => (
+                <MasonryItem key={item.id}>
+                  <BentoCard className="flex flex-col justify-between gap-4">
+                    <div className="space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-soft text-brand border border-brand/20">
+                          <FileText className="w-3 h-3" />
+                          {item.type.replace(/_/g, ' ')}
+                        </span>
+                        <span className="font-mono text-xs tabular-nums text-ink-muted">
+                          Y{item.year} · S{item.semester}
+                        </span>
                       </div>
-                      <div className="text-xs text-ink-muted font-mono">{item.subject}</div>
-                    </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap text-xs">
-                      <span className="font-medium text-ink">Year {item.year}</span>
-                      <span className="text-ink-muted block">Sem {item.semester}</span>
-                    </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-soft text-brand border border-brand/20">
-                        <FileText className="w-3 h-3" />
-                        {item.type.replace(/_/g, ' ')}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 text-xs text-ink-muted whitespace-nowrap">
-                      {item.uploadedBy || 'Admin'}
-                    </td>
-                    <td className="py-3.5 px-4 text-right whitespace-nowrap space-x-1.5">
+                      <div>
+                        <h3 className="font-display text-base font-bold text-ink leading-snug">{item.title}</h3>
+                        <p className="mt-0.5 font-mono text-xs text-ink-muted">{item.subject}</p>
+                      </div>
+                      <div className="text-xs text-ink-secondary">
+                        Uploaded by <strong className="text-ink">{item.uploadedBy || 'Admin'}</strong>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 border-t border-edge pt-3">
                       <a
                         href={item.previewUrl || item.driveLink}
                         target="_blank"
                         rel="noreferrer"
-                        className="btn btn-secondary py-1.5 px-2.5 text-xs min-h-[34px] inline-flex items-center gap-1 cursor-pointer shadow-2xs"
-                        title="Open in Google Drive"
+                        className="btn btn-secondary min-h-[44px] flex-1 px-3 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <ExternalLink className="size-3.5 text-brand" />
-                        <span className="hidden sm:inline">Drive</span>
+                        <span>Open Drive</span>
                       </a>
                       <button
                         type="button"
                         onClick={() => openEditDialog(item)}
-                        className="btn btn-secondary py-1.5 px-2.5 text-xs min-h-[34px] inline-flex items-center gap-1 cursor-pointer shadow-2xs"
-                        title="Edit Resource"
+                        className="btn btn-ghost min-h-[44px] px-3 text-xs inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Edit2 className="size-3.5" />
-                        <span className="hidden sm:inline">Edit</span>
+                        <span>Edit</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDelete(item.id, item.title)}
-                        className="btn py-1.5 px-2.5 text-xs min-h-[34px] inline-flex items-center gap-1 text-status-rejected hover:bg-status-rejected/10 rounded-lg cursor-pointer transition-colors"
-                        title="Delete Resource"
+                        className="btn btn-ghost min-h-[44px] min-w-[44px] px-2 text-xs text-status-rejected hover:bg-status-rejected/10 inline-flex items-center justify-center cursor-pointer"
+                        aria-label={`Delete ${item.title}`}
                       >
                         <Trash2 className="size-3.5" />
                       </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+                    </div>
+                  </BentoCard>
+                </MasonryItem>
+              ))}
+            </MasonryGrid>
+          )}
+        </ViewModeStage>
+      )}
 
       {/* Add / Edit Dialog */}
       <Dialog
@@ -550,19 +653,17 @@ export const AdminResourcesPage: React.FC = () => {
             <button
               type="button"
               onClick={closeDialog}
-              className="btn btn-secondary text-sm min-h-[38px] px-4 cursor-pointer"
+              className="btn btn-secondary text-sm min-h-[44px] px-4 cursor-pointer"
               disabled={isSaving}
             >
               Cancel
             </button>
-            <button
+            <MorphActionButton
               type="submit"
-              disabled={isSaving}
-              className="btn btn-primary text-sm min-h-[38px] px-4 inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
-            >
-              {isSaving && <Loader2 className="size-4 animate-spin" />}
-              <span>{editingResource ? 'Save Changes' : 'Create Resource'}</span>
-            </button>
+              status={isSaving ? 'loading' : 'idle'}
+              idleLabel={editingResource ? 'Save Changes' : 'Create Resource'}
+              loadingLabel="Saving..."
+            />
           </div>
         </form>
       </Dialog>

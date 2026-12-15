@@ -9,8 +9,8 @@ import {
   Sparkles,
   Info,
 } from 'lucide-react';
-import { Card } from '@/shared/ui/Card';
 import { Badge } from '@/shared/ui/Badge';
+import { BentoCard } from '@/shared/motion';
 import { GithubSkillItem } from '../types';
 
 export interface GithubSkillsSectionProps {
@@ -49,7 +49,7 @@ export const GithubSkillsSection: React.FC<GithubSkillsSectionProps> = ({
         : skills.filter((s) => s.isShowcased !== false).length);
 
   return (
-    <Card className="p-6 sm:p-8 border border-edge bg-surface shadow-card space-y-6">
+    <BentoCard spotlight className="space-y-6 p-6 sm:p-8">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -240,7 +240,7 @@ export const GithubSkillsSection: React.FC<GithubSkillsSectionProps> = ({
           })}
         </div>
       )}
-    </Card>
+    </BentoCard>
   );
 };
 

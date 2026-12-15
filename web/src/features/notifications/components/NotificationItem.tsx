@@ -78,7 +78,7 @@ export const NotificationItem: React.FC<NotificationItemProps> = ({ notification
               e.stopPropagation();
               onDelete(n.id);
             }}
-            className="p-1.5 rounded-lg text-ink-muted hover:text-status-rejected hover:bg-surface-sunken transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-ink-muted hover:text-status-rejected hover:bg-surface-sunken transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             aria-label={`Delete notification: ${n.title}`}
             title="Delete notification"
           >

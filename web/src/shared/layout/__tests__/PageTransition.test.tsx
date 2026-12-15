@@ -1,6 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
 import { PageTransition, getTransitionKey } from '../PageTransition';
 
 describe('PageTransition getTransitionKey', () => {
@@ -27,5 +28,31 @@ describe('PageTransition getTransitionKey', () => {
     );
 
     expect(screen.getByText('Dashboard Content')).toBeInTheDocument();
+  });
+
+  it('resets ErrorBoundary automatically when resetKeys change on navigation', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const Crashy = ({ shouldCrash }: { shouldCrash: boolean }) => {
+      if (shouldCrash) throw new Error('boom');
+      return <div>Recovered Page</div>;
+    };
+
+    const { rerender } = render(
+      <ErrorBoundary resetKeys={['/broken']} fallbackTitle="Section failed">
+        <Crashy shouldCrash={true} />
+      </ErrorBoundary>,
+    );
+
+    expect(screen.getByText('Section failed')).toBeInTheDocument();
+
+    rerender(
+      <ErrorBoundary resetKeys={['/healthy']} fallbackTitle="Section failed">
+        <Crashy shouldCrash={false} />
+      </ErrorBoundary>,
+    );
+
+    expect(screen.queryByText('Section failed')).not.toBeInTheDocument();
+    expect(screen.getByText('Recovered Page')).toBeInTheDocument();
+    spy.mockRestore();
   });
 });

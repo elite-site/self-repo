@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Search, ChevronLeft, ChevronRight, Users } from 'lucide-react';
+import { ArrowLeft, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useAdminEnrollmentsQuery } from '../hooks/useAdminReports';
 import { EnrollmentsTable } from '../components/EnrollmentsTable';
+import { BentoCard, CountUpNumber, KineticHeading } from '@/shared/motion';
 
 export const AdminCourseEnrollmentsPage: React.FC = () => {
   const { id: paramId, courseId: paramCourseId } = useParams<{ id?: string; courseId?: string }>();
@@ -17,33 +18,59 @@ export const AdminCourseEnrollmentsPage: React.FC = () => {
     limit: 20,
   });
 
+  const enrollments = data?.enrollments ?? [];
+  const completedCount = enrollments.filter((e) => e.status === 'COMPLETED').length;
+  const avgProgress = enrollments.length
+    ? Math.round(enrollments.reduce((sum, e) => sum + e.progressPercent, 0) / enrollments.length)
+    : 0;
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3 border-b border-edge pb-4">
-        <button type="button" onClick={() => navigate('/admin/learning')} className="btn btn-ghost min-h-[44px] min-w-[44px] p-2" aria-label="Back">
+      <div className="flex items-start gap-3 border-b border-edge pb-4">
+        <button
+          type="button"
+          onClick={() => navigate('/admin/learning')}
+          className="btn btn-ghost min-h-[44px] min-w-[44px] p-2 shrink-0"
+          aria-label="Back"
+        >
           <ArrowLeft className="w-4 h-4" />
         </button>
-        <div>
-          <h1 className="text-xl sm:text-2xl font-display font-bold text-ink flex items-center gap-2">
-            <Users className="w-5 h-5 text-brand" /> Course Enrollments
-          </h1>
-          <p className="text-xs text-ink-secondary">View student enrollment status, source, and progress</p>
-        </div>
+        <KineticHeading
+          kicker="ENROLLMENT ROSTER"
+          subtitle="View student enrollment status, assignment source, and lesson progress."
+        >
+          Course Enrollments
+        </KineticHeading>
+      </div>
+
+      <div className="grid grid-cols-3 gap-3">
+        <BentoCard className="p-4">
+          <span className="text-xs text-ink-muted block">Shown Students</span>
+          <CountUpNumber value={data?.pagination?.total ?? enrollments.length} className="mt-1 block text-xl font-bold text-ink" />
+        </BentoCard>
+        <BentoCard className="p-4">
+          <span className="text-xs text-ink-muted block">Completed (Page)</span>
+          <CountUpNumber value={completedCount} className="mt-1 block text-xl font-bold text-status-approved" />
+        </BentoCard>
+        <BentoCard className="p-4">
+          <span className="text-xs text-ink-muted block">Avg Progress</span>
+          <CountUpNumber value={avgProgress} suffix="%" className="mt-1 block text-xl font-bold text-brand" />
+        </BentoCard>
       </div>
 
       <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-2.5 h-4 w-4 text-ink-muted" aria-hidden="true" />
+        <Search className="absolute left-3 top-3 h-4 w-4 text-ink-muted" aria-hidden="true" />
         <input
           type="search"
           value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           placeholder="Search by student name or roll number..."
-          className="input pl-9 text-sm"
+          className="input pl-9 text-sm min-h-[44px]"
           aria-label="Search enrollments"
         />
       </div>
 
-      <EnrollmentsTable enrollments={data?.enrollments ?? []} loading={isLoading} />
+      <EnrollmentsTable enrollments={enrollments} loading={isLoading} />
 
       {data?.pagination && data.pagination.totalPages > 1 && (
         <div className="flex items-center justify-between border-t border-edge pt-3">

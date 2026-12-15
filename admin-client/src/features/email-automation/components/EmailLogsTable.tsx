@@ -1,12 +1,14 @@
-import React from 'react';
-import { CheckCircle2, XCircle, Clock } from 'lucide-react';
+import React, { useState } from 'react';
+import { CheckCircle2, XCircle, Clock, ChevronDown } from 'lucide-react';
 import { EmailHistoryResponse } from '../types';
+import { MorphAccordion } from '@/shared/motion';
 
 interface EmailLogsTableProps {
   logs: EmailHistoryResponse['emailLogs'];
 }
 
 export const EmailLogsTable: React.FC<EmailLogsTableProps> = ({ logs }) => {
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const safeLogs = logs || [];
   if (safeLogs.length === 0) {
     return (
@@ -32,44 +34,76 @@ export const EmailLogsTable: React.FC<EmailLogsTableProps> = ({ logs }) => {
             <th className="px-5 py-3.5">Email Subject</th>
             <th className="px-5 py-3.5">Status</th>
             <th className="px-5 py-3.5">Error Context</th>
+            <th className="px-5 py-3.5 text-right">Details</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-edge text-ink-secondary">
-          {logs.map((log) => (
-            <tr key={log.id} className="hover:bg-brand-soft/40 transition-colors">
-              <td className="px-5 py-3.5 font-mono text-ink-muted whitespace-nowrap">
-                {new Date(log.sentAt).toLocaleString()}
-              </td>
-              <td className="px-5 py-3.5">
-                <div className="font-semibold text-ink">{log.recipientName || 'Student'}</div>
-                <div className="font-mono text-ink-muted">{log.recipientEmail}</div>
-              </td>
-              <td className="px-5 py-3.5 text-ink font-medium max-w-sm">
-                {log.subject}
-              </td>
-              <td className="px-5 py-3.5 whitespace-nowrap">
-                {log.status === 'SENT' ? (
-                  <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-status-approved/10 text-status-approved border border-status-approved/20">
-                    <CheckCircle2 className="w-3 h-3" />
-                    DELIVERED
-                  </span>
-                ) : log.status === 'QUEUED' ? (
-                  <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-surface-sunken text-ink-muted border border-edge">
-                    <Clock className="w-3 h-3" />
-                    QUEUED
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-status-rejected/10 text-status-rejected border border-status-rejected/20">
-                    <XCircle className="w-3 h-3" />
-                    FAILED
-                  </span>
+          {safeLogs.map((log) => {
+            const isExpanded = expandedId === log.id;
+            return (
+              <React.Fragment key={log.id}>
+                <tr className="hover:bg-brand-soft/40 transition-colors">
+                  <td className="px-5 py-3.5 font-mono tabular-nums text-ink-muted whitespace-nowrap">
+                    {new Date(log.sentAt).toLocaleString()}
+                  </td>
+                  <td className="px-5 py-3.5">
+                    <div className="font-semibold text-ink">{log.recipientName || 'Student'}</div>
+                    <div className="font-mono text-ink-muted">{log.recipientEmail}</div>
+                  </td>
+                  <td className="px-5 py-3.5 text-ink font-medium max-w-sm">
+                    {log.subject}
+                  </td>
+                  <td className="px-5 py-3.5 whitespace-nowrap">
+                    {log.status === 'SENT' ? (
+                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-status-approved/10 text-status-approved border border-status-approved/20">
+                        <CheckCircle2 className="w-3 h-3" />
+                        DELIVERED
+                      </span>
+                    ) : log.status === 'QUEUED' ? (
+                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-surface-sunken text-ink-muted border border-edge">
+                        <Clock className="w-3 h-3" />
+                        QUEUED
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-status-rejected/10 text-status-rejected border border-status-rejected/20">
+                        <XCircle className="w-3 h-3" />
+                        FAILED
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-5 py-3.5 max-w-xs truncate font-mono text-xs text-ink-muted">
+                    {log.error || 'None (250 OK Delivered)'}
+                  </td>
+                  <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => setExpandedId(isExpanded ? null : log.id)}
+                      aria-expanded={isExpanded}
+                      className="btn btn-ghost min-h-[44px] px-2.5 text-xs inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>{isExpanded ? 'Hide' : 'Inspect'}</span>
+                      <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                    </button>
+                  </td>
+                </tr>
+                {isExpanded && (
+                  <tr className="bg-surface-sunken/50">
+                    <td colSpan={6} className="px-5 py-3">
+                      <MorphAccordion
+                        defaultOpen
+                        title={`Dispatch Receipt · ${log.recipientEmail}`}
+                        subtitle={`ID: ${log.id} · Sent: ${new Date(log.sentAt).toISOString()}`}
+                      >
+                        <pre className="font-mono text-[11px] text-ink-secondary whitespace-pre-wrap break-all bg-surface-inset p-3 rounded-lg border border-edge">
+                          {JSON.stringify(log, null, 2)}
+                        </pre>
+                      </MorphAccordion>
+                    </td>
+                  </tr>
                 )}
-              </td>
-              <td className="px-5 py-3.5 max-w-xs truncate font-mono text-xs text-ink-muted">
-                {log.error || 'None (250 OK Delivered)'}
-              </td>
-            </tr>
-          ))}
+              </React.Fragment>
+            );
+          })}
         </tbody>
       </table>
     </div>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Calendar, CheckCircle2, ChevronRight, Plus, Vote } from 'lucide-react';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { ErrorState } from '@/shared/ui/ErrorState';
+import { BentoCard } from '@/shared/motion';
 import { StudentDashboardResponse } from '@/shared/types';
 
 interface DashboardSidebarProps {
@@ -12,6 +13,7 @@ interface DashboardSidebarProps {
   votingCampaigns: StudentDashboardResponse['votingCampaigns'];
   votingError: string | null;
   onRetry: () => void;
+  bare?: boolean;
 }
 
 const eventDateParts = (value: string) => {
@@ -31,18 +33,27 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
   votingCampaigns,
   votingError,
   onRetry,
+  bare = false,
 }) => {
+  const CardWrap = bare ? 'section' : BentoCard;
+  const eventsProps = bare
+    ? { className: 'min-w-0', 'aria-labelledby': 'events-heading' }
+    : { spotlight: true, className: 'p-4 sm:p-5 lg:p-6 shadow-none', 'aria-labelledby': 'events-heading' };
+  const votingProps = bare
+    ? { className: 'min-w-0 border-t border-edge/70 pt-6', 'aria-labelledby': 'voting-heading' }
+    : { spotlight: true, className: 'p-4 sm:p-5 lg:p-6 shadow-none', 'aria-labelledby': 'voting-heading' };
+
   return (
     <div className="min-w-0 space-y-6">
       {/* Upcoming events */}
-      <section className="surface p-4 sm:p-5 lg:p-6" aria-labelledby="events-heading">
+      <CardWrap {...eventsProps}>
         <div className="flex items-center justify-between gap-3">
           <h2 id="events-heading" className="font-heading text-headline-md text-ink">
             Upcoming events
           </h2>
           <Link
             to="/events"
-            className="flex items-center gap-1 text-label-lg font-semibold text-ink-brand transition-colors hover:text-brand-hover"
+            className="flex min-h-[44px] items-center gap-1 text-label-lg font-semibold text-ink-brand transition-colors hover:text-brand-hover"
           >
             <span>Browse all</span>
             <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -117,11 +128,11 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
             </ul>
           )}
         </div>
-      </section>
+      </CardWrap>
 
       {/* Open voting */}
       {!votingError && votingCampaigns.length > 0 && (
-        <section className="surface p-4 sm:p-5 lg:p-6" aria-labelledby="voting-heading">
+        <CardWrap {...votingProps}>
           <div className="flex items-center gap-2">
             <Vote size={18} strokeWidth={1.75} className="text-brand" aria-hidden="true" />
             <h2 id="voting-heading" className="font-heading text-headline-md text-ink">
@@ -148,7 +159,7 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
               </li>
             ))}
           </ul>
-        </section>
+        </CardWrap>
       )}
 
       {votingError && (

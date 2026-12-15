@@ -9,6 +9,7 @@ import { TeamsView } from '../components/TeamsView';
 import { RegistrationDetailModal } from '../components/RegistrationDetailModal';
 import { RemoveTeamMemberModal } from '../components/RemoveTeamMemberModal';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymGrid';
+import { CountUpNumber, ViewModeStage } from '@/shared/motion';
 import { Users, ShieldCheck } from 'lucide-react';
 
 export const EventRegistrationsPage: React.FC = () => {
@@ -27,7 +28,7 @@ export const EventRegistrationsPage: React.FC = () => {
     : 0;
 
   return (
-    <div className="space-y-8 text-left animate-fade-in-up">
+    <div className="space-y-8 text-left">
       {/* 1. TOP ASYMMETRICAL OVERVIEW */}
       <AsymGrid>
         <AsymFeatured cols={8}>
@@ -56,22 +57,29 @@ export const EventRegistrationsPage: React.FC = () => {
                   <Users size={13} />
                   Signup Pipeline
                 </span>
-                <span className="text-xs font-mono font-semibold text-brand-soft-text">
-                  {reg.totalRegistrations} Total
+                <span className="text-xs font-mono font-semibold text-brand-soft-text tabular-nums">
+                  <CountUpNumber value={reg.totalRegistrations} /> Total
                 </span>
               </div>
-              <h2 className="text-base font-bold text-ink">Team & Solo Registrations</h2>
+              <h2 className="text-base font-bold text-ink">Team &amp; Solo Registrations</h2>
               <p className="text-xs text-ink-secondary mt-1 leading-relaxed">
                 Admit participants, manage team formations, check eligibility questions, and issue approval passes.
               </p>
               <div className="mt-4 pt-3 border-t border-brand/20 grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
                   <span className="text-ink-muted block text-[11px]">Approved Rate</span>
-                  <span className="font-bold text-status-approved text-sm tabular-nums">{approvedPct}%</span>
+                  <CountUpNumber
+                    value={approvedPct}
+                    suffix="%"
+                    className="font-bold text-status-approved text-sm"
+                  />
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
                   <span className="text-ink-muted block text-[11px]">Pending Review</span>
-                  <span className="font-bold text-status-pending text-sm tabular-nums">{reg.stats?.pending ?? 0}</span>
+                  <CountUpNumber
+                    value={reg.stats?.pending ?? 0}
+                    className="font-bold text-status-pending text-sm"
+                  />
                 </div>
               </div>
             </div>
@@ -103,30 +111,32 @@ export const EventRegistrationsPage: React.FC = () => {
         onSearchSubmit={reg.handleSearchSubmit}
       />
 
-      {reg.activeView === 'table' ? (
-        <RegistrationTable
-          registrations={reg.registrations}
-          totalRegistrations={reg.totalRegistrations}
-          loading={reg.loading}
-          error={reg.error}
-          page={reg.page}
-          limit={reg.limit}
-          totalPages={totalPages}
-          hasActiveFilters={reg.hasActiveFilters}
-          onPageChange={reg.setPage}
-          onResetFilters={reg.handleResetFilters}
-          onRetry={reg.fetchRegistrations}
-          onSelectRegistration={reg.setSelectedRegistration}
-          onUpdateStatus={reg.handleUpdateStatus}
-        />
-      ) : (
-        <TeamsView
-          teams={teamsHook.teams}
-          teamsLoading={teamsHook.teamsLoading}
-          onUpdateTeamStatus={teamsHook.handleUpdateTeamStatus}
-          onSetMemberToRemove={teamsHook.setMemberToRemove}
-        />
-      )}
+      <ViewModeStage modeKey={reg.activeView}>
+        {reg.activeView === 'table' ? (
+          <RegistrationTable
+            registrations={reg.registrations}
+            totalRegistrations={reg.totalRegistrations}
+            loading={reg.loading}
+            error={reg.error}
+            page={reg.page}
+            limit={reg.limit}
+            totalPages={totalPages}
+            hasActiveFilters={reg.hasActiveFilters}
+            onPageChange={reg.setPage}
+            onResetFilters={reg.handleResetFilters}
+            onRetry={reg.fetchRegistrations}
+            onSelectRegistration={reg.setSelectedRegistration}
+            onUpdateStatus={reg.handleUpdateStatus}
+          />
+        ) : (
+          <TeamsView
+            teams={teamsHook.teams}
+            teamsLoading={teamsHook.teamsLoading}
+            onUpdateTeamStatus={teamsHook.handleUpdateTeamStatus}
+            onSetMemberToRemove={teamsHook.setMemberToRemove}
+          />
+        )}
+      </ViewModeStage>
 
       {reg.selectedRegistration && (
         <RegistrationDetailModal

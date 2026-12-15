@@ -28,21 +28,22 @@ export const GithubAccountsTable: React.FC<GithubAccountsTableProps> = ({
           <h2 className="text-base font-bold text-ink">Connected Student Accounts</h2>
           <p className="text-xs text-ink-muted">List of students with verified GitHub SSO connections</p>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="relative">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative flex-1 sm:flex-initial">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none" />
             <input
               type="text"
               placeholder="Search name or roll no..."
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="input pl-9 text-xs py-1.5 w-60 min-h-[38px]"
+              className="input pl-9 text-xs py-1.5 w-full sm:w-60 min-h-[44px]"
             />
           </div>
           <button
+            type="button"
             onClick={onRefresh}
             disabled={loading}
-            className="btn btn-secondary text-xs min-h-[38px] flex items-center gap-1.5 cursor-pointer shadow-xs"
+            className="btn btn-secondary text-xs min-h-[44px] px-3.5 inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
             title="Refresh"
           >
             <RefreshCw size={13} className={loading ? 'animate-spin text-brand' : ''} />
@@ -51,17 +52,17 @@ export const GithubAccountsTable: React.FC<GithubAccountsTableProps> = ({
         </div>
       </div>
 
-      <div className="table-responsive">
-        <table className="w-full text-left text-xs">
-          <thead className="bg-surface-sunken text-ink-muted border-b border-edge font-semibold">
-            <tr>
-              <th className="p-3.5 pl-5">Student</th>
-              <th className="p-3.5">GitHub Login</th>
-              <th className="p-3.5">Repos</th>
-              <th className="p-3.5">Showcased</th>
-              <th className="p-3.5">Sync Status</th>
-              <th className="p-3.5">Last Synced</th>
-              <th className="p-3.5 pr-5 text-right">Actions</th>
+      <div className="table-responsive max-h-[60vh]">
+        <table className="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr className="sticky top-0 z-raised bg-surface-sunken text-ink-muted border-b border-edge font-semibold">
+              <th className="p-3.5 pl-5" scope="col">Student</th>
+              <th className="p-3.5" scope="col">GitHub Login</th>
+              <th className="p-3.5 text-right" scope="col">Repos</th>
+              <th className="p-3.5 text-right" scope="col">Showcased</th>
+              <th className="p-3.5" scope="col">Sync Status</th>
+              <th className="p-3.5" scope="col">Last Synced</th>
+              <th className="p-3.5 pr-5 text-right" scope="col">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-edge">
@@ -76,7 +77,7 @@ export const GithubAccountsTable: React.FC<GithubAccountsTableProps> = ({
                 <tr key={acc.id} className="hover:bg-brand-soft/40 transition-colors">
                   <td className="p-3.5 pl-5">
                     <div className="font-semibold text-sm text-ink">{acc.student?.name}</div>
-                    <div className="text-xs text-ink-muted font-mono font-medium mt-0.5">{acc.student?.rollNo}</div>
+                    <div className="text-xs text-ink-muted font-mono tabular-nums font-medium mt-0.5">{acc.student?.rollNo}</div>
                   </td>
                   <td className="p-3.5">
                     <a
@@ -89,8 +90,8 @@ export const GithubAccountsTable: React.FC<GithubAccountsTableProps> = ({
                       <ExternalLink size={11} />
                     </a>
                   </td>
-                  <td className="p-3.5 font-medium text-xs text-ink tabular-nums">{acc.reposCount}</td>
-                  <td className="p-3.5 font-medium text-xs text-ink tabular-nums">{acc.showcasedCount}</td>
+                  <td className="p-3.5 text-right font-mono font-medium text-xs text-ink tabular-nums">{acc.reposCount}</td>
+                  <td className="p-3.5 text-right font-mono font-medium text-xs text-ink tabular-nums">{acc.showcasedCount}</td>
                   <td className="p-3.5">
                     <span
                       className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
@@ -111,14 +112,15 @@ export const GithubAccountsTable: React.FC<GithubAccountsTableProps> = ({
                       </div>
                     )}
                   </td>
-                  <td className="p-3.5 text-xs text-ink-muted font-mono whitespace-nowrap">
+                  <td className="p-3.5 text-xs text-ink-muted font-mono tabular-nums whitespace-nowrap">
                     {acc.lastSyncedAt ? new Date(acc.lastSyncedAt).toLocaleString() : 'Never'}
                   </td>
                   <td className="p-3.5 pr-5 text-right whitespace-nowrap">
                     <button
+                      type="button"
                       onClick={() => onResync(acc.studentId, acc.student?.name || 'student')}
                       disabled={resyncingId === acc.studentId}
-                      className="btn btn-secondary text-xs px-2.5 py-1.5 min-h-[34px] inline-flex items-center gap-1.5 cursor-pointer shadow-2xs hover:border-brand/40"
+                      className="btn btn-secondary text-xs px-3 py-1.5 min-h-[44px] inline-flex items-center gap-1.5 cursor-pointer shadow-2xs hover:border-brand/40"
                     >
                       <RefreshCw size={12} className={resyncingId === acc.studentId ? 'animate-spin text-brand' : ''} />
                       <span>Re-sync</span>

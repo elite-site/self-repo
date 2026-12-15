@@ -1,6 +1,7 @@
 import React from 'react';
-import { RefreshCw, Search, X, Filter, AlertCircle, CheckCircle } from 'lucide-react';
+import { RefreshCw, Search, X, AlertCircle, CheckCircle } from 'lucide-react';
 import { StatusFilter } from '../types';
+import { KineticHeading, MorphFilterBar, type MorphFilterOption } from '@/shared/motion';
 
 export interface ModerationHeaderProps {
   toast: { message: string; type?: 'success' | 'error' } | null;
@@ -12,6 +13,14 @@ export interface ModerationHeaderProps {
   onSearchChange: (q: string) => void;
   onStatusFilterChange: (status: StatusFilter) => void;
 }
+
+const STATUS_FILTER_OPTIONS: MorphFilterOption<StatusFilter>[] = [
+  { id: 'ALL', label: 'All' },
+  { id: 'PENDING_REVIEW', label: 'Pending' },
+  { id: 'APPROVED', label: 'Approved' },
+  { id: 'CHANGES_REQUESTED', label: 'Changes' },
+  { id: 'REJECTED', label: 'Rejected' },
+];
 
 export const ModerationHeader: React.FC<ModerationHeaderProps> = ({
   toast,
@@ -27,7 +36,7 @@ export const ModerationHeader: React.FC<ModerationHeaderProps> = ({
     <div className="space-y-4">
       {toast && (
         <div
-          className={`fixed bottom-5 right-5 z-overlay text-xs font-semibold px-4 py-3 rounded-xl shadow-modal animate-fade-in flex items-center gap-2 ${
+          className={`fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] right-4 md:bottom-5 md:right-5 z-overlay text-xs font-semibold px-4 py-3 rounded-xl shadow-modal animate-fade-in flex items-center gap-2 ${
             toast.type === 'error'
               ? 'bg-status-rejected/10 text-status-rejected border border-status-rejected/30'
               : 'bg-surface-inverse text-ink-inverse'
@@ -43,7 +52,8 @@ export const ModerationHeader: React.FC<ModerationHeaderProps> = ({
           <button
             type="button"
             onClick={onDismissToast}
-            className="p-1 hover:opacity-75 rounded ml-2 text-current cursor-pointer"
+            aria-label="Dismiss notification"
+            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center hover:opacity-75 rounded ml-1 text-current cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -51,14 +61,13 @@ export const ModerationHeader: React.FC<ModerationHeaderProps> = ({
       )}
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-edge">
-        <div className="min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight font-display">
-            Moderation queue
-          </h1>
-          <p className="text-sm text-ink-secondary mt-1">
-            Unified review for intro videos, resumes, certificates, projects, and achievements.
-          </p>
-        </div>
+        <KineticHeading
+          as="h1"
+          kicker="MODERATION · QUEUE CONTROL"
+          subtitle="Unified review for intro videos, resumes, certificates, projects, and achievements."
+        >
+          Moderation queue
+        </KineticHeading>
         <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
           <button
             type="button"
@@ -72,8 +81,8 @@ export const ModerationHeader: React.FC<ModerationHeaderProps> = ({
         </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-md">
+      <div className="flex flex-col gap-3">
+        <div className="relative flex-1 max-w-lg">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none" />
           <input
             type="text"
@@ -94,19 +103,14 @@ export const ModerationHeader: React.FC<ModerationHeaderProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <Filter className="w-4 h-4 text-ink-muted hidden sm:inline-block" />
-          <select
+        <div className="overflow-x-auto pb-1">
+          <MorphFilterBar<StatusFilter>
+            options={STATUS_FILTER_OPTIONS}
             value={statusFilter}
-            onChange={(e) => onStatusFilterChange(e.target.value as StatusFilter)}
-            className="select text-sm min-w-[170px] min-h-[44px] cursor-pointer"
-          >
-            <option value="ALL">All Statuses</option>
-            <option value="PENDING">Pending Review</option>
-            <option value="APPROVED">Approved</option>
-            <option value="CHANGES_REQUESTED">Changes Requested</option>
-            <option value="REJECTED">Rejected</option>
-          </select>
+            onChange={onStatusFilterChange}
+            layoutId="moderation-status-pills"
+            ariaLabel="Filter queue by review status"
+          />
         </div>
       </div>
     </div>

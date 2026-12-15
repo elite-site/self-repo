@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link2, ShieldCheck, Flame, AlertTriangle } from 'lucide-react';
 import type { CodeChefAdminStatsResponse } from '../types';
+import { BentoCard, CountUpNumber } from '@/shared/motion';
 
 interface CodeChefMetricsCardsProps {
   stats?: CodeChefAdminStatsResponse;
@@ -18,51 +19,77 @@ export const CodeChefMetricsCards: React.FC<CodeChefMetricsCardsProps> = ({ stat
     );
   }
 
-  const items = [
-    {
-      label: 'Connected Students',
-      value: `${stats.connectedCount} / ${stats.totalStudents}`,
-      sub: `${stats.connectedPercentage}% adoption rate`,
-      icon: <Link2 className="w-5 h-5 text-brand" />,
-      bg: 'bg-brand-soft border-brand/20',
-    },
-    {
-      label: 'Verified Ownership',
-      value: stats.verifiedCount.toLocaleString(),
-      sub: `${stats.connectedCount > 0 ? Math.round((stats.verifiedCount / stats.connectedCount) * 100) : 0}% of connected`,
-      icon: <ShieldCheck className="w-5 h-5 text-status-approved" />,
-      bg: 'bg-status-approved/10 border-status-approved/20',
-    },
-    {
-      label: 'Active This Month',
-      value: stats.activeThisMonthCount.toLocaleString(),
-      sub: 'Synced within last 30 days',
-      icon: <Flame className="w-5 h-5 text-status-pending" />,
-      bg: 'bg-status-pending/10 border-status-pending/20',
-    },
-    {
-      label: 'Stale / Need Sync',
-      value: stats.staleCount.toLocaleString(),
-      sub: `${stats.errorCount} error accounts`,
-      icon: <AlertTriangle className="w-5 h-5 text-status-rejected" />,
-      bg: 'bg-status-rejected/10 border-status-rejected/20',
-    },
-  ];
+  const verifiedPct =
+    stats.connectedCount > 0 ? Math.round((stats.verifiedCount / stats.connectedCount) * 100) : 0;
 
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
-      {items.map((it, idx) => (
-        <div key={idx} className="p-4 bg-surface rounded-xl border border-edge shadow-xs card-hover flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-ink-muted">{it.label}</span>
-            <div className={`p-2 rounded-lg border ${it.bg}`}>{it.icon}</div>
-          </div>
-          <div>
-            <div className="text-2xl font-bold text-ink tabular-nums">{it.value}</div>
-            <p className="text-xs text-ink-muted mt-0.5">{it.sub}</p>
+      <BentoCard className="p-4 rounded-xl flex flex-col justify-between">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-xs font-medium text-ink-muted">Connected Students</span>
+          <div className="p-2 rounded-lg border bg-brand-soft border-brand/20">
+            <Link2 className="w-5 h-5 text-brand" />
           </div>
         </div>
-      ))}
+        <div>
+          <div className="text-2xl font-mono font-bold text-ink tabular-nums">
+            <CountUpNumber value={stats.connectedCount} />{' '}
+            <span className="text-base text-ink-muted font-medium">/ {stats.totalStudents}</span>
+          </div>
+          <p className="text-xs text-ink-muted mt-0.5 font-mono tabular-nums">
+            {stats.connectedPercentage}% adoption rate
+          </p>
+        </div>
+      </BentoCard>
+
+      <BentoCard className="p-4 rounded-xl flex flex-col justify-between">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-xs font-medium text-ink-muted">Verified Ownership</span>
+          <div className="p-2 rounded-lg border bg-status-approved/10 border-status-approved/20">
+            <ShieldCheck className="w-5 h-5 text-status-approved" />
+          </div>
+        </div>
+        <div>
+          <div className="text-2xl font-mono font-bold text-ink tabular-nums">
+            <CountUpNumber value={stats.verifiedCount} />
+          </div>
+          <p className="text-xs text-ink-muted mt-0.5 font-mono tabular-nums">
+            {verifiedPct}% of connected
+          </p>
+        </div>
+      </BentoCard>
+
+      <BentoCard className="p-4 rounded-xl flex flex-col justify-between">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-xs font-medium text-ink-muted">Active This Month</span>
+          <div className="p-2 rounded-lg border bg-status-pending/10 border-status-pending/20">
+            <Flame className="w-5 h-5 text-status-pending" />
+          </div>
+        </div>
+        <div>
+          <div className="text-2xl font-mono font-bold text-ink tabular-nums">
+            <CountUpNumber value={stats.activeThisMonthCount} />
+          </div>
+          <p className="text-xs text-ink-muted mt-0.5">Synced within last 30 days</p>
+        </div>
+      </BentoCard>
+
+      <BentoCard className="p-4 rounded-xl flex flex-col justify-between">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-xs font-medium text-ink-muted">Stale / Need Sync</span>
+          <div className="p-2 rounded-lg border bg-status-rejected/10 border-status-rejected/20">
+            <AlertTriangle className="w-5 h-5 text-status-rejected" />
+          </div>
+        </div>
+        <div>
+          <div className="text-2xl font-mono font-bold text-ink tabular-nums">
+            <CountUpNumber value={stats.staleCount} />
+          </div>
+          <p className="text-xs text-ink-muted mt-0.5 font-mono tabular-nums">
+            {stats.errorCount} error accounts
+          </p>
+        </div>
+      </BentoCard>
     </div>
   );
 };

@@ -1,11 +1,19 @@
-import React from 'react';
-import { Search, Save, Loader2, Code2, GitBranch, RefreshCw } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Search, Save, Code2, GitBranch, RefreshCw, Star, Layers, FolderGit2 } from 'lucide-react';
 import { SkeletonPage } from '@/shared/ui/Skeleton';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
 import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryLayout';
+import {
+  BentoCard,
+  CountUpNumber,
+  MorphActionButton,
+  type MorphButtonStatus,
+} from '@/shared/motion';
 import { useGithub } from '../hooks/useGithub';
 import { GithubNotConnected, GithubAccountCard, GithubRepoRow, GithubSkillsSection } from '../components';
+
+type RepoSortBy = 'pushed' | 'stars' | 'name';
 
 export const GithubPage: React.FC = () => {
   const {
@@ -47,6 +55,42 @@ export const GithubPage: React.FC = () => {
     handleCancelEditSkills,
   } = useGithub();
 
+  const [syncMorphStatus, setSyncMorphStatus] = useState<MorphButtonStatus>('idle');
+  const [saveShowcaseStatus, setSaveShowcaseStatus] = useState<MorphButtonStatus>('idle');
+  const wasSyncingRef = useRef(false);
+  const wasSavingRef = useRef(false);
+
+  useEffect(() => {
+    const busy = syncing || isSyncActive;
+    if (busy) {
+      wasSyncingRef.current = true;
+      setSyncMorphStatus('loading');
+      return undefined;
+    }
+    if (wasSyncingRef.current) {
+      wasSyncingRef.current = false;
+      setSyncMorphStatus('success');
+      const timer = setTimeout(() => setSyncMorphStatus('idle'), 1800);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+  }, [syncing, isSyncActive]);
+
+  useEffect(() => {
+    if (savingShowcase) {
+      wasSavingRef.current = true;
+      setSaveShowcaseStatus('loading');
+      return undefined;
+    }
+    if (wasSavingRef.current) {
+      wasSavingRef.current = false;
+      setSaveShowcaseStatus('success');
+      const timer = setTimeout(() => setSaveShowcaseStatus('idle'), 1800);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+  }, [savingShowcase]);
+
   if (loading) {
     return <SkeletonPage label="Loading GitHub integration" />;
   }
@@ -69,63 +113,114 @@ export const GithubPage: React.FC = () => {
     return <GithubNotConnected connecting={connecting} onConnect={handleConnect} />;
   }
 
+  const skills = statusData?.skills || [];
+  const account = statusData?.account;
+
   return (
-    <div className="space-y-8 pb-12 page-enter max-w-6xl mx-auto text-left">
+    <div className="mx-auto max-w-6xl space-y-8 pb-[calc(6.5rem+var(--safe-area-bottom))] text-left md:pb-12">
       {/* 1. ASYMMETRICAL STATS HEADER */}
       <AsymGrid>
         <AsymFeatured cols="8">
           <GithubAccountCard
-            account={statusData?.account}
-            skills={statusData?.skills || []}
+            account={account}
+            skills={skills}
             syncing={syncing}
             isSyncActive={isSyncActive}
             isCooldown={isCooldown}
             cooldownText={cooldownText}
             disconnecting={disconnecting}
+            syncStatus={syncMorphStatus}
             onSync={handleSync}
             onDisconnect={handleDisconnect}
           />
         </AsymFeatured>
 
         <AsymSide cols="4">
-          <AsymAccent className="flex flex-col justify-between h-full shadow-none hover:translate-y-0 hover:shadow-none">
+          <AsymAccent className="flex h-full flex-col justify-between shadow-none hover:translate-y-0 hover:shadow-none">
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="font-heading text-headline-sm font-bold text-ink flex items-center gap-2">
-                  <GitBranch size={16} className="text-brand shrink-0" aria-hidden="true" />
+                <h2 className="flex items-center gap-2 font-heading text-headline-sm font-bold text-ink">
+                  <GitBranch size={16} className="shrink-0 text-brand" aria-hidden="true" />
                   <span>GitHub Sync</span>
                 </h2>
                 <span className="badge badge-brand text-[11px]">
                   {isSyncActive ? 'Syncing…' : 'Active'}
                 </span>
               </div>
-              <p className="text-body-xs text-ink-secondary leading-relaxed">
+              <p className="text-body-xs leading-relaxed text-ink-secondary">
                 Featured repositories power your public portfolio and verified skill tags. Showcase up to 30 projects.
               </p>
-              <div className="space-y-1 pt-1 text-label-xs font-mono text-ink-secondary tabular-nums">
-                <div>Selected: <span className="font-bold text-ink">{showcaseIds.length}</span> / 30</div>
-                <div>Public Repos: <span className="text-ink">{filteredRepos.length}</span></div>
+              <div className="space-y-1 pt-1 font-mono text-label-xs tabular-nums text-ink-secondary">
+                <div>
+                  Selected: <span className="font-bold text-ink">{showcaseIds.length}</span> / 30
+                </div>
+                <div>
+                  Public Repos: <span className="text-ink">{filteredRepos.length}</span>
+                </div>
               </div>
             </div>
 
-            <div className="mt-4 pt-3 border-t border-brand/20 flex items-center justify-between">
-              <button
-                type="button"
-                onClick={handleSync}
+            <div className="mt-4 flex items-center justify-between border-t border-brand/20 pt-3">
+              <MorphActionButton
+                status={syncMorphStatus}
+                label={isCooldown && cooldownText ? cooldownText : 'Sync Repos'}
+                loadingLabel="Syncing…"
+                successLabel="Synced"
+                icon={<RefreshCw size={13} className={syncing || isSyncActive ? 'animate-spin' : ''} aria-hidden="true" />}
                 disabled={syncing || isSyncActive || isCooldown}
-                className="btn btn-primary text-xs px-4 py-2 min-h-[44px] rounded-full inline-flex items-center gap-1.5 transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
-              >
-                <RefreshCw size={12} className={syncing || isSyncActive ? 'animate-spin' : ''} aria-hidden="true" />
-                <span>{isCooldown ? cooldownText : syncing || isSyncActive ? 'Syncing...' : 'Sync Repos'}</span>
-              </button>
+                onClick={handleSync}
+              />
             </div>
           </AsymAccent>
         </AsymSide>
       </AsymGrid>
 
+      {/* 1B. BENTO KPI TELEMETRY STRIP */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <BentoCard spotlight className="p-4 sm:p-5">
+          <div className="flex items-center justify-between text-ink-muted">
+            <span className="font-ui text-label-xs font-semibold uppercase tracking-wider">Public Repos</span>
+            <FolderGit2 size={16} className="text-ink-brand" aria-hidden="true" />
+          </div>
+          <p className="mt-2 text-headline-md font-bold text-ink">
+            <CountUpNumber value={account?.publicReposCount ?? 0} />
+          </p>
+        </BentoCard>
+
+        <BentoCard spotlight className="p-4 sm:p-5">
+          <div className="flex items-center justify-between text-ink-muted">
+            <span className="font-ui text-label-xs font-semibold uppercase tracking-wider">Total Stars</span>
+            <Star size={16} className="fill-award-gold text-award-gold" aria-hidden="true" />
+          </div>
+          <p className="mt-2 text-headline-md font-bold text-ink">
+            <CountUpNumber value={account?.totalStarsCount ?? 0} />
+          </p>
+        </BentoCard>
+
+        <BentoCard spotlight className="p-4 sm:p-5">
+          <div className="flex items-center justify-between text-ink-muted">
+            <span className="font-ui text-label-xs font-semibold uppercase tracking-wider">Showcased</span>
+            <GitBranch size={16} className="text-status-approved" aria-hidden="true" />
+          </div>
+          <p className="mt-2 text-headline-md font-bold text-ink">
+            <CountUpNumber value={showcaseIds.length} suffix=" / 30" />
+          </p>
+        </BentoCard>
+
+        <BentoCard spotlight className="p-4 sm:p-5">
+          <div className="flex items-center justify-between text-ink-muted">
+            <span className="font-ui text-label-xs font-semibold uppercase tracking-wider">Skills Detected</span>
+            <Layers size={16} className="text-ink-brand" aria-hidden="true" />
+          </div>
+          <p className="mt-2 text-headline-md font-bold text-ink">
+            <CountUpNumber value={skills.length} />
+          </p>
+        </BentoCard>
+      </div>
+
       {/* SKILLS TAGS SECTION */}
       <GithubSkillsSection
-        skills={statusData?.skills || []}
+        skills={skills}
         selectedSkillIds={selectedSkillIds}
         editingSkills={editingSkills}
         savingSkills={savingSkills}
@@ -140,9 +235,9 @@ export const GithubPage: React.FC = () => {
 
       {/* 2. REPOSITORY SHOWCASE WITH MASONRY LAYOUT */}
       <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <h2 className="font-heading text-headline-sm font-bold text-ink tabular-nums">
+            <h2 className="font-heading text-headline-sm font-bold tabular-nums text-ink">
               Showcase Repositories ({showcaseIds.length}/30)
             </h2>
             <p className="text-body-sm text-ink-secondary">
@@ -150,43 +245,46 @@ export const GithubPage: React.FC = () => {
             </p>
           </div>
 
-          {isShowcaseDirty && (
-            <button
-              type="button"
-              onClick={handleSaveShowcase}
+          {(isShowcaseDirty || saveShowcaseStatus === 'success') && (
+            <MorphActionButton
+              status={saveShowcaseStatus}
+              label="Save Showcase"
+              loadingLabel="Saving…"
+              successLabel="Saved"
+              icon={<Save size={16} aria-hidden="true" />}
               disabled={savingShowcase}
-              className="btn btn-primary min-h-[44px] inline-flex items-center gap-2 self-start sm:self-auto shadow-sm"
-            >
-              {savingShowcase ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-              <span>Save Showcase</span>
-            </button>
+              onClick={handleSaveShowcase}
+              className="self-start sm:self-auto"
+            />
           )}
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3 pt-2">
+        <div className="flex flex-col gap-3 pt-2 sm:flex-row">
           <div className="relative flex-1">
-            <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted" />
+            <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Filter repositories by name, language or keyword…"
-              className="input pl-10 min-h-[44px]"
+              aria-label="Filter repositories"
+              className="input min-h-[44px] pl-10"
             />
           </div>
 
           <div className="flex items-center gap-2">
             <select
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              className="select text-xs min-h-[44px]"
+              onChange={(e) => setSortBy(e.target.value as RepoSortBy)}
+              aria-label="Sort repositories"
+              className="select min-h-[44px] text-xs"
             >
               <option value="pushed">Recently pushed</option>
               <option value="stars">Most stars</option>
               <option value="name">Repository name</option>
             </select>
 
-            <label className="flex items-center gap-2 text-label-sm text-ink-secondary cursor-pointer whitespace-nowrap pl-2 min-h-[44px]">
+            <label className="flex min-h-[44px] cursor-pointer items-center gap-2 whitespace-nowrap pl-2 text-label-sm text-ink-secondary">
               <input
                 type="checkbox"
                 checked={includeForks}
@@ -200,8 +298,8 @@ export const GithubPage: React.FC = () => {
 
         <div className="pt-2">
           {filteredRepos.length === 0 ? (
-            <div className="surface text-center py-12 px-4 rounded-2xl border border-edge">
-              <Code2 className="w-10 h-10 text-ink-muted mx-auto mb-2" />
+            <div className="surface rounded-2xl border border-edge px-4 py-12 text-center">
+              <Code2 className="mx-auto mb-2 h-10 w-10 text-ink-muted" aria-hidden="true" />
               <p className="text-body-sm text-ink-secondary">No repositories match your filter.</p>
             </div>
           ) : (

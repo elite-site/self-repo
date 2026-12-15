@@ -1,6 +1,7 @@
 import React from 'react';
-import { Eye, EyeOff, Upload, Trash2, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Upload, Trash2 } from 'lucide-react';
 import { UnifiedModerationItem } from '../../types';
+import { MorphAccordion, MorphActionButton } from '@/shared/motion';
 
 interface ModerationPostActionsProps {
   selectedItem: UnifiedModerationItem;
@@ -21,96 +22,86 @@ export const ModerationPostActions: React.FC<ModerationPostActionsProps> = ({
   onDeleteItem,
   deleteBusy,
 }) => {
+  const feedbackNote = selectedItem.changeRequestNote || selectedItem.reviewNote;
+
   return (
-    <>
-      {/* Previous Note / Feedback (if available) */}
-      {(selectedItem.reviewNote || selectedItem.changeRequestNote) && (
-        <div className="surface-sunken p-4 rounded-xl border border-edge space-y-1">
-          <span className="text-xs font-semibold text-ink-secondary">Previous feedback history</span>
-          <p className="text-sm text-ink-muted leading-relaxed">
-            {selectedItem.changeRequestNote || selectedItem.reviewNote}
-          </p>
-        </div>
+    <div className="space-y-3 pt-2 border-t border-edge">
+      {/* Expandable Previous Feedback & Notes */}
+      {feedbackNote && (
+        <MorphAccordion title="Previous feedback history" defaultOpen>
+          <p className="text-xs text-ink-secondary leading-relaxed">{feedbackNote}</p>
+        </MorphAccordion>
       )}
 
-      {/* Post-Decision Controls: visibility, re-upload request, delete */}
-      <div className="space-y-3 pt-3 border-t border-edge">
-        <h3 className="text-sm font-semibold text-ink">Publication &amp; files</h3>
+      {/* Expandable Publication & File Management */}
+      <MorphAccordion title="Publication & file controls" subtitle="Visibility, replacement requests & deletion">
+        <div className="space-y-2.5">
+          <MorphActionButton
+            status={visibilityBusy ? 'loading' : 'idle'}
+            onClick={onToggleVisibility}
+            disabled={visibilityBusy || selectedItem.status !== 'APPROVED'}
+            title={
+              selectedItem.status !== 'APPROVED'
+                ? 'Only approved items can be published'
+                : undefined
+            }
+            variant="secondary"
+            idleLabel={selectedItem.isPublic ? 'Hide from public profile' : 'Show on public profile'}
+            loadingLabel="Updating…"
+            icon={
+              selectedItem.isPublic ? (
+                <EyeOff className="w-4 h-4 text-ink-muted" />
+              ) : (
+                <Eye className="w-4 h-4 text-brand" />
+              )
+            }
+            className="w-full text-sm"
+          />
 
-        {/* Publish / unpublish — only meaningful once APPROVED. */}
-        <button
-          type="button"
-          onClick={onToggleVisibility}
-          disabled={visibilityBusy || selectedItem.status !== 'APPROVED'}
-          title={
-            selectedItem.status !== 'APPROVED'
-              ? 'Only approved items can be published'
-              : undefined
-          }
-          className="btn btn-secondary w-full py-2.5 text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {visibilityBusy ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : selectedItem.isPublic ? (
-            <EyeOff className="w-4 h-4 text-ink-muted" />
-          ) : (
-            <Eye className="w-4 h-4 text-brand" />
-          )}
-          <span>{selectedItem.isPublic ? 'Hide from public profile' : 'Show on public profile'}</span>
-        </button>
+          <MorphActionButton
+            status={actionBusy ? 'loading' : 'idle'}
+            onClick={onRequestChanges}
+            disabled={actionBusy}
+            variant="secondary"
+            idleLabel="Request new upload"
+            loadingLabel="Preparing…"
+            icon={<Upload className="w-4 h-4 text-status-changes" />}
+            className="w-full text-sm"
+          />
 
-        {/* Ask the student to upload a replacement. */}
-        <button
-          type="button"
-          onClick={onRequestChanges}
-          disabled={actionBusy}
-          className="btn btn-secondary w-full py-2.5 text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-        >
-          {actionBusy ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <Upload className="w-4 h-4 text-status-changes" />
-          )}
-          <span>Request new upload</span>
-        </button>
+          <MorphActionButton
+            status={deleteBusy ? 'loading' : 'idle'}
+            onClick={onDeleteItem}
+            disabled={deleteBusy}
+            variant="danger"
+            idleLabel="Delete file"
+            loadingLabel="Deleting…"
+            icon={<Trash2 className="w-4 h-4" />}
+            className="w-full text-sm"
+          />
+        </div>
+      </MorphAccordion>
 
-        {/* Destructive: removes the file and asks for a replacement. */}
-        <button
-          type="button"
-          onClick={onDeleteItem}
-          disabled={deleteBusy}
-          className="btn btn-danger w-full py-2.5 text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-        >
-          {deleteBusy ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <Trash2 className="w-4 h-4" />
-          )}
-          <span>Delete file</span>
-        </button>
-      </div>
-
-      {/* Keyboard Shortcuts Hint */}
-      <div className="p-3 surface-sunken rounded-lg border border-edge text-xs text-ink-muted space-y-1">
-        <div className="font-semibold text-ink-secondary">Hotkeys</div>
-        <div className="flex flex-wrap gap-2">
+      {/* Expandable Keyboard Shortcuts Hint */}
+      <MorphAccordion title="Keyboard hotkeys" subtitle="A · R · C · ←/→ · Esc">
+        <div className="flex flex-wrap gap-2 text-xs text-ink-muted">
           <span>
-            <kbd className="px-1.5 py-0.5 rounded bg-surface border border-edge font-mono font-semibold">A</kbd> Approve
+            <kbd className="px-1.5 py-0.5 rounded bg-surface-sunken border border-edge font-mono font-semibold">A</kbd> Approve
           </span>
           <span>
-            <kbd className="px-1.5 py-0.5 rounded bg-surface border border-edge font-mono font-semibold">R</kbd> Reject
+            <kbd className="px-1.5 py-0.5 rounded bg-surface-sunken border border-edge font-mono font-semibold">R</kbd> Reject
           </span>
           <span>
-            <kbd className="px-1.5 py-0.5 rounded bg-surface border border-edge font-mono font-semibold">C</kbd> Changes
+            <kbd className="px-1.5 py-0.5 rounded bg-surface-sunken border border-edge font-mono font-semibold">C</kbd> Changes
           </span>
           <span>
-            <kbd className="px-1.5 py-0.5 rounded bg-surface border border-edge font-mono font-semibold">←/→</kbd> Navigate
+            <kbd className="px-1.5 py-0.5 rounded bg-surface-sunken border border-edge font-mono font-semibold">←/→</kbd> Navigate
           </span>
           <span>
-            <kbd className="px-1.5 py-0.5 rounded bg-surface border border-edge font-mono font-semibold">Esc</kbd> Close
+            <kbd className="px-1.5 py-0.5 rounded bg-surface-sunken border border-edge font-mono font-semibold">Esc</kbd> Close
           </span>
         </div>
-      </div>
-    </>
+      </MorphAccordion>
+    </div>
   );
 };

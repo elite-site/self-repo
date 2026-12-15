@@ -6,6 +6,7 @@ import { AutomationKpiCards } from '../components/AutomationKpiCards';
 import { CreateAutomationModal } from '../components/CreateAutomationModal';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymGrid';
 import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryGrid';
+import { CountUpNumber, KineticHeading, MorphActionButton } from '@/shared/motion';
 
 export const EmailAutomationPage: React.FC = () => {
   const {
@@ -52,29 +53,28 @@ export const EmailAutomationPage: React.FC = () => {
   const activeCount = automations.filter((a) => a.status === 'ACTIVE').length;
 
   return (
-    <div className="space-y-8 animate-fade-in-up">
+    <div className="space-y-8">
       {/* 1. ASYMMETRICAL TOP SECTION */}
       <AsymGrid>
         <AsymFeatured cols={8}>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-edge">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-display">
-                Email Automations &amp; Workflows
-              </h1>
-              <p className="text-xs sm:text-sm text-ink-secondary mt-1">
-                Event-driven communication pipelines dispatched on student onboarding, event registration, and portfolio milestones.
-              </p>
-            </div>
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-3 border-b border-edge">
+            <KineticHeading
+              kicker="WORKFLOW AUTOMATION"
+              subtitle="Event-driven communication pipelines dispatched on student onboarding, event registration, and portfolio milestones."
+            >
+              Email Automations &amp; Workflows
+            </KineticHeading>
             <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
-              <button
+              <MorphActionButton
+                status={refreshing ? 'loading' : 'idle'}
+                idleLabel="Refresh"
+                loadingLabel="Refreshing"
+                variant="secondary"
+                icon={<RefreshCw className="w-3.5 h-3.5" />}
                 onClick={() => loadData(true)}
-                disabled={refreshing}
-                className="btn btn-secondary min-h-[44px] px-3.5 inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-brand' : ''}`} />
-                <span>Refresh</span>
-              </button>
+              />
               <button
+                type="button"
                 onClick={() => setIsModalOpen(true)}
                 className="btn btn-primary min-h-[44px] px-4 inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
               >
@@ -99,8 +99,8 @@ export const EmailAutomationPage: React.FC = () => {
                   <Mail size={13} />
                   Automation Core
                 </span>
-                <span className="text-xs font-mono font-semibold text-brand-soft-text">
-                  {activeCount} Active
+                <span className="text-xs font-mono font-semibold text-brand-soft-text tabular-nums">
+                  <CountUpNumber value={activeCount} /> Active
                 </span>
               </div>
               <h2 className="text-base font-bold text-ink">Trigger-Action Rules Engine</h2>
@@ -110,7 +110,7 @@ export const EmailAutomationPage: React.FC = () => {
               <div className="mt-4 pt-3 border-t border-brand/20 grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
                   <span className="text-ink-muted block text-[11px]">Workflow Rules</span>
-                  <span className="font-bold text-ink text-sm tabular-nums">{automations.length}</span>
+                  <CountUpNumber value={automations.length} className="font-bold text-ink text-sm" />
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
                   <span className="text-ink-muted block text-[11px]">Email Engine</span>

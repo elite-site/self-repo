@@ -1,13 +1,36 @@
 import React from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { AlertCircle, FileCheck2, Sparkles, Download, CheckCircle2 } from 'lucide-react';
 import { SkeletonPage } from '@/shared/ui/Skeleton';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
-import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryLayout';
+import { BentoCard } from '@/shared/motion';
+import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
+import { MOTION_SPRINGS, transitionReduced } from '@/shared/lib/motion';
 import { useResume } from '../hooks/useResume';
 import { ResumeUploadCard, ResumeStatusCard } from '../components';
 import { resolveMediaUrl } from '@/shared/api';
 
+const ATS_CHECKLIST = [
+  {
+    title: 'Clear Section Headings',
+    body: 'Education, Technical Skills, Projects, Experience, and Certifications.',
+  },
+  {
+    title: 'Impact Statements',
+    body: 'Use action verbs and quantify outcomes.',
+  },
+  {
+    title: 'Machine Readable',
+    body: 'Avoid tables, multi-column nesting, icons as text, or scanned images.',
+  },
+  {
+    title: 'Live Links',
+    body: 'Ensure GitHub, LinkedIn, and project URLs are hyperlinked.',
+  },
+];
+
 export const ResumeUploadSection: React.FC = () => {
+  const shouldReduce = useReducedMotion();
   const {
     resumeData,
     loading,
@@ -25,13 +48,33 @@ export const ResumeUploadSection: React.FC = () => {
   }
 
   const downloadUrl = resumeData?.fileUrl ? resolveMediaUrl(resumeData.fileUrl) : null;
+  const atsStatus = resumeData?.status === 'APPROVED' ? 'Verified' : resumeData ? 'Under Review' : 'Missing';
 
   return (
-    <div className="space-y-8 text-left" role="region" aria-label="Upload existing resume">
+    <div className="space-y-6 text-left" role="region" aria-label="Upload existing resume">
+      {error && (
+        <div
+          className="p-4 bg-status-bg-rejected border border-edge-strong rounded-2xl text-status-rejected text-body-sm flex items-center justify-between gap-3"
+          role="alert"
+        >
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={loadResume}
+            className="font-bold underline cursor-pointer min-h-[44px] px-2"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       <AsymGrid>
-        <AsymFeatured cols="8">
+        <AsymFeatured cols="7">
           <div className="space-y-4">
-            <header className="space-y-1.5">
+            <header className="space-y-1">
               <h2 className="text-headline-sm font-bold text-ink font-heading">
                 Upload existing resume
               </h2>
@@ -47,20 +90,36 @@ export const ResumeUploadSection: React.FC = () => {
                 onDelete={handleDelete}
               />
             )}
+
+            <ResumeUploadCard
+              uploading={uploading}
+              fileInputRef={fileInputRef}
+              onFileSelect={handleFileSelect}
+              hasResume={Boolean(resumeData)}
+            />
           </div>
         </AsymFeatured>
 
-        <AsymSide cols="4">
-          <AsymAccent className="flex flex-col justify-between h-full shadow-none hover:translate-y-0 hover:shadow-none">
+        <AsymSide cols="5">
+          <AsymAccent className="shadow-none hover:translate-y-0 hover:shadow-none">
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-heading text-body-md font-bold text-ink flex items-center gap-2">
                   <FileCheck2 size={16} className="text-brand shrink-0" aria-hidden="true" />
                   <span>ATS Readiness</span>
                 </h3>
-                <span className={`badge ${resumeData?.status === 'APPROVED' ? 'badge-approved' : 'badge-pending'} text-[11px]`}>
-                  {resumeData?.status === 'APPROVED' ? 'Verified' : resumeData ? 'Under Review' : 'Missing'}
-                </span>
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={atsStatus}
+                    initial={shouldReduce ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={shouldReduce ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
+                    transition={shouldReduce ? transitionReduced : MOTION_SPRINGS.spring}
+                    className={`badge ${resumeData?.status === 'APPROVED' ? 'badge-approved' : 'badge-pending'} text-[11px]`}
+                  >
+                    {atsStatus}
+                  </motion.span>
+                </AnimatePresence>
               </div>
               <p className="text-body-xs text-ink-secondary leading-relaxed">
                 Recruiters filter resumes using ATS. Use clean headers, bulleted impact metrics, and standard PDF formatting.
@@ -85,60 +144,25 @@ export const ResumeUploadSection: React.FC = () => {
               </div>
             )}
           </AsymAccent>
-        </AsymSide>
-      </AsymGrid>
 
-      {error && (
-        <div className="p-4 bg-status-bg-rejected border border-edge-strong rounded-2xl text-status-rejected text-body-sm flex items-center justify-between" role="alert">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>{error}</span>
-          </div>
-          <button onClick={loadResume} className="font-bold underline cursor-pointer" type="button">
-            Retry
-          </button>
-        </div>
-      )}
-
-      <MasonryGrid cols={2}>
-        <MasonryItem>
-          <div className="card-lift">
-            <ResumeUploadCard
-              uploading={uploading}
-              fileInputRef={fileInputRef}
-              onFileSelect={handleFileSelect}
-              hasResume={Boolean(resumeData)}
-            />
-          </div>
-        </MasonryItem>
-
-        <MasonryItem>
-          <div className="surface p-6 sm:p-8 space-y-4 rounded-2xl border border-edge card-lift">
+          <BentoCard className="space-y-4">
             <h3 className="font-heading text-body-md font-bold text-ink flex items-center gap-2">
-              <Sparkles size={16} className="text-brand" />
-              ATS Best Practices & Guidelines
+              <Sparkles size={16} className="text-brand" aria-hidden="true" />
+              <span>ATS Best Practices & Guidelines</span>
             </h3>
             <ul className="space-y-2.5 text-xs text-ink-secondary leading-relaxed">
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-status-approved shrink-0 mt-0.5" />
-                <span><strong>Clear Section Headings:</strong> Education, Technical Skills, Projects, Experience, and Certifications.</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-status-approved shrink-0 mt-0.5" />
-                <span><strong>Impact Statements:</strong> Use action verbs and quantify outcomes.</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-status-approved shrink-0 mt-0.5" />
-                <span><strong>Machine Readable:</strong> Avoid tables, multi-column nesting, icons as text, or scanned images.</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-status-approved shrink-0 mt-0.5" />
-                <span><strong>Live Links:</strong> Ensure GitHub, LinkedIn, and project URLs are hyperlinked.</span>
-              </li>
+              {ATS_CHECKLIST.map((item) => (
+                <li key={item.title} className="flex items-start gap-2">
+                  <CheckCircle2 size={14} className="text-status-approved shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>
+                    <strong className="text-ink">{item.title}:</strong> {item.body}
+                  </span>
+                </li>
+              ))}
             </ul>
-          </div>
-        </MasonryItem>
-      </MasonryGrid>
+          </BentoCard>
+        </AsymSide>
+      </AsymGrid>
     </div>
   );
 };

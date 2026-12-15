@@ -1,6 +1,7 @@
 import React from 'react';
 import { Layers, Users, RefreshCw, Download, AlertCircle } from 'lucide-react';
 import { RegistrationStats } from '../types';
+import { KineticHeading, MorphActionButton, MorphFilterBar } from '@/shared/motion';
 
 export interface RegistrationHeaderProps {
   activeView: 'table' | 'teams';
@@ -31,44 +32,46 @@ export const RegistrationHeader: React.FC<RegistrationHeaderProps> = ({
 }) => {
   return (
     <>
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-surface p-6 rounded-lg border border-edge shadow-xs">
-        <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-xl bg-status-bg-rejected text-status-rejected flex items-center justify-center shrink-0 border border-edge">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-surface p-6 rounded-2xl border border-edge shadow-xs">
+        <div className="flex items-start gap-3.5">
+          <div className="w-12 h-12 rounded-xl bg-status-bg-rejected text-status-rejected flex items-center justify-center shrink-0 border border-edge mt-0.5">
             <Layers className="w-6 h-6" />
           </div>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-ink">Event Registrations</h1>
-            <p className="text-xs text-ink-secondary mt-0.5">
-              Operational participant management, custom questionnaire review, and team administration.
-            </p>
-          </div>
+          <KineticHeading
+            kicker="EVENT SIGNUPS"
+            as="h1"
+            subtitle="Operational participant management, custom questionnaire review, and team administration."
+          >
+            Event Registrations
+          </KineticHeading>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="flex items-center bg-surface-sunken p-1 rounded-xl border border-edge">
-            <button
-              onClick={() => { setActiveView('table'); setPage(1); }}
-              className={`flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                activeView === 'table' ? 'bg-surface text-ink shadow-xs' : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              <Layers className="w-3.5 h-3.5" />
-              <span>Registrations</span>
-              <span className="ml-1 px-1.5 py-0.2 rounded-full text-xs font-mono tabular-nums bg-surface-inset">{stats.total}</span>
-            </button>
-            <button
-              onClick={() => { setActiveView('teams'); setPage(1); }}
-              className={`flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                activeView === 'teams' ? 'bg-surface text-ink shadow-xs' : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              <Users className="w-3.5 h-3.5" />
-              <span>Team View</span>
-              <span className="ml-1 px-1.5 py-0.2 rounded-full text-xs font-mono tabular-nums bg-surface-inset">{stats.totalTeams ?? 0}</span>
-            </button>
-          </div>
+          <MorphFilterBar
+            ariaLabel="Registration view mode"
+            value={activeView}
+            onChange={(view) => {
+              setActiveView(view);
+              setPage(1);
+            }}
+            options={[
+              {
+                id: 'table',
+                label: 'Registrations',
+                count: stats.total,
+                icon: <Layers className="w-3.5 h-3.5" />,
+              },
+              {
+                id: 'teams',
+                label: 'Team View',
+                count: stats.totalTeams ?? 0,
+                icon: <Users className="w-3.5 h-3.5" />,
+              },
+            ]}
+          />
 
           <button
+            type="button"
             onClick={onRefresh}
             title="Refresh list"
             aria-label="Refresh list"
@@ -77,13 +80,13 @@ export const RegistrationHeader: React.FC<RegistrationHeaderProps> = ({
             <RefreshCw className={`w-4 h-4 ${loading || teamsLoading ? 'animate-spin' : ''}`} />
           </button>
 
-          <button
+          <MorphActionButton
+            status="idle"
+            idleLabel="Export Excel"
+            icon={<Download className="w-3.5 h-3.5" />}
             onClick={onExport}
-            className="flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 bg-surface-inverse text-ink-inverse hover:opacity-90 rounded-xl text-xs font-bold transition-colors shadow-xs cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export Excel</span>
-          </button>
+            className="bg-surface-inverse text-ink-inverse hover:opacity-90"
+          />
         </div>
       </div>
 
@@ -93,7 +96,7 @@ export const RegistrationHeader: React.FC<RegistrationHeaderProps> = ({
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{actionError || teamsError}</span>
           </div>
-          <button onClick={onDismissError} className="font-bold underline cursor-pointer shrink-0">
+          <button type="button" onClick={onDismissError} className="min-h-[44px] px-2 font-bold underline cursor-pointer shrink-0">
             Dismiss
           </button>
         </div>

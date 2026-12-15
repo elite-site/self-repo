@@ -2,12 +2,23 @@ import { useState, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminCodeChefApi } from '../api';
 import type { AdminCodeChefFilters } from '../types';
+import type { MorphActionStatus } from '@/shared/motion';
+
+function extractErrorMessage(err: unknown, fallback: string): string {
+  if (err && typeof err === 'object') {
+    const record = err as { response?: { data?: { message?: string } }; message?: string };
+    if (record.response?.data?.message) return record.response.data.message;
+    if (record.message) return record.message;
+  }
+  return fallback;
+}
 
 export function useAdminCodeChef() {
   const queryClient = useQueryClient();
   const [filters, setFilters] = useState<AdminCodeChefFilters>({ page: 1, limit: 20 });
   const [leaderboardYear, setLeaderboardYear] = useState<number | undefined>(undefined);
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
+  const [batchStatus, setBatchStatus] = useState<MorphActionStatus>('idle');
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
   const studentsQuery = useQuery({
@@ -40,8 +51,8 @@ export function useAdminCodeChef() {
       setMessage({ text: 'Sync initiated successfully', type: 'success' });
       queryClient.invalidateQueries({ queryKey: ['admin', 'codechef'] });
     },
-    onError: (err: any) => {
-      setMessage({ text: err.message || 'Failed to resync student', type: 'error' });
+    onError: (err: unknown) => {
+      setMessage({ text: extractErrorMessage(err, 'Failed to resync student'), type: 'error' });
     },
   });
 
@@ -51,8 +62,8 @@ export function useAdminCodeChef() {
       setMessage({ text: 'Student verified successfully', type: 'success' });
       queryClient.invalidateQueries({ queryKey: ['admin', 'codechef'] });
     },
-    onError: (err: any) => {
-      setMessage({ text: err.message || 'Failed to verify student', type: 'error' });
+    onError: (err: unknown) => {
+      setMessage({ text: extractErrorMessage(err, 'Failed to verify student'), type: 'error' });
     },
   });
 
@@ -63,10 +74,54 @@ export function useAdminCodeChef() {
       setSelectedStudentId(null);
       queryClient.invalidateQueries({ queryKey: ['admin', 'codechef'] });
     },
-    onError: (err: any) => {
-      setMessage({ text: err.message || 'Failed to unlink student', type: 'error' });
+    onError: (err: unknown) => {
+      setMessage({ text: extractErrorMessage(err, 'Failed to unlink student'), type: 'error' });
     },
   });
+
+  const handleBatchSync = useCallback(async () => {
+    const list = studentsQuery.data?.students ?? [];
+    const connected = list.filter((s) => Boolean(s.handle));
+    const staleOrErrored = connected.filter(
+      (s) => s.status === 'STALE' || s.status === 'ERROR',
+    );
+    const targets = (staleOrErrored.length > 0 ? staleOrErrored : connected).slice(0, 8);
+
+    if (targets.length === 0) {
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'codechef'] });
+      return;
+    }
+
+    setBatchStatus('loading');
+    setMessage(null);
+    try {
+      const results = await Promise.allSettled(
+        targets.map((s) => adminCodeChefApi.resyncStudent(s.studentId || s.id)),
+      );
+      const succeeded = results.filter((r) => r.status === 'fulfilled').length;
+      const failed = results.length - succeeded;
+
+      if (succeeded > 0) {
+        setBatchStatus('success');
+        setMessage({
+          text:
+            failed > 0
+              ? `Batch sync queued for ${succeeded} CodeChef handles (${failed} failed).`
+              : `Batch sync queued for ${succeeded} CodeChef handle${succeeded === 1 ? '' : 's'}.`,
+          type: failed > 0 ? 'error' : 'success',
+        });
+        await queryClient.invalidateQueries({ queryKey: ['admin', 'codechef'] });
+      } else {
+        setBatchStatus('error');
+        setMessage({ text: 'Batch sync failed for all queued handles.', type: 'error' });
+      }
+    } catch (err: unknown) {
+      setBatchStatus('error');
+      setMessage({ text: extractErrorMessage(err, 'Batch sync failed'), type: 'error' });
+    } finally {
+      setTimeout(() => setBatchStatus('idle'), 2200);
+    }
+  }, [studentsQuery.data, queryClient]);
 
   const handleExportCsv = useCallback(() => {
     const params = new URLSearchParams();
@@ -99,9 +154,11 @@ export function useAdminCodeChef() {
     setSelectedStudentId,
     selectedStudentDetails: studentDetailsQuery.data,
     detailsLoading: studentDetailsQuery.isLoading,
+    batchStatus,
     message,
     setMessage,
     handleExportCsv,
+    handleBatchSync,
     resyncStudent: (id: string) => resyncMutation.mutate(id),
     resyncing: resyncMutation.isPending,
     verifyStudent: (id: string) => verifyMutation.mutate(id),

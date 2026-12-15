@@ -1,9 +1,15 @@
-import React from 'react';
-import { Star, RefreshCw } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Star, RefreshCw, Trophy, CheckSquare, Flame } from 'lucide-react';
 import { SkeletonPage } from '@/shared/ui/Skeleton';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
 import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryLayout';
+import {
+  BentoCard,
+  CountUpNumber,
+  MorphActionButton,
+  type MorphButtonStatus,
+} from '@/shared/motion';
 import { useCodeChef } from '../hooks/useCodeChef';
 import {
   CodeChefAccountCard,
@@ -36,6 +42,24 @@ export const CodeChefPage: React.FC = () => {
     refetch,
   } = useCodeChef();
 
+  const [syncMorphStatus, setSyncMorphStatus] = useState<MorphButtonStatus>('idle');
+  const wasSyncingRef = useRef(false);
+
+  useEffect(() => {
+    if (syncing) {
+      wasSyncingRef.current = true;
+      setSyncMorphStatus('loading');
+      return undefined;
+    }
+    if (wasSyncingRef.current) {
+      wasSyncingRef.current = false;
+      setSyncMorphStatus('success');
+      const timer = setTimeout(() => setSyncMorphStatus('idle'), 1800);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+  }, [syncing]);
+
   if (loading) {
     return <SkeletonPage label="Loading CodeChef integration" />;
   }
@@ -50,14 +74,18 @@ export const CodeChefPage: React.FC = () => {
 
   if (!status?.connected) {
     return (
-      <div className="py-10 px-4 max-w-4xl mx-auto">
+      <div className="mx-auto max-w-4xl px-4 py-10 pb-[calc(6.5rem+var(--safe-area-bottom))] md:pb-10">
         <CodeChefConnectCard onConnect={connect} connecting={connecting} error={actionError} />
       </div>
     );
   }
 
+  const totalSolved = details?.summary?.totalSolved ?? 0;
+  const maxRating = details?.summary?.maxRating ?? status.currentRating ?? 0;
+  const streak = details?.summary?.currentStreak ?? 0;
+
   return (
-    <div className="space-y-8 pb-12 page-enter max-w-6xl mx-auto text-left">
+    <div className="mx-auto max-w-6xl space-y-8 pb-[calc(6.5rem+var(--safe-area-bottom))] text-left md:pb-12">
       {/* 1. ASYMMETRICAL RATING & BADGES HEADER */}
       <AsymGrid>
         <AsymFeatured cols="8">
@@ -66,6 +94,7 @@ export const CodeChefPage: React.FC = () => {
             cooldownText={cooldownText}
             canSync={canSync}
             syncing={syncing}
+            syncStatus={syncMorphStatus}
             onSync={sync}
             onTogglePublic={setVisibility}
             onDisconnect={disconnect}
@@ -74,44 +103,97 @@ export const CodeChefPage: React.FC = () => {
         </AsymFeatured>
 
         <AsymSide cols="4">
-          <AsymAccent className="flex flex-col justify-between h-full shadow-none hover:translate-y-0 hover:shadow-none">
+          <AsymAccent className="flex h-full flex-col justify-between shadow-none hover:translate-y-0 hover:shadow-none">
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="font-heading text-headline-sm font-bold text-ink flex items-center gap-2">
-                  <Star size={16} className="text-award-gold fill-award-gold shrink-0" aria-hidden="true" />
+                <h2 className="flex items-center gap-2 font-heading text-headline-sm font-bold text-ink">
+                  <Star size={16} className="shrink-0 fill-award-gold text-award-gold" aria-hidden="true" />
                   <span>CodeChef Sync</span>
                 </h2>
                 <span className="badge badge-approved text-[11px]">Connected</span>
               </div>
-              <p className="text-body-xs text-ink-secondary leading-relaxed">
+              <p className="text-body-xs leading-relaxed text-ink-secondary">
                 Competitive programming rating, contest rank, and badges are highlighted on your student profile.
               </p>
-              <div className="space-y-1 pt-1 text-label-xs font-mono text-ink-secondary tabular-nums">
-                <div>Handle: <span className="font-bold text-ink">{status.handle}</span></div>
+              <div className="space-y-1 pt-1 font-mono text-label-xs tabular-nums text-ink-secondary">
+                <div>
+                  Handle: <span className="font-bold text-ink">{status.handle}</span>
+                </div>
                 {status.currentRating !== null && status.currentRating !== undefined && (
-                  <div>Rating: <span className="font-bold text-ink">{status.currentRating} ({status.stars || 1}★)</span></div>
+                  <div>
+                    Rating: <span className="font-bold text-ink">{status.currentRating} ({status.stars || 1}★)</span>
+                  </div>
                 )}
-                <div>Visibility: <span className="text-ink">{status.showPublic ? 'Public' : 'Private'}</span></div>
+                <div>
+                  Visibility: <span className="text-ink">{status.showPublic ? 'Public' : 'Private'}</span>
+                </div>
               </div>
             </div>
 
-            <div className="mt-4 pt-3 border-t border-brand/20">
-              <button
-                type="button"
-                onClick={sync}
+            <div className="mt-4 border-t border-brand/20 pt-3">
+              <MorphActionButton
+                status={syncMorphStatus}
+                label={cooldownText || 'Sync CodeChef'}
+                loadingLabel="Syncing…"
+                successLabel="Synced"
+                icon={<RefreshCw size={13} className={syncing ? 'animate-spin' : ''} aria-hidden="true" />}
                 disabled={!canSync || syncing}
-                className="btn btn-primary text-xs px-4 py-2 min-h-[44px] rounded-full inline-flex items-center gap-1.5 transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
-              >
-                <RefreshCw size={12} className={syncing ? 'animate-spin' : ''} aria-hidden="true" />
-                <span>{cooldownText || (syncing ? 'Syncing...' : 'Sync CodeChef')}</span>
-              </button>
+                onClick={sync}
+              />
             </div>
           </AsymAccent>
         </AsymSide>
       </AsymGrid>
 
+      {/* 1B. BENTO KPI TELEMETRY STRIP */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <BentoCard spotlight className="p-4 sm:p-5">
+          <div className="flex items-center justify-between text-ink-muted">
+            <span className="font-ui text-label-xs font-semibold uppercase tracking-wider">Current Rating</span>
+            <Star size={16} className="fill-award-gold text-award-gold" aria-hidden="true" />
+          </div>
+          <p className="mt-2 text-headline-md font-bold text-ink">
+            {status.currentRating !== null && status.currentRating !== undefined ? (
+              <CountUpNumber value={status.currentRating} />
+            ) : (
+              <span className="font-mono text-headline-sm">Unrated</span>
+            )}
+          </p>
+        </BentoCard>
+
+        <BentoCard spotlight className="p-4 sm:p-5">
+          <div className="flex items-center justify-between text-ink-muted">
+            <span className="font-ui text-label-xs font-semibold uppercase tracking-wider">Peak Rating</span>
+            <Trophy size={16} className="text-ink-brand" aria-hidden="true" />
+          </div>
+          <p className="mt-2 text-headline-md font-bold text-ink">
+            <CountUpNumber value={maxRating} />
+          </p>
+        </BentoCard>
+
+        <BentoCard spotlight className="p-4 sm:p-5">
+          <div className="flex items-center justify-between text-ink-muted">
+            <span className="font-ui text-label-xs font-semibold uppercase tracking-wider">Problems Solved</span>
+            <CheckSquare size={16} className="text-status-approved" aria-hidden="true" />
+          </div>
+          <p className="mt-2 text-headline-md font-bold text-ink">
+            <CountUpNumber value={totalSolved} />
+          </p>
+        </BentoCard>
+
+        <BentoCard spotlight className="p-4 sm:p-5">
+          <div className="flex items-center justify-between text-ink-muted">
+            <span className="font-ui text-label-xs font-semibold uppercase tracking-wider">Active Streak</span>
+            <Flame size={16} className="text-brand" aria-hidden="true" />
+          </div>
+          <p className="mt-2 text-headline-md font-bold text-ink">
+            <CountUpNumber value={streak} suffix=" days" />
+          </p>
+        </BentoCard>
+      </div>
+
       {detailsLoading && !details && (
-        <div className="p-8 text-center text-sm text-ink-muted surface rounded-2xl border border-edge">
+        <div className="surface rounded-2xl border border-edge p-8 text-center text-sm text-ink-muted">
           Loading rich CodeChef profile details...
         </div>
       )}

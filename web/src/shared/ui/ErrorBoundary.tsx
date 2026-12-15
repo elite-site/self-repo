@@ -6,6 +6,14 @@ interface Props {
   fallbackTitle?: string;
   fallbackMessage?: string;
   onReset?: () => void;
+  /** Automatically clears any caught error when any key changes (e.g. route pathname). */
+  resetKeys?: readonly unknown[];
+}
+
+function areResetKeysEqual(a?: readonly unknown[], b?: readonly unknown[]): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.length !== b.length) return false;
+  return a.every((val, idx) => Object.is(val, b[idx]));
 }
 
 interface State {
@@ -26,6 +34,15 @@ export class ErrorBoundary extends Component<Props, State> {
   public componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     if (import.meta.env?.DEV) {
       console.error('ErrorBoundary caught an error:', error, errorInfo);
+    }
+  }
+
+  public componentDidUpdate(prevProps: Props): void {
+    if (
+      this.state.hasError &&
+      !areResetKeysEqual(prevProps.resetKeys, this.props.resetKeys)
+    ) {
+      this.setState({ hasError: false, error: null });
     }
   }
 

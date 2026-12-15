@@ -65,14 +65,14 @@ export const RadialRing: React.FC<RadialRingProps> = ({
       return;
     }
 
-    // Start fully hidden, then animate to target.
+    // Start fully hidden, then animate smoothly with ease-in-out to target.
     el.style.strokeDashoffset = String(circumference);
     if (guideEl) guideEl.style.opacity = '0';
     const raf = requestAnimationFrame(() => {
-      el.style.transition = 'stroke-dashoffset 0.8s cubic-bezier(0.16, 1, 0.3, 1)';
+      el.style.transition = 'stroke-dashoffset 0.85s cubic-bezier(0.4, 0, 0.2, 1)';
       el.style.strokeDashoffset = String(targetOffset);
       if (guideEl) {
-        guideEl.style.transition = 'opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1)';
+        guideEl.style.transition = 'opacity 0.55s cubic-bezier(0.4, 0, 0.2, 1)';
         guideEl.style.opacity = '1';
       }
     });

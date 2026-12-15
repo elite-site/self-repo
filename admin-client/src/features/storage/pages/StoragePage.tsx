@@ -6,6 +6,7 @@ import { VideoCacheCard } from '../components/VideoCacheCard';
 import { MediaInventoryGrid } from '../components/MediaInventoryGrid';
 import { CacheDirectoryTable } from '../components/CacheDirectoryTable';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymGrid';
+import { CountUpNumber, KineticHeading, MorphActionButton } from '@/shared/motion';
 
 export const StoragePage: React.FC = () => {
   const {
@@ -61,28 +62,26 @@ export const StoragePage: React.FC = () => {
   const { drive, inventory, system } = stats!;
 
   return (
-    <div className="space-y-8 animate-fade-in-up text-left">
+    <div className="space-y-8 text-left">
       {/* 1. TOP ASYMMETRICAL OVERVIEW */}
       <AsymGrid>
         <AsymFeatured cols={8}>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-edge">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-display">
-                Storage &amp; Drive Operations
-              </h1>
-              <p className="text-xs sm:text-sm text-ink-secondary mt-1">
-                Google Drive service account integration, folder cache index, and media asset registry
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-3 border-b border-edge">
+            <KineticHeading
+              kicker="INFRASTRUCTURE & STORAGE"
+              subtitle="Google Drive service account integration, folder cache index, and media asset registry"
+            >
+              Storage &amp; Drive Operations
+            </KineticHeading>
+            <div className="flex items-center gap-2 shrink-0">
+              <MorphActionButton
+                status={refreshing ? 'loading' : 'idle'}
+                idleLabel="Refresh Status"
+                loadingLabel="Refreshing..."
+                variant="secondary"
+                icon={<RefreshCw className="w-3.5 h-3.5" />}
                 onClick={() => loadStorage(true)}
-                disabled={refreshing}
-                className="btn btn-secondary min-h-[44px] px-4 inline-flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-brand' : ''}`} />
-                <span>Refresh Status</span>
-              </button>
+              />
             </div>
           </div>
 
@@ -115,7 +114,7 @@ export const StoragePage: React.FC = () => {
               <div className="mt-4 pt-3 border-t border-brand/20 grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
                   <span className="text-ink-muted block text-[11px]">Cached Folders</span>
-                  <span className="font-bold text-ink text-sm tabular-nums">{drive.cacheEntriesCount}</span>
+                  <CountUpNumber value={drive.cacheEntriesCount} className="font-bold text-ink text-sm" />
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
                   <span className="text-ink-muted block text-[11px]">Database Host</span>
@@ -137,7 +136,7 @@ export const StoragePage: React.FC = () => {
             <CheckCircle className="w-4 h-4 text-status-approved shrink-0" />
             <span className="font-medium">{cacheMessage}</span>
           </div>
-          <button onClick={() => setCacheMessage(null)} className="font-bold underline text-status-approved cursor-pointer">
+          <button type="button" onClick={() => setCacheMessage(null)} className="min-h-[44px] px-2 font-bold underline text-status-approved cursor-pointer">
             Dismiss
           </button>
         </div>
@@ -158,8 +157,8 @@ export const StoragePage: React.FC = () => {
           <Database className="w-4 h-4 text-status-approved" />
           <span>PostgreSQL Adapter: <strong className="text-ink">{system.database}</strong></span>
         </div>
-        <div className="flex items-center gap-4 text-xs font-mono">
-          <span className="text-ink-muted">Indexed Assets: <strong className="text-ink">{inventory.totalFiles.toLocaleString()}</strong></span>
+        <div className="flex items-center gap-4 text-xs font-mono tabular-nums">
+          <span className="text-ink-muted">Indexed Assets: <CountUpNumber value={inventory.totalFiles} className="font-bold text-ink" /></span>
           <span className="text-ink-muted">Driver Mode: <strong className="text-ink">{drive.mode}</strong></span>
         </div>
       </div>

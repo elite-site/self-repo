@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { LayoutGroup } from 'framer-motion';
 import { Search, ChevronLeft, ChevronRight, BookOpen, AlertCircle, Sparkles } from 'lucide-react';
 import { useCoursesQuery } from '../hooks';
 import { CourseCard } from '../components';
@@ -8,13 +9,31 @@ import { Skeleton } from '@/shared/ui/Skeleton';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
 import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryLayout';
-import { cn } from '@/shared/lib/cn';
+import {
+  CountUpNumber,
+  KineticHeading,
+  MorphFilterBar,
+  ViewModeMorph,
+  type MorphFilterItem,
+  type ViewMode,
+} from '@/shared/motion';
 
-const CATEGORIES = ['All', 'Web Development', 'Mobile', 'Data Science', 'AI & ML', 'DevOps'];
-const LEVELS = ['All', 'BEGINNER', 'INTERMEDIATE', 'ADVANCED'];
+const CATEGORIES = [
+  'All',
+  'Backend',
+  'Frontend',
+  'Database',
+  'Web Development',
+  'Mobile',
+  'Data Science',
+  'AI & ML',
+  'DevOps',
+] as const;
+const LEVELS = ['All', 'BEGINNER', 'INTERMEDIATE', 'ADVANCED'] as const;
 
 export const CoursesGridPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const category = searchParams.get('category') || 'All';
   const level = searchParams.get('level') || 'All';
   const page = Number(searchParams.get('page') || '1');
@@ -28,7 +47,7 @@ export const CoursesGridPage: React.FC = () => {
     setSearchParams(next);
   };
 
-  const { data, isLoading, error, refetch } = useCoursesQuery({
+  const { data, isLoading, isFetching, error, refetch } = useCoursesQuery({
     page,
     limit: 12,
     category: category !== 'All' ? category : undefined,
@@ -36,70 +55,81 @@ export const CoursesGridPage: React.FC = () => {
     search: searchParams.get('search') || undefined,
   });
 
+  const clearAllFilters = () => {
+    setSearchInput('');
+    setSearchParams(new URLSearchParams());
+  };
+
+  const categoryItems: MorphFilterItem<string>[] = CATEGORIES.map((c) => ({
+    value: c,
+    label: c,
+  }));
+
+  const levelItems: MorphFilterItem<string>[] = LEVELS.map((lvl) => ({
+    value: lvl,
+    label: lvl.charAt(0) + lvl.slice(1).toLowerCase(),
+  }));
+
   return (
-    <div className="space-y-8 p-4 sm:p-6 lg:p-8 page-enter max-w-7xl mx-auto text-left">
+    <div className="space-y-8 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto text-left pb-12">
       {/* 1. ASYMMETRICAL CATALOG HERO BANNER */}
       <AsymGrid>
         <AsymFeatured cols="8">
-          <header className="space-y-1.5">
-            <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl font-heading">
+          <header className="space-y-2">
+            <KineticHeading
+              as="h1"
+              indexLabel="07"
+              kicker="Course Index"
+              className="text-2xl sm:text-4xl font-bold text-ink"
+            >
               Explore Engineering Courses
-            </h1>
+            </KineticHeading>
             <p className="text-sm text-ink-muted max-w-xl">
               Curated masterclasses, hands-on tutorials, and project-based assignments across technology domains.
             </p>
           </header>
 
           <div className="space-y-3 pt-2">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                updateParam('search', searchInput);
-              }}
-              className="relative max-w-lg"
-            >
-              <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
-              <input
-                type="search"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search courses by topic, skill, or keyword..."
-                className="input pl-10 min-h-[44px]"
-              />
-            </form>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  updateParam('search', searchInput);
+                }}
+                className="relative flex-1 min-w-[240px] max-w-lg"
+              >
+                <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
+                <input
+                  type="search"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Search courses by topic, skill, or keyword..."
+                  className="input pl-10 min-h-[44px]"
+                />
+              </form>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {CATEGORIES.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => updateParam('category', cat)}
-                  className={cn(
-                    'rounded-full px-3.5 py-2 text-xs font-semibold transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] min-h-[44px]',
-                    category === cat
-                      ? 'bg-brand text-on-brand'
-                      : 'border border-edge bg-surface text-ink-secondary hover:bg-surface-sunken hover:border-brand-ring'
-                  )}
-                >
-                  {cat}
-                </button>
-              ))}
-              <div className="h-4 w-px bg-edge mx-1 hidden sm:block" />
-              {LEVELS.map((lvl) => (
-                <button
-                  key={lvl}
-                  type="button"
-                  onClick={() => updateParam('level', lvl)}
-                  className={cn(
-                    'rounded-full px-3.5 py-2 text-xs font-semibold transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] min-h-[44px]',
-                    level === lvl
-                      ? 'bg-ink text-surface'
-                      : 'border border-edge bg-surface text-ink-secondary hover:bg-surface-sunken'
-                  )}
-                >
-                  {lvl.charAt(0) + lvl.slice(1).toLowerCase()}
-                </button>
-              ))}
+              <ViewModeMorph
+                value={viewMode}
+                onChange={setViewMode}
+                modes={['grid', 'list']}
+                ariaLabel="Courses view layout"
+              />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <MorphFilterBar
+                items={categoryItems}
+                value={category}
+                onChange={(val) => updateParam('category', val)}
+                ariaLabel="Filter by category"
+              />
+              <MorphFilterBar
+                items={levelItems}
+                value={level}
+                onChange={(val) => updateParam('level', val)}
+                ariaLabel="Filter by level"
+                showActiveCheck={false}
+              />
             </div>
           </div>
         </AsymFeatured>
@@ -115,15 +145,25 @@ export const CoursesGridPage: React.FC = () => {
                 Filter courses by difficulty level to match your current academic year and career trajectory.
               </p>
             </div>
-            <div className="mt-4 pt-3 border-t border-brand/20 flex items-center justify-between text-label-xs text-ink-muted tabular-nums">
-              <span>{data?.pagination?.total ? `${data.pagination.total} total courses` : 'Curated catalog'}</span>
-              <span className="font-semibold text-brand">Page {page} / {data?.pagination?.totalPages || 1}</span>
+            <div className="mt-4 pt-3 border-t border-brand/20 flex items-center justify-between font-mono text-label-xs text-ink-muted tabular-nums">
+              <span>
+                {data?.pagination?.total !== undefined ? (
+                  <>
+                    <CountUpNumber value={data.pagination.total} duration={0.45} className="font-bold text-ink" /> total courses
+                  </>
+                ) : (
+                  'Curated catalog'
+                )}
+              </span>
+              <span className="font-semibold text-brand">
+                Page {page} / {data?.pagination?.totalPages || 1}
+              </span>
             </div>
           </AsymAccent>
         </AsymSide>
       </AsymGrid>
 
-      {/* 2. MASONRY COURSE CARDS */}
+      {/* 2. MORPHING COURSE CARDS */}
       {isLoading ? (
         <MasonryGrid cols={3}>
           {Array.from({ length: 6 }).map((_, i) => (
@@ -138,28 +178,47 @@ export const CoursesGridPage: React.FC = () => {
         </MasonryGrid>
       ) : error ? (
         <div className="surface border border-edge rounded-2xl p-8 text-center space-y-3 max-w-md mx-auto" role="alert">
-          <AlertCircle className="size-8 text-status-rejected mx-auto" />
+          <AlertCircle className="size-8 text-status-rejected mx-auto" aria-hidden="true" />
           <h2 className="text-base font-bold text-ink">Failed to load courses</h2>
           <p className="text-xs text-ink-muted leading-relaxed">
-            {(error as any)?.message || 'Database connection error. Please try again.'}
+            {error instanceof Error ? error.message : 'Database connection error. Please try again.'}
           </p>
           <Button variant="secondary" size="sm" onClick={() => refetch()}>
             Retry
           </Button>
         </div>
       ) : data?.courses?.length ? (
-        <MasonryGrid cols={3}>
-          {data.courses.map((course) => (
-            <MasonryItem key={course.id}>
-              <CourseCard course={course} className="card-lift" />
-            </MasonryItem>
-          ))}
-        </MasonryGrid>
+        <div className={isFetching ? 'opacity-65 transition-opacity duration-quick ease-in-out' : 'transition-opacity duration-quick ease-in-out'}>
+          <LayoutGroup>
+            {viewMode === 'list' ? (
+              <div className="space-y-4">
+                {data.courses.map((course) => (
+                  <CourseCard key={course.id} course={course} layoutMode="list" />
+                ))}
+              </div>
+            ) : (
+              <MasonryGrid cols={3}>
+                {data.courses.map((course) => (
+                  <MasonryItem key={course.id}>
+                    <CourseCard course={course} layoutMode="grid" />
+                  </MasonryItem>
+                ))}
+              </MasonryGrid>
+            )}
+          </LayoutGroup>
+        </div>
       ) : (
         <EmptyState
           icon={BookOpen}
           title="No courses found"
           description="Try loosening your filters or searching with different keywords."
+          action={
+            category !== 'All' || level !== 'All' || Boolean(searchParams.get('search')) ? (
+              <Button variant="secondary" size="sm" onClick={clearAllFilters}>
+                Clear filters
+              </Button>
+            ) : undefined
+          }
         />
       )}
 
@@ -168,7 +227,7 @@ export const CoursesGridPage: React.FC = () => {
           <Button variant="secondary" size="sm" className="min-h-[44px]" disabled={page <= 1} onClick={() => updateParam('page', String(page - 1))}>
             <ChevronLeft className="size-4" aria-hidden="true" /> Previous
           </Button>
-          <span className="text-xs text-ink-muted tabular-nums">Page {data.pagination.page} of {data.pagination.totalPages}</span>
+          <span className="font-mono text-xs text-ink-muted tabular-nums">Page {data.pagination.page} of {data.pagination.totalPages}</span>
           <Button variant="secondary" size="sm" className="min-h-[44px]" disabled={page >= data.pagination.totalPages} onClick={() => updateParam('page', String(page + 1))}>
             Next <ChevronRight className="size-4" aria-hidden="true" />
           </Button>

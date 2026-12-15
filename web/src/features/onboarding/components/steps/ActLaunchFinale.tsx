@@ -21,6 +21,7 @@ import { Button } from '@/shared/ui/Button';
 import { Card } from '@/shared/ui/Card';
 import { MetricTile } from '@/shared/ui/MetricTile';
 import { RadialRing } from '@/shared/ui/RadialRing';
+import { CountUpNumber } from '@/shared/motion';
 import type { LiveCardDraftState, OnboardingData } from '../../types';
 import { onboardingSfx } from '../../utils/soundEffects';
 
@@ -124,7 +125,13 @@ export const ActLaunchFinale: React.FC<ActLaunchFinaleProps> = ({
           strokeWidth={8}
           className={draft.readinessPct >= 80 ? 'text-status-approved' : 'text-brand'}
           label={`Profile readiness ${draft.readinessPct} percent`}
-        />
+        >
+          <CountUpNumber
+            value={draft.readinessPct}
+            suffix="%"
+            className="font-ui text-headline-sm font-bold text-ink"
+          />
+        </RadialRing>
       </div>
 
       {/* MetricTile Readiness Scorecard */}

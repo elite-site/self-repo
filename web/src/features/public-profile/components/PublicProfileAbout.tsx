@@ -1,6 +1,7 @@
 import React from 'react';
 import { Video as VideoIcon } from 'lucide-react';
 import { resolveMediaUrl } from '@/shared/api';
+import { BentoCard, KineticHeading } from '@/shared/motion';
 import { PublicIntroVideo } from '../types';
 
 interface PublicProfileAboutProps {
@@ -19,42 +20,46 @@ export const PublicProfileAbout: React.FC<PublicProfileAboutProps> = ({
   return (
     <section id="about" className="scroll-mt-24 border-t border-edge pt-10">
       <div className="mb-6">
-        <h2 className="font-display text-2xl font-bold tracking-[-0.025em] text-ink sm:text-3xl">
+        <KineticHeading
+          as="h2"
+          kicker="Narrative & Video"
+          className="text-2xl font-bold tracking-[-0.03em] sm:text-3xl"
+        >
           About &amp; Introduction
-        </h2>
+        </KineticHeading>
       </div>
 
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
         {/* Left: About Me & Features */}
         <div className="space-y-6 lg:col-span-6">
           {bio ? (
-            <div className="space-y-3 rounded-2xl border border-edge bg-surface p-6">
+            <BentoCard className="space-y-3 p-6">
               <h3 className="font-display text-base font-bold text-ink">About Me</h3>
               <p className="max-w-[65ch] whitespace-pre-line text-body-md leading-relaxed text-ink-secondary">
                 {bio}
               </p>
-            </div>
+            </BentoCard>
           ) : null}
 
           {specialQualities ? (
-            <div className="space-y-2 rounded-2xl border border-edge bg-surface-sunken p-5">
+            <BentoCard className="space-y-2 bg-surface-sunken p-5">
               <h3 className="font-display text-sm font-bold text-ink">Special Qualities</h3>
               <p className="max-w-[65ch] whitespace-pre-line text-sm leading-relaxed text-ink-secondary">
                 {specialQualities}
               </p>
-            </div>
+            </BentoCard>
           ) : null}
         </div>
 
         {/* Right: Introduction Video Player */}
         <div className="lg:col-span-6 print:hidden">
-          <div className="space-y-4 rounded-2xl border border-edge bg-surface p-5">
+          <BentoCard className="space-y-4 p-5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <VideoIcon size={18} className="text-ink-brand" aria-hidden="true" />
                 <h3 className="font-display text-base font-bold text-ink">Introduction Video</h3>
               </div>
-              <span className="font-mono text-[11px] text-ink-muted">Faculty Verified</span>
+              <span className="font-mono text-[11px] text-ink-muted">60s Pitch</span>
             </div>
 
             {introVideo?.streamUrl ? (
@@ -93,7 +98,7 @@ export const PublicProfileAbout: React.FC<PublicProfileAboutProps> = ({
                 </p>
               </div>
             )}
-          </div>
+          </BentoCard>
         </div>
       </div>
     </section>

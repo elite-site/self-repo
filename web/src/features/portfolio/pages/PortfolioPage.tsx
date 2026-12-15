@@ -1,137 +1,74 @@
-import React, { useRef } from 'react';
-import { Routes, Route, NavLink, Navigate, useLocation, Link } from 'react-router-dom';
-import { FolderGit2, Award, FileBadge, Sparkles, ExternalLink } from 'lucide-react';
+import React from 'react';
+import { Routes, Route, Navigate, Link } from 'react-router-dom';
+import { Sparkles, ExternalLink, Github } from 'lucide-react';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
+import { KineticHeading } from '@/shared/motion';
 import { ProjectsTab, AchievementsTab, CertificatesTab } from '../components';
 
-const tabs = [
-  { id: 'projects', label: 'Projects', href: '/portfolio/projects', icon: FolderGit2 },
-  { id: 'achievements', label: 'Achievements', href: '/portfolio/achievements', icon: Award },
-  { id: 'certificates', label: 'Certificates', href: '/portfolio/certificates', icon: FileBadge },
-] as const;
-
 export const PortfolioPage: React.FC = () => {
-  const tabsRef = useRef<HTMLDivElement>(null);
-  const location = useLocation();
-
-  const activeTab = tabs.find((tab) => location.pathname.startsWith(tab.href))?.id ?? 'projects';
-
-  const handleKeyDown = (e: React.KeyboardEvent, index: number) => {
-    let newIndex: number;
-    if (e.key === 'ArrowRight') {
-      newIndex = (index + 1) % tabs.length;
-    } else if (e.key === 'ArrowLeft') {
-      newIndex = (index - 1 + tabs.length) % tabs.length;
-    } else if (e.key === 'Home') {
-      newIndex = 0;
-    } else if (e.key === 'End') {
-      newIndex = tabs.length - 1;
-    } else {
-      return;
-    }
-    e.preventDefault();
-    tabsRef.current?.querySelectorAll<HTMLElement>('[role="tab"]')[newIndex]?.focus();
-  };
-
   return (
-    <div className="space-y-8 text-left page-enter max-w-6xl mx-auto pb-10">
+    <div className="mx-auto max-w-6xl space-y-8 pb-[calc(6.5rem+var(--safe-area-bottom))] text-left md:pb-10">
       {/* 1. ASYMMETRICAL PORTFOLIO SUMMARY HEADER */}
       <AsymGrid>
         <AsymFeatured cols="8">
           <header className="space-y-3">
-            <span className="badge badge-brand text-xs font-semibold">Engineering Excellence</span>
-            <h1 className="font-heading text-headline-xl-mobile font-bold text-ink sm:text-headline-xl">
+            <KineticHeading
+              as="h1"
+              indexLabel="02"
+              kicker="Showcase Archive"
+              className="text-headline-xl-mobile sm:text-headline-xl"
+            >
               Student Portfolio
-            </h1>
-            <p className="text-body-md text-ink-secondary max-w-2xl">
+            </KineticHeading>
+            <p className="max-w-2xl text-body-md text-ink-secondary">
               Curate and showcase your top GitHub open-source repositories, verified certifications, and honors for recruiter review.
             </p>
           </header>
-
-          <div
-            ref={tabsRef}
-            role="tablist"
-            aria-label="Portfolio sections"
-            className="flex gap-3 overflow-x-auto pt-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            {tabs.map((tab, index) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <NavLink
-                  key={tab.id}
-                  to={tab.href}
-                  role="tab"
-                  id={`tab-${tab.id}`}
-                  aria-selected={isActive}
-                  aria-controls={`panel-${tab.id}`}
-                  tabIndex={isActive ? 0 : -1}
-                  onKeyDown={(e) => handleKeyDown(e, index)}
-                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold transition-all duration-quick shrink-0 min-h-[44px] ${
-                    isActive
-                      ? 'bg-brand text-on-primary shadow-sm'
-                      : 'bg-surface border border-edge text-ink-secondary hover:text-ink hover:border-brand-ring hover:bg-surface-sunken'
-                  }`}
-                >
-                  <Icon size={16} aria-hidden="true" />
-                  <span>{tab.label}</span>
-                </NavLink>
-              );
-            })}
-          </div>
         </AsymFeatured>
 
         <AsymSide cols="4">
-          <AsymAccent className="flex flex-col justify-between h-full">
-            <div className="space-y-2">
-              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand">
-                <Sparkles size={14} aria-hidden="true" />
-                Recruiter Showcase
-              </span>
-              <p className="text-body-xs text-ink-secondary leading-relaxed">
+          <AsymAccent className="flex h-full flex-col justify-between gap-4 shadow-none hover:translate-y-0 hover:shadow-none">
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 font-mono text-label-xs font-bold uppercase tracking-[0.12em] text-ink-brand">
+                  <Sparkles size={14} aria-hidden="true" />
+                  Recruiter Showcase
+                </span>
+                <span className="rounded-full border border-brand/25 bg-surface/80 px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-ink-brand">
+                  LIVE
+                </span>
+              </div>
+              <p className="text-body-sm leading-relaxed text-ink-secondary">
                 Featured portfolio items appear directly on your public student profile and placement resume.
               </p>
             </div>
-            <div className="mt-4 pt-3 border-t border-brand/20 flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-brand/20 pt-3">
               <Link
                 to="/profile"
-                className="text-label-xs font-semibold text-brand hover:underline inline-flex items-center gap-1"
+                viewTransition
+                className="inline-flex min-h-[44px] items-center gap-1.5 font-ui text-label-sm font-semibold text-ink-brand hover:underline"
               >
                 <span>View My Profile</span>
-                <ExternalLink size={12} aria-hidden="true" />
+                <ExternalLink size={13} aria-hidden="true" />
+              </Link>
+              <Link
+                to="/github"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-edge bg-surface px-3 py-1.5 font-ui text-label-xs font-semibold text-ink hover:border-brand-ring"
+              >
+                <Github size={13} aria-hidden="true" />
+                <span>GitHub Sync</span>
               </Link>
             </div>
           </AsymAccent>
         </AsymSide>
       </AsymGrid>
 
-      {/* 2. TAB PANELS */}
+      {/* 2. SECTION CONTENT */}
       <Routes>
         <Route path="/" element={<Navigate to="projects" replace />} />
-        <Route
-          path="projects"
-          element={
-            <div role="tabpanel" id="panel-projects" aria-labelledby="tab-projects">
-              <ProjectsTab />
-            </div>
-          }
-        />
-        <Route
-          path="achievements"
-          element={
-            <div role="tabpanel" id="panel-achievements" aria-labelledby="tab-achievements">
-              <AchievementsTab />
-            </div>
-          }
-        />
-        <Route
-          path="certificates"
-          element={
-            <div role="tabpanel" id="panel-certificates" aria-labelledby="tab-certificates">
-              <CertificatesTab />
-            </div>
-          }
-        />
+        <Route path="projects" element={<ProjectsTab />} />
+        <Route path="achievements" element={<AchievementsTab />} />
+        <Route path="certificates" element={<CertificatesTab />} />
       </Routes>
     </div>
   );

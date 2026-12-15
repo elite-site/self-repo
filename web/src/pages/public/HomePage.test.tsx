@@ -1,7 +1,8 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { StudentSession } from '@/shared/types';
 import { HomePage } from './HomePage';
 
 vi.mock('@/shared/layout/Navbar', () => ({
@@ -10,14 +11,24 @@ vi.mock('@/shared/layout/Navbar', () => ({
 vi.mock('@/shared/layout/Footer', () => ({
   Footer: () => <footer data-testid="footer" />,
 }));
+
+const mockGetStudentIndex = vi.fn().mockResolvedValue([]);
+const mockGetPublicStudent = vi.fn().mockResolvedValue(null);
+
 vi.mock('@/features/directory/api', () => ({
   directoryApi: {
-    getPublicRandomStudents: vi.fn().mockResolvedValue({ spotlight: [], strip: [] }),
+    getStudentIndex: (...args: unknown[]) => mockGetStudentIndex(...args),
     getPublicStudents: vi.fn().mockResolvedValue({ students: [], total: 0 }),
   },
 }));
 
-const renderHome = async (session: any = null) => {
+vi.mock('@/features/public-profile/api', () => ({
+  publicProfileApi: {
+    getPublicStudent: (...args: unknown[]) => mockGetPublicStudent(...args),
+  },
+}));
+
+const renderHome = async (session: StudentSession | null = null) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -31,15 +42,27 @@ const renderHome = async (session: any = null) => {
 };
 
 describe('HomePage (public landing)', () => {
-  it('states a value proposition instead of only naming the institution', async () => {
-    await renderHome();
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+    mockGetStudentIndex.mockResolvedValue([]);
+    mockGetPublicStudent.mockResolvedValue(null);
+  });
+
+  it('states a value proposition without student counts, SSO details, or section numbering', async () => {
+    const { container } = await renderHome();
     const h1 = screen.getByRole('heading', { level: 1 });
 
     expect(h1).toBeInTheDocument();
-    // The old headline shouted the product name in all caps.
     expect(h1.textContent).not.toMatch(/^ELITE STUDENT PORTAL$/);
-    // The old subtext was the institution name and nothing else.
-    expect(screen.getByText(/Browse verified profiles/i)).toBeInTheDocument();
+    expect(screen.getByText(/Browse student profiles/i)).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/Google Workspace SSO/i);
+    expect(container.textContent).not.toMatch(/verified portfolios live/i);
+    expect(container.textContent).not.toMatch(/GitHub Verified/i);
+    expect(screen.queryByText('01')).not.toBeInTheDocument();
+    expect(screen.queryByText('02')).not.toBeInTheDocument();
+    expect(screen.queryByText('03')).not.toBeInTheDocument();
+    expect(screen.queryByText('04')).not.toBeInTheDocument();
   });
 
   it('renders the hero search as a labelled control, not an unlabelled box', async () => {
@@ -61,11 +84,64 @@ describe('HomePage (public landing)', () => {
     const { container } = await renderHome();
 
     expect(screen.getByRole('link', { name: /browse directory/i })).toBeInTheDocument();
-    // The old hero separated the two CTAs with a hairline and the word "or".
     expect(container.textContent).not.toMatch(/>or</);
   });
 
-  it('highlights the verified department roster in spotlight', async () => {
+  it('rotates one student at a time from the client-side index with their respective links', async () => {
+    mockGetStudentIndex.mockResolvedValue([
+      {
+        id: 'stu-1',
+        rollNo: '23B81A1201',
+        name: 'Aarav Verma',
+        year: 3,
+        section: 'A',
+        skills: ['TypeScript', 'React'],
+      },
+      {
+        id: 'stu-2',
+        rollNo: '23B81A1202',
+        name: 'Diya Nair',
+        year: 3,
+        section: 'A',
+        skills: ['Python', 'FastAPI'],
+      },
+    ]);
+
+    mockGetPublicStudent.mockImplementation(async (rollNo: string) => ({
+      id: rollNo === '23B81A1201' ? 'stu-1' : 'stu-2',
+      rollNo,
+      name: rollNo === '23B81A1201' ? 'Aarav Verma' : 'Diya Nair',
+      profile: {
+        biography: `Bio for ${rollNo}`,
+        githubUrl: `https://github.com/${rollNo.toLowerCase()}`,
+        linkedinUrl: `https://www.linkedin.com/in/${rollNo.toLowerCase()}`,
+        portfolioUrl: `https://${rollNo.toLowerCase()}.dev`,
+      },
+      resumes: [{ id: 'res-1', viewUrl: `/api/public/media/resume/${rollNo}` }],
+      introVideo: { streamUrl: `/api/public/videos/stream/${rollNo}` },
+    }));
+
+    await renderHome();
+
+    const nextBtn = await screen.findByRole('button', { name: /next student/i });
+    expect(nextBtn).toBeInTheDocument();
+
+    // Respective student links appear around the hero card without "Verified"
+    await waitFor(() => {
+      expect(screen.getAllByRole('link', { name: /^LinkedIn$/i }).length).toBeGreaterThan(0);
+      expect(screen.getAllByRole('link', { name: /^Resume$/i }).length).toBeGreaterThan(0);
+    });
+
+    const firstRoll = screen.getAllByText(/23B81A120[12]/)[0].textContent;
+    fireEvent.click(nextBtn);
+
+    await waitFor(() => {
+      const updatedRoll = screen.getAllByText(/23B81A120[12]/)[0].textContent;
+      expect(updatedRoll).not.toBe(firstRoll);
+    });
+  });
+
+  it('highlights the department roster in spotlight', async () => {
     await renderHome();
 
     expect(screen.getByText(/Department Spotlight/i)).toBeInTheDocument();

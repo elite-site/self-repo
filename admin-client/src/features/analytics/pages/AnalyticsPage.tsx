@@ -7,6 +7,7 @@ import { YearDistributionCard } from '../components/YearDistributionCard';
 import { EngagementIndexCard } from '../components/EngagementIndexCard';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymGrid';
 import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryGrid';
+import { CountUpNumber, KineticHeading, MorphActionButton } from '@/shared/motion';
 
 export const AnalyticsPage: React.FC = () => {
   const { data, loading, error, refreshing, loadAnalytics } = useAnalytics();
@@ -28,14 +29,13 @@ export const AnalyticsPage: React.FC = () => {
         </div>
         <h3 className="text-lg font-bold text-ink mb-2">Analytics Unavailable</h3>
         <p className="text-sm text-ink-muted mb-6">{error || 'Could not retrieve statistics.'}</p>
-        <button
-          type="button"
+        <MorphActionButton
+          status="idle"
           onClick={() => loadAnalytics(true)}
-          className="btn btn-primary min-h-[44px] px-4 py-2 text-sm font-semibold rounded-lg inline-flex items-center gap-2 cursor-pointer shadow-sm"
-        >
-          <RefreshCw className="w-4 h-4" />
-          Retry Connection
-        </button>
+          variant="primary"
+          idleLabel="Retry Connection"
+          icon={<RefreshCw className="w-4 h-4" />}
+        />
       </div>
     );
   }
@@ -50,30 +50,28 @@ export const AnalyticsPage: React.FC = () => {
     : 0;
 
   return (
-    <div className="space-y-8 animate-fade-in-up">
+    <div className="space-y-8">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-3 border-b border-edge">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-display">
-            System Intelligence & Analytics
-          </h1>
-          <p className="text-sm text-ink-secondary mt-1">
-            Aggregated cross-module performance metrics, submissions, and portfolio growth.
-          </p>
-        </div>
+        <KineticHeading
+          as="h1"
+          kicker="INTELLIGENCE · TELEMETRY"
+          subtitle="Aggregated cross-module performance metrics, submissions, and portfolio growth."
+        >
+          System Intelligence &amp; Analytics
+        </KineticHeading>
         <div className="flex items-center gap-3 shrink-0">
           <span className="text-xs font-mono tabular-nums text-ink-muted hidden sm:inline">
             Updated {new Date(data.timestamp).toLocaleTimeString()}
           </span>
-          <button
-            type="button"
+          <MorphActionButton
+            status={refreshing ? 'loading' : 'idle'}
             onClick={() => loadAnalytics(true)}
-            disabled={refreshing}
-            className="btn btn-secondary min-h-[44px] inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold cursor-pointer disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-brand' : ''}`} />
-            <span>Refresh</span>
-          </button>
+            variant="secondary"
+            idleLabel="Refresh"
+            loadingLabel="Refreshing…"
+            icon={<RefreshCw className="w-3.5 h-3.5" />}
+          />
         </div>
       </div>
 
@@ -96,23 +94,29 @@ export const AnalyticsPage: React.FC = () => {
                   Cohort Velocity
                 </span>
                 <span className="text-xs font-mono tabular-nums font-bold text-brand-soft-text">
-                  {summary.totalStudents} Registered
+                  <CountUpNumber value={summary.totalStudents} /> Registered
                 </span>
               </div>
 
-              <h2 className="text-lg font-bold text-ink">Platform Adoption Health</h2>
+              <h2 className="font-display text-lg font-bold text-ink">Platform Adoption Health</h2>
               <p className="mt-1 text-xs sm:text-sm text-ink-secondary leading-relaxed">
-                Active student conversion rate is running at <strong className="font-mono tabular-nums text-ink">{profileRate}%</strong> with <strong className="font-mono tabular-nums text-ink">{submissionRate}%</strong> introduction video submission turnout.
+                Active student conversion rate is running at{' '}
+                <strong className="font-mono tabular-nums text-ink">{profileRate}%</strong> with{' '}
+                <strong className="font-mono tabular-nums text-ink">{submissionRate}%</strong> introduction video submission turnout.
               </p>
 
               <div className="mt-4 pt-3 border-t border-brand/20 grid grid-cols-2 gap-3 text-left">
-                <div className="p-2.5 rounded-lg bg-surface/60 border border-brand/10">
+                <div className="p-2.5 rounded-lg bg-surface/65 border border-brand/10">
                   <span className="text-xs text-ink-muted block">Profile Yield</span>
-                  <span className="text-xl font-mono font-bold text-ink tabular-nums">{profileRate}%</span>
+                  <span className="text-xl font-mono font-bold text-ink tabular-nums">
+                    <CountUpNumber value={profileRate} suffix="%" />
+                  </span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-surface/60 border border-brand/10">
+                <div className="p-2.5 rounded-lg bg-surface/65 border border-brand/10">
                   <span className="text-xs text-ink-muted block">Video Yield</span>
-                  <span className="text-xl font-mono font-bold text-ink tabular-nums">{submissionRate}%</span>
+                  <span className="text-xl font-mono font-bold text-ink tabular-nums">
+                    <CountUpNumber value={submissionRate} suffix="%" />
+                  </span>
                 </div>
               </div>
             </div>

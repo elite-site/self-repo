@@ -1,6 +1,7 @@
 import React from 'react';
 import { Search } from 'lucide-react';
 import { EventItem } from '@/features/events/types';
+import { MorphFilterBar } from '@/shared/motion';
 
 export interface RegistrationFiltersProps {
   events: EventItem[];
@@ -42,7 +43,40 @@ export const RegistrationFilters: React.FC<RegistrationFiltersProps> = ({
   onSearchSubmit,
 }) => {
   return (
-    <div className="bg-surface p-4 rounded-lg border border-edge space-y-3 shadow-xs">
+    <div className="bg-surface p-4 rounded-2xl border border-edge space-y-3 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <MorphFilterBar
+          ariaLabel="Filter by registration status"
+          value={selectedStatus}
+          onChange={(status) => {
+            setSelectedStatus(status);
+            setPage(1);
+          }}
+          options={[
+            { id: 'ALL', label: 'All' },
+            { id: 'CONFIRMED', label: 'Confirmed' },
+            { id: 'PENDING', label: 'Pending' },
+            { id: 'WAITLISTED', label: 'Waitlisted' },
+            { id: 'CANCELLED', label: 'Cancelled' },
+            { id: 'REJECTED', label: 'Rejected' },
+          ]}
+        />
+
+        <MorphFilterBar<'all' | 'team' | 'solo'>
+          ariaLabel="Filter by participation mode"
+          value={selectedTeamFilter}
+          onChange={(mode) => {
+            setSelectedTeamFilter(mode);
+            setPage(1);
+          }}
+          options={[
+            { id: 'all', label: 'Team & Solo' },
+            { id: 'team', label: 'In Team' },
+            { id: 'solo', label: 'Solo Only' },
+          ]}
+        />
+      </div>
+
       <form onSubmit={onSearchSubmit} className="flex flex-col md:flex-row gap-3">
         {/* Search bar */}
         <div className="relative flex-1">
@@ -52,19 +86,20 @@ export const RegistrationFilters: React.FC<RegistrationFiltersProps> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by student name, roll number, email, or team name…"
-            className="w-full pl-10 pr-4 py-2 text-xs bg-surface-sunken border border-edge rounded-xl focus:outline-none focus:border-status-rejected"
+            className="w-full min-h-[44px] pl-10 pr-4 py-2 text-xs bg-surface-sunken border border-edge rounded-xl focus:outline-none focus:border-brand"
           />
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
           {/* Event Filter */}
           <select
+            aria-label="Filter by event"
             value={selectedEventId}
             onChange={(e) => {
               setSelectedEventId(e.target.value);
               setPage(1);
             }}
-            className="px-3 py-2 text-xs font-semibold bg-surface-sunken border border-edge rounded-xl text-ink focus:outline-none focus:border-status-rejected cursor-pointer"
+            className="min-h-[44px] px-3 py-2 text-xs font-semibold bg-surface-sunken border border-edge rounded-xl text-ink focus:outline-none focus:border-brand cursor-pointer"
           >
             <option value="all">All Events</option>
             {events.map((ev) => (
@@ -74,31 +109,15 @@ export const RegistrationFilters: React.FC<RegistrationFiltersProps> = ({
             ))}
           </select>
 
-          {/* Status Filter */}
-          <select
-            value={selectedStatus}
-            onChange={(e) => {
-              setSelectedStatus(e.target.value);
-              setPage(1);
-            }}
-            className="px-3 py-2 text-xs font-semibold bg-surface-sunken border border-edge rounded-xl text-ink focus:outline-none focus:border-status-rejected cursor-pointer"
-          >
-            <option value="ALL">All Statuses</option>
-            <option value="CONFIRMED">Confirmed</option>
-            <option value="PENDING">Pending Review</option>
-            <option value="WAITLISTED">Waitlisted</option>
-            <option value="CANCELLED">Cancelled</option>
-            <option value="REJECTED">Rejected</option>
-          </select>
-
           {/* Year Filter */}
           <select
+            aria-label="Filter by year"
             value={selectedYear}
             onChange={(e) => {
               setSelectedYear(e.target.value);
               setPage(1);
             }}
-            className="px-3 py-2 text-xs font-semibold bg-surface-sunken border border-edge rounded-xl text-ink focus:outline-none focus:border-status-rejected cursor-pointer"
+            className="min-h-[44px] px-3 py-2 text-xs font-semibold bg-surface-sunken border border-edge rounded-xl text-ink focus:outline-none focus:border-brand cursor-pointer"
           >
             <option value="ALL">All Years</option>
             <option value="1">Year 1</option>
@@ -109,12 +128,13 @@ export const RegistrationFilters: React.FC<RegistrationFiltersProps> = ({
 
           {/* Section Filter */}
           <select
+            aria-label="Filter by section"
             value={selectedSection}
             onChange={(e) => {
               setSelectedSection(e.target.value);
               setPage(1);
             }}
-            className="px-3 py-2 text-xs font-semibold bg-surface-sunken border border-edge rounded-xl text-ink focus:outline-none focus:border-status-rejected cursor-pointer"
+            className="min-h-[44px] px-3 py-2 text-xs font-semibold bg-surface-sunken border border-edge rounded-xl text-ink focus:outline-none focus:border-brand cursor-pointer"
           >
             <option value="ALL">All Sections</option>
             <option value="A">Section A</option>
@@ -123,25 +143,11 @@ export const RegistrationFilters: React.FC<RegistrationFiltersProps> = ({
             <option value="D">Section D</option>
           </select>
 
-          {/* Team/Solo Filter */}
-          <select
-            value={selectedTeamFilter}
-            onChange={(e) => {
-              setSelectedTeamFilter(e.target.value as any);
-              setPage(1);
-            }}
-            className="px-3 py-2 text-xs font-semibold bg-surface-sunken border border-edge rounded-xl text-ink focus:outline-none focus:border-status-rejected cursor-pointer"
-          >
-            <option value="all">Team & Solo</option>
-            <option value="team">In Team</option>
-            <option value="solo">Solo Only</option>
-          </select>
-
           {hasActiveFilters && (
             <button
               type="button"
               onClick={onResetFilters}
-              className="px-3 py-2 text-xs font-bold text-status-rejected hover:bg-status-bg-rejected rounded-xl transition-colors cursor-pointer"
+              className="min-h-[44px] px-3.5 py-2 text-xs font-bold text-status-rejected hover:bg-status-bg-rejected rounded-xl transition-colors cursor-pointer"
             >
               Reset
             </button>

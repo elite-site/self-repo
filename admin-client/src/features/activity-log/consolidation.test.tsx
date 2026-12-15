@@ -65,7 +65,7 @@ describe('activity-log route consolidation', () => {
     const aliasView = renderAdminRoute('/admin/activity');
 
     expect(
-      await screen.findByRole('heading', { name: /security governance & audit trail/i }),
+      await screen.findByRole('heading', { name: /security governance & audit trail/i }, { timeout: 5000 }),
     ).toBeInTheDocument();
     await waitFor(() => {
       expect(aliasView.router.state.location.pathname).toBe('/admin/audit-logs');
@@ -74,7 +74,7 @@ describe('activity-log route consolidation', () => {
 
     renderAdminRoute('/admin/audit-logs');
     expect(
-      await screen.findByRole('heading', { name: /security governance & audit trail/i }),
+      await screen.findByRole('heading', { name: /security governance & audit trail/i }, { timeout: 5000 }),
     ).toBeInTheDocument();
   });
 

@@ -4,6 +4,14 @@ import { useEmailHistory } from '../hooks/useEmailHistory';
 import { EmailRunsTable } from '../components/EmailRunsTable';
 import { EmailLogsTable } from '../components/EmailLogsTable';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymGrid';
+import {
+  BentoCard,
+  CountUpNumber,
+  KineticHeading,
+  MorphActionButton,
+  MorphFilterBar,
+  ViewModeStage,
+} from '@/shared/motion';
 
 export const EmailHistoryPage: React.FC = () => {
   const {
@@ -41,45 +49,43 @@ export const EmailHistoryPage: React.FC = () => {
   const successfulRuns = automationRuns.filter((r) => r.status === 'COMPLETED').length;
 
   return (
-    <div className="space-y-8 animate-fade-in-up">
+    <div className="space-y-8">
       {/* 1. ASYMMETRICAL TOP SECTION */}
       <AsymGrid>
         <AsymFeatured cols={8}>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-edge">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-display">
-                Outbound Mail Dispatch Logs
-              </h1>
-              <p className="text-xs sm:text-sm text-ink-secondary mt-1">
-                Forensic audit trail of triggered emails, batch automations, and delivery status verification.
-              </p>
-            </div>
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-3 border-b border-edge">
+            <KineticHeading
+              kicker="MAIL TELEMETRY"
+              subtitle="Forensic audit trail of triggered emails, batch automations, and delivery status verification."
+            >
+              Outbound Mail Dispatch Logs
+            </KineticHeading>
             <div className="flex items-center gap-3 self-start sm:self-auto shrink-0">
-              <button
+              <MorphActionButton
+                status={refreshing ? 'loading' : 'idle'}
+                idleLabel="Refresh"
+                loadingLabel="Refreshing"
+                variant="secondary"
+                icon={<RefreshCw className="w-3.5 h-3.5" />}
                 onClick={() => loadHistory(true)}
-                disabled={refreshing}
-                className="btn btn-secondary min-h-[44px] px-3.5 inline-flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-brand' : ''}`} />
-                <span>Refresh</span>
-              </button>
+              />
             </div>
           </div>
 
           {/* Quick Metrics Strip */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-1">
-            <div className="p-3.5 rounded-xl bg-surface border border-edge shadow-xs card-hover">
+            <BentoCard className="p-4">
               <span className="text-xs text-ink-muted block font-medium">Recorded Runs</span>
-              <span className="text-2xl font-mono font-bold text-ink tabular-nums">{automationRuns.length}</span>
-            </div>
-            <div className="p-3.5 rounded-xl bg-surface border border-edge shadow-xs card-hover">
+              <CountUpNumber value={automationRuns.length} className="mt-1 block text-2xl font-bold text-ink" />
+            </BentoCard>
+            <BentoCard className="p-4">
               <span className="text-xs text-ink-muted block font-medium">Completed Runs</span>
-              <span className="text-2xl font-mono font-bold text-status-approved tabular-nums">{successfulRuns}</span>
-            </div>
-            <div className="p-3.5 rounded-xl bg-surface border border-edge shadow-xs card-hover col-span-2 sm:col-span-1">
+              <CountUpNumber value={successfulRuns} className="mt-1 block text-2xl font-bold text-status-approved" />
+            </BentoCard>
+            <BentoCard className="p-4 col-span-2 sm:col-span-1">
               <span className="text-xs text-ink-muted block font-medium">Individual Logs</span>
-              <span className="text-2xl font-mono font-bold text-brand tabular-nums">{emailLogs.length}</span>
-            </div>
+              <CountUpNumber value={emailLogs.length} className="mt-1 block text-2xl font-bold text-brand" />
+            </BentoCard>
           </div>
         </AsymFeatured>
 
@@ -120,31 +126,25 @@ export const EmailHistoryPage: React.FC = () => {
 
       {/* 2. CONTROLS BAR: VIEW SWITCHER + SEARCH */}
       <div className="surface p-4 rounded-xl border border-edge shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        {/* View Switcher Chips */}
-        <div className="inline-flex p-1 bg-surface-sunken border border-edge rounded-xl self-start">
-          <button
-            onClick={() => setActiveView('runs')}
-            className={`flex items-center gap-2 px-4 py-2 min-h-[36px] rounded-lg text-xs font-bold transition-all duration-quick cursor-pointer ${
-              activeView === 'runs'
-                ? 'bg-brand text-on-primary shadow-xs'
-                : 'text-ink-secondary hover:text-ink hover:bg-surface'
-            }`}
-          >
-            <Zap className="w-3.5 h-3.5" />
-            <span>Workflow Runs ({automationRuns.length})</span>
-          </button>
-          <button
-            onClick={() => setActiveView('logs')}
-            className={`flex items-center gap-2 px-4 py-2 min-h-[36px] rounded-lg text-xs font-bold transition-all duration-quick cursor-pointer ${
-              activeView === 'logs'
-                ? 'bg-brand text-on-primary shadow-xs'
-                : 'text-ink-secondary hover:text-ink hover:bg-surface'
-            }`}
-          >
-            <Mail className="w-3.5 h-3.5" />
-            <span>Individual Messages ({emailLogs.length})</span>
-          </button>
-        </div>
+        <MorphFilterBar<'runs' | 'logs'>
+          ariaLabel="Email dispatch history view"
+          value={activeView}
+          onChange={setActiveView}
+          options={[
+            {
+              id: 'runs',
+              label: 'Workflow Runs',
+              count: automationRuns.length,
+              icon: <Zap className="w-3.5 h-3.5" />,
+            },
+            {
+              id: 'logs',
+              label: 'Individual Messages',
+              count: emailLogs.length,
+              icon: <Mail className="w-3.5 h-3.5" />,
+            },
+          ]}
+        />
 
         {/* Filter Input */}
         <div className="relative w-full sm:w-80">
@@ -154,7 +154,7 @@ export const EmailHistoryPage: React.FC = () => {
             placeholder={activeView === 'runs' ? 'Search by workflow name, trigger...' : 'Search recipient email, template...'}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="input pl-9 pr-3 text-xs min-h-[40px] w-full"
+            className="input pl-9 pr-3 text-xs min-h-[44px] w-full"
           />
         </div>
       </div>
@@ -167,13 +167,15 @@ export const EmailHistoryPage: React.FC = () => {
       )}
 
       {/* 3. TABLE VIEW WITH TABLE-RESPONSIVE CONTAINER-LEVEL SCROLLING */}
-      <div className="surface rounded-xl border border-edge overflow-hidden shadow-xs">
-        {activeView === 'runs' ? (
-          <EmailRunsTable runs={filteredRuns} />
-        ) : (
-          <EmailLogsTable logs={filteredLogs} />
-        )}
-      </div>
+      <ViewModeStage modeKey={activeView}>
+        <div className="surface rounded-xl border border-edge overflow-hidden shadow-xs">
+          {activeView === 'runs' ? (
+            <EmailRunsTable runs={filteredRuns} />
+          ) : (
+            <EmailLogsTable logs={filteredLogs} />
+          )}
+        </div>
+      </ViewModeStage>
     </div>
   );
 };

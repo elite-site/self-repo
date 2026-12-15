@@ -15,7 +15,7 @@ export function useCountUp(target: number, duration = 0.7): number {
     }
     const controls = animate(fromRef.current, target, {
       duration,
-      ease: 'easeOut',
+      ease: [0.4, 0, 0.2, 1],
       onUpdate: (value) => {
         fromRef.current = value;
         setDisplay(Math.round(value));

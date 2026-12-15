@@ -1,8 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Plus, FileText, Trash2, ExternalLink, Globe, EyeOff, Eye } from 'lucide-react';
 import { portfolioApi } from '../api';
 import { resolveMediaUrl } from '@/shared/api';
 import { Certificate } from '@/shared/types';
-import { Plus, Loader2, FileText, Trash2, ExternalLink, Globe, EyeOff } from 'lucide-react';
 import { useToast } from '@/shared/ui/Toast';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
 import { Modal } from '@/shared/ui/Modal';
@@ -11,6 +11,15 @@ import { ErrorState } from '@/shared/ui/ErrorState';
 import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryLayout';
 import { FileField } from '@/shared/ui/FileField';
 import { celebrate } from '@/shared/lib/celebrate';
+import {
+  BentoCard,
+  CountUpNumber,
+  KineticHeading,
+  MorphActionButton,
+  MorphFilterBar,
+  type MorphButtonStatus,
+} from '@/shared/motion';
+import { PortfolioPreviewModal } from './PortfolioPreviewModal';
 
 const statusBadge = (status: string) => {
   switch (status) {
@@ -28,6 +37,14 @@ const statusBadge = (status: string) => {
   }
 };
 
+function extractApiMessage(err: unknown, fallback: string): string {
+  if (typeof err === 'object' && err !== null && 'response' in err) {
+    const resp = (err as { response?: { data?: { message?: string } } }).response;
+    if (resp?.data?.message) return resp.data.message;
+  }
+  return fallback;
+}
+
 const FormSection: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <fieldset className="space-y-3">
     <legend className="text-label-sm uppercase tracking-wider text-ink-muted">{title}</legend>
@@ -35,15 +52,20 @@ const FormSection: React.FC<{ title: string; children: React.ReactNode }> = ({ t
   </fieldset>
 );
 
+type CertificateFilter = 'all' | 'public' | 'APPROVED' | 'PENDING';
+
 export const CertificatesTab: React.FC = () => {
   const { showToast } = useToast();
   const confirm = useConfirm();
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<CertificateFilter>('all');
+  const [previewCert, setPreviewCert] = useState<Certificate | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadSuccess, setUploadSuccess] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
   const [titleError, setTitleError] = useState<string | null>(null);
 
@@ -69,7 +91,7 @@ export const CertificatesTab: React.FC = () => {
   };
 
   useEffect(() => {
-    loadCertificates();
+    void loadCertificates();
   }, []);
 
   const handleOpenModal = () => {
@@ -79,6 +101,7 @@ export const CertificatesTab: React.FC = () => {
     setSelectedFile(null);
     setModalError(null);
     setTitleError(null);
+    setUploadSuccess(false);
     setModalOpen(true);
   };
 
@@ -93,6 +116,7 @@ export const CertificatesTab: React.FC = () => {
       return;
     }
     setUploading(true);
+    setUploadSuccess(false);
     setModalError(null);
 
     const formData = new FormData();
@@ -103,14 +127,18 @@ export const CertificatesTab: React.FC = () => {
 
     try {
       await portfolioApi.uploadCertificate(formData);
+      setUploadSuccess(true);
       setModalOpen(false);
       showToast(`${title.trim()} added.`);
       void celebrate('success');
-      loadCertificates();
-    } catch (err: any) {
-      const notice =
-        err.response?.data?.message || 'We could not upload this certificate. Your details are still here — try again.';
-      setModalError(notice);
+      void loadCertificates();
+    } catch (err: unknown) {
+      setModalError(
+        extractApiMessage(
+          err,
+          'We could not upload this certificate. Your details are still here — try again.',
+        ),
+      );
     } finally {
       setUploading(false);
     }
@@ -128,52 +156,103 @@ export const CertificatesTab: React.FC = () => {
     try {
       await portfolioApi.deleteCertificate(certificate.id);
       showToast('Certificate deleted.');
-      loadCertificates();
+      void loadCertificates();
     } catch {
       showToast('We could not delete that certificate. Try again.', 'error');
     }
   };
 
   const handleTogglePublic = async (id: string, newIsPublic: boolean) => {
-    // Optimistic UI update
     setCertificates((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, isPublic: newIsPublic } : c))
+      prev.map((c) => (c.id === id ? { ...c, isPublic: newIsPublic } : c)),
     );
     setTogglingId(id);
 
     try {
       await portfolioApi.setCertificatePublic(id, newIsPublic);
-    } catch (err: any) {
-      // Revert on failure
+    } catch (err: unknown) {
       setCertificates((prev) =>
-        prev.map((c) => (c.id === id ? { ...c, isPublic: !newIsPublic } : c))
+        prev.map((c) => (c.id === id ? { ...c, isPublic: !newIsPublic } : c)),
       );
-      const notice = err.response?.data?.message || 'We could not update the visibility of that certificate.';
-      showToast(notice, 'error');
+      showToast(
+        extractApiMessage(err, 'We could not update the visibility of that certificate.'),
+        'error',
+      );
     } finally {
       setTogglingId(null);
     }
   };
 
+  const publicCount = useMemo(() => certificates.filter((c) => c.isPublic).length, [certificates]);
+  const approvedCount = useMemo(
+    () => certificates.filter((c) => c.status === 'APPROVED').length,
+    [certificates],
+  );
+  const pendingCount = useMemo(
+    () => certificates.filter((c) => c.status === 'PENDING').length,
+    [certificates],
+  );
+
+  const filteredCertificates = useMemo(() => {
+    if (filter === 'public') return certificates.filter((c) => c.isPublic);
+    if (filter === 'APPROVED') return certificates.filter((c) => c.status === 'APPROVED');
+    if (filter === 'PENDING') {
+      return certificates.filter((c) => c.status === 'PENDING');
+    }
+    return certificates;
+  }, [certificates, filter]);
+
+  const filterItems = [
+    { value: 'all' as const, label: 'All', count: certificates.length },
+    { value: 'public' as const, label: 'Public', count: publicCount },
+    { value: 'APPROVED' as const, label: 'Approved', count: approvedCount },
+    { value: 'PENDING' as const, label: 'Under Review', count: pendingCount },
+  ];
+
+  const submitStatus: MorphButtonStatus = uploading
+    ? 'loading'
+    : uploadSuccess
+      ? 'success'
+      : modalError
+        ? 'error'
+        : 'idle';
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="font-heading text-headline-sm text-ink">
+          <KineticHeading as="h2" kicker="Verified Credentials" className="font-heading text-headline-sm text-ink">
             Certificates{' '}
-            <span className="font-sans text-body-sm font-normal text-ink-muted">{certificates.length}</span>
-          </h2>
+            <CountUpNumber
+              value={certificates.length}
+              className="text-body-sm font-normal text-ink-muted"
+            />
+          </KineticHeading>
           <p className="mt-0.5 text-body-sm text-ink-secondary">
             Course completions, professional licences and workshop credentials.
           </p>
         </div>
         {certificates.length > 0 && (
-          <button type="button" onClick={handleOpenModal} className="btn btn-primary shrink-0">
+          <button
+            type="button"
+            onClick={handleOpenModal}
+            className="btn btn-primary min-h-[44px] shrink-0 self-start sm:self-auto"
+          >
             <Plus size={16} strokeWidth={2} aria-hidden="true" />
             <span>Add certificate</span>
           </button>
         )}
       </div>
+
+      {certificates.length > 0 && (
+        <MorphFilterBar
+          items={filterItems}
+          value={filter}
+          onChange={setFilter}
+          layoutId="certificates-filter"
+          ariaLabel="Filter certificates"
+        />
+      )}
 
       {error && <ErrorState message={error} onRetry={loadCertificates} />}
 
@@ -198,116 +277,196 @@ export const CertificatesTab: React.FC = () => {
           title="No certificates uploaded yet"
           description="Add course completions, professional licences and exam scorecards. A PDF or image is optional — a title and issuer are enough to start."
           action={
-            <button type="button" onClick={handleOpenModal} className="btn btn-primary">
+            <button type="button" onClick={handleOpenModal} className="btn btn-primary min-h-[44px]">
               <Plus size={16} strokeWidth={2} aria-hidden="true" />
               <span>Add certificate</span>
             </button>
           }
         />
-      ) : certificates.length > 0 ? (
+      ) : filteredCertificates.length === 0 ? (
+        <EmptyState
+          icon={FileText}
+          title="No certificates match this filter"
+          description="Switch filters to see all uploaded certificates."
+        />
+      ) : (
         <MasonryGrid cols={3}>
-          {certificates.map((c) => (
+          {filteredCertificates.map((c) => (
             <MasonryItem key={c.id}>
-              <div className="surface card-lift rounded-2xl p-5 border border-edge shadow-xs transition-all duration-quick hover:-translate-y-0.5 hover:shadow-md flex flex-col h-full">
-              <div className="flex items-start justify-between gap-2">
-                {statusBadge(c.status || 'PENDING')}
-                <div className="flex items-center gap-0.5">
+              <BentoCard interactive spotlight className="flex h-full flex-col p-5">
+                <div className="flex items-start justify-between gap-2">
+                  {statusBadge(c.status || 'PENDING')}
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewCert(c)}
+                      className="btn btn-ghost min-h-[44px] min-w-[44px] px-2 text-ink-muted hover:text-ink"
+                      aria-label={`Preview ${c.title}`}
+                    >
+                      <Eye size={16} strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDelete(c)}
+                      className="btn btn-ghost min-h-[44px] min-w-[44px] px-2 text-ink-muted hover:text-status-rejected"
+                      aria-label={`Delete ${c.title}`}
+                    >
+                      <Trash2 size={15} strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                {c.thumbnailUrl && (
                   <button
                     type="button"
-                    onClick={() => handleDelete(c)}
-                    className="btn btn-ghost px-1.5 py-1 text-ink-muted hover:text-status-rejected"
-                    aria-label={`Delete ${c.title}`}
+                    onClick={() => setPreviewCert(c)}
+                    className="mt-3 block h-28 w-full cursor-pointer overflow-hidden rounded-lg border border-edge bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring"
+                    aria-label={`Preview ${c.title} thumbnail`}
                   >
-                    <Trash2 size={15} strokeWidth={1.75} aria-hidden="true" />
+                    <img
+                      src={resolveMediaUrl(c.thumbnailUrl)}
+                      alt={`Preview of ${c.title}`}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
+                )}
+
+                <div className="mt-3 min-w-0 flex-1">
+                  <h3 className="font-heading text-label-lg font-semibold text-ink" title={c.title}>
+                    {c.title}
+                  </h3>
+                  <p className="mt-0.5 text-body-sm text-ink-muted">{c.issuer || 'Issuing body'}</p>
+                  {c.status === 'CHANGES_REQUESTED' && (
+                    <p className="mt-2 rounded-lg border border-status-changes bg-status-bg-changes px-3 py-2 text-body-sm text-status-changes">
+                      <strong className="font-semibold">Faculty revision note: </strong>
+                      <span>{c.reviewNote || 'Changes were requested on this certificate.'}</span>
+                    </p>
+                  )}
+                </div>
+
+                <div className="mt-3 flex items-center justify-between gap-3 border-t border-edge pt-3">
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    {c.isPublic ? (
+                      <Globe size={14} strokeWidth={2} className="shrink-0 text-status-approved" aria-hidden="true" />
+                    ) : (
+                      <EyeOff size={14} strokeWidth={2} className="shrink-0 text-ink-muted" aria-hidden="true" />
+                    )}
+                    <span className="truncate text-label-md text-ink-secondary">
+                      {c.isPublic ? 'Public on profile' : 'Hidden from profile'}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleTogglePublic(c.id, !c.isPublic)}
+                    disabled={togglingId === c.id || c.status !== 'APPROVED'}
+                    aria-label={
+                      c.status === 'APPROVED'
+                        ? c.isPublic
+                          ? 'Hide from public profile'
+                          : 'Show on public profile'
+                        : 'Requires faculty approval to display publicly'
+                    }
+                    aria-pressed={c.isPublic}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-base ease-standard disabled:cursor-not-allowed disabled:opacity-40 ${
+                      c.isPublic ? 'bg-status-approved' : 'bg-edge'
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-surface ring-0 transition-transform duration-base ease-standard ${
+                        c.isPublic ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                      aria-hidden="true"
+                    />
                   </button>
                 </div>
-              </div>
 
-              {c.thumbnailUrl && (
-                <a
-                  href={resolveMediaUrl(c.viewUrl || c.fileUrl)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-3 block h-28 w-full overflow-hidden rounded-lg border border-edge bg-surface-sunken"
-                >
-                  <img
-                    src={resolveMediaUrl(c.thumbnailUrl)}
-                    alt={`Preview of ${c.title}`}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover"
-                  />
-                </a>
-              )}
-
-              <div className="mt-3 min-w-0 flex-1">
-                <h3 className="font-heading text-label-lg font-semibold text-ink" title={c.title}>
-                  {c.title}
-                </h3>
-                <p className="mt-0.5 text-body-sm text-ink-muted">{c.issuer || 'Issuing body'}</p>
-                {c.status === 'CHANGES_REQUESTED' && (
-                  <p className="mt-2 rounded-lg border border-status-changes bg-status-bg-changes px-3 py-2 text-body-sm text-status-changes">
-                    <strong className="font-semibold">Faculty revision note: </strong>
-                    <span>{c.reviewNote || 'Changes were requested on this certificate.'}</span>
-                  </p>
-                )}
-              </div>
-
-              <div className="mt-3 flex items-center justify-between gap-3 border-t border-edge pt-3">
-                <div className="flex min-w-0 items-center gap-1.5">
-                  {c.isPublic ? (
-                    <Globe size={14} strokeWidth={2} className="shrink-0 text-status-approved" aria-hidden="true" />
-                  ) : (
-                    <EyeOff size={14} strokeWidth={2} className="shrink-0 text-ink-muted" aria-hidden="true" />
-                  )}
-                  <span className="truncate text-label-md text-ink-secondary">
-                    {c.isPublic ? 'Public on profile' : 'Hidden from profile'}
-                  </span>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  {c.viewUrl || c.fileUrl ? (
+                    <a
+                      href={resolveMediaUrl(c.viewUrl || c.fileUrl)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-[44px] items-center gap-1 text-label-md font-semibold text-ink-brand hover:text-brand-hover"
+                    >
+                      <span>View file</span>
+                      <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
+                    </a>
+                  ) : null}
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleTogglePublic(c.id, !c.isPublic)}
-                  disabled={togglingId === c.id || c.status !== 'APPROVED'}
-                  aria-label={
-                    c.status === 'APPROVED'
-                      ? c.isPublic
-                        ? 'Hide from public profile'
-                        : 'Show on public profile'
-                      : 'Requires faculty approval to display publicly'
-                  }
-                  aria-pressed={c.isPublic}
-                  className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-base ease-standard disabled:cursor-not-allowed disabled:opacity-40 ${
-                    c.isPublic ? 'bg-status-approved' : 'bg-edge'
-                  }`}
-                >
-                  <span
-                    className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-surface ring-0 transition-transform duration-base ease-standard ${
-                      c.isPublic ? 'translate-x-4' : 'translate-x-0'
-                    }`}
-                    aria-hidden="true"
-                  />
-                </button>
-              </div>
-
-              <div className="mt-2">
-                {c.viewUrl || c.fileUrl ? (
-                  <a
-                    href={resolveMediaUrl(c.viewUrl || c.fileUrl)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-label-md font-semibold text-ink-brand hover:text-brand-hover"
-                  >
-                    <span>View file</span>
-                    <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
-                  </a>
-                ) : null}
-              </div>
-            </div>
+              </BentoCard>
             </MasonryItem>
           ))}
         </MasonryGrid>
-      ) : null}
+      )}
+
+      <PortfolioPreviewModal
+        open={Boolean(previewCert)}
+        onClose={() => setPreviewCert(null)}
+        title={previewCert?.title ?? ''}
+        subtitle={previewCert?.issuer || 'Issuing body'}
+        badge={previewCert ? statusBadge(previewCert.status || 'PENDING') : null}
+        footer={
+          previewCert ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setPreviewCert(null)}
+                className="btn btn-secondary min-h-[44px]"
+              >
+                Close
+              </button>
+              {(previewCert.viewUrl || previewCert.fileUrl) && (
+                <a
+                  href={resolveMediaUrl(previewCert.viewUrl || previewCert.fileUrl)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-primary inline-flex min-h-[44px] items-center gap-1.5"
+                >
+                  <span>Open Certificate</span>
+                  <ExternalLink size={14} aria-hidden="true" />
+                </a>
+              )}
+            </>
+          ) : null
+        }
+      >
+        {previewCert && (
+          <div className="space-y-4">
+            {previewCert.thumbnailUrl && (
+              <div className="overflow-hidden rounded-xl border border-edge bg-surface-sunken">
+                <img
+                  src={resolveMediaUrl(previewCert.thumbnailUrl)}
+                  alt={`Preview of ${previewCert.title}`}
+                  className="max-h-72 w-full object-contain"
+                />
+              </div>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-edge bg-surface-sunken/60 p-3.5 text-label-xs text-ink-secondary">
+              <span className="font-mono">
+                {previewCert.issueDate || previewCert.date
+                  ? `Issued ${new Date((previewCert.issueDate || previewCert.date)!).toLocaleDateString()}`
+                  : 'Certificate record'}
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-ui font-semibold">
+                {previewCert.isPublic ? (
+                  <>
+                    <Globe size={13} className="text-status-approved" aria-hidden="true" />
+                    Public on profile
+                  </>
+                ) : (
+                  <>
+                    <EyeOff size={13} className="text-ink-muted" aria-hidden="true" />
+                    Hidden from profile
+                  </>
+                )}
+              </span>
+            </div>
+          </div>
+        )}
+      </PortfolioPreviewModal>
 
       <Modal
         open={modalOpen}
@@ -334,7 +493,7 @@ export const CertificatesTab: React.FC = () => {
                   setTitleError(null);
                 }}
                 placeholder="AWS Certified Cloud Practitioner"
-                className="input"
+                className="input min-h-[44px]"
                 aria-required="true"
                 aria-invalid={Boolean(titleError)}
                 aria-describedby={titleError ? 'certificate-title-error' : undefined}
@@ -356,7 +515,7 @@ export const CertificatesTab: React.FC = () => {
                 value={issuer}
                 onChange={(e) => setIssuer(e.target.value)}
                 placeholder="Amazon Web Services"
-                className="input"
+                className="input min-h-[44px]"
               />
             </div>
 
@@ -369,7 +528,7 @@ export const CertificatesTab: React.FC = () => {
                 type="date"
                 value={issueDate}
                 onChange={(e) => setIssueDate(e.target.value)}
-                className="input"
+                className="input min-h-[44px]"
               />
             </div>
           </FormSection>
@@ -391,13 +550,18 @@ export const CertificatesTab: React.FC = () => {
           </FormSection>
 
           <div className="flex flex-wrap justify-end gap-3 border-t border-edge pt-4">
-            <button type="button" onClick={() => setModalOpen(false)} className="btn btn-secondary">
+            <button type="button" onClick={() => setModalOpen(false)} className="btn btn-secondary min-h-[44px]">
               Cancel
             </button>
-            <button type="submit" disabled={uploading} className="btn btn-primary" aria-busy={uploading}>
-              {uploading && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
-              <span>{uploading ? 'Saving…' : 'Save certificate'}</span>
-            </button>
+            <MorphActionButton
+              type="submit"
+              status={submitStatus}
+              label="Save certificate"
+              loadingLabel="Saving…"
+              successLabel="Saved"
+              errorLabel="Retry upload"
+              disabled={uploading}
+            />
           </div>
         </form>
       </Modal>

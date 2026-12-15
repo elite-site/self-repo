@@ -5,6 +5,7 @@ import { AuditLogsStats } from '../components/AuditLogsStats';
 import { AuditLogsTable } from '../components/AuditLogsTable';
 import { ACTIVITY_LOG_CATEGORIES, ACTIVITY_LOG_STATUSES } from '../constants';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymGrid';
+import { CountUpNumber, KineticHeading, MorphActionButton } from '@/shared/motion';
 
 export const AuditLogsPage: React.FC = () => {
   const {
@@ -29,38 +30,35 @@ export const AuditLogsPage: React.FC = () => {
   } = useActivityLogs();
 
   return (
-    <div className="space-y-8 animate-fade-in-up text-left">
+    <div className="space-y-8 text-left">
       {/* 1. TOP ASYMMETRICAL OVERVIEW */}
       <AsymGrid>
         <AsymFeatured cols={8}>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-edge">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink flex items-center gap-2.5 font-display">
-                <ShieldAlert className="w-6 h-6 text-brand shrink-0" />
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-3 border-b border-edge">
+            <div className="flex items-start gap-2.5">
+              <ShieldAlert className="w-6 h-6 text-brand shrink-0 mt-1" />
+              <KineticHeading
+                kicker="FORENSIC LOGS"
+                subtitle="Immutable forensic log recording all administrative modifications, authentication attempts, and moderation actions."
+              >
                 Security Governance &amp; Audit Trail
-              </h1>
-              <p className="text-xs sm:text-sm text-ink-secondary mt-1">
-                Immutable forensic log recording all administrative modifications, authentication attempts, and moderation actions.
-              </p>
+              </KineticHeading>
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
+            <div className="flex items-center gap-2 shrink-0">
+              <MorphActionButton
+                status={refreshing ? 'loading' : 'idle'}
+                idleLabel="Refresh"
+                loadingLabel="Refreshing"
+                variant="secondary"
+                icon={<RefreshCw className="w-3.5 h-3.5" />}
                 onClick={fetchLogs}
-                disabled={refreshing}
-                className="btn btn-secondary min-h-[44px] px-3.5 inline-flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-brand' : ''}`} />
-                <span>Refresh</span>
-              </button>
-              <button
-                type="button"
+              />
+              <MorphActionButton
+                status="idle"
+                idleLabel="Export Audit CSV"
+                icon={<Download className="w-3.5 h-3.5" />}
                 onClick={handleExport}
-                className="btn btn-primary min-h-[44px] px-4 inline-flex items-center gap-2 cursor-pointer shadow-xs"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Export Audit CSV</span>
-              </button>
+              />
             </div>
           </div>
 
@@ -88,11 +86,11 @@ export const AuditLogsPage: React.FC = () => {
               <div className="mt-4 pt-3 border-t border-brand/20 grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
                   <span className="text-ink-muted block text-[11px]">Success Metric</span>
-                  <span className="font-mono font-bold text-status-approved text-sm tabular-nums">{stats.successRate}%</span>
+                  <CountUpNumber value={stats.successRate} suffix="%" className="font-bold text-status-approved text-sm" />
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
                   <span className="text-ink-muted block text-[11px]">Today Submissions</span>
-                  <span className="font-mono font-bold text-brand text-sm tabular-nums">{stats.applicationsToday}</span>
+                  <CountUpNumber value={stats.applicationsToday} className="font-bold text-brand text-sm" />
                 </div>
               </div>
             </div>
@@ -113,18 +111,19 @@ export const AuditLogsPage: React.FC = () => {
             placeholder="Search by action, administrator email, student name, or details…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="input pl-9 pr-3 text-xs sm:text-sm min-h-[40px] w-full"
+            className="input pl-9 pr-3 text-xs sm:text-sm min-h-[44px] w-full"
           />
         </form>
 
         <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
           <select
+            aria-label="Filter by category"
             value={category}
             onChange={(e) => {
               setCategory(e.target.value);
               setPage(1);
             }}
-            className="select text-xs min-h-[40px] cursor-pointer"
+            className="select text-xs min-h-[44px] cursor-pointer"
           >
             <option value="ALL">All Categories</option>
             {ACTIVITY_LOG_CATEGORIES.map((item) => (
@@ -135,12 +134,13 @@ export const AuditLogsPage: React.FC = () => {
           </select>
 
           <select
+            aria-label="Filter by status"
             value={status}
             onChange={(e) => {
               setStatus(e.target.value);
               setPage(1);
             }}
-            className="select text-xs min-h-[40px] cursor-pointer"
+            className="select text-xs min-h-[44px] cursor-pointer"
           >
             <option value="ALL">All Statuses</option>
             {ACTIVITY_LOG_STATUSES.map((item) => (

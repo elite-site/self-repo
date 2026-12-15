@@ -1,8 +1,9 @@
 import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, BarChart2 } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useAdminReportsQuery } from '../hooks/useAdminReports';
 import { ReportsView } from '../components/ReportsView';
+import { KineticHeading } from '@/shared/motion';
 
 export const AdminCourseReportsPage: React.FC = () => {
   const { id: paramId, courseId: paramCourseId } = useParams<{ id?: string; courseId?: string }>();
@@ -12,16 +13,21 @@ export const AdminCourseReportsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3 border-b border-edge pb-4">
-        <button type="button" onClick={() => navigate('/admin/learning')} className="btn btn-ghost min-h-[44px] min-w-[44px] p-2" aria-label="Back">
+      <div className="flex items-start gap-3 border-b border-edge pb-4">
+        <button
+          type="button"
+          onClick={() => navigate('/admin/learning')}
+          className="btn btn-ghost min-h-[44px] min-w-[44px] p-2 shrink-0"
+          aria-label="Back"
+        >
           <ArrowLeft className="w-4 h-4" />
         </button>
-        <div>
-          <h1 className="text-xl sm:text-2xl font-display font-bold text-ink flex items-center gap-2">
-            <BarChart2 className="w-5 h-5 text-brand" /> Course Analytics &amp; Reports
-          </h1>
-          <p className="text-xs text-ink-secondary">View completion rates, quiz scores, and export progress report</p>
-        </div>
+        <KineticHeading
+          kicker="COURSE TELEMETRY"
+          subtitle="View completion rates, quiz scores, and export progress report."
+        >
+          Course Analytics &amp; Reports
+        </KineticHeading>
       </div>
 
       {isLoading ? (

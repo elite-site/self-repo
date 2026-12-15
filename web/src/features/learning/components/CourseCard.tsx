@@ -1,15 +1,19 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { Clock, BookOpen, Calendar, GraduationCap } from 'lucide-react';
 import { CourseCardSummary, CourseLevel } from '../types';
 import { Badge, BadgeVariant } from '@/shared/ui/Badge';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
+import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
+import { MOTION_SPRINGS, transitionReduced } from '@/shared/lib/motion';
 import { cn } from '@/shared/lib/cn';
 import { requiresEnrollment } from '../lib/courseMode';
 
 export interface CourseCardProps {
   course: CourseCardSummary;
   className?: string;
+  layoutMode?: 'grid' | 'list';
   onClick?: () => void;
 }
 
@@ -19,9 +23,17 @@ const LEVEL_VARIANT: Record<CourseLevel, BadgeVariant> = {
   ADVANCED: 'danger',
 };
 
-export const CourseCard: React.FC<CourseCardProps> = ({ course, className, onClick }) => {
+export const CourseCard: React.FC<CourseCardProps> = ({
+  course,
+  className,
+  layoutMode = 'grid',
+  onClick,
+}) => {
   const [imageError, setImageError] = useState(false);
-  const coursePath = `/learning/courses/${course.slug || course.id}`;
+  const shouldReduce = useReducedMotion();
+  const courseKey = course.slug || course.id;
+  const coursePath = `/learning/courses/${courseKey}`;
+  const isList = layoutMode === 'list';
 
   const formattedDueDate = course.dueAt
     ? new Date(course.dueAt).toLocaleDateString(undefined, {
@@ -31,14 +43,24 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, className, onCli
     : null;
 
   return (
-    <article
+    <motion.article
+      layout={!shouldReduce}
+      transition={shouldReduce ? transitionReduced : MOTION_SPRINGS.spring}
+      whileHover={shouldReduce ? undefined : { y: -2 }}
       className={cn(
-        'group relative flex flex-col overflow-hidden rounded-xl border border-edge bg-surface shadow-xs transition-all duration-quick ease-out hover:-translate-y-0.5 hover:border-edge-strong hover:shadow-card-hover focus-within:ring-2 focus-within:ring-focus motion-reduce:transform-none motion-reduce:transition-none',
+        'group relative flex overflow-hidden rounded-2xl border border-edge bg-surface shadow-card transition-colors duration-quick ease-out hover:border-edge-strong hover:shadow-card-hover focus-within:ring-2 focus-within:ring-focus motion-reduce:transform-none motion-reduce:transition-none',
+        isList ? 'flex-col sm:flex-row' : 'flex-col',
         className,
       )}
       onClick={onClick}
     >
-      <div className="relative aspect-video w-full overflow-hidden bg-surface-sunken">
+      <div
+        style={{ viewTransitionName: `course-cover-${courseKey}` }}
+        className={cn(
+          'relative overflow-hidden bg-surface-sunken shrink-0',
+          isList ? 'aspect-video sm:w-56 sm:aspect-auto' : 'aspect-video w-full',
+        )}
+      >
         {course.thumbnailUrl && !imageError ? (
           <img
             src={course.thumbnailUrl}
@@ -48,7 +70,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, className, onCli
             className="h-full w-full object-cover transition-transform duration-moderate group-hover:scale-105 motion-reduce:transform-none"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-brand-soft/20 text-brand">
+          <div className="flex h-full w-full min-h-[120px] items-center justify-center bg-brand-soft/20 text-brand">
             <GraduationCap className="size-12 opacity-60" aria-hidden="true" />
           </div>
         )}
@@ -79,7 +101,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, className, onCli
           )}
         </div>
 
-        <h3 className="line-clamp-2 text-base font-semibold leading-snug text-ink">
+        <h3 className="line-clamp-2 font-heading text-base font-semibold leading-snug text-ink">
           <Link to={coursePath} className="focus:outline-none">
             <span className="absolute inset-0" aria-hidden="true" />
             {course.title}
@@ -91,7 +113,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, className, onCli
         </p>
 
         <div className="mt-auto pt-3">
-          <div className="flex items-center justify-between text-xs text-ink-secondary">
+          <div className="flex items-center justify-between text-xs text-ink-secondary font-mono tabular-nums">
             <div className="flex items-center gap-3">
               {course.estimatedHours !== null && course.estimatedHours !== undefined && (
                 <span className="inline-flex items-center gap-1">
@@ -118,7 +140,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, className, onCli
           )}
         </div>
       </div>
-    </article>
+    </motion.article>
   );
 };
 

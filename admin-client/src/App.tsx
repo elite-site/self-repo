@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import {
   createBrowserRouter,
   RouterProvider,
@@ -9,7 +9,15 @@ import {
 } from 'react-router-dom';
 import type { RouteObject } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Sidebar, AdminHeader, AdminTab } from '@/shared/layout';
+import {
+  Sidebar,
+  AdminHeader,
+  AdminTab,
+  PageTransition,
+  AdminBottomTabBar,
+} from '@/shared/layout';
+import { AdminSparkCompanion } from '@/shared/mascot';
+import { useKeyboardOpen } from '@/shared/hooks/useKeyboardOpen';
 import { BrandedLoading, ConfirmProvider, LoginPage } from '@/shared/ui';
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
 import { AdminUser } from '@/shared/types';
@@ -155,9 +163,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 export const ProtectedLayout: React.FC = () => {
   const { user, authChecking, authError, completeLogin, logout, retryAuthCheck } = useAuth();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [moreSheetOpen, setMoreSheetOpen] = useState(false);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const keyboardOpen = useKeyboardOpen();
   const portalStats = usePortalStats();
   const location = useLocation();
   const navigate = useNavigate();
+
+  const pathTabs: AdminTab[] = [
+    'dashboard', 'submissions', 'students', 'github', 'codechef', 'moderation',
+    'learning',
+    'events', 'event-registrations', 'voting', 'voting-results',
+    'communications', 'email-automation', 'email-history', 'analytics',
+    'exports', 'storage', 'resources', 'roles', 'audit-logs', 'resume-jobs', 'settings'
+  ];
+
+  const currentPath = location.pathname.replace('/admin', '') || '/dashboard';
+  const currentTab = pathTabs.find(t => currentPath === `/${t}` || currentPath === `/${t}/` || currentPath.startsWith(`/${t}/`)) || 'dashboard';
 
   if (authChecking) {
     return <BrandedLoading message="Verifying Organizer Session" />;
@@ -188,16 +210,7 @@ export const ProtectedLayout: React.FC = () => {
     );
   }
 
-  const pathTabs: AdminTab[] = [
-    'dashboard', 'submissions', 'students', 'github', 'codechef', 'moderation',
-    'learning',
-    'events', 'event-registrations', 'voting', 'voting-results',
-    'communications', 'email-automation', 'email-history', 'analytics',
-    'exports', 'storage', 'resources', 'roles', 'audit-logs', 'resume-jobs', 'settings'
-  ];
-
-  const currentPath = location.pathname.replace('/admin', '') || '/dashboard';
-  const currentTab = pathTabs.find(t => currentPath === `/${t}` || currentPath === `/${t}/` || currentPath.startsWith(`/${t}/`)) || 'dashboard';
+  const pendingModeration = portalStats?.portal?.pendingModeration || 0;
 
   return (
     <div className="min-h-[100dvh] bg-surface flex flex-row w-full overflow-hidden">
@@ -231,7 +244,10 @@ export const ProtectedLayout: React.FC = () => {
       )}
 
       {/* 3. RIGHT MAIN CONTENT AREA */}
-      <div className="flex-1 flex flex-col min-w-0 h-[100dvh] overflow-y-auto bg-surface-canvas">
+      <div
+        ref={scrollContainerRef}
+        className="flex-1 flex flex-col min-w-0 h-[100dvh] overflow-y-auto bg-surface-canvas"
+      >
         {/* TOP HEADER BAR */}
         <AdminHeader
           user={user}
@@ -241,14 +257,33 @@ export const ProtectedLayout: React.FC = () => {
         />
 
         {/* MAIN WORKSPACE VIEW */}
-        <main className="flex-1 p-5 sm:p-8 max-w-canvas w-full mx-auto">
+        <main className="flex-1 p-5 pb-24 sm:p-8 md:pb-8 max-w-canvas w-full mx-auto">
           <ErrorBoundary>
             <Suspense fallback={<PageLoadingFallback />}>
-              <Outlet />
+              <PageTransition>
+                <Outlet />
+              </PageTransition>
             </Suspense>
           </ErrorBoundary>
         </main>
       </div>
+
+      {/* 4. MOBILE IPHONE FLOATING TAB DOCK & DRAGGABLE MORE SHEET */}
+      <AdminBottomTabBar
+        activeTab={currentTab}
+        pendingModeration={pendingModeration}
+        onSelectTab={(tab) => navigate(`/admin/${tab}`)}
+        onLogout={logout}
+        scrollContainerRef={scrollContainerRef}
+        onMoreOpenChange={setMoreSheetOpen}
+      />
+
+      {/* 5. OPS CO-PILOT SPARK COMPANION */}
+      <AdminSparkCompanion
+        pendingModeration={pendingModeration}
+        activeTab={currentTab}
+        hidden={moreSheetOpen || keyboardOpen}
+      />
     </div>
   );
 };

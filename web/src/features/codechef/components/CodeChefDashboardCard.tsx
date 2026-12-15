@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Star, CheckCircle, ShieldCheck, ArrowRight } from 'lucide-react';
-import { Card } from '@/shared/ui/Card';
+import { BentoCard, CountUpNumber } from '@/shared/motion';
 import { cn } from '@/shared/lib/cn';
 
 export interface CodeChefDashboardSummary {
@@ -24,51 +24,53 @@ export const CodeChefDashboardCard: React.FC<CodeChefDashboardCardProps> = ({ da
   }
 
   return (
-    <Card className={cn('rounded-xl p-4 sm:p-5 border border-edge bg-surface text-ink shadow-xs flex flex-col justify-between gap-3', className)}>
+    <BentoCard spotlight className={cn('rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-3', className)}>
       <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="size-9 shrink-0 rounded-lg bg-status-bg-pending text-status-pending flex items-center justify-center font-ui font-bold text-sm tabular-nums">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-status-bg-pending font-ui text-sm font-bold tabular-nums text-status-pending">
             {data.stars ? `${data.stars}★` : 'CC'}
           </div>
           <div className="min-w-0">
-            <h4 className="font-ui font-semibold text-sm text-ink flex items-center gap-1">
+            <h4 className="flex items-center gap-1 font-ui text-sm font-semibold text-ink">
               <span>CodeChef</span>
-              {data.verified && <ShieldCheck className="w-3.5 h-3.5 text-status-approved shrink-0" aria-label="Verified" />}
+              {data.verified && (
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-status-approved" aria-label="Verified" />
+              )}
             </h4>
-            <p className="text-xs text-ink-muted truncate">@{data.handle}</p>
+            <p className="truncate font-mono text-xs text-ink-muted">@{data.handle}</p>
           </div>
         </div>
 
         <Link
           to="/codechef"
-          className="text-xs text-brand hover:underline inline-flex items-center gap-1 font-semibold shrink-0"
+          className="inline-flex min-h-[44px] shrink-0 items-center gap-1 text-xs font-semibold text-ink-brand hover:underline"
         >
           <span>View</span>
-          <ArrowRight className="w-3 h-3" aria-hidden="true" />
+          <ArrowRight className="h-3 w-3" aria-hidden="true" />
         </Link>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5 pt-2.5 border-t border-edge text-center">
-        <div className="p-2 bg-surface-sunken rounded-lg">
-          <div className="flex items-center justify-center gap-1 text-xs text-ink-muted mb-0.5">
-            <Star className="w-3 h-3 text-status-pending" aria-hidden="true" />
+      <div className="grid grid-cols-2 gap-2.5 border-t border-edge pt-2.5 text-center">
+        <div className="rounded-lg bg-surface-sunken p-2">
+          <div className="mb-0.5 flex items-center justify-center gap-1 text-xs text-ink-muted">
+            <Star className="h-3 w-3 text-status-pending" aria-hidden="true" />
             <span>Rating</span>
           </div>
-          <span className="font-ui font-bold text-base text-ink tabular-nums">
-            {data.currentRating ? Math.round(data.currentRating) : 'Unrated'}
+          <span className="font-ui text-base font-bold tabular-nums text-ink">
+            {data.currentRating ? <CountUpNumber value={Math.round(data.currentRating)} /> : 'Unrated'}
           </span>
         </div>
 
-        <div className="p-2 bg-surface-sunken rounded-lg">
-          <div className="flex items-center justify-center gap-1 text-xs text-ink-muted mb-0.5">
-            <CheckCircle className="w-3 h-3 text-status-approved" aria-hidden="true" />
+        <div className="rounded-lg bg-surface-sunken p-2">
+          <div className="mb-0.5 flex items-center justify-center gap-1 text-xs text-ink-muted">
+            <CheckCircle className="h-3 w-3 text-status-approved" aria-hidden="true" />
             <span>Solved</span>
           </div>
-          <span className="font-ui font-bold text-base text-ink tabular-nums">
-            {data.totalSolved ?? 0}
+          <span className="font-ui text-base font-bold tabular-nums text-ink">
+            <CountUpNumber value={data.totalSolved ?? 0} />
           </span>
         </div>
       </div>
-    </Card>
+    </BentoCard>
   );
 };

@@ -7,7 +7,7 @@ import {
   Star,
   Loader2,
 } from 'lucide-react';
-import { Card } from '@/shared/ui/Card';
+import { BentoCard, CountUpNumber, KineticHeading, MorphActionButton, type MorphButtonStatus } from '@/shared/motion';
 import { GithubInstructions } from './GithubInstructions';
 import { GithubAccountInfo, GithubSkillItem } from '../types';
 
@@ -19,6 +19,7 @@ interface GithubAccountCardProps {
   isCooldown: boolean;
   cooldownText: string;
   disconnecting: boolean;
+  syncStatus?: MorphButtonStatus;
   onSync: () => void;
   onDisconnect: () => void;
 }
@@ -26,7 +27,7 @@ interface GithubAccountCardProps {
 function formatRelativeTime(dateStr?: string | null): string {
   if (!dateStr) return 'Never';
   const time = new Date(dateStr).getTime();
-  if (isNaN(time)) return 'Never';
+  if (Number.isNaN(time)) return 'Never';
   const diffSec = Math.round((Date.now() - time) / 1000);
   if (diffSec < 60) return 'Just now';
   const diffMin = Math.round(diffSec / 60);
@@ -45,50 +46,61 @@ export const GithubAccountCard: React.FC<GithubAccountCardProps> = ({
   isCooldown,
   cooldownText,
   disconnecting,
+  syncStatus,
   onSync,
   onDisconnect,
 }) => {
+  const resolvedStatus: MorphButtonStatus =
+    syncStatus ?? (isSyncActive || syncing ? 'loading' : 'idle');
+
   return (
-    <Card className="p-6 sm:p-8 border border-edge bg-surface shadow-card">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-        <div className="flex items-start sm:items-center gap-4">
+    <BentoCard spotlight className="h-full p-6 sm:p-8">
+      <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
+        <div className="flex items-start gap-4 sm:items-center">
           {account?.avatarUrl ? (
             <img
               src={account.avatarUrl}
               alt={account.login}
-              className="size-16 sm:size-20 rounded-full border-2 border-edge object-cover bg-surface-sunken shrink-0"
+              className="size-16 shrink-0 rounded-full border-2 border-edge bg-surface-sunken object-cover sm:size-20"
             />
           ) : (
-            <div className="size-16 sm:size-20 rounded-full bg-brand-soft text-brand-soft-text flex items-center justify-center font-bold text-2xl shrink-0">
-              <Github size={32} />
+            <div className="flex size-16 shrink-0 items-center justify-center rounded-full bg-brand-soft text-2xl font-bold text-brand-soft-text sm:size-20">
+              <Github size={32} aria-hidden="true" />
             </div>
           )}
 
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="font-heading text-headline-md text-ink font-bold">
+              <KineticHeading
+                as="h1"
+                indexLabel="05"
+                kicker="Code Proof"
+                className="font-heading text-headline-md font-bold text-ink"
+              >
                 @{account?.login}
-              </h1>
+              </KineticHeading>
               <a
                 href={`https://github.com/${account?.login}`}
                 target="_blank"
                 rel="noreferrer"
-                className="text-ink-muted hover:text-ink transition-colors p-1"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full p-1 text-ink-muted transition-colors hover:text-ink"
                 title="Open GitHub profile"
                 aria-label="Open GitHub profile"
               >
-                <ExternalLink size={16} />
+                <ExternalLink size={16} aria-hidden="true" />
               </a>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body-sm text-ink-secondary">
-              <span>{account?.publicReposCount ?? 0} public repos</span>
-              <span>•</span>
-              <span className="flex items-center gap-1">
-                <Star size={13} className="text-amber-500 fill-amber-500" />
-                {account?.totalStarsCount ?? 0} stars
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-body-sm text-ink-secondary">
+              <span>
+                <CountUpNumber value={account?.publicReposCount ?? 0} /> public repos
               </span>
-              <span>•</span>
+              <span aria-hidden="true">•</span>
+              <span className="flex items-center gap-1">
+                <Star size={13} className="fill-award-gold text-award-gold" aria-hidden="true" />
+                <CountUpNumber value={account?.totalStarsCount ?? 0} /> stars
+              </span>
+              <span aria-hidden="true">•</span>
               <span>Last synced {formatRelativeTime(account?.lastSyncedAt)}</span>
             </div>
           </div>
@@ -97,28 +109,29 @@ export const GithubAccountCard: React.FC<GithubAccountCardProps> = ({
         <div className="flex flex-wrap items-center gap-3">
           <GithubInstructions />
 
-          <button
-            type="button"
-            onClick={onSync}
+          <MorphActionButton
+            variant="secondary"
+            status={resolvedStatus}
+            label={isCooldown && cooldownText ? cooldownText : 'Sync now'}
+            loadingLabel="Syncing…"
+            successLabel="Synced"
+            icon={<RefreshCw size={16} className={isSyncActive || syncing ? 'animate-spin' : ''} aria-hidden="true" />}
             disabled={syncing || isSyncActive || isCooldown}
             title={cooldownText || undefined}
-            className="btn btn-secondary inline-flex items-center gap-2"
-          >
-            <RefreshCw size={16} className={isSyncActive || syncing ? 'animate-spin' : ''} />
-            <span>{isSyncActive || syncing ? 'Syncing…' : 'Sync now'}</span>
-          </button>
+            onClick={onSync}
+          />
 
           <button
             type="button"
             onClick={onDisconnect}
             disabled={disconnecting}
-            className="btn btn-ghost text-status-rejected hover:bg-status-bg-rejected inline-flex items-center gap-1.5"
+            className="btn btn-ghost inline-flex min-h-[44px] items-center gap-1.5 text-status-rejected hover:bg-status-bg-rejected"
           >
-            {disconnecting ? <Loader2 size={16} className="animate-spin" /> : <Unlink size={16} />}
+            {disconnecting ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Unlink size={16} aria-hidden="true" />}
             <span>Disconnect</span>
           </button>
         </div>
       </div>
-    </Card>
+    </BentoCard>
   );
 };

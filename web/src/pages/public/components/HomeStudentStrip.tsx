@@ -39,7 +39,7 @@ const AvatarChip: React.FC<{ student: StudentChip }> = ({ student }) => {
       to={target}
       tabIndex={-1}
       aria-hidden="true"
-      className="group flex shrink-0 items-center gap-2.5 rounded-full border border-edge bg-surface px-3.5 py-2 shadow-xs transition-transform duration-quick hover:-translate-y-px hover:border-edge-strong"
+      className="group flex shrink-0 items-center gap-2.5 rounded-full border border-edge bg-surface px-3.5 py-2 shadow-xs transition-colors duration-200 hover:border-edge-strong hover:bg-surface-raised"
     >
       <span className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-soft text-label-md font-semibold text-brand-soft-text">
         {photoUrl ? (
@@ -70,7 +70,15 @@ const AvatarChip: React.FC<{ student: StudentChip }> = ({ student }) => {
 };
 
 export const HomeStudentStrip: React.FC<HomeStudentStripProps> = ({ students, loading }) => {
-  const doubled = useMemo(() => [...students, ...students], [students]);
+  const doubled = useMemo(() => {
+    if (students.length === 0) return [];
+    const repeats = Math.max(1, Math.ceil(12 / students.length));
+    const chunk: StudentChip[] = [];
+    for (let r = 0; r < repeats; r++) {
+      chunk.push(...students);
+    }
+    return [...chunk, ...chunk];
+  }, [students]);
 
   if (loading) {
     return (

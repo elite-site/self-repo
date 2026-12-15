@@ -1,5 +1,6 @@
 import React from 'react';
-import { CheckCircle, XCircle, MessageSquare, EyeOff, Loader2 } from 'lucide-react';
+import { CheckCircle, XCircle, MessageSquare, EyeOff } from 'lucide-react';
+import { MorphActionButton } from '@/shared/motion';
 
 interface ModerationDecisionFormProps {
   action: 'approve' | 'reject' | 'changes' | 'hide' | null;
@@ -26,6 +27,18 @@ export const ModerationDecisionForm: React.FC<ModerationDecisionFormProps> = ({
   onSubmitDecision,
   submitting,
 }) => {
+  const submitLabel =
+    action === 'approve'
+      ? 'Approve'
+      : action === 'reject'
+      ? 'Reject'
+      : action === 'changes'
+      ? 'Send change request'
+      : 'Unpublish';
+
+  const submitVariant =
+    action === 'reject' ? 'danger' : action === 'hide' ? 'secondary' : 'primary';
+
   return (
     <div className="space-y-4">
       <h3 className="text-sm font-semibold text-ink flex items-center justify-between">
@@ -39,10 +52,10 @@ export const ModerationDecisionForm: React.FC<ModerationDecisionFormProps> = ({
           onClick={() => onSelectAction('approve')}
           className={`btn ${
             action === 'approve' ? 'btn-primary' : 'btn-secondary'
-          } text-sm py-2.5 inline-flex items-center justify-center gap-2 cursor-pointer`}
+          } min-h-[44px] text-sm py-2.5 inline-flex items-center justify-center gap-2 cursor-pointer`}
           aria-pressed={action === 'approve'}
         >
-          <CheckCircle className="w-4 h-4 text-status-approved" />
+          <CheckCircle className={`w-4 h-4 ${action === 'approve' ? 'text-current' : 'text-status-approved'}`} />
           <span>Approve</span>
         </button>
 
@@ -51,10 +64,10 @@ export const ModerationDecisionForm: React.FC<ModerationDecisionFormProps> = ({
           onClick={() => onSelectAction('reject')}
           className={`btn ${
             action === 'reject' ? 'btn-danger' : 'btn-secondary'
-          } text-sm py-2.5 inline-flex items-center justify-center gap-2 cursor-pointer`}
+          } min-h-[44px] text-sm py-2.5 inline-flex items-center justify-center gap-2 cursor-pointer`}
           aria-pressed={action === 'reject'}
         >
-          <XCircle className="w-4 h-4 text-status-rejected" />
+          <XCircle className={`w-4 h-4 ${action === 'reject' ? 'text-current' : 'text-status-rejected'}`} />
           <span>Reject</span>
         </button>
 
@@ -63,10 +76,10 @@ export const ModerationDecisionForm: React.FC<ModerationDecisionFormProps> = ({
           onClick={() => onSelectAction('changes')}
           className={`btn ${
             action === 'changes' ? 'btn-primary' : 'btn-secondary'
-          } text-sm py-2.5 inline-flex items-center justify-center gap-2 cursor-pointer`}
+          } min-h-[44px] text-sm py-2.5 inline-flex items-center justify-center gap-2 cursor-pointer`}
           aria-pressed={action === 'changes'}
         >
-          <MessageSquare className="w-4 h-4 text-status-changes" />
+          <MessageSquare className={`w-4 h-4 ${action === 'changes' ? 'text-current' : 'text-status-changes'}`} />
           <span>Request changes</span>
         </button>
 
@@ -74,8 +87,8 @@ export const ModerationDecisionForm: React.FC<ModerationDecisionFormProps> = ({
           type="button"
           onClick={() => onSelectAction('hide')}
           className={`btn ${
-            action === 'hide' ? 'btn-secondary bg-surface-sunken' : 'btn-ghost'
-          } text-sm py-2.5 inline-flex items-center justify-center gap-2 cursor-pointer`}
+            action === 'hide' ? 'btn-secondary bg-surface-sunken border-edge-strong' : 'btn-ghost'
+          } min-h-[44px] text-sm py-2.5 inline-flex items-center justify-center gap-2 cursor-pointer`}
           aria-pressed={action === 'hide'}
         >
           <EyeOff className="w-4 h-4 text-ink-muted" />
@@ -151,30 +164,15 @@ export const ModerationDecisionForm: React.FC<ModerationDecisionFormProps> = ({
 
       {/* Confirm Action Button */}
       {action && (
-        <button
-          type="button"
+        <MorphActionButton
+          status={submitting ? 'loading' : 'idle'}
           onClick={onSubmitDecision}
           disabled={submitting || ((action === 'reject' || action === 'changes') && !reason.trim())}
-          className="btn btn-primary w-full py-2.5 text-sm font-semibold shadow-xs cursor-pointer"
-          aria-busy={submitting}
-        >
-          {submitting ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin mr-2" />
-              <span>Saving…</span>
-            </>
-          ) : (
-            <span>
-              {action === 'approve'
-                ? 'Approve'
-                : action === 'reject'
-                ? 'Reject'
-                : action === 'changes'
-                ? 'Send change request'
-                : 'Unpublish'}
-            </span>
-          )}
-        </button>
+          variant={submitVariant}
+          idleLabel={submitLabel}
+          loadingLabel="Saving…"
+          className="w-full py-2.5 text-sm"
+        />
       )}
     </div>
   );

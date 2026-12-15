@@ -1,4 +1,7 @@
 import React from 'react';
+import { motion } from 'framer-motion';
+import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
+import { MOTION_SPRINGS, transitionReduced } from '@/shared/lib/motion';
 import { cn } from '@/shared/lib/cn';
 
 interface SemesterTabsProps {
@@ -12,6 +15,7 @@ export const SemesterTabs: React.FC<SemesterTabsProps> = ({
   selectedSemester,
   onSelectSemester,
 }) => {
+  const shouldReduce = useReducedMotion();
   // Ensure the tabs include Semester 1 through 8, specifically adding the final
   // 4th-year semesters (Semester 7 & Semester 8) directly following Semester 6.
   const semesters = React.useMemo(() => {
@@ -39,31 +43,33 @@ export const SemesterTabs: React.FC<SemesterTabsProps> = ({
           const isSelected = sem === selectedSemester;
           const year = Math.ceil(sem / 2);
           return (
-            <button
+            <motion.button
               key={sem}
               type="button"
               role="tab"
               aria-selected={isSelected}
+              whileTap={shouldReduce ? undefined : { scale: 0.97 }}
+              transition={shouldReduce ? transitionReduced : MOTION_SPRINGS.spring}
               onClick={() => onSelectSemester(sem)}
               className={cn(
-                'group shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl font-heading text-sm font-bold transition-all duration-150 cursor-pointer border',
+                'group shrink-0 inline-flex min-h-[44px] items-center gap-2 px-4 py-2 rounded-xl font-heading text-sm font-bold transition-all duration-150 cursor-pointer border',
                 isSelected
-                  ? 'bg-brand text-on-primary border-brand shadow-sm'
+                  ? 'bg-brand text-on-primary border-brand shadow-brand'
                   : 'bg-surface text-ink-secondary border-edge hover:text-ink hover:border-brand/40 hover:bg-surface-sunken'
               )}
             >
               <span>Semester {sem}</span>
               <span
                 className={cn(
-                  'text-[10px] uppercase font-mono px-1.5 py-0.5 rounded-md transition-colors',
+                  'text-[10px] uppercase font-mono px-1.5 py-0.5 rounded-md transition-colors tabular-nums',
                   isSelected
-                    ? 'bg-black/20 text-white'
+                    ? 'bg-on-primary/20 text-on-primary'
                     : 'bg-surface-sunken text-ink-muted group-hover:text-ink'
                 )}
               >
                 YEAR {year}
               </span>
-            </button>
+            </motion.button>
           );
         })}
       </div>

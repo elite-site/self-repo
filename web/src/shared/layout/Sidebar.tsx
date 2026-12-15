@@ -1,5 +1,5 @@
-import React, { useCallback, useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
 import { ChevronsLeft } from 'lucide-react';
 import { Avatar } from '@/shared/ui/Avatar';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
@@ -7,7 +7,6 @@ import { cn } from '@/shared/lib/cn';
 import {
   SIDEBAR_COLLAPSED_WIDTH,
   SIDEBAR_EXPANDED_WIDTH,
-  selectVariantsByName,
 } from '@/shared/lib/motion';
 import { resolveMediaUrl } from '@/shared/api';
 import type { StudentSession } from '@/shared/types';
@@ -97,21 +96,46 @@ export const Sidebar: React.FC<SidebarProps> = ({
   className,
 }) => {
   const shouldReduce = useReducedMotion();
+  const asideRef = useRef<HTMLElement | null>(null);
+  const firstRender = useRef(true);
+
+  useEffect(() => {
+    const el = asideRef.current;
+    if (!el) return;
+    const targetWidth = collapsed ? SIDEBAR_COLLAPSED_WIDTH : SIDEBAR_EXPANDED_WIDTH;
+
+    if (firstRender.current || shouldReduce) {
+      firstRender.current = false;
+      el.style.width = `${targetWidth}px`;
+      return;
+    }
+
+    const tween = gsap.to(el, {
+      width: targetWidth,
+      duration: 0.34,
+      ease: 'power3.inOut',
+      overwrite: 'auto',
+    });
+
+    return () => {
+      tween.kill();
+    };
+  }, [collapsed, shouldReduce]);
 
   return (
-    <motion.aside
+    <aside
+      ref={asideRef}
       aria-label="Primary"
-      animate={{ width: collapsed ? SIDEBAR_COLLAPSED_WIDTH : SIDEBAR_EXPANDED_WIDTH }}
-      transition={selectVariantsByName(shouldReduce, 'sidebar')}
+      style={{ width: collapsed ? SIDEBAR_COLLAPSED_WIDTH : SIDEBAR_EXPANDED_WIDTH }}
       className={cn(
-        'fixed inset-y-0 left-0 z-sticky safe-area-pt hidden select-none flex-col border-r border-edge bg-surface md:flex',
+        'fixed inset-y-0 left-0 z-sticky safe-area-pt hidden select-none flex-col border-r border-edge/80 bg-surface/95 backdrop-blur-xl md:flex will-change-[width]',
         className,
       )}
     >
-      {/* §5.1: 56px brand row with a border under it, monogram only once collapsed. */}
+      {/* Brand row: centered mark when collapsed, Sybiosme lockup when expanded */}
       <div
         className={cn(
-          'flex h-14 shrink-0 items-center border-b border-edge',
+          'flex h-14 shrink-0 items-center border-b border-edge/80 overflow-hidden',
           collapsed ? 'justify-center px-2' : 'gap-2.5 px-5',
         )}
       >
@@ -126,24 +150,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
             className="size-8 object-contain"
           />
         </picture>
-        {!collapsed ? (
-          <div className="flex min-w-0 items-baseline gap-1.5">
-            <span className="truncate font-heading text-label-lg font-extrabold tracking-tight text-ink-brand">
-              ELITE
-            </span>
-            <span className="truncate font-mono text-[10px] font-medium uppercase tracking-widest text-ink-muted">
-              Portal
-            </span>
-          </div>
-        ) : null}
+        <div
+          aria-hidden={collapsed}
+          className={cn(
+            'flex min-w-0 items-baseline gap-1.5 whitespace-nowrap transition-all duration-normal ease-in-out',
+            collapsed ? 'max-w-0 opacity-0 pointer-events-none' : 'max-w-[160px] opacity-100',
+          )}
+        >
+          <span className="truncate font-heading text-label-lg font-extrabold tracking-tight text-ink-brand">
+            ELITE
+          </span>
+          <span className="truncate font-mono text-[10px] font-medium uppercase tracking-widest text-ink-muted">
+            Portal
+          </span>
+        </div>
       </div>
 
       <nav
         id="sidebar-sections"
-        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-4"
+        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2.5 py-4"
         aria-label="Sections"
       >
-        <ul className="space-y-1">
+        <ul className="space-y-1.5">
           {SIDEBAR_NAV.map((entry) => (
             <li key={entry.path}>
               <NavItem
@@ -157,7 +185,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </nav>
 
       <SidebarFooter collapsed={collapsed} onToggle={onToggle} session={session} />
-    </motion.aside>
+    </aside>
   );
 };
 
@@ -167,35 +195,64 @@ interface SidebarFooterProps {
   session: StudentSession | null;
 }
 
-/** §5.1: identity card + 44px+ collapse toggle. */
+/** Sybiosme-styled identity capsule + GSAP-smooth circular collapse toggle. */
 const SidebarFooter: React.FC<SidebarFooterProps> = ({ collapsed, onToggle, session }) => {
   const shouldReduce = useReducedMotion();
+  const chevronRef = useRef<HTMLSpanElement | null>(null);
+  const firstRender = useRef(true);
   const student = session?.student;
   const name = student?.name ?? 'Student';
   const rollNo = student?.rollNo ?? '';
   const photo = student?.photoUrl ? resolveMediaUrl(student.photoUrl) : undefined;
 
+  useEffect(() => {
+    const el = chevronRef.current;
+    if (!el) return;
+    const targetRotate = collapsed ? 180 : 0;
+
+    if (firstRender.current || shouldReduce) {
+      firstRender.current = false;
+      el.style.transform = `rotate(${targetRotate}deg)`;
+      return;
+    }
+
+    const tween = gsap.to(el, {
+      rotation: targetRotate,
+      duration: 0.34,
+      ease: 'power3.inOut',
+      overwrite: 'auto',
+    });
+
+    return () => {
+      tween.kill();
+    };
+  }, [collapsed, shouldReduce]);
+
   return (
-    <div className="shrink-0 border-t border-edge p-2.5">
+    <div className="shrink-0 border-t border-edge/80 p-2.5">
       <div
         className={cn(
-          'flex min-h-11 items-center rounded-xl transition-colors duration-quick',
+          'flex min-h-11 items-center overflow-hidden transition-colors duration-quick ease-in-out',
           collapsed
-            ? 'justify-center px-0 py-1.5'
-            : 'gap-3 border border-edge bg-surface-sunken/70 px-3 py-2.5',
+            ? 'mx-auto size-11 justify-center rounded-full px-0 py-0'
+            : 'gap-3 rounded-full border border-edge bg-surface-sunken/70 px-3 py-2',
         )}
       >
         <Avatar name={name} src={photo} size="sm" />
-        {collapsed ? null : (
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-ui text-label-md font-semibold text-ink">{name}</p>
-            {rollNo ? (
-              <p className="truncate font-mono text-label-sm tabular-nums text-ink-muted">
-                {rollNo}
-              </p>
-            ) : null}
-          </div>
-        )}
+        <div
+          aria-hidden={collapsed}
+          className={cn(
+            'min-w-0 whitespace-nowrap transition-all duration-normal ease-in-out',
+            collapsed ? 'max-w-0 opacity-0 pointer-events-none' : 'flex-1 max-w-[150px] opacity-100',
+          )}
+        >
+          <p className="truncate font-ui text-label-md font-semibold text-ink">{name}</p>
+          {rollNo ? (
+            <p className="truncate font-mono text-label-sm tabular-nums text-ink-muted">
+              {rollNo}
+            </p>
+          ) : null}
+        </div>
       </div>
 
       <div className={cn('mt-2 flex items-center', collapsed ? 'justify-center' : '')}>
@@ -207,23 +264,29 @@ const SidebarFooter: React.FC<SidebarFooterProps> = ({ collapsed, onToggle, sess
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           className={cn(
-            'flex min-h-11 items-center rounded-xl font-ui text-label-md font-medium text-ink-muted',
-            'transition-colors duration-quick hover:bg-surface-sunken hover:text-ink',
+            'flex min-h-11 items-center overflow-hidden rounded-full font-ui text-label-md font-medium text-ink-muted',
+            'transition-colors duration-quick ease-in-out hover:bg-surface-sunken hover:text-ink',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring',
             'focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
-            collapsed ? 'size-11 justify-center' : 'w-full gap-2.5 px-3',
+            collapsed ? 'size-11 justify-center' : 'w-full gap-2.5 px-3.5',
           )}
         >
-          {/* §5.1: the chevron rotates 180° as the rail collapses. */}
-          <motion.span
+          <span
+            ref={chevronRef}
             aria-hidden="true"
-            animate={{ rotate: collapsed ? 180 : 0 }}
-            transition={selectVariantsByName(shouldReduce, 'sidebar')}
             className="flex shrink-0 items-center justify-center"
           >
             <ChevronsLeft size={18} strokeWidth={1.75} />
-          </motion.span>
-          {!collapsed ? <span className="truncate">Collapse rail</span> : null}
+          </span>
+          <span
+            aria-hidden={collapsed}
+            className={cn(
+              'truncate whitespace-nowrap transition-all duration-normal ease-in-out',
+              collapsed ? 'max-w-0 opacity-0' : 'max-w-[140px] opacity-100',
+            )}
+          >
+            Collapse rail
+          </span>
         </button>
       </div>
     </div>

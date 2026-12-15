@@ -1,12 +1,26 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
+import { LayoutGroup } from 'framer-motion';
 import { Users, Plus, Check, AlertCircle, Sparkles } from 'lucide-react';
 import { SkeletonListPage } from '@/shared/ui/Skeleton';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
 import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryLayout';
+import {
+  CountUpNumber,
+  KineticHeading,
+  MorphActionButton,
+  MorphFilterBar,
+  ViewModeMorph,
+  type MorphFilterItem,
+  type ViewMode,
+} from '@/shared/motion';
 import { useTeams } from '../hooks/useTeams';
 import { TeamCard, TeamInvitationsList, CreateTeamModal, InviteMemberModal } from '../components';
 
+type TeamFilter = 'all' | 'leading' | 'member';
+
 export const TeamsPage: React.FC = () => {
+  const [roleFilter, setRoleFilter] = useState<TeamFilter>('all');
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const {
     teams,
     invitations,
@@ -41,38 +55,72 @@ export const TeamsPage: React.FC = () => {
     openInviteModal,
   } = useTeams();
 
+  const filteredTeams = useMemo(() => {
+    if (roleFilter === 'leading') return teams.filter((t) => Boolean(t.isLeader));
+    if (roleFilter === 'member') return teams.filter((t) => !t.isLeader);
+    return teams;
+  }, [teams, roleFilter]);
+
   if (loading) {
     return <SkeletonListPage label="Loading teams and invitations" rows={4} />;
   }
 
+  const filterItems: MorphFilterItem<TeamFilter>[] = [
+    { value: 'all', label: 'All Squads', count: teams.length },
+    { value: 'leading', label: 'Leading', count: teams.filter((t) => Boolean(t.isLeader)).length },
+    { value: 'member', label: 'Member', count: teams.filter((t) => !t.isLeader).length },
+  ];
+
   return (
-    <div className="space-y-8 text-left page-enter max-w-6xl mx-auto pb-12" role="main">
+    <div className="space-y-8 text-left max-w-6xl mx-auto pb-12" role="main">
       {/* 1. ASYMMETRICAL TEAM HEADER */}
       <AsymGrid>
         <AsymFeatured cols="8">
           <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-1">
-                <h1 className="text-headline-md font-bold text-ink font-heading sm:text-headline-lg">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="space-y-1.5">
+                <KineticHeading
+                  as="h1"
+                  indexLabel="05"
+                  kicker="Collaborative Squads"
+                  className="text-2xl sm:text-4xl font-bold text-ink"
+                >
                   Hackathon & Project Teams
-                </h1>
+                </KineticHeading>
                 <p className="text-body-sm text-ink-muted">
                   Form collaborative squads with peers across sections for department hackathons and challenges.
                 </p>
               </div>
 
               {teams.length > 0 && (
-                <button
+                <MorphActionButton
+                  status="idle"
                   onClick={openCreateModal}
                   disabled={events.length === 0}
                   title={events.length === 0 ? 'No active event available to create a team for.' : undefined}
-                  className="btn btn-primary inline-flex items-center gap-1.5 shrink-0 min-h-[44px] px-5 transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
-                >
-                  <Plus className="w-4 h-4" aria-hidden="true" />
-                  <span>Create team</span>
-                </button>
+                  label="Create team"
+                  icon={<Plus className="w-4 h-4" aria-hidden="true" />}
+                  className="shrink-0"
+                />
               )}
             </div>
+
+            {teams.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <MorphFilterBar
+                  items={filterItems}
+                  value={roleFilter}
+                  onChange={setRoleFilter}
+                  ariaLabel="Filter teams"
+                />
+                <ViewModeMorph
+                  value={viewMode}
+                  onChange={setViewMode}
+                  modes={['grid', 'list']}
+                  ariaLabel="Teams view layout"
+                />
+              </div>
+            )}
 
             <TeamInvitationsList
               invitations={invitations}
@@ -91,27 +139,27 @@ export const TeamsPage: React.FC = () => {
                   <span>Teamwork Spotlight</span>
                 </h2>
                 <span className="badge badge-brand text-[11px] tabular-nums">
-                  {teams.length} Squads
+                  <CountUpNumber value={teams.length} duration={0.45} suffix=" Squads" />
                 </span>
               </div>
               <p className="text-body-xs text-ink-secondary leading-relaxed">
                 Connect and collaborate across academic sections. Team captains can invite members via student roll number.
               </p>
               <div className="space-y-1.5 pt-1 text-label-xs font-mono text-ink-secondary tabular-nums">
-                <div>Active Teams: <span className="font-bold text-ink">{teams.length}</span></div>
-                <div>Pending Invites: <span className="text-ink">{invitations.length}</span></div>
+                <div>Active Teams: <CountUpNumber value={teams.length} duration={0.45} className="font-bold text-ink" /></div>
+                <div>Pending Invites: <CountUpNumber value={invitations.length} duration={0.45} className="text-ink" /></div>
               </div>
             </div>
 
             {events.length > 0 && teams.length === 0 && (
               <div className="mt-4 pt-3 border-t border-brand/20">
-                <button
+                <MorphActionButton
+                  status="idle"
                   onClick={openCreateModal}
-                  className="btn btn-primary text-xs w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
-                >
-                  <Plus size={14} aria-hidden="true" />
-                  <span>Start a New Team</span>
-                </button>
+                  label="Start a New Team"
+                  icon={<Plus size={14} aria-hidden="true" />}
+                  className="text-xs w-full"
+                />
               </div>
             )}
           </AsymAccent>
@@ -129,12 +177,12 @@ export const TeamsPage: React.FC = () => {
       )}
 
       {error && (
-        <div className="p-4 bg-status-bg-rejected border border-edge-strong rounded-2xl text-status-rejected text-body-sm flex items-center justify-between" role="alert">
+        <div className="p-4 bg-status-bg-rejected border border-edge-strong rounded-2xl text-status-rejected text-body-sm flex items-center justify-between gap-3" role="alert">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </div>
-          <button onClick={loadTeamsData} className="font-bold underline cursor-pointer">
+          <button type="button" onClick={loadTeamsData} className="font-bold underline cursor-pointer min-h-[44px] px-2">
             Retry
           </button>
         </div>
@@ -154,7 +202,7 @@ export const TeamsPage: React.FC = () => {
         </div>
       )}
 
-      {/* 2. MASONRY TEAM CARDS */}
+      {/* 2. MORPHING TEAM CARDS */}
       <div>
         {teams.length === 0 ? (
           <div className="surface text-center py-20 px-4 rounded-2xl border border-edge" role="status">
@@ -164,6 +212,7 @@ export const TeamsPage: React.FC = () => {
               Create a team or join a classmate's team to participate in hackathons and multi-student challenges.
             </p>
             <button
+              type="button"
               onClick={openCreateModal}
               disabled={events.length === 0}
               className="btn btn-primary inline-flex items-center gap-1.5 min-h-[44px] px-5"
@@ -172,21 +221,41 @@ export const TeamsPage: React.FC = () => {
               <span>Create team</span>
             </button>
           </div>
+        ) : filteredTeams.length === 0 ? (
+          <div className="surface text-center py-12 px-4 rounded-2xl border border-edge" role="status">
+            <p className="text-body-sm text-ink-muted">No teams in this filter.</p>
+          </div>
         ) : (
-          <MasonryGrid cols={3}>
-            {teams.map((t) => (
-              <MasonryItem key={t.id}>
-                <div className="card-lift">
+          <LayoutGroup>
+            {viewMode === 'list' ? (
+              <div className="space-y-4 max-w-4xl" role="list" aria-label="Teams list">
+                {filteredTeams.map((t) => (
                   <TeamCard
+                    key={t.id}
                     team={t}
                     removing={removingTeamId === t.id}
                     onInvite={openInviteModal}
                     onRemove={handleRemoveTeam}
+                    layoutMode="list"
                   />
-                </div>
-              </MasonryItem>
-            ))}
-          </MasonryGrid>
+                ))}
+              </div>
+            ) : (
+              <MasonryGrid cols={3} role="list" aria-label="Teams grid">
+                {filteredTeams.map((t) => (
+                  <MasonryItem key={t.id}>
+                    <TeamCard
+                      team={t}
+                      removing={removingTeamId === t.id}
+                      onInvite={openInviteModal}
+                      onRemove={handleRemoveTeam}
+                      layoutMode="grid"
+                    />
+                  </MasonryItem>
+                ))}
+              </MasonryGrid>
+            )}
+          </LayoutGroup>
         )}
       </div>
 

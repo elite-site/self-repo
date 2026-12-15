@@ -1,20 +1,29 @@
-import React, { useId } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { LayoutGroup } from 'framer-motion';
 import { Search, CalendarX2, Sparkles, ArrowRight } from 'lucide-react';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { SkeletonPage } from '@/shared/ui/Skeleton';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
 import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryLayout';
-import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
-import { transitionTabSpring } from '@/shared/lib/motion';
-import { cn } from '@/shared/lib/cn';
+import {
+  CountUpNumber,
+  KineticHeading,
+  MorphFilterBar,
+  ViewModeMorph,
+  type MorphFilterItem,
+  type ViewMode,
+} from '@/shared/motion';
 import { useEvents } from '../hooks/useEvents';
 import { EventCard } from '../components';
 
+type EventTab = 'All' | 'Open' | 'Registered';
+
 export const EventsPage: React.FC = () => {
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const {
+    events,
     filteredEvents,
     registeredEventIds,
     loading,
@@ -40,65 +49,51 @@ export const EventsPage: React.FC = () => {
     );
   }
 
-  const shouldReduce = useReducedMotion();
-  const tabLayoutId = useId();
   const spotlightEvent = filteredEvents.find((e) => e.status === 'PUBLISHED') || filteredEvents[0];
+  const openCount = events.filter((e) => !registeredEventIds.has(e.id)).length;
+  const filterItems: MorphFilterItem<EventTab>[] = [
+    { value: 'All', label: 'All', count: events.length },
+    { value: 'Open', label: 'Open', count: openCount },
+    { value: 'Registered', label: 'Registered', count: registeredEventIds.size },
+  ];
 
   return (
-    <div className="space-y-8 page-enter max-w-6xl mx-auto text-left pb-12">
+    <div className="space-y-8 max-w-6xl mx-auto text-left pb-12" role="main">
       {/* 1. ASYMMETRICAL UPCOMING EVENT SPOTLIGHT */}
       <AsymGrid>
         <AsymFeatured cols="8">
-          <header className="space-y-1.5">
-            <h1 className="font-heading text-headline-lg-mobile text-ink sm:text-headline-lg font-bold">
+          <header className="space-y-2">
+            <KineticHeading
+              as="h1"
+              indexLabel="03"
+              kicker="Live · Hackathons & Workshops"
+              className="text-2xl sm:text-4xl font-bold text-ink"
+            >
               Events & Hackathons
-            </h1>
+            </KineticHeading>
             <p className="text-body-md text-ink-secondary max-w-xl">
               Competitions, technical symposiums, hackathons and guest industry sessions.
             </p>
           </header>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
-            <div
-              role="tablist"
-              aria-label="Filter events"
-              className="flex shrink-0 gap-1 rounded-xl border border-edge bg-surface-sunken p-1 items-center"
-            >
-              {(['All', 'Open', 'Registered'] as const).map((tab) => {
-                const isSelected = activeTab === tab;
-                return (
-                  <button
-                    key={tab}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    onClick={() => setActiveTab(tab)}
-                    className={cn(
-                      'relative rounded-lg px-4 py-2 text-label-sm font-semibold transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer min-h-[44px]',
-                      isSelected ? 'text-ink' : 'text-ink-secondary hover:text-ink',
-                    )}
-                  >
-                    {isSelected &&
-                      (shouldReduce ? (
-                        <span
-                          aria-hidden="true"
-                          className="absolute inset-0 rounded-lg bg-surface border border-edge"
-                        />
-                      ) : (
-                        <motion.span
-                          aria-hidden="true"
-                          layoutId={`events-tab-${tabLayoutId}`}
-                          transition={transitionTabSpring}
-                          className="absolute inset-0 rounded-lg bg-surface border border-edge"
-                        />
-                      ))}
-                    <span className="relative z-10">{tab}</span>
-                  </button>
-                );
-              })}
+          <div className="flex flex-col gap-3 pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <MorphFilterBar
+                items={filterItems}
+                value={activeTab}
+                onChange={setActiveTab}
+                ariaLabel="Filter events"
+              />
+
+              <ViewModeMorph
+                value={viewMode}
+                onChange={setViewMode}
+                modes={['grid', 'list']}
+                ariaLabel="Events view layout"
+              />
             </div>
 
-            <div className="relative min-w-0 flex-1 sm:max-w-xs">
+            <div className="relative min-w-0 max-w-md">
               <label htmlFor="events-search" className="sr-only">Search events</label>
               <Search
                 size={16}
@@ -119,19 +114,21 @@ export const EventsPage: React.FC = () => {
 
         <AsymSide cols="4">
           <AsymAccent className="flex flex-col justify-between h-full shadow-none hover:translate-y-0 hover:shadow-none">
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-heading text-headline-sm font-bold text-ink flex items-center gap-2">
                   <Sparkles size={16} className="text-brand shrink-0" aria-hidden="true" />
                   <span>Event Spotlight</span>
                 </h2>
                 <span className="badge badge-brand text-[11px] tabular-nums">
-                  {registeredEventIds.size} Registered
+                  <CountUpNumber value={registeredEventIds.size} duration={0.45} suffix=" Registered" />
                 </span>
               </div>
               {spotlightEvent ? (
                 <div>
-                  <h3 className="font-heading text-body-sm font-bold text-ink line-clamp-1">{spotlightEvent.title}</h3>
+                  <h3 className="font-heading text-body-sm font-bold text-ink line-clamp-1">
+                    {spotlightEvent.title}
+                  </h3>
                   <p className="text-body-xs text-ink-secondary line-clamp-2 mt-0.5">
                     {spotlightEvent.description || 'Join upcoming department technical events to expand practical experience.'}
                   </p>
@@ -146,7 +143,7 @@ export const EventsPage: React.FC = () => {
             <div className="mt-4 pt-3 border-t border-brand/20 flex items-center justify-between">
               <Link
                 to="/events/registrations"
-                className="btn btn-primary text-xs px-4 py-2 min-h-[44px] rounded-full inline-flex items-center gap-1.5 transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+                className="btn btn-primary text-xs px-4 py-2 min-h-[44px] rounded-full inline-flex items-center gap-1.5"
               >
                 <span>My Registrations</span>
                 <ArrowRight size={12} aria-hidden="true" />
@@ -156,7 +153,7 @@ export const EventsPage: React.FC = () => {
         </AsymSide>
       </AsymGrid>
 
-      {/* 2. MASONRY EVENTS GRID */}
+      {/* 2. MORPHING EVENTS GRID / LIST */}
       {filteredEvents.length === 0 ? (
         <EmptyState
           icon={CalendarX2}
@@ -168,13 +165,32 @@ export const EventsPage: React.FC = () => {
           }
         />
       ) : (
-        <MasonryGrid cols={3}>
-          {filteredEvents.map((e) => (
-            <MasonryItem key={e.id} className="card-lift">
-              <EventCard event={e} isRegistered={registeredEventIds.has(e.id)} />
-            </MasonryItem>
-          ))}
-        </MasonryGrid>
+        <LayoutGroup>
+          {viewMode === 'list' ? (
+            <div className="space-y-4" role="list" aria-label="Events list">
+              {filteredEvents.map((e) => (
+                <EventCard
+                  key={e.id}
+                  event={e}
+                  isRegistered={registeredEventIds.has(e.id)}
+                  layoutMode="list"
+                />
+              ))}
+            </div>
+          ) : (
+            <MasonryGrid cols={3} role="list" aria-label="Events grid">
+              {filteredEvents.map((e) => (
+                <MasonryItem key={e.id}>
+                  <EventCard
+                    event={e}
+                    isRegistered={registeredEventIds.has(e.id)}
+                    layoutMode="grid"
+                  />
+                </MasonryItem>
+              ))}
+            </MasonryGrid>
+          )}
+        </LayoutGroup>
       )}
     </div>
   );

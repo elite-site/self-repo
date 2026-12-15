@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { motion } from 'framer-motion';
 import { UnifiedModerationItem, ModerationType } from '../types';
 import {
   useDeleteModerationItemMutation,
@@ -7,6 +8,14 @@ import {
   useModerationVisibilityMutation,
 } from '../hooks/useModerationActions';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
+import { AsymGrid, AsymFeatured, AsymSide } from '@/shared/layout/AsymGrid';
+import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
+import {
+  modalBackdropVariants,
+  modalPanelVariants,
+  reducedModalBackdropVariants,
+  reducedModalPanelVariants,
+} from '@/shared/lib/motion';
 import { ModerationReviewHeader } from './subcomponents/ModerationReviewHeader';
 import { ModerationItemPreview } from './subcomponents/ModerationItemPreview';
 import { ModerationDecisionForm } from './subcomponents/ModerationDecisionForm';
@@ -35,6 +44,7 @@ export const ModerationReviewModal: React.FC<ModerationReviewModalProps> = ({
   getDriveWatchUrl,
   typeKeyFor,
 }) => {
+  const shouldReduce = useReducedMotion();
   const confirm = useConfirm();
   const decisionMutation = useModerationDecisionMutation();
   const visibilityMutation = useModerationVisibilityMutation();
@@ -126,7 +136,7 @@ export const ModerationReviewModal: React.FC<ModerationReviewModalProps> = ({
           ? `${readableType} rejected.`
           : action === 'changes'
           ? 'Change request sent.'
-          : `${readableType} unpublished.`
+          : `${readableType} unpublished.`,
       );
 
       const newStatus =
@@ -147,8 +157,8 @@ export const ModerationReviewModal: React.FC<ModerationReviewModalProps> = ({
                 isPublic: action === 'approve' ? publishOnApprove : i.isPublic,
                 reviewNote: approvalNote.trim() || reason.trim() || i.reviewNote,
               }
-            : i
-        )
+            : i,
+        ),
       );
 
       const nextRemaining = filteredItems.filter((i) => i.id !== selectedItem.id);
@@ -212,8 +222,12 @@ export const ModerationReviewModal: React.FC<ModerationReviewModalProps> = ({
   };
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-scrim overflow-y-auto animate-fade-in"
+    <motion.div
+      variants={shouldReduce ? reducedModalBackdropVariants : modalBackdropVariants}
+      initial="hidden"
+      animate="visible"
+      exit="exit"
+      className="fixed inset-0 z-modal flex items-end sm:items-center justify-center p-0 sm:p-6 bg-scrim overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="review-modal-title"
@@ -221,7 +235,10 @@ export const ModerationReviewModal: React.FC<ModerationReviewModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-[1700px] bg-surface rounded-lg shadow-2xl border border-edge flex flex-col overflow-hidden my-auto max-h-[95vh]">
+      <motion.div
+        variants={shouldReduce ? reducedModalPanelVariants : modalPanelVariants}
+        className="w-full max-w-[1700px] bg-surface rounded-t-3xl sm:rounded-2xl shadow-modal border border-edge flex flex-col overflow-hidden sm:my-auto max-h-[95vh]"
+      >
         <ModerationReviewHeader
           selectedItem={selectedItem}
           selectedIndex={selectedIndex}
@@ -234,40 +251,44 @@ export const ModerationReviewModal: React.FC<ModerationReviewModalProps> = ({
         />
 
         <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <ModerationItemPreview
-              selectedItem={selectedItem}
-              driveWatchUrl={getDriveWatchUrl(selectedItem)}
-            />
-
-            <div className="lg:col-span-4 flex flex-col p-6 overflow-y-auto max-h-[85vh] space-y-5 bg-surface rounded-xl border border-edge">
-              <ModerationDecisionForm
-                action={action}
-                onSelectAction={setAction}
-                reason={reason}
-                onChangeReason={setReason}
-                approvalNote={approvalNote}
-                onChangeApprovalNote={setApprovalNote}
-                publishOnApprove={publishOnApprove}
-                onChangePublishOnApprove={setPublishOnApprove}
-                onSubmitDecision={handleDecision}
-                submitting={submitting}
-              />
-
-              <ModerationPostActions
+          <AsymGrid className="items-start">
+            <AsymFeatured cols={7}>
+              <ModerationItemPreview
                 selectedItem={selectedItem}
-                onToggleVisibility={handleToggleVisibility}
-                visibilityBusy={visibilityBusy}
-                onRequestChanges={handleRequestChanges}
-                actionBusy={submitting && action === 'changes'}
-                onDeleteItem={handleDeleteItem}
-                deleteBusy={deleteBusy}
+                driveWatchUrl={getDriveWatchUrl(selectedItem)}
               />
-            </div>
-          </div>
+            </AsymFeatured>
+
+            <AsymSide cols={5}>
+              <div className="flex flex-col p-5 sm:p-6 overflow-y-auto lg:max-h-[80vh] space-y-5 bg-surface rounded-xl border border-edge">
+                <ModerationDecisionForm
+                  action={action}
+                  onSelectAction={setAction}
+                  reason={reason}
+                  onChangeReason={setReason}
+                  approvalNote={approvalNote}
+                  onChangeApprovalNote={setApprovalNote}
+                  publishOnApprove={publishOnApprove}
+                  onChangePublishOnApprove={setPublishOnApprove}
+                  onSubmitDecision={handleDecision}
+                  submitting={submitting}
+                />
+
+                <ModerationPostActions
+                  selectedItem={selectedItem}
+                  onToggleVisibility={handleToggleVisibility}
+                  visibilityBusy={visibilityBusy}
+                  onRequestChanges={handleRequestChanges}
+                  actionBusy={submitting}
+                  onDeleteItem={handleDeleteItem}
+                  deleteBusy={deleteBusy}
+                />
+              </div>
+            </AsymSide>
+          </AsymGrid>
         </div>
-      </div>
-    </div>,
-    document.body
+      </motion.div>
+    </motion.div>,
+    document.body,
   );
 };

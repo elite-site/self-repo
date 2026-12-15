@@ -6,6 +6,7 @@ import { PermissionsMatrixTable } from '../components/PermissionsMatrixTable';
 import { AdminAccountsTable } from '../components/AdminAccountsTable';
 import { CreateRoleModal } from '../components/CreateRoleModal';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymGrid';
+import { BentoCard, CountUpNumber, KineticHeading, MorphActionButton } from '@/shared/motion';
 
 export const RolesPermissionsPage: React.FC = () => {
   const {
@@ -38,29 +39,26 @@ export const RolesPermissionsPage: React.FC = () => {
   const admins = data?.admins || [];
 
   return (
-    <div className="space-y-8 animate-fade-in-up text-left">
+    <div className="space-y-8 text-left">
       {/* 1. TOP ASYMMETRICAL OVERVIEW */}
       <AsymGrid>
         <AsymFeatured cols={8}>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-edge">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-display">
-                Roles &amp; Permissions Matrix
-              </h1>
-              <p className="text-xs sm:text-sm text-ink-secondary mt-1">
-                Multi-tier privilege enforcement for departmental administrators, coordinators, and review officers
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-3 border-b border-edge">
+            <KineticHeading
+              kicker="ACCESS CONTROL"
+              subtitle="Multi-tier privilege enforcement for departmental administrators, coordinators, and review officers"
+            >
+              Roles &amp; Permissions Matrix
+            </KineticHeading>
+            <div className="flex items-center gap-2 shrink-0">
+              <MorphActionButton
+                status={refreshing ? 'loading' : 'idle'}
+                idleLabel="Refresh"
+                loadingLabel="Refreshing"
+                variant="secondary"
+                icon={<RefreshCw className="w-3.5 h-3.5" />}
                 onClick={() => loadRoles(true)}
-                disabled={refreshing}
-                className="btn btn-secondary min-h-[44px] px-3.5 inline-flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-brand' : ''}`} />
-                <span>Refresh</span>
-              </button>
+              />
               <button
                 type="button"
                 onClick={() => setIsModalOpen(true)}
@@ -73,22 +71,22 @@ export const RolesPermissionsPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
-            <div className="p-3.5 rounded-xl surface border border-edge shadow-xs">
+            <BentoCard className="p-3.5">
               <span className="text-xs text-ink-muted block font-semibold mb-1">Defined Roles</span>
-              <span className="text-2xl font-bold text-ink font-mono tabular-nums">{roles.length}</span>
-            </div>
-            <div className="p-3.5 rounded-xl surface border border-edge shadow-xs">
+              <CountUpNumber value={roles.length} className="text-2xl font-bold text-ink" />
+            </BentoCard>
+            <BentoCard className="p-3.5">
               <span className="text-xs text-ink-muted block font-semibold mb-1">Admin Accounts</span>
-              <span className="text-2xl font-bold text-brand font-mono tabular-nums">{admins.length}</span>
-            </div>
-            <div className="p-3.5 rounded-xl surface border border-edge shadow-xs">
+              <CountUpNumber value={admins.length} className="text-2xl font-bold text-brand" />
+            </BentoCard>
+            <BentoCard className="p-3.5">
               <span className="text-xs text-ink-muted block font-semibold mb-1">Security Tier</span>
               <span className="text-2xl font-bold text-status-approved font-mono">RBAC L3</span>
-            </div>
-            <div className="p-3.5 rounded-xl surface border border-edge shadow-xs">
+            </BentoCard>
+            <BentoCard className="p-3.5">
               <span className="text-xs text-ink-muted block font-semibold mb-1">Token Guard</span>
               <span className="text-2xl font-bold text-ink font-mono">HttpOnly</span>
-            </div>
+            </BentoCard>
           </div>
         </AsymFeatured>
 

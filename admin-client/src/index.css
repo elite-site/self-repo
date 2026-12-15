@@ -17,6 +17,52 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── Mobile & Safe-Area Foundations ─────────────────────────
+   viewport-fit=cover in index.html lets the shell paint under the Dynamic
+   Island / home indicator, so fixed bars and headers read these insets. */
+:root {
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-area-top: env(safe-area-inset-top, 0px);
+  --safe-area-left: env(safe-area-inset-left, 0px);
+  --safe-area-right: env(safe-area-inset-right, 0px);
+}
+
+.safe-area-pt {
+  padding-top: var(--safe-area-top);
+}
+.safe-area-pb {
+  padding-bottom: var(--safe-area-bottom);
+}
+.safe-area-pl {
+  padding-left: var(--safe-area-left);
+}
+.safe-area-pr {
+  padding-right: var(--safe-area-right);
+}
+.safe-area-px {
+  padding-left: var(--safe-area-left);
+  padding-right: var(--safe-area-right);
+}
+
+@supports not (padding-bottom: env(safe-area-inset-bottom)) {
+  .safe-area-pb {
+    padding-bottom: 0.5rem;
+  }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 /* ── Responsive table container ─────────────────────────────
    Identical to the shim in web/src/index.css; both apps need it and neither
    wants a dependency for six lines. */

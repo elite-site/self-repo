@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+import { motion } from 'framer-motion';
 import {
   ChevronLeft,
   Maximize2,
@@ -30,11 +31,15 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/shared/ui/Tabs';
 import { Button } from '@/shared/ui/Button';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { ErrorState } from '@/shared/ui/ErrorState';
+import { SparkMascot } from '@/shared/mascot';
+import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
+import { MOTION_SPRINGS, transitionReduced } from '@/shared/lib/motion';
 import { celebrate } from '@/shared/lib/celebrate';
 import { cn } from '@/shared/lib/cn';
 // formatDuration lives in lib/timecode — the local duplicate has been removed (DRY-2).
 
 export const LessonPlayerPage: React.FC = () => {
+  const shouldReduce = useReducedMotion();
   const params = useParams<{ id?: string; lessonId?: string }>();
   const lessonId = params.lessonId || params.id || '';
   const navigate = useNavigate();
@@ -337,53 +342,74 @@ export const LessonPlayerPage: React.FC = () => {
   );
 
   return (
-    <div className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8">
+    <div className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8 pb-12 max-w-7xl mx-auto">
       {/* ── Top breadcrumb / theater toggle ─────────────────────────────── */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-edge pb-4">
         <Link
           to={`/learning/courses/${lesson.courseSlug || lesson.courseId}`}
-          className="inline-flex items-center gap-1.5 text-label-sm font-medium text-ink-secondary transition-colors hover:text-ink"
+          className="inline-flex min-h-[44px] items-center gap-1.5 text-label-sm font-medium text-ink-secondary transition-colors hover:text-ink"
         >
           <ChevronLeft className="size-4" aria-hidden="true" />
           <span>Back to {lesson.courseTitle}</span>
         </Link>
 
-        {(lesson.type === 'YOUTUBE' || lesson.type === 'VIDEO') && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setIsTheater((prev) => !prev)}
-            className="h-8 gap-1.5 text-label-sm text-ink-secondary hover:text-ink"
-            aria-label={isTheater ? 'Exit theater mode' : 'Theater mode'}
-            title={isTheater ? 'Exit theater mode' : 'Theater mode'}
-          >
-            {isTheater ? (
-              <>
-                <Minimize2 className="size-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Exit Theater</span>
-              </>
-            ) : (
-              <>
-                <Maximize2 className="size-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Theater Mode</span>
-              </>
-            )}
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          <div className="hidden sm:flex items-center gap-2 rounded-full border border-edge bg-surface px-3 py-1">
+            <SparkMascot
+              mood={lesson.progress.completed ? 'celebrating' : 'reading'}
+              compact
+              className="size-6"
+            />
+            <span className="font-mono text-[11px] font-semibold text-ink-secondary">
+              {lesson.progress.completed ? 'Completed' : 'In Focus'}
+            </span>
+          </div>
+
+          {(lesson.type === 'YOUTUBE' || lesson.type === 'VIDEO') && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsTheater((prev) => !prev)}
+              className="min-h-[44px] gap-1.5 text-label-sm text-ink-secondary hover:text-ink"
+              aria-label={isTheater ? 'Exit theater mode' : 'Theater mode'}
+              title={isTheater ? 'Exit theater mode' : 'Theater mode'}
+            >
+              {isTheater ? (
+                <>
+                  <Minimize2 className="size-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Exit Theater</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="size-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Theater Mode</span>
+                </>
+              )}
+            </Button>
+          )}
+        </div>
       </div>
 
       {isTheater ? (
         /* Theater Mode: full-width player, navigator, then tabs */
-        <div className="space-y-6">
+        <motion.div
+          layout={!shouldReduce}
+          transition={shouldReduce ? transitionReduced : MOTION_SPRINGS.spring}
+          className="space-y-6"
+        >
           <div className="space-y-4">
             {renderPlayerOrContent()}
             {renderNavigator()}
           </div>
           <div className="w-full">{renderTabs('h-[450px]')}</div>
-        </div>
+        </motion.div>
       ) : (
         /* Normal Mode: 2-column studio layout */
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <motion.div
+          layout={!shouldReduce}
+          transition={shouldReduce ? transitionReduced : MOTION_SPRINGS.spring}
+          className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12"
+        >
           {/* Left: player + navigator */}
           <div className="space-y-4 lg:col-span-8">
             {renderPlayerOrContent()}
@@ -392,7 +418,7 @@ export const LessonPlayerPage: React.FC = () => {
 
           {/* Right: tabs (transcript / syllabus / notes) */}
           <div className="lg:col-span-4">{renderTabs('h-[580px]')}</div>
-        </div>
+        </motion.div>
       )}
     </div>
   );

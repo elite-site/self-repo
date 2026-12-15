@@ -124,6 +124,8 @@ export interface Certificate {
   title: string;
   issuer: string;
   date: string;
+  issueDate?: string;
+  issuedAt?: string;
   fileUrl: string;
   viewUrl?: string;
   watchUrl?: string;

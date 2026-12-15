@@ -2,13 +2,24 @@ import { useState, useCallback, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { githubApi } from '../api/index';
 import { GithubOverview, GithubLog } from '../types';
+import type { MorphActionStatus } from '@/shared/motion';
 
 export const ADMIN_GITHUB_QUERY_KEY = ['admin', 'github'] as const;
+
+function extractErrorMessage(err: unknown, fallback: string): string {
+  if (err && typeof err === 'object') {
+    const record = err as { response?: { data?: { message?: string } }; message?: string };
+    if (record.response?.data?.message) return record.response.data.message;
+    if (record.message) return record.message;
+  }
+  return fallback;
+}
 
 export const useGithub = () => {
   const [logFilter, setLogFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
   const [resyncingId, setResyncingId] = useState<string | null>(null);
+  const [batchStatus, setBatchStatus] = useState<MorphActionStatus>('idle');
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
   const query = useQuery<{ overview: GithubOverview; logs: GithubLog[] }>({
@@ -29,7 +40,7 @@ export const useGithub = () => {
   useEffect(() => {
     if (query.isError) {
       setMessage({
-        text: (query.error as any)?.response?.data?.message || 'Failed to load GitHub management data',
+        text: extractErrorMessage(query.error, 'Failed to load GitHub management data'),
         type: 'error',
       });
     }
@@ -45,15 +56,58 @@ export const useGithub = () => {
     try {
       const res = await githubApi.resyncStudentGithub(studentId);
       setMessage({
-        text: `Sync queued for ${studentName}: ${res.status || 'Success'}`,
+        text: `Sync queued for ${studentName}: ${res?.status || 'Success'}`,
         type: 'success',
       });
       void query.refetch();
-    } catch (err: any) {
-      const msg = err.response?.data?.message || err.message || 'Sync failed';
+    } catch (err: unknown) {
+      const msg = extractErrorMessage(err, 'Sync failed');
       setMessage({ text: `Failed to sync ${studentName}: ${msg}`, type: 'error' });
     } finally {
       setResyncingId(null);
+    }
+  };
+
+  const handleBatchSync = async () => {
+    const accounts = query.data?.overview?.accounts ?? [];
+    const attentionAccounts = accounts.filter(
+      (a) => a.syncStatus === 'FAILED' || a.syncStatus === 'PENDING',
+    );
+    const targets = (attentionAccounts.length > 0 ? attentionAccounts : accounts).slice(0, 8);
+
+    if (targets.length === 0) {
+      await fetchData();
+      return;
+    }
+
+    setBatchStatus('loading');
+    setMessage(null);
+    try {
+      const results = await Promise.allSettled(
+        targets.map((acc) => githubApi.resyncStudentGithub(acc.studentId)),
+      );
+      const succeeded = results.filter((r) => r.status === 'fulfilled').length;
+      const failed = results.length - succeeded;
+
+      if (succeeded > 0) {
+        setBatchStatus('success');
+        setMessage({
+          text:
+            failed > 0
+              ? `Batch sync queued for ${succeeded} accounts (${failed} failed).`
+              : `Batch sync queued for ${succeeded} GitHub account${succeeded === 1 ? '' : 's'}.`,
+          type: failed > 0 ? 'error' : 'success',
+        });
+        void query.refetch();
+      } else {
+        setBatchStatus('error');
+        setMessage({ text: 'Batch sync failed for all queued accounts.', type: 'error' });
+      }
+    } catch (err: unknown) {
+      setBatchStatus('error');
+      setMessage({ text: extractErrorMessage(err, 'Batch sync failed'), type: 'error' });
+    } finally {
+      setTimeout(() => setBatchStatus('idle'), 2200);
     }
   };
 
@@ -66,9 +120,11 @@ export const useGithub = () => {
     search,
     setSearch,
     resyncingId,
+    batchStatus,
     message,
     setMessage,
     fetchData,
     handleResync,
+    handleBatchSync,
   };
 };

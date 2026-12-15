@@ -1,5 +1,6 @@
 import React from 'react';
 import { Mail, Check, X } from 'lucide-react';
+import { BentoCard } from '@/shared/motion';
 import { TeamInvitation } from '../types';
 
 interface TeamInvitationsListProps {
@@ -25,9 +26,10 @@ export const TeamInvitationsList: React.FC<TeamInvitationsListProps> = ({
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {invitations.map((inv) => (
-          <div
+          <BentoCard
             key={inv.id}
-            className="surface border border-status-review/20 rounded-lg shadow-card flex flex-col justify-between space-y-4"
+            interactive
+            className="border-status-review/25 p-5 flex flex-col justify-between space-y-4"
           >
             <div>
               <span className="badge badge-review">Invitation</span>
@@ -38,21 +40,23 @@ export const TeamInvitationsList: React.FC<TeamInvitationsListProps> = ({
                 {inv.event?.name ? `For ${inv.event.name}` : 'General Project Team'}
               </p>
             </div>
-            <div className="flex gap-2 pt-2 border-t border-edge">
+            <div className="flex gap-2 pt-3 border-t border-edge">
               <button
+                type="button"
                 onClick={() => onAccept(inv.id)}
-                className="btn btn-primary flex-1 flex justify-center items-center gap-1.5"
+                className="btn btn-primary min-h-[44px] flex-1 flex justify-center items-center gap-1.5"
               >
                 <Check className="w-3.5 h-3.5" aria-hidden="true" /> Accept
               </button>
               <button
+                type="button"
                 onClick={() => onDecline(inv.id)}
-                className="btn btn-ghost flex-1 flex justify-center items-center gap-1.5"
+                className="btn btn-ghost min-h-[44px] flex-1 flex justify-center items-center gap-1.5"
               >
                 <X className="w-3.5 h-3.5" aria-hidden="true" /> Decline
               </button>
             </div>
-          </div>
+          </BentoCard>
         ))}
       </div>
     </div>

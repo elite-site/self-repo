@@ -8,8 +8,8 @@ export const FooterReveal: React.FC = () => {
   const ref = useRef<HTMLDivElement>(null);
   const [canScroll, setCanScroll] = useState(true);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end end'] });
-  const opacity = useTransform(scrollYProgress, [0, 0.6], [0, 1]);
-  const y = useTransform(scrollYProgress, [0, 1], [48, 0]);
+  const opacity = useTransform(scrollYProgress, [0, 0.5], [0, 1]);
+  const y = useTransform(scrollYProgress, [0, 1], [16, 0]);
 
   useEffect(() => {
     const checkScrollable = () => {

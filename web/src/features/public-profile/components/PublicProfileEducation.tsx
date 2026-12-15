@@ -1,5 +1,6 @@
 import React from 'react';
 import { GraduationCap, Trophy, Award } from 'lucide-react';
+import { BentoCard, KineticHeading } from '@/shared/motion';
 import { PublicAchievement, PublicCertificate, PublicStudent } from '../types';
 
 interface PublicProfileEducationProps {
@@ -18,12 +19,16 @@ export const PublicProfileEducation: React.FC<PublicProfileEducationProps> = ({
   return (
     <section id="education" className="scroll-mt-24 border-t border-edge pt-10">
       <div className="mb-6">
-        <h2 className="font-display text-2xl font-bold tracking-[-0.025em] text-ink sm:text-3xl">
+        <KineticHeading
+          as="h2"
+          kicker="Academic Credentials"
+          className="text-2xl font-bold tracking-[-0.03em] sm:text-3xl"
+        >
           Education &amp; Timeline
-        </h2>
+        </KineticHeading>
       </div>
 
-      <div className="space-y-6 rounded-2xl border border-edge bg-surface p-6 print:break-inside-avoid">
+      <BentoCard className="space-y-6 p-6 print:break-inside-avoid">
         <div className="flex flex-col justify-between gap-3 border-b border-edge pb-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3.5">
             <div className="rounded-xl bg-brand-soft p-2.5 text-brand-soft-text">
@@ -53,12 +58,12 @@ export const PublicProfileEducation: React.FC<PublicProfileEducationProps> = ({
             <p className="mt-1 text-sm font-bold text-ink">{student.branch || department}</p>
           </div>
         </div>
-      </div>
+      </BentoCard>
 
       {(achievements.length > 0 || certificates.length > 0) && (
         <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
           {achievements.length > 0 && (
-            <div className="space-y-3 rounded-2xl border border-edge bg-surface p-5 print:break-inside-avoid">
+            <BentoCard className="space-y-3 p-5 print:break-inside-avoid">
               <div className="flex items-center gap-2">
                 <Trophy size={17} className="text-ink-brand" aria-hidden="true" />
                 <h3 className="font-display text-base font-bold text-ink">
@@ -80,11 +85,11 @@ export const PublicProfileEducation: React.FC<PublicProfileEducationProps> = ({
                   </div>
                 ))}
               </div>
-            </div>
+            </BentoCard>
           )}
 
           {certificates.length > 0 && (
-            <div className="space-y-3 rounded-2xl border border-edge bg-surface p-5 print:break-inside-avoid">
+            <BentoCard className="space-y-3 p-5 print:break-inside-avoid">
               <div className="flex items-center gap-2">
                 <Award size={17} className="text-ink-brand" aria-hidden="true" />
                 <h3 className="font-display text-base font-bold text-ink">Certificates</h3>
@@ -104,7 +109,7 @@ export const PublicProfileEducation: React.FC<PublicProfileEducationProps> = ({
                   </div>
                 ))}
               </div>
-            </div>
+            </BentoCard>
           )}
         </div>
       )}

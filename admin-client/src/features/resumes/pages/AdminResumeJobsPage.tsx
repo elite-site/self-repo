@@ -2,6 +2,7 @@ import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, FileText, RefreshCw } from 'lucide-react';
 import { apiClient } from '@/shared/api';
+import { BentoCard, CountUpNumber, KineticHeading, MorphActionButton } from '@/shared/motion';
 import type { AdminResumeJob } from '../types';
 
 const statusTone: Record<string, string> = {
@@ -22,26 +23,52 @@ export const AdminResumeJobsPage: React.FC = () => {
   });
 
   const jobs = query.data || [];
+  const doneCount = jobs.filter((j) => j.status === 'DONE').length;
+  const activeCount = jobs.filter((j) => j.status === 'QUEUED' || j.status === 'RENDERING').length;
+  const adoptedCount = jobs.filter((j) => Boolean(j.adoptedAt)).length;
 
   return (
-    <div className="space-y-6 animate-fade-in-up text-left">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-edge">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink flex items-center gap-2.5 font-display">
-            <FileText className="w-6 h-6 text-brand shrink-0" />
+    <div className="space-y-6 text-left">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-3 border-b border-edge">
+        <div className="flex items-start gap-2.5">
+          <FileText className="w-6 h-6 text-brand shrink-0 mt-1" aria-hidden="true" />
+          <KineticHeading
+            kicker="RESUME PIPELINE"
+            subtitle="Track generated resumes, adoption/discard decisions, and open student resume pages."
+          >
             Resume Builder Jobs
-          </h1>
-          <p className="text-xs sm:text-sm text-ink-secondary mt-1">
-            Track generated resumes, adoption/discard decisions, and open student resume pages.
-          </p>
+          </KineticHeading>
         </div>
-        <button type="button" onClick={() => void query.refetch()} className="btn btn-secondary min-h-[44px] px-3.5 inline-flex items-center gap-2 cursor-pointer shadow-xs">
-          <RefreshCw className={`w-3.5 h-3.5 ${query.isFetching ? 'animate-spin text-brand' : ''}`} />
-          Refresh
-        </button>
+        <MorphActionButton
+          status={query.isFetching ? 'loading' : 'idle'}
+          idleLabel="Refresh"
+          loadingLabel="Refreshing"
+          variant="secondary"
+          icon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
+          onClick={() => void query.refetch()}
+        />
       </div>
 
-      <div className="surface border border-edge rounded-xl shadow-xs overflow-x-auto">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <BentoCard className="p-3.5">
+          <span className="text-xs text-ink-muted block font-semibold mb-1">Total Jobs</span>
+          <CountUpNumber value={jobs.length} className="text-2xl font-bold text-ink" />
+        </BentoCard>
+        <BentoCard className="p-3.5">
+          <span className="text-xs text-ink-muted block font-semibold mb-1">Completed</span>
+          <CountUpNumber value={doneCount} className="text-2xl font-bold text-status-approved" />
+        </BentoCard>
+        <BentoCard className="p-3.5">
+          <span className="text-xs text-ink-muted block font-semibold mb-1">Adopted</span>
+          <CountUpNumber value={adoptedCount} className="text-2xl font-bold text-brand" />
+        </BentoCard>
+        <BentoCard className="p-3.5">
+          <span className="text-xs text-ink-muted block font-semibold mb-1">In Queue</span>
+          <CountUpNumber value={activeCount} className="text-2xl font-bold text-ink font-mono" />
+        </BentoCard>
+      </div>
+
+      <div className="surface border border-edge rounded-xl shadow-xs table-responsive">
         <table className="w-full text-xs min-w-[980px]">
           <thead>
             <tr className="border-b border-edge bg-surface-sunken text-ink-muted">

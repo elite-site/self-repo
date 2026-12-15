@@ -56,14 +56,14 @@ export const EventsTable: React.FC<EventsTableProps> = ({
                   {ev.description && <span className="text-xs text-ink-muted line-clamp-1">{ev.description}</span>}
                 </td>
                 <td className="px-4 py-3.5 text-xs text-ink-muted">{formatEventType(ev.type)}</td>
-                <td className="px-4 py-3.5 text-xs text-ink-secondary whitespace-nowrap">{formatDate(ev.eventDate)}</td>
-                <td className="px-4 py-3.5 text-xs text-ink-secondary whitespace-nowrap">
+                <td className="px-4 py-3.5 text-xs font-mono tabular-nums text-ink-secondary whitespace-nowrap">{formatDate(ev.eventDate)}</td>
+                <td className="px-4 py-3.5 text-xs font-mono tabular-nums text-ink-secondary whitespace-nowrap">
                   {formatRegistrationRange(ev.registrationStart, ev.registrationEnd)}
                 </td>
                 <td className="px-4 py-3.5">
                   <Link
                     to={`/admin/event-registrations?eventId=${ev.id}`}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-mono tabular-nums font-semibold text-brand hover:underline"
                   >
                     <Users className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{ev.registrationCount ?? 0}</span>
@@ -73,12 +73,15 @@ export const EventsTable: React.FC<EventsTableProps> = ({
                   <EventStatusBadge status={ev.status} />
                 </td>
                 <td className="px-4 py-3.5 whitespace-nowrap text-right">
-                  <div className="relative inline-block text-left" ref={menuOpenId === ev.id ? (menuRef as any) : undefined}>
+                  <div
+                    className="relative inline-block text-left"
+                    ref={menuOpenId === ev.id ? (menuRef as React.RefObject<HTMLDivElement>) : undefined}
+                  >
                     <button
                       type="button"
                       onClick={() => setMenuOpenId(menuOpenId === ev.id ? null : ev.id)}
                       disabled={busyId === ev.id}
-                      className="btn btn-secondary text-xs py-1.5 px-3 min-h-[34px] inline-flex items-center gap-1 cursor-pointer shadow-2xs"
+                      className="btn btn-secondary text-xs py-1.5 px-3 min-h-[44px] inline-flex items-center gap-1 cursor-pointer shadow-2xs"
                       aria-haspopup="true"
                       aria-expanded={menuOpenId === ev.id}
                     >

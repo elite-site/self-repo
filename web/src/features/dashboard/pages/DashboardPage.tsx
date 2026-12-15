@@ -1,14 +1,22 @@
-import React from 'react';
+import React, { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { ExternalLink, ArrowRight, Clock, Sparkles } from 'lucide-react';
-import { Card } from '@/shared/ui/Card';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  ArrowRight,
+  Bell,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  ShieldCheck,
+  Sparkles,
+  Terminal,
+} from 'lucide-react';
 import { RadialRing } from '@/shared/ui/RadialRing';
-import { MetricTile } from '@/shared/ui/MetricTile';
 import { ErrorState } from '@/shared/ui/ErrorState';
-import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
+import { CountUpNumber, KineticHeading } from '@/shared/motion';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
-import { selectVariantsByName } from '@/shared/lib/motion';
+import { cn } from '@/shared/lib/cn';
 import { prefetchRoute } from '@/shared/utils/prefetch';
 import { useDashboard } from '../hooks/useDashboard';
 import {
@@ -20,7 +28,10 @@ import {
   DashboardSidebar,
   DashboardQuickActions,
 } from '../components';
-import { CodeChefDashboardCard } from '@/features/codechef';
+
+type FocusTab = 'overview' | 'checklist' | 'activity';
+
+const CANVAS_TRANSITION = { duration: 0.28, ease: [0.4, 0, 0.2, 1] } as const;
 
 export const DashboardPage: React.FC = () => {
   const {
@@ -49,201 +60,438 @@ export const DashboardPage: React.FC = () => {
     handleSnoozeGithub,
   } = useDashboard();
 
+  const [focusTab, setFocusTab] = useState<FocusTab>('overview');
   const shouldReduce = useReducedMotion();
-  const staggerContainer = selectVariantsByName(shouldReduce, 'staggerFastContainer');
-  const staggerItem = selectVariantsByName(shouldReduce, 'staggerFastItem');
+  const focusTabId = useId();
   const codechefSummary = dashboardData?.codechef;
   const hasCodeChef = Boolean(codechefSummary?.connected);
+  const completedTasksCount = tasks.filter((t) => t.state === 'done').length;
+  const unreadCount = notifications.filter((n) => !n.isRead && n.status !== 'READ').length;
 
   if (isLoading && !dashboardData) {
     return <DashboardSkeleton />;
   }
 
+  const focusTabs: Array<{ id: FocusTab; label: string; meta?: string }> = [
+    { id: 'overview', label: 'Overview' },
+    {
+      id: 'checklist',
+      label: 'Setup Checklist',
+      meta: tasks.length > 0 ? `${completedTasksCount}/${tasks.length}` : undefined,
+    },
+    {
+      id: 'activity',
+      label: 'Events & Activity',
+      meta: upcomingEvents.length + unreadCount > 0 ? String(upcomingEvents.length + unreadCount) : undefined,
+    },
+  ];
+
   return (
-    <motion.div
-      className="space-y-6"
-      variants={staggerContainer}
-      initial={false}
-      animate="show"
-    >
-      {/* 1. BALANCED TOP ROW: Hero Spotlight (8 cols) + Placement Priority (4 cols) */}
-      <motion.div variants={staggerItem}>
-        <AsymGrid>
-          <AsymFeatured cols="8">
-            <Card
-              style={{ viewTransitionName: 'student-intro-card' }}
-              className="h-full flex items-center rounded-2xl p-6 sm:p-8 bg-surface border border-edge transition-[border-color,background-color] duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-edge-strong"
-            >
-              <div className="flex w-full flex-col sm:flex-row sm:items-center gap-6 sm:gap-8">
-                <div className="shrink-0 flex items-center justify-center sm:justify-start">
-                  <RadialRing
+    <div className="space-y-8 pb-[calc(6.5rem+var(--safe-area-bottom))] md:pb-8">
+      {/* 1. EDITORIAL HERO SPLIT — Open canvas with zero bento grid boxes */}
+      <section
+        aria-label="Student overview"
+        className="relative border-b border-edge/80 pb-8"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none -top-24 right-0 absolute size-72 rounded-full bg-brand/10 blur-3xl"
+        />
+
+        <div className="relative flex flex-col justify-between gap-8 lg:flex-row lg:items-center lg:gap-10">
+          {/* Left: RadialRing paired closely with Greeting, Placement Priority, and CTAs */}
+          <div className="min-w-0 flex-1 flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-7">
+            <div className="flex shrink-0 items-center justify-center sm:justify-start">
+              <RadialRing
+                value={completionPercentage}
+                size={108}
+                strokeWidth={9}
+                className="text-brand"
+              >
+                <div className="flex flex-col items-center">
+                  <CountUpNumber
                     value={completionPercentage}
-                    size={108}
-                    strokeWidth={9}
-                    className="text-brand"
-                  >
-                    <div className="flex flex-col items-center">
-                      <span className="font-ui text-headline-md sm:text-headline-lg font-bold text-ink tabular-nums leading-none">
-                        {completionPercentage}%
-                      </span>
-                    </div>
-                  </RadialRing>
+                    suffix="%"
+                    className="font-ui text-headline-md sm:text-headline-lg font-bold text-ink leading-none"
+                  />
+                  <span className="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                    Profile
+                  </span>
                 </div>
+              </RadialRing>
+            </div>
 
-                <div className="min-w-0 flex-1 space-y-2.5">
-                  <h1 className="font-ui text-headline-lg-mobile sm:text-headline-lg font-bold text-ink tracking-tight">
-                    Welcome back, {firstName}
-                  </h1>
-                  <p className="text-body-sm sm:text-body-md text-ink-secondary max-w-2xl">
-                    {contextLine || 'Welcome to engineering edtech student portal dashboard!'}
-                  </p>
+            <div className="min-w-0 flex-1 space-y-4">
+              <KineticHeading
+                as="h1"
+                indexLabel="01"
+                kicker="Student Cockpit"
+                className="font-ui text-headline-lg-mobile sm:text-headline-xl font-bold tracking-tight"
+              >
+                Welcome back, {firstName}
+              </KineticHeading>
 
-                  <div className="pt-2 flex flex-wrap items-center gap-2.5">
-                    <Link
-                      to="/learning"
-                      className="btn btn-primary rounded-full px-5 py-2.5 min-h-[44px] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
-                    >
-                      <span>{courseProgress.value > 0 ? 'Continue Learning' : 'Explore Courses'}</span>
-                      <ArrowRight size={15} aria-hidden="true" />
-                    </Link>
+              <p className="max-w-2xl text-body-sm sm:text-body-md text-ink-secondary">
+                {contextLine || 'Welcome to the ELITE engineering student portal.'}
+              </p>
 
-                    <Link
-                      to="/onboarding"
-                      viewTransition
-                      onMouseEnter={() => prefetchRoute('/onboarding')}
-                      onFocus={() => prefetchRoute('/onboarding')}
-                      className="btn btn-secondary rounded-full px-4 py-2 min-h-[44px] text-xs sm:text-sm inline-flex items-center gap-1.5 transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
-                    >
-                      <Sparkles size={14} aria-hidden="true" />
-                      <span>
-                        {completionPercentage < 100
-                          ? 'Continue in Intro Studio'
-                          : 'Replay Intro Showcase'}
-                      </span>
-                    </Link>
-
-                    {profile?.rollNo && (
-                      <Link
-                        to={`/students/${profile.rollNo}`}
-                        className="btn btn-secondary rounded-full px-4 py-2 min-h-[44px] text-xs sm:text-sm inline-flex items-center gap-1.5 transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
-                      >
-                        <span>Public showcase</span>
-                        <ExternalLink size={13} strokeWidth={2} aria-hidden="true" />
-                      </Link>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </Card>
-          </AsymFeatured>
-
-          <AsymSide cols="4">
-            <AsymAccent className="h-full flex flex-col justify-between gap-4 shadow-none hover:translate-y-0 hover:shadow-none transition-[border-color] duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-brand/40">
-              <div className="space-y-2">
-                <h2 className="font-heading text-headline-sm font-bold text-ink flex items-center gap-2">
+              {/* Inline Placement Priority flow */}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 text-body-xs sm:text-body-sm">
+                <span className="inline-flex items-center gap-2 font-medium text-ink">
                   <span className="size-2 rounded-full bg-brand shrink-0" aria-hidden="true" />
                   <span>Placement Priority</span>
-                </h2>
-                <p className="text-body-sm text-ink-secondary leading-relaxed">
-                  Keep your skills, resume, and showcase projects up to date for upcoming campus hiring.
-                </p>
-              </div>
-              <div className="pt-3 border-t border-brand/15 flex flex-wrap items-center gap-2">
+                </span>
+                {tasks.length > 0 && (
+                  <span className="rounded-full border border-brand/25 bg-brand-soft/60 px-2.5 py-0.5 font-mono text-label-xs font-semibold tabular-nums text-brand-soft-text">
+                    <CountUpNumber value={completedTasksCount} />/{tasks.length} ready
+                  </span>
+                )}
                 <Link
                   to="/resume"
-                  className="btn btn-primary text-xs px-4 py-2 min-h-[44px] rounded-full inline-flex items-center gap-1.5 transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+                  className="font-semibold text-ink-brand transition-colors duration-quick ease-in-out hover:text-brand-hover hover:underline"
                 >
-                  <span>Update Resume</span>
-                  <ArrowRight size={12} aria-hidden="true" />
+                  Update Resume
                 </Link>
+                <span className="text-edge-strong" aria-hidden="true">·</span>
                 <Link
                   to="/portfolio"
-                  className="btn btn-secondary text-xs px-4 py-2 min-h-[44px] rounded-full inline-flex items-center transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+                  className="font-semibold text-ink-secondary transition-colors duration-quick ease-in-out hover:text-ink hover:underline"
                 >
                   Portfolio
                 </Link>
               </div>
-            </AsymAccent>
-          </AsymSide>
-        </AsymGrid>
-      </motion.div>
+
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <Link
+                  to="/learning"
+                  className="btn btn-primary min-h-[44px] rounded-full px-5 py-2.5 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-all duration-normal ease-in-out"
+                >
+                  <span>{courseProgress.value > 0 ? 'Continue Learning' : 'Explore Courses'}</span>
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+
+                <Link
+                  to="/onboarding"
+                  viewTransition
+                  onMouseEnter={() => prefetchRoute('/onboarding')}
+                  onFocus={() => prefetchRoute('/onboarding')}
+                  className="btn btn-secondary min-h-[44px] rounded-full px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5 transition-all duration-normal ease-in-out"
+                >
+                  <Sparkles size={14} aria-hidden="true" />
+                  <span>
+                    {completionPercentage < 100
+                      ? 'Continue in Intro Studio'
+                      : 'Replay Intro Showcase'}
+                  </span>
+                </Link>
+
+                {profile?.rollNo && (
+                  <Link
+                    to={`/students/${profile.rollNo}`}
+                    viewTransition
+                    className="btn btn-secondary min-h-[44px] rounded-full px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5 transition-all duration-normal ease-in-out"
+                  >
+                    <span>Public showcase</span>
+                    <ExternalLink size={13} strokeWidth={2} aria-hidden="true" />
+                  </Link>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Telemetry Anchor (Course Progress + CodeChef) */}
+          <div className="flex shrink-0 flex-col lg:w-72 lg:border-l lg:border-edge/70 lg:pl-8">
+            <div className="min-w-0 divide-y divide-edge/70">
+              <Link
+                to="/learning"
+                className="group block pb-3 transition-colors duration-quick ease-in-out"
+              >
+                <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  <Clock size={12} aria-hidden="true" className="text-ink-brand" />
+                  <span>Course Progress</span>
+                </div>
+                <p className="mt-1 font-ui text-headline-sm font-bold tabular-nums text-ink group-hover:text-ink-brand transition-colors duration-quick ease-in-out">
+                  {courseProgress.value}
+                  {courseProgress.suffix}
+                </p>
+                {courseProgress.subLabel && (
+                  <p className="mt-0.5 text-label-sm text-ink-secondary">
+                    {courseProgress.subLabel}
+                  </p>
+                )}
+              </Link>
+
+              {hasCodeChef && codechefSummary && (
+                <Link
+                  to="/codechef"
+                  className="group block pt-3 transition-colors duration-quick ease-in-out"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                      <Terminal size={12} aria-hidden="true" className="text-status-pending" />
+                      <span>CodeChef</span>
+                      {codechefSummary.verified && (
+                        <ShieldCheck size={12} className="text-status-approved" aria-label="Verified" />
+                      )}
+                    </span>
+                    <span className="font-mono text-[11px] text-ink-muted">
+                      @{codechefSummary.handle}
+                    </span>
+                  </div>
+                  <div className="mt-1 flex items-baseline gap-3 font-ui tabular-nums">
+                    <span className="text-headline-sm font-bold text-ink group-hover:text-ink-brand transition-colors duration-quick ease-in-out">
+                      {codechefSummary.currentRating
+                        ? `${Math.round(codechefSummary.currentRating)} rating`
+                        : 'Unrated'}
+                    </span>
+                    <span className="font-mono text-label-sm text-ink-secondary">
+                      {codechefSummary.totalSolved ?? 0} solved
+                    </span>
+                  </div>
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* Conditional status banners */}
-      {showGithubBanner && (
-        <motion.div variants={staggerItem}>
-          <DashboardGithubBanner onSnooze={handleSnoozeGithub} />
-        </motion.div>
-      )}
+      {showGithubBanner && <DashboardGithubBanner onSnooze={handleSnoozeGithub} />}
 
       {profileError && (
-        <motion.div variants={staggerItem}>
-          <ErrorState
-            title="We could not load your profile"
-            message={profileError}
-            onRetry={() => refetch()}
-          />
-        </motion.div>
+        <ErrorState
+          title="We could not load your profile"
+          message={profileError}
+          onRetry={() => refetch()}
+        />
       )}
 
-      {/* 2. KEY METRICS ROW */}
-      <motion.div
-        variants={staggerItem}
-        className={hasCodeChef ? 'grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch' : 'grid grid-cols-1 gap-4'}
+      {/* 2. SYBIOSME HORIZONTAL PILL STRIP (replaces 7 square boxes) */}
+      {quickActions.length > 0 && <DashboardQuickActions actions={quickActions} />}
+
+      {/* 3. SINGLE MORPHING FOCUS CANVAS (replaces multi-row bento grids) */}
+      <section
+        aria-label="Student workspace canvas"
+        className="rounded-3xl border border-edge/80 bg-surface/65 p-5 sm:p-7 backdrop-blur-md"
       >
-        <MetricTile
-          className="h-full"
-          icon={<Clock size={18} aria-hidden="true" />}
-          label="Course Progress"
-          value={courseProgress.value}
-          suffix={courseProgress.suffix}
-          subLabel={courseProgress.subLabel}
-          to="/learning"
-        />
-        {hasCodeChef && (
-          <CodeChefDashboardCard data={codechefSummary} className="h-full" />
-        )}
-      </motion.div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-edge/70 pb-4">
+          <div
+            role="tablist"
+            aria-label="Dashboard workspace views"
+            className="inline-flex flex-wrap items-center gap-1 rounded-full border border-edge bg-surface-sunken/80 p-1"
+          >
+            {focusTabs.map((tab) => {
+              const active = focusTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setFocusTab(tab.id)}
+                  className={cn(
+                    'relative inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 py-1.5 font-ui text-label-md font-medium transition-colors duration-normal ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring',
+                    active ? 'font-semibold text-on-primary' : 'text-ink-secondary hover:text-ink',
+                  )}
+                >
+                  {active &&
+                    (shouldReduce ? (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-full bg-brand shadow-brand"
+                      />
+                    ) : (
+                      <motion.span
+                        layoutId={`dashboard-focus-${focusTabId}`}
+                        aria-hidden="true"
+                        transition={CANVAS_TRANSITION}
+                        className="absolute inset-0 rounded-full bg-brand shadow-brand"
+                      />
+                    ))}
+                  <span className="relative z-10">{tab.label}</span>
+                  {tab.meta ? (
+                    <span
+                      className={cn(
+                        'relative z-10 rounded-full px-1.5 py-0.5 font-mono text-[11px] leading-none tabular-nums',
+                        active
+                          ? 'bg-surface/20 text-on-primary'
+                          : 'bg-surface-inset text-ink-secondary',
+                      )}
+                    >
+                      {tab.meta}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
 
-      {/* 3. QUICK ACTIONS CAROUSEL */}
-      <motion.div variants={staggerItem}>
-        <DashboardQuickActions actions={quickActions} />
-      </motion.div>
-
-      {/* 4. RESUME LEARNING SPOTLIGHT */}
-      <motion.div variants={staggerItem}>
-        <DashboardLearningCard className="rounded-2xl" />
-      </motion.div>
-
-      {/* 5. WORKSPACE PANELS & SIDEBAR */}
-      <motion.div
-        variants={staggerItem}
-        className="grid grid-cols-1 gap-6 lg:grid-cols-3 xl:grid-cols-4 items-start"
-      >
-        <div className="min-w-0 space-y-6 lg:col-span-2 xl:col-span-3">
-          <DashboardTaskBoard tasks={tasks} />
-
-          <DashboardActivityFeed
-            notifications={notifications}
-            error={notifError}
-            onRetry={() => refetch()}
-            onNotificationClick={handleNotificationClick}
-            onClearAll={handleClearAllNotifications}
-            clearing={clearingNotifs}
-          />
+          <span className="font-mono text-label-xs text-ink-muted">
+            {focusTab === 'overview'
+              ? 'Learning & live campus pulse'
+              : focusTab === 'checklist'
+                ? 'Onboarding & readiness items'
+                : 'Announcements, events & voting'}
+          </span>
         </div>
 
-        <div className="min-w-0 lg:col-span-1">
-          <DashboardSidebar
-            events={upcomingEvents}
-            registrations={registrations}
-            eventsError={eventsError}
-            votingCampaigns={votingCampaigns}
-            votingError={votingError}
-            onRetry={() => refetch()}
-          />
+        <div className="pt-6">
+          <AnimatePresence mode="wait" initial={false}>
+            {focusTab === 'overview' && (
+              <motion.div
+                key="overview"
+                initial={shouldReduce ? { opacity: 0 } : { opacity: 0, y: 6, filter: 'blur(1.5px)' }}
+                animate={shouldReduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: 'blur(0px)' }}
+                exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -6, filter: 'blur(1px)' }}
+                transition={shouldReduce ? { duration: 0 } : CANVAS_TRANSITION}
+                className="space-y-8"
+              >
+                <DashboardLearningCard bare />
+
+                {/* Clean hairline-divided live stream (zero nested grid boxes) */}
+                <div className="border-t border-edge/70 pt-6">
+                  <div className="mb-3 flex flex-wrap items-center gap-3">
+                    <h2 className="font-heading text-headline-sm font-bold text-ink">
+                      Next up &amp; live updates
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setFocusTab('activity')}
+                      className="inline-flex items-center gap-1 rounded-full border border-edge bg-surface-sunken/70 px-3 py-1 text-label-xs font-semibold text-ink-brand transition-colors duration-quick ease-in-out hover:border-brand/40 hover:text-brand-hover"
+                    >
+                      <span>Open full feed</span>
+                      <ArrowRight size={12} aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  <div className="divide-y divide-edge/60">
+                    {upcomingEvents.slice(0, 2).map((evt) => {
+                      const isRegistered = registrations.some(
+                        (r) => r.eventId === evt.id && r.status !== 'CANCELLED',
+                      );
+                      return (
+                        <Link
+                          key={evt.id}
+                          to={`/events/${evt.id}`}
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl px-2 py-3 transition-colors duration-quick ease-in-out hover:bg-surface-sunken/70"
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-soft-text">
+                              <Calendar size={14} aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0">
+                              <p className="truncate font-ui text-label-md font-semibold text-ink">
+                                {evt.title}
+                              </p>
+                              <p className="truncate text-body-xs text-ink-muted">
+                                {evt.type || 'Event'}
+                                {evt.date ? ` · ${new Date(evt.date).toLocaleDateString()}` : ''}
+                              </p>
+                            </div>
+                          </div>
+                          <span className={isRegistered ? 'badge badge-approved' : 'badge badge-draft'}>
+                            {isRegistered ? (
+                              <>
+                                <CheckCircle2 size={12} aria-hidden="true" />
+                                Registered
+                              </>
+                            ) : (
+                              'Open'
+                            )}
+                          </span>
+                        </Link>
+                      );
+                    })}
+
+                    {notifications.slice(0, 2).map((n) => {
+                      const isUnread = !n.isRead && n.status !== 'READ';
+                      return (
+                        <button
+                          key={n.id}
+                          type="button"
+                          onClick={() => handleNotificationClick(n)}
+                          className="flex w-full items-center justify-between gap-3 rounded-xl px-2 py-3 text-left transition-colors duration-quick ease-in-out hover:bg-surface-sunken/70"
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-sunken text-ink-secondary">
+                              <Bell size={14} aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0">
+                              <p className={cn('truncate text-label-md text-ink', isUnread && 'font-semibold')}>
+                                {n.title || 'Department update'}
+                              </p>
+                              <p className="truncate text-body-xs text-ink-muted">
+                                {n.message || n.content}
+                              </p>
+                            </div>
+                          </div>
+                          {isUnread && (
+                            <span className="size-2 shrink-0 rounded-full bg-brand" aria-label="Unread" />
+                          )}
+                        </button>
+                      );
+                    })}
+
+                    {upcomingEvents.length === 0 && notifications.length === 0 && (
+                      <p className="py-3 text-body-sm text-ink-muted">
+                        All caught up — new events, voting campaigns, and notifications will surface here.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {focusTab === 'checklist' && (
+              <motion.div
+                key="checklist"
+                initial={shouldReduce ? { opacity: 0 } : { opacity: 0, y: 6, filter: 'blur(1.5px)' }}
+                animate={shouldReduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: 'blur(0px)' }}
+                exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -6, filter: 'blur(1px)' }}
+                transition={shouldReduce ? { duration: 0 } : CANVAS_TRANSITION}
+              >
+                <DashboardTaskBoard tasks={tasks} />
+              </motion.div>
+            )}
+
+            {focusTab === 'activity' && (
+              <motion.div
+                key="activity"
+                initial={shouldReduce ? { opacity: 0 } : { opacity: 0, y: 6, filter: 'blur(1.5px)' }}
+                animate={shouldReduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: 'blur(0px)' }}
+                exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -6, filter: 'blur(1px)' }}
+                transition={shouldReduce ? { duration: 0 } : CANVAS_TRANSITION}
+                className="flex flex-col gap-8 lg:flex-row lg:items-start lg:gap-10"
+              >
+                <div className="min-w-0 flex-1">
+                  <DashboardActivityFeed
+                    bare
+                    notifications={notifications}
+                    error={notifError}
+                    onRetry={() => refetch()}
+                    onNotificationClick={handleNotificationClick}
+                    onClearAll={handleClearAllNotifications}
+                    clearing={clearingNotifs}
+                  />
+                </div>
+
+                <div className="min-w-0 lg:w-80 xl:w-96 lg:border-l lg:border-edge/70 lg:pl-8">
+                  <DashboardSidebar
+                    bare
+                    events={upcomingEvents}
+                    registrations={registrations}
+                    eventsError={eventsError}
+                    votingCampaigns={votingCampaigns}
+                    votingError={votingError}
+                    onRetry={() => refetch()}
+                  />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
-      </motion.div>
-    </motion.div>
+      </section>
+    </div>
   );
 };
 

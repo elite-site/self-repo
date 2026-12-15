@@ -1,6 +1,9 @@
 import React from 'react';
-import { Chip } from '@/shared/ui/Chip';
+import { MorphFilterBar } from '@/shared/motion';
 import { StatusFilter, SkillItem } from '../types';
+
+export type ProofFilter = 'ALL' | 'RESUME' | 'SKILLS' | 'PHOTO';
+export type BranchFilter = 'ALL' | 'IT';
 
 export const STATUS_FILTERS = [
   { value: 'ALL', label: 'All' },
@@ -8,12 +11,43 @@ export const STATUS_FILTERS = [
   { value: 'GRADUATED', label: 'Alumni' },
 ] as const;
 
+export const YEAR_FILTERS = [
+  { value: 'ALL', label: 'All' },
+  { value: '1', label: 'Y1' },
+  { value: '2', label: 'Y2' },
+  { value: '3', label: 'Y3' },
+  { value: '4', label: 'Y4' },
+] as const;
+
+export const BRANCH_FILTERS: ReadonlyArray<{ value: BranchFilter; label: string }> = [
+  { value: 'ALL', label: 'All' },
+  { value: 'IT', label: 'IT' },
+];
+
+export const SECTION_FILTERS = [
+  { value: 'ALL', label: 'All' },
+  { value: 'A', label: 'Sec A' },
+  { value: 'B', label: 'Sec B' },
+  { value: 'C', label: 'Sec C' },
+] as const;
+
+export const PROOF_FILTERS: ReadonlyArray<{ value: ProofFilter; label: string }> = [
+  { value: 'ALL', label: 'All' },
+  { value: 'RESUME', label: 'Resume' },
+  { value: 'SKILLS', label: 'Skills' },
+  { value: 'PHOTO', label: 'Photo' },
+];
+
 interface FilterControlsProps {
   idPrefix: string;
   yearFilter: string;
   setYearFilter: (value: string) => void;
+  branchFilter?: BranchFilter;
+  setBranchFilter?: (value: BranchFilter) => void;
   sectionFilter: string;
   setSectionFilter: (value: string) => void;
+  proofFilter?: ProofFilter;
+  setProofFilter?: (value: ProofFilter) => void;
   skillFilter: string;
   setSkillFilter: (value: string) => void;
   statusFilter: StatusFilter;
@@ -25,63 +59,87 @@ export const FilterControls: React.FC<FilterControlsProps> = ({
   idPrefix,
   yearFilter,
   setYearFilter,
+  branchFilter = 'ALL',
+  setBranchFilter,
   sectionFilter,
   setSectionFilter,
+  proofFilter = 'ALL',
+  setProofFilter,
   skillFilter,
   setSkillFilter,
   statusFilter,
   setStatusFilter,
   availableSkills,
 }) => (
-  <>
+  <div className="space-y-4">
     <div>
       <span className="label">Status</span>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Student status">
-        {STATUS_FILTERS.map((option) => (
-          <Chip
-            key={option.value}
-            label={option.label}
-            selected={statusFilter === option.value}
-            onClick={() => setStatusFilter(option.value)}
-          />
-        ))}
-      </div>
+      <MorphFilterBar
+        items={STATUS_FILTERS}
+        value={statusFilter}
+        onChange={setStatusFilter}
+        layoutId={`${idPrefix}-status-filter`}
+        ariaLabel="Student status"
+        showActiveCheck={false}
+        className="w-full"
+      />
     </div>
 
     <div>
-      <label htmlFor={`${idPrefix}-year`} className="label">
-        Year of study
-      </label>
-      <select
-        id={`${idPrefix}-year`}
+      <span className="label">Year of study</span>
+      <MorphFilterBar
+        items={YEAR_FILTERS}
         value={yearFilter}
-        onChange={(e) => setYearFilter(e.target.value)}
-        className="select min-h-[44px]"
-      >
-        <option value="ALL">All academic years</option>
-        <option value="1">1st Year</option>
-        <option value="2">2nd Year</option>
-        <option value="3">3rd Year</option>
-        <option value="4">4th Year</option>
-      </select>
+        onChange={setYearFilter}
+        layoutId={`${idPrefix}-year-filter`}
+        ariaLabel="Year of study"
+        showActiveCheck={false}
+        className="w-full"
+      />
     </div>
 
+    {setBranchFilter && (
+      <div>
+        <span className="label">Branch</span>
+        <MorphFilterBar
+          items={BRANCH_FILTERS}
+          value={branchFilter}
+          onChange={setBranchFilter}
+          layoutId={`${idPrefix}-branch-filter`}
+          ariaLabel="Branch"
+          showActiveCheck={false}
+          className="w-full"
+        />
+      </div>
+    )}
+
     <div>
-      <label htmlFor={`${idPrefix}-section`} className="label">
-        Section
-      </label>
-      <select
-        id={`${idPrefix}-section`}
+      <span className="label">Section</span>
+      <MorphFilterBar
+        items={SECTION_FILTERS}
         value={sectionFilter}
-        onChange={(e) => setSectionFilter(e.target.value)}
-        className="select min-h-[44px]"
-      >
-        <option value="ALL">All sections</option>
-        <option value="A">Section A</option>
-        <option value="B">Section B</option>
-        <option value="C">Section C</option>
-      </select>
+        onChange={setSectionFilter}
+        layoutId={`${idPrefix}-section-filter`}
+        ariaLabel="Section"
+        showActiveCheck={false}
+        className="w-full"
+      />
     </div>
+
+    {setProofFilter && (
+      <div>
+        <span className="label">Verified Proofs</span>
+        <MorphFilterBar
+          items={PROOF_FILTERS}
+          value={proofFilter}
+          onChange={setProofFilter}
+          layoutId={`${idPrefix}-proof-filter`}
+          ariaLabel="Verified proofs"
+          showActiveCheck
+          className="w-full"
+        />
+      </div>
+    )}
 
     <div>
       <label htmlFor={`${idPrefix}-skill`} className="label">
@@ -101,5 +159,5 @@ export const FilterControls: React.FC<FilterControlsProps> = ({
         ))}
       </select>
     </div>
-  </>
+  </div>
 );

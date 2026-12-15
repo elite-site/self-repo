@@ -24,15 +24,17 @@ import { useOnboarding } from '../hooks/useOnboarding';
 import type { FocusIntent, OnboardingStepIndex } from '../types';
 
 const directionalStepVariants: Variants = {
-  initial: (dir: number) => ({ opacity: 0, x: dir >= 0 ? 24 : -24 }),
+  initial: (dir: number) => ({ opacity: 0, x: dir >= 0 ? 28 : -28, scale: 0.985 }),
   animate: {
     opacity: 1,
     x: 0,
-    transition: { duration: 0.22, ease: [0.16, 1, 0.3, 1] },
+    scale: 1,
+    transition: { duration: MOTION_DURATIONS.normal, ease: MOTION_EASINGS.snappy },
   },
   exit: (dir: number) => ({
     opacity: 0,
-    x: dir >= 0 ? -24 : 24,
+    x: dir >= 0 ? -28 : 28,
+    scale: 0.985,
     transition: { duration: MOTION_DURATIONS.quick, ease: MOTION_EASINGS.in },
   }),
 };
@@ -169,7 +171,7 @@ export const OnboardingStudioPage: React.FC = () => {
 
   return (
     <LayoutGroup>
-      <div className="relative mx-auto max-w-6xl space-y-5 pb-32 md:pb-24 lg:pb-8">
+      <div className="relative mx-auto max-w-6xl space-y-5 pb-[calc(7.5rem+var(--safe-area-bottom))] md:pb-24 lg:pb-8">
         {!shouldReduce && (
           <div
             aria-hidden="true"

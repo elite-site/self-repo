@@ -1,8 +1,7 @@
 import React from 'react';
 import { RefreshCw, ShieldCheck, Unlink, ExternalLink } from 'lucide-react';
-import { Card } from '@/shared/ui/Card';
-import { Button } from '@/shared/ui/Button';
 import { Badge } from '@/shared/ui/Badge';
+import { BentoCard, KineticHeading, MorphActionButton, type MorphButtonStatus } from '@/shared/motion';
 import type { CodeChefStatus } from '../types';
 
 interface CodeChefAccountCardProps {
@@ -10,6 +9,7 @@ interface CodeChefAccountCardProps {
   cooldownText: string | null;
   canSync: boolean;
   syncing: boolean;
+  syncStatus?: MorphButtonStatus;
   onSync: () => void;
   onTogglePublic: (val: boolean) => void;
   onDisconnect: () => void;
@@ -21,6 +21,7 @@ export const CodeChefAccountCard: React.FC<CodeChefAccountCardProps> = ({
   cooldownText,
   canSync,
   syncing,
+  syncStatus,
   onSync,
   onTogglePublic,
   onDisconnect,
@@ -36,84 +37,103 @@ export const CodeChefAccountCard: React.FC<CodeChefAccountCardProps> = ({
     return <Badge variant="success" label="Connected" />;
   };
 
+  const resolvedSyncStatus: MorphButtonStatus = syncStatus ?? (syncing ? 'loading' : 'idle');
+
   return (
-    <Card className="p-5 border border-border bg-surface text-foreground shadow-sm">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <BentoCard spotlight className="h-full p-6 sm:p-8 text-ink">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div className="flex items-center gap-4">
-          <div className="relative">
+          <div className="relative shrink-0">
             {status.avatarUrl ? (
-              <img src={status.avatarUrl} alt={status.handle || 'Avatar'} className="w-14 h-14 rounded-full object-cover border border-border" />
+              <img
+                src={status.avatarUrl}
+                alt={status.handle || 'Avatar'}
+                className="h-16 w-16 rounded-full border-2 border-edge bg-surface-sunken object-cover"
+              />
             ) : (
-              <div className="w-14 h-14 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xl">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-soft font-heading text-xl font-bold text-ink-brand">
                 {status.handle?.charAt(0).toUpperCase()}
               </div>
             )}
             {status.verified && (
-              <span className="absolute -bottom-1 -right-1 bg-success text-white rounded-full p-0.5" title="Verified Account">
-                <ShieldCheck className="w-4 h-4" />
+              <span
+                className="absolute -bottom-1 -right-1 rounded-full bg-status-approved p-0.5 text-on-primary shadow-xs"
+                title="Verified Account"
+              >
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
               </span>
             )}
           </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-lg font-bold text-foreground">{status.displayName || status.handle}</h2>
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <KineticHeading
+                as="h1"
+                indexLabel="06"
+                kicker="Competitive Programming"
+                className="text-headline-md font-bold text-ink"
+              >
+                {status.displayName || status.handle}
+              </KineticHeading>
               {getStatusBadge()}
             </div>
-            <div className="flex items-center gap-2 text-sm text-foreground-muted mt-0.5">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-sm text-ink-muted">
               <span>@{status.handle}</span>
-              {status.institution && <span>• {status.institution}</span>}
+              {status.institution && <span className="font-sans">• {status.institution}</span>}
               <a
                 href={`https://www.codechef.com/users/${status.handle}`}
                 target="_blank"
                 rel="noreferrer"
-                className="text-primary hover:underline flex items-center gap-0.5 ml-1"
+                className="ml-1 inline-flex min-h-[44px] items-center gap-1 font-ui text-label-sm font-semibold text-ink-brand hover:underline"
               >
-                CodeChef <ExternalLink className="w-3 h-3" />
+                CodeChef <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
             </div>
             {status.lastSyncedAt && (
-              <p className="text-xs text-foreground-muted mt-1">
+              <p className="font-mono text-xs text-ink-muted">
                 Last synced: {new Date(status.lastSyncedAt).toLocaleString()}
               </p>
             )}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            size="sm"
+        <div className="flex flex-wrap items-center gap-2.5">
+          <MorphActionButton
             variant="secondary"
+            status={resolvedSyncStatus}
+            label={cooldownText || 'Sync Now'}
+            loadingLabel="Syncing…"
+            successLabel="Synced"
+            icon={<RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} aria-hidden="true" />}
             onClick={onSync}
             disabled={!canSync || syncing}
             title={cooldownText || 'Sync CodeChef Data'}
-          >
-            <RefreshCw className={`w-4 h-4 mr-1.5 ${syncing ? 'animate-spin' : ''}`} />
-            {syncing ? 'Syncing...' : cooldownText ? cooldownText : 'Sync Now'}
-          </Button>
-          <Button
-            size="sm"
-            variant="danger"
+          />
+          <button
+            type="button"
             onClick={onDisconnect}
             disabled={disconnecting}
             title="Unlink account"
+            aria-label="Unlink CodeChef account"
+            className="btn btn-ghost inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-status-rejected hover:bg-status-bg-rejected"
           >
-            <Unlink className="w-4 h-4" />
-          </Button>
+            <Unlink className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
       </div>
 
-      <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-sm">
-        <span className="text-foreground-muted">Show CodeChef stats on my public profile</span>
-        <label className="relative inline-flex items-center cursor-pointer">
+      <div className="mt-5 flex items-center justify-between gap-3 border-t border-edge pt-4 text-sm">
+        <span className="text-ink-secondary">Show CodeChef stats on my public profile</span>
+        <label className="relative inline-flex min-h-[44px] cursor-pointer items-center">
           <input
             type="checkbox"
-            className="sr-only peer"
+            className="peer sr-only"
             checked={status.showPublic}
             onChange={(e) => onTogglePublic(e.target.checked)}
+            aria-label="Show CodeChef stats on my public profile"
           />
-          <div className="w-9 h-5 bg-border peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-border after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
+          <div className="peer relative h-6 w-11 rounded-full bg-edge transition-colors after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-surface after:transition-all after:content-[''] peer-checked:bg-brand peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-ring" />
         </label>
       </div>
-    </Card>
+    </BentoCard>
   );
 };

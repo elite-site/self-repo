@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Bell, ChevronRight } from 'lucide-react';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { ErrorState } from '@/shared/ui/ErrorState';
+import { BentoCard } from '@/shared/motion';
 import { Notification } from '@/shared/types';
 
 interface DashboardActivityFeedProps {
@@ -12,6 +13,7 @@ interface DashboardActivityFeedProps {
   onNotificationClick: (n: Notification) => void;
   onClearAll?: () => void;
   clearing?: boolean;
+  bare?: boolean;
 }
 
 const relativeTime = (value: string | undefined) => {
@@ -34,9 +36,15 @@ export const DashboardActivityFeed: React.FC<DashboardActivityFeedProps> = ({
   onNotificationClick,
   onClearAll,
   clearing = false,
+  bare = false,
 }) => {
+  const Wrapper = bare ? 'section' : BentoCard;
+  const wrapperProps = bare
+    ? { className: 'min-w-0', 'aria-labelledby': 'activity-heading' }
+    : { spotlight: true, className: 'p-4 sm:p-5 lg:p-6 shadow-none', 'aria-labelledby': 'activity-heading' };
+
   return (
-    <section className="rounded-2xl border border-edge bg-surface p-4 sm:p-5 lg:p-6" aria-labelledby="activity-heading">
+    <Wrapper {...wrapperProps}>
       <div className="flex items-center justify-between gap-3">
         <h2 id="activity-heading" className="font-heading text-headline-md text-ink">
           Recent activity
@@ -101,7 +109,7 @@ export const DashboardActivityFeed: React.FC<DashboardActivityFeedProps> = ({
                           {n.title || 'Department update'}
                         </span>
                         <span className="mt-0.5 line-clamp-2 block text-body-sm text-ink-secondary">
-                          {n.message || (n as any).content}
+                          {n.message || n.content}
                         </span>
                         <span className="mt-1 block text-label-md text-ink-muted tabular-nums">
                           {relativeTime(n.createdAt)}
@@ -115,6 +123,6 @@ export const DashboardActivityFeed: React.FC<DashboardActivityFeedProps> = ({
           </ul>
         )}
       </div>
-    </section>
+    </Wrapper>
   );
 };

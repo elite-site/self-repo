@@ -1,6 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { X, Send, Loader2 } from 'lucide-react';
+import { X, Send } from 'lucide-react';
+import { MorphActionButton } from '@/shared/motion';
 import { Event } from '../types';
 
 interface RegistrationModalProps {
@@ -28,7 +29,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-modal flex items-center justify-center p-4 bg-scrim backdrop-blur-xs animate-fade-in overflow-y-auto"
+      className="fixed inset-0 z-modal flex items-end sm:items-center justify-center p-0 sm:p-4 bg-scrim backdrop-blur-xs animate-fade-in overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="registration-modal-title"
@@ -37,9 +38,10 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
       }}
     >
       <div
-        className="surface bg-surface text-ink max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-modal border border-edge text-left my-auto animate-scale-in"
+        className="surface bg-surface text-ink max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-modal border border-edge text-left rounded-t-[28px] sm:rounded-2xl sm:my-auto animate-scale-in pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:pb-6"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-edge sm:hidden" aria-hidden="true" />
         <div className="flex items-center justify-between pb-3 border-b border-edge">
           <div>
             <h3 id="registration-modal-title" className="text-body-md font-bold text-ink font-heading">
@@ -48,8 +50,9 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
             <p className="text-label-sm text-ink-secondary">Complete the required details to secure your spot</p>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 text-ink-muted hover:text-ink rounded-lg cursor-pointer transition-colors"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-ink-muted hover:text-ink rounded-lg cursor-pointer transition-colors"
             aria-label="Close registration modal"
           >
             <X className="w-5 h-5" aria-hidden="true" />
@@ -58,7 +61,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
 
         <form onSubmit={onSubmit} className="space-y-4 pt-4">
           {regError && (
-            <div className="p-3 bg-status-bg-rejected border border-edge-strong rounded-lg text-body-sm text-status-rejected" role="alert">
+            <div className="p-3 bg-status-bg-rejected border border-edge-strong rounded-xl text-body-sm text-status-rejected" role="alert">
               {regError}
             </div>
           )}
@@ -75,7 +78,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                     value={answers[field.id] || ''}
                     onChange={(e) => onAnswerChange(field.id, e.target.value)}
                     required={field.required}
-                    className="select"
+                    className="select min-h-[44px]"
                   >
                     <option value="">Select an option</option>
                     {field.options.map((opt) => (
@@ -91,7 +94,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                     value={answers[field.id] || ''}
                     onChange={(e) => onAnswerChange(field.id, e.target.value)}
                     required={field.required}
-                    className="input"
+                    className="input min-h-[44px]"
                   />
                 )}
               </div>
@@ -106,22 +109,18 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="btn btn-ghost"
+              className="btn btn-ghost min-h-[44px]"
             >
               Cancel
             </button>
-            <button
+            <MorphActionButton
               type="submit"
+              status={submitting ? 'loading' : 'idle'}
               disabled={submitting}
-              className="btn btn-primary"
-            >
-              {submitting ? (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Send className="w-4 h-4" aria-hidden="true" />
-              )}
-              <span>{submitting ? 'Registering…' : 'Confirm registration'}</span>
-            </button>
+              label="Confirm registration"
+              loadingLabel="Registering"
+              icon={<Send className="w-4 h-4" aria-hidden="true" />}
+            />
           </div>
         </form>
       </div>

@@ -1,16 +1,24 @@
 import React from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
-import { ArrowLeft, Save, Loader2, CheckCircle2, Sparkles } from 'lucide-react';
+import { ArrowLeft, Save, CheckCircle2, Sparkles } from 'lucide-react';
 import { SkeletonPage } from '@/shared/ui/Skeleton';
 import { PhotoCropModal } from '@/shared/ui/PhotoCropModal';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
 import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryLayout';
+import {
+  BentoCard,
+  KineticHeading,
+  MorphActionButton,
+  type MorphButtonStatus,
+} from '@/shared/motion';
+import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import type { StudentOutletContext } from '@/shared/layout/AppLayout';
 import { useEditProfile } from '../hooks/useEditProfile';
 import { PhotoUploadSection, SocialLinksForm } from '../components';
 
 export const EditProfilePage: React.FC = () => {
   const { onPhotoChange } = useOutletContext<StudentOutletContext>() ?? {};
+  const shouldReduce = useReducedMotion();
   const {
     profile,
     loading,
@@ -38,6 +46,7 @@ export const EditProfilePage: React.FC = () => {
     setCodeforcesUrl,
     portfolioUrl,
     setPortfolioUrl,
+    linkErrors,
     fileInputRef,
     isCropModalOpen,
     setIsCropModalOpen,
@@ -52,58 +61,90 @@ export const EditProfilePage: React.FC = () => {
     return <SkeletonPage label="Loading profile editor" cards={2} rows={4} />;
   }
 
+  const saveStatus: MorphButtonStatus = saving
+    ? 'loading'
+    : success
+      ? 'success'
+      : error
+        ? 'error'
+        : 'idle';
+
   return (
-    <div className="space-y-6 text-left page-enter max-w-5xl mx-auto pb-10" role="main">
-      {/* 1. ASYMMETRICAL TOP BAR */}
+    <div
+      className="mx-auto max-w-5xl space-y-6 pb-[calc(6.5rem+var(--safe-area-bottom))] text-left md:pb-10"
+      role="main"
+    >
+      {/* 1. ASYMMETRICAL TOP BAR WITH VIEW <-> EDIT MORPH */}
       <AsymGrid>
         <AsymFeatured cols="8">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
-            <div>
-              <Link
-                to="/profile"
-                className="inline-flex items-center gap-1.5 min-h-[44px] text-body-sm text-ink-secondary hover:text-ink font-semibold transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+          <BentoCard
+            spotlight
+            layoutId={shouldReduce ? undefined : 'profile-hero-card'}
+            className="space-y-4 p-6 sm:p-8"
+          >
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+              <div>
+                <Link
+                  to="/profile"
+                  viewTransition
+                  className="inline-flex min-h-[44px] items-center gap-1.5 text-body-sm font-semibold text-ink-secondary transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:text-ink"
+                >
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to Profile
+                </Link>
+                <KineticHeading
+                  as="h1"
+                  indexLabel="03"
+                  kicker="Edit Mode"
+                  className="text-headline-md sm:text-headline-lg"
+                >
+                  Edit Student Profile
+                </KineticHeading>
+                <p className="mt-1 text-body-sm text-ink-secondary">
+                  Update your biography, showcase photo, and technical portfolio links.
+                </p>
+              </div>
+
+              <MorphActionButton
+                type="button"
+                status={saveStatus}
+                label="Save Changes"
+                loadingLabel="Saving…"
+                successLabel="Saved"
+                errorLabel="Fix & Retry"
+                icon={<Save className="h-4 w-4" aria-hidden="true" />}
+                onClick={() => void handleSave()}
+                className="self-start sm:self-center"
+              />
+            </div>
+
+            {success && (
+              <div
+                role="status"
+                className="flex items-center gap-2 rounded-xl border border-edge-strong bg-status-bg-approved p-4 text-body-sm text-status-approved"
               >
-                <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Back to Profile
-              </Link>
-              <h1 className="mt-1 font-heading text-headline-md font-bold text-ink sm:text-headline-lg">
-                Edit Student Profile
-              </h1>
-              <p className="text-body-sm text-ink-secondary">
-                Update your biography, showcase photo, and technical portfolio links.
-              </p>
-            </div>
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" /> Profile saved successfully!
+              </div>
+            )}
 
-            <button
-              onClick={handleSave}
-              disabled={saving}
-              className="btn btn-primary min-h-[44px] px-6 inline-flex items-center gap-1.5 self-start sm:self-center shadow-sm"
-            >
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              <span>{saving ? 'Saving…' : 'Save Changes'}</span>
-            </button>
-          </div>
-
-          {success && (
-            <div className="p-4 bg-status-bg-approved border border-edge-strong rounded-xl text-status-approved text-body-sm flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4" /> Profile saved successfully!
-            </div>
-          )}
-
-          {error && (
-            <div className="p-4 bg-status-bg-rejected border border-edge-strong rounded-xl text-status-rejected text-body-sm">
-              {error}
-            </div>
-          )}
+            {error && (
+              <div
+                role="alert"
+                className="rounded-xl border border-edge-strong bg-status-bg-rejected p-4 text-body-sm text-status-rejected"
+              >
+                {error}
+              </div>
+            )}
+          </BentoCard>
         </AsymFeatured>
 
         <AsymSide cols="4">
-          <AsymAccent className="flex flex-col justify-between h-full shadow-none hover:translate-y-0 hover:shadow-none">
+          <AsymAccent className="flex h-full flex-col justify-between shadow-none hover:translate-y-0 hover:shadow-none">
             <div className="space-y-2">
-              <h2 className="font-heading text-headline-sm font-bold text-ink flex items-center gap-2">
-                <Sparkles size={16} className="text-brand shrink-0" aria-hidden="true" />
+              <h2 className="flex items-center gap-2 font-heading text-headline-sm font-bold text-ink">
+                <Sparkles size={16} className="shrink-0 text-brand" aria-hidden="true" />
                 <span>Profile Guidelines</span>
               </h2>
-              <p className="text-body-xs text-ink-secondary leading-relaxed">
+              <p className="text-body-xs leading-relaxed text-ink-secondary">
                 A clear headshot and complete LinkedIn and GitHub links significantly improve your visibility to recruiters in the public directory.
               </p>
             </div>
@@ -125,7 +166,7 @@ export const EditProfilePage: React.FC = () => {
               onRemovePhoto={handleRemovePhoto}
             />
 
-            <div className="surface p-6 sm:p-8 space-y-4 rounded-2xl">
+            <BentoCard spotlight className="space-y-4 p-6 sm:p-8">
               <h2 className="font-heading text-body-md font-bold text-ink">Personal Introduction</h2>
               <div>
                 <label htmlFor="bio-input" className="label">About Me (Bio)</label>
@@ -150,7 +191,7 @@ export const EditProfilePage: React.FC = () => {
                   className="textarea"
                 />
               </div>
-            </div>
+            </BentoCard>
           </div>
         </MasonryItem>
 
@@ -163,6 +204,7 @@ export const EditProfilePage: React.FC = () => {
             hackerrankUrl={hackerrankUrl}
             codeforcesUrl={codeforcesUrl}
             portfolioUrl={portfolioUrl}
+            errors={linkErrors}
             onGithubChange={setGithubUrl}
             onLinkedinChange={setLinkedinUrl}
             onLeetcodeChange={setLeetcodeUrl}

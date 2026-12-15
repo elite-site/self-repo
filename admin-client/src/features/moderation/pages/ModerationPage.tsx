@@ -7,6 +7,7 @@ import { ModerationQueueTable } from '../components/ModerationQueueTable';
 import { GithubProjectsTable } from '../components/GithubProjectsTable';
 import { ModerationReviewModal } from '../components/ModerationReviewModal';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymGrid';
+import { CountUpNumber } from '@/shared/motion';
 
 export const ModerationPage: React.FC = () => {
   const {
@@ -40,7 +41,7 @@ export const ModerationPage: React.FC = () => {
   } = useModeration();
 
   return (
-    <div className="space-y-8 text-left animate-fade-in-up">
+    <div className="space-y-8 text-left">
       {/* 1. ASYMMETRICAL QUEUE STATUS & FILTER CONTROLS */}
       <AsymGrid>
         <AsymFeatured cols={8}>
@@ -65,27 +66,33 @@ export const ModerationPage: React.FC = () => {
                   Queue Control
                 </span>
                 <span className="text-xs font-mono font-semibold text-brand-soft-text">
-                  {counts.all} Total
+                  <CountUpNumber value={counts.all} /> Total
                 </span>
               </div>
-              <h2 className="text-base font-bold text-ink">Artifact Verification Pipeline</h2>
+              <h2 className="font-display text-base font-bold text-ink">Artifact Verification Pipeline</h2>
               <p className="text-xs text-ink-secondary mt-1 leading-relaxed">
                 Review submissions for quality, authenticity, and compliance with SASI IT department guidelines.
               </p>
               <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-brand/20 text-xs">
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Videos & Resumes</span>
-                  <span className="font-bold text-ink text-sm tabular-nums">{counts.videos + counts.resumes}</span>
+                  <span className="text-ink-muted block text-[11px]">Videos &amp; Resumes</span>
+                  <span className="font-mono font-bold text-ink text-sm tabular-nums">
+                    <CountUpNumber value={counts.videos + counts.resumes} />
+                  </span>
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Projects & Awards</span>
-                  <span className="font-bold text-ink text-sm tabular-nums">{counts.projects + counts.certificates + counts.achievements}</span>
+                  <span className="text-ink-muted block text-[11px]">Projects &amp; Awards</span>
+                  <span className="font-mono font-bold text-ink text-sm tabular-nums">
+                    <CountUpNumber value={counts.projects + counts.certificates + counts.achievements} />
+                  </span>
                 </div>
               </div>
             </div>
             <div className="mt-4 pt-2 flex items-center justify-between text-xs text-ink-muted">
               <span>Status: <strong className="text-ink">{statusFilter}</strong></span>
-              <span>Showing: <strong className="text-ink">{filteredItems.length}</strong> items</span>
+              <span className="font-mono tabular-nums">
+                Showing: <strong className="text-ink"><CountUpNumber value={filteredItems.length} /></strong> items
+              </span>
             </div>
           </AsymAccent>
         </AsymSide>
@@ -106,7 +113,11 @@ export const ModerationPage: React.FC = () => {
         <div className="flex flex-col items-center justify-center h-64 surface-sunken rounded-xl gap-3 text-center p-6">
           <AlertCircle className="w-8 h-8 text-status-rejected" />
           <p className="text-sm text-ink-muted">{error}</p>
-          <button onClick={fetchItems} className="btn btn-secondary text-sm cursor-pointer shadow-xs">
+          <button
+            type="button"
+            onClick={fetchItems}
+            className="btn btn-secondary min-h-[44px] text-sm cursor-pointer shadow-xs"
+          >
             Try again
           </button>
         </div>

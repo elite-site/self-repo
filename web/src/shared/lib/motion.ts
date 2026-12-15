@@ -66,36 +66,36 @@ export const MOTION_EASINGS = {
  * damping) and has no duration/easing token to point at.
  */
 export const MOTION_SPRINGS = {
-  spring: { type: 'spring', stiffness: 400, damping: 30 },
-  bounce: { type: 'spring', stiffness: 300, damping: 15 },
-  tab: { type: 'spring', stiffness: 380, damping: 28 },
+  spring: { type: 'spring', stiffness: 360, damping: 32 },
+  bounce: { type: 'spring', stiffness: 300, damping: 18 },
+  tab: { duration: 0.28, ease: MOTION_EASINGS.inOut },
 } satisfies Record<string, Transition>;
 
 // ─── Transitions ─────────────────────────────────────────────────────────────
 
 export const transitionFast: Transition = {
   duration: MOTION_DURATIONS.fast,
-  ease: MOTION_EASINGS.in,
+  ease: MOTION_EASINGS.inOut,
 };
 export const transitionQuick: Transition = {
   duration: MOTION_DURATIONS.quick,
-  ease: MOTION_EASINGS.gentle,
+  ease: MOTION_EASINGS.inOut,
 };
 export const transitionNormal: Transition = {
   duration: MOTION_DURATIONS.normal,
-  ease: MOTION_EASINGS.gentle,
+  ease: MOTION_EASINGS.inOut,
 };
 export const transitionModerate: Transition = {
   duration: MOTION_DURATIONS.moderate,
-  ease: MOTION_EASINGS.out,
+  ease: MOTION_EASINGS.inOut,
 };
 export const transitionSlow: Transition = {
   duration: MOTION_DURATIONS.slow,
-  ease: MOTION_EASINGS.out,
+  ease: MOTION_EASINGS.inOut,
 };
 export const transitionSnappy: Transition = {
   duration: MOTION_DURATIONS.normal,
-  ease: MOTION_EASINGS.snappy,
+  ease: MOTION_EASINGS.inOut,
 };
 export const transitionSpring: Transition = MOTION_SPRINGS.spring;
 export const transitionTabSpring: Transition = MOTION_SPRINGS.tab;
@@ -113,9 +113,9 @@ export const transitionReduced: Transition = {
 // ─── Page Transitions ────────────────────────────────────────────────────────
 
 export const pageVariants: Variants = {
-  initial: { opacity: 0, x: 24 },
-  animate: { opacity: 1, x: 0 },
-  exit: { opacity: 0, x: -24 },
+  initial: { opacity: 0, x: 20, filter: 'blur(1.5px)' },
+  animate: { opacity: 1, x: 0, filter: 'blur(0px)' },
+  exit: { opacity: 0, x: -20, filter: 'blur(1px)' },
 };
 export const reducedPageVariants: Variants = {
   initial: { opacity: 0 },
@@ -124,18 +124,18 @@ export const reducedPageVariants: Variants = {
 };
 
 export const pageVariantsBack: Variants = {
-  initial: { opacity: 0, x: -24 },
-  animate: { opacity: 1, x: 0 },
-  exit: { opacity: 0, x: 24 },
+  initial: { opacity: 0, x: -20, filter: 'blur(1.5px)' },
+  animate: { opacity: 1, x: 0, filter: 'blur(0px)' },
+  exit: { opacity: 0, x: 20, filter: 'blur(1px)' },
 };
 /** Direction does not change the reduced-motion page transition — it is a fade. */
 export const reducedPageVariantsBack: Variants = reducedPageVariants;
 
 /** Tab switches fade rather than slide, so the reduced form is the same fade. */
 export const pageFadeVariants: Variants = {
-  initial: { opacity: 0 },
-  animate: { opacity: 1, transition: transitionQuick },
-  exit: { opacity: 0, transition: transitionFast },
+  initial: { opacity: 0, filter: 'blur(1.5px)' },
+  animate: { opacity: 1, filter: 'blur(0px)', transition: transitionQuick },
+  exit: { opacity: 0, filter: 'blur(1px)', transition: transitionFast },
 };
 export const reducedPageFadeVariants: Variants = pageFadeVariants;
 
@@ -317,8 +317,8 @@ export const SIDEBAR_COLLAPSED_WIDTH = 64;
 export const SIDEBAR_EXPANDED_WIDTH = 240;
 
 export const sidebarTransition: Transition = {
-  duration: MOTION_DURATIONS.moderate,
-  ease: MOTION_EASINGS.gentle,
+  duration: 0.32,
+  ease: MOTION_EASINGS.inOut,
 };
 export const reducedSidebarTransition: Transition = transitionReduced;
 

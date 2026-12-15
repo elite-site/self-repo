@@ -1,9 +1,10 @@
 import React from 'react';
-import { useParams } from 'react-router-dom';
 import { Vote, AlertCircle, ShieldCheck } from 'lucide-react';
+import { useParams } from 'react-router-dom';
 import { SkeletonPage } from '@/shared/ui/Skeleton';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
 import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryLayout';
+import { CountUpNumber, KineticHeading } from '@/shared/motion';
 import { useVoting } from '../hooks/useVoting';
 import { VotingCard, VoteModal } from '../components';
 
@@ -30,14 +31,19 @@ export const VotingPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-8 text-left page-enter max-w-6xl mx-auto pb-12" role="main">
+    <div className="space-y-8 text-left max-w-6xl mx-auto pb-12" role="main">
       {/* 1. ASYMMETRICAL CAMPAIGN BANNER */}
       <AsymGrid>
         <AsymFeatured cols="8">
-          <header className="space-y-1.5">
-            <h1 className="text-headline-md font-bold text-ink font-heading sm:text-headline-lg">
+          <header className="space-y-2">
+            <KineticHeading
+              as="h1"
+              indexLabel="06"
+              kicker="Elections & Ballots"
+              className="text-2xl sm:text-4xl font-bold text-ink"
+            >
               Department Elections & Voting
-            </h1>
+            </KineticHeading>
             <p className="text-body-md text-ink-secondary max-w-xl">
               Cast your vote for department class representatives, association executive boards, and student committee leaders.
             </p>
@@ -53,7 +59,7 @@ export const VotingPage: React.FC = () => {
                   <span>Voting Spotlight</span>
                 </h2>
                 <span className="badge badge-brand text-[11px] tabular-nums">
-                  {campaigns.length} Active
+                  <CountUpNumber value={campaigns.length} duration={0.45} suffix=" Active" />
                 </span>
               </div>
               <p className="text-body-xs text-ink-secondary leading-relaxed">
@@ -68,18 +74,25 @@ export const VotingPage: React.FC = () => {
       </AsymGrid>
 
       {error && (
-        <div className="p-4 bg-status-bg-rejected border border-edge-strong rounded-2xl text-status-rejected text-body-sm flex items-center justify-between" role="alert">
+        <div
+          className="p-4 bg-status-bg-rejected border border-edge-strong rounded-2xl text-status-rejected text-body-sm flex items-center justify-between gap-3"
+          role="alert"
+        >
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </div>
-          <button onClick={loadCampaigns} className="font-bold underline cursor-pointer">
+          <button
+            type="button"
+            onClick={loadCampaigns}
+            className="font-bold underline cursor-pointer min-h-[44px] px-2"
+          >
             Retry
           </button>
         </div>
       )}
 
-      {/* 2. MASONRY VOTING CAMPAIGNS GRID */}
+      {/* 2. STAGGERED MASONRY VOTING CAMPAIGNS GRID */}
       {campaigns.length === 0 ? (
         <div className="surface text-center py-16 px-4 rounded-2xl border border-edge" role="status">
           <Vote className="w-12 h-12 text-ink-muted mx-auto mb-3" aria-hidden="true" />
@@ -89,12 +102,10 @@ export const VotingPage: React.FC = () => {
           </p>
         </div>
       ) : (
-        <MasonryGrid cols={2}>
-          {campaigns.map((c) => (
+        <MasonryGrid cols={2} role="list" aria-label="Active voting campaigns">
+          {campaigns.map((c, index) => (
             <MasonryItem key={c.id}>
-              <div className="card-lift">
-                <VotingCard campaign={c} onOpenVote={handleOpenVote} />
-              </div>
+              <VotingCard campaign={c} index={index} onOpenVote={handleOpenVote} />
             </MasonryItem>
           ))}
         </MasonryGrid>

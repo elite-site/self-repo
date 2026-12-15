@@ -5,6 +5,7 @@ import { InstitutionalIdentitySection } from '../components/InstitutionalIdentit
 import { StorageLimitsSection } from '../components/StorageLimitsSection';
 import { SecurityAccessSection } from '../components/SecurityAccessSection';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymGrid';
+import { BentoCard, CountUpNumber, KineticHeading, MorphActionButton } from '@/shared/motion';
 
 export const SettingsPage: React.FC = () => {
   const {
@@ -31,67 +32,74 @@ export const SettingsPage: React.FC = () => {
     );
   }
 
+  const videoCapMb = settings['video.maxSizeBytes']
+    ? Math.round(parseInt(settings['video.maxSizeBytes'], 10) / (1024 * 1024))
+    : 150;
+  const resumeCapMb = settings['resume.maxSizeBytes']
+    ? Math.round(parseInt(settings['resume.maxSizeBytes'], 10) / (1024 * 1024))
+    : 10;
+
   return (
-    <div className="space-y-8 animate-fade-in-up text-left">
+    <div className="space-y-8 text-left">
       {/* 1. TOP ASYMMETRICAL OVERVIEW */}
       <AsymGrid>
         <AsymFeatured cols={8}>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-edge">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-display">
-                Portal Settings &amp; Parameters
-              </h1>
-              <p className="text-xs sm:text-sm text-ink-secondary mt-1">
-                Institutional branding, student upload quotas, SSO domain restrictions, and media parameters
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-3 border-b border-edge">
+            <KineticHeading
+              kicker="SYSTEM GOVERNANCE"
+              subtitle="Institutional branding, student upload quotas, SSO domain restrictions, and media parameters"
+            >
+              Portal Settings &amp; Parameters
+            </KineticHeading>
+            <div className="flex items-center gap-2 shrink-0">
+              <MorphActionButton
+                status={refreshing ? 'loading' : 'idle'}
+                idleLabel="Refresh"
+                loadingLabel="Refreshing"
+                variant="secondary"
+                icon={<RefreshCw className="w-3.5 h-3.5" />}
                 onClick={() => loadSettings(true)}
-                disabled={refreshing}
-                className="btn btn-secondary min-h-[44px] px-3.5 inline-flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-brand' : ''}`} />
-                <span>Refresh</span>
-              </button>
-              <button
-                type="button"
+              />
+              <MorphActionButton
+                status={saving ? 'loading' : 'idle'}
+                idleLabel={hasUnsavedChanges ? 'Save Changes' : 'Saved'}
+                loadingLabel="Saving…"
+                disabled={!hasUnsavedChanges}
+                icon={<Save className="w-3.5 h-3.5" />}
                 onClick={handleSave}
-                disabled={saving || !hasUnsavedChanges}
-                className="btn btn-primary min-h-[44px] px-4 inline-flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
-              >
-                <Save className="w-3.5 h-3.5" />
-                <span>{saving ? 'Saving…' : hasUnsavedChanges ? 'Save Changes' : 'Saved'}</span>
-              </button>
+              />
             </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
-            <div className="p-3.5 rounded-xl surface border border-edge shadow-xs">
+            <BentoCard className="p-3.5">
               <span className="text-xs text-ink-muted block font-semibold mb-1">Max Video Cap</span>
-              <span className="text-2xl font-bold text-ink font-mono">
-                {settings['video.maxSizeBytes'] ? `${Math.round(parseInt(settings['video.maxSizeBytes'], 10) / (1024 * 1024))} MB` : '150 MB'}
-              </span>
-            </div>
-            <div className="p-3.5 rounded-xl surface border border-edge shadow-xs">
+              <CountUpNumber
+                value={videoCapMb}
+                suffix=" MB"
+                className="text-2xl font-bold text-ink"
+              />
+            </BentoCard>
+            <BentoCard className="p-3.5">
               <span className="text-xs text-ink-muted block font-semibold mb-1">Max Resume Cap</span>
-              <span className="text-2xl font-bold text-brand font-mono">
-                {settings['resume.maxSizeBytes'] ? `${Math.round(parseInt(settings['resume.maxSizeBytes'], 10) / (1024 * 1024))} MB` : '10 MB'}
-              </span>
-            </div>
-            <div className="p-3.5 rounded-xl surface border border-edge shadow-xs">
+              <CountUpNumber
+                value={resumeCapMb}
+                suffix=" MB"
+                className="text-2xl font-bold text-brand"
+              />
+            </BentoCard>
+            <BentoCard className="p-3.5">
               <span className="text-xs text-ink-muted block font-semibold mb-1">SSO Enforced</span>
               <span className="text-2xl font-bold text-status-approved font-mono">
                 {settings['auth.allowedDomains'] ? 'Restricted' : 'Open'}
               </span>
-            </div>
-            <div className="p-3.5 rounded-xl surface border border-edge shadow-xs">
+            </BentoCard>
+            <BentoCard className="p-3.5">
               <span className="text-xs text-ink-muted block font-semibold mb-1">Config State</span>
               <span className="text-2xl font-bold text-ink font-mono">
                 {hasUnsavedChanges ? 'Modified' : 'Synchronized'}
               </span>
-            </div>
+            </BentoCard>
           </div>
         </AsymFeatured>
 

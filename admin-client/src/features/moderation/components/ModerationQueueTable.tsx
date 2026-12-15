@@ -24,16 +24,16 @@ export const ModerationQueueTable: React.FC<ModerationQueueTableProps> = ({
 }) => {
   return (
     <div className="surface border border-edge rounded-xl overflow-hidden shadow-xs">
-      <div className="table-responsive">
+      <div className="table-responsive max-h-[65vh]">
         <table className="w-full text-left border-collapse text-sm">
           <thead>
-            <tr className="border-b border-edge bg-surface-sunken text-xs font-semibold text-ink-secondary">
-              <th className="py-3.5 px-4">Student</th>
-              <th className="py-3.5 px-4">Artifact type</th>
-              <th className="py-3.5 px-4">Title / summary</th>
-              <th className="py-3.5 px-4">Submitted</th>
-              <th className="py-3.5 px-4">Status</th>
-              <th className="py-3.5 px-4 text-right">Action</th>
+            <tr className="sticky top-0 z-raised border-b border-edge bg-surface-sunken text-xs font-semibold text-ink-secondary">
+              <th className="py-3.5 px-4" scope="col">Student</th>
+              <th className="py-3.5 px-4" scope="col">Artifact type</th>
+              <th className="py-3.5 px-4" scope="col">Title / summary</th>
+              <th className="py-3.5 px-4" scope="col">Submitted</th>
+              <th className="py-3.5 px-4" scope="col">Status</th>
+              <th className="py-3.5 px-4 text-right" scope="col">Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-edge">
@@ -62,7 +62,7 @@ export const ModerationQueueTable: React.FC<ModerationQueueTableProps> = ({
                         <div className="font-semibold text-ink truncate group-hover:text-brand transition-colors">
                           {item.studentName || 'Unknown Student'}
                         </div>
-                        <div className="text-xs text-ink-muted flex items-center gap-1.5 font-mono">
+                        <div className="text-xs text-ink-muted flex items-center gap-1.5 font-mono tabular-nums">
                           <span>{item.studentRoll || '—'}</span>
                           {academicInfo && <span>· {academicInfo}</span>}
                         </div>

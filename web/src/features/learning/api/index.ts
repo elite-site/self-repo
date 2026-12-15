@@ -45,13 +45,52 @@ export const learningApi = {
     pagination: { page: number; limit: number; total: number; totalPages: number };
   }> {
     if (isMock()) {
+      const filtered = mockCourses.filter((c) => {
+        if (params?.category && params.category !== 'All' && c.category?.toLowerCase() !== params.category.toLowerCase()) {
+          return false;
+        }
+        if (params?.level && params.level !== 'All' && c.level?.toUpperCase() !== params.level.toUpperCase()) {
+          return false;
+        }
+        if (params?.search) {
+          const q = params.search.toLowerCase();
+          if (!c.title.toLowerCase().includes(q) && !c.description?.toLowerCase().includes(q)) {
+            return false;
+          }
+        }
+        return true;
+      });
       return {
-        courses: mockCourses,
-        pagination: { page: 1, limit: 20, total: mockCourses.length, totalPages: 1 },
+        courses: filtered,
+        pagination: { page: 1, limit: 20, total: filtered.length, totalPages: 1 },
       };
     }
     const res = await client.get('/student/learning/courses', { params });
-    return res.data;
+    const raw = res.data;
+    const courses: CourseCardSummary[] = Array.isArray(raw?.courses) ? raw.courses : [];
+    // Ensure client-side category/level/search consistency if an upstream mock returns unfiltered rows
+    const filtered = courses.filter((c) => {
+      if (params?.category && params.category !== 'All' && c.category && c.category.toLowerCase() !== params.category.toLowerCase()) {
+        return false;
+      }
+      if (params?.level && params.level !== 'All' && c.level && c.level.toUpperCase() !== params.level.toUpperCase()) {
+        return false;
+      }
+      if (params?.search) {
+        const q = params.search.toLowerCase();
+        if (!c.title.toLowerCase().includes(q) && !(c.description || '').toLowerCase().includes(q)) {
+          return false;
+        }
+      }
+      return true;
+    });
+    const pagination = raw?.pagination ?? {
+      page: raw?.page ?? 1,
+      limit: params?.limit ?? 12,
+      total: filtered.length,
+      totalPages: raw?.totalPages ?? 1,
+    };
+    return { courses: filtered, pagination };
   },
 
   async getCourse(slugOrId: string): Promise<CourseDetailResponse> {

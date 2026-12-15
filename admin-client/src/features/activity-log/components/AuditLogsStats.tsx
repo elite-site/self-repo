@@ -1,5 +1,6 @@
 import React from 'react';
 import { ActivityStats } from '../types';
+import { BentoCard, CountUpNumber } from '@/shared/motion';
 
 interface AuditLogsStatsProps {
   stats: ActivityStats;
@@ -8,50 +9,51 @@ interface AuditLogsStatsProps {
 export const AuditLogsStats: React.FC<AuditLogsStatsProps> = ({ stats }) => {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-      <div className="p-4 bg-surface border border-edge rounded-xl shadow-sm">
+      <BentoCard className="p-4">
         <span className="text-xs font-semibold text-ink-muted block mb-1">
           Total Logged Events
         </span>
-        <div className="text-2xl font-semibold text-ink">
-          {stats.totalActivities.toLocaleString()}
-        </div>
-      </div>
+        <CountUpNumber
+          value={stats.totalActivities}
+          className="text-2xl font-semibold text-ink"
+        />
+      </BentoCard>
 
-      <div className="p-4 bg-surface border border-edge rounded-xl shadow-sm">
+      <BentoCard className="p-4">
         <span className="text-xs font-semibold text-ink-muted block mb-1">
           Admin Operations
         </span>
         <div className="text-2xl font-semibold text-status-approved">
-          {stats.adminActions} Actions
+          <CountUpNumber value={stats.adminActions} suffix=" Actions" />
         </div>
-      </div>
+      </BentoCard>
 
-      <div className="p-4 bg-surface border border-edge rounded-xl shadow-sm">
+      <BentoCard className="p-4">
         <span className="text-xs font-semibold text-ink-muted block mb-1">
           System Reliability
         </span>
         <div className="text-2xl font-semibold text-status-approved">
-          {stats.successRate}% Success
+          <CountUpNumber value={stats.successRate} suffix="% Success" />
         </div>
-      </div>
+      </BentoCard>
 
-      <div className="p-4 bg-surface border border-edge rounded-xl shadow-sm">
+      <BentoCard className="p-4">
         <span className="text-xs font-semibold text-ink-muted block mb-1">
           Errors / Anomalies
         </span>
         <div className="text-2xl font-semibold text-status-rejected">
-          {stats.errorsCount} Recorded
+          <CountUpNumber value={stats.errorsCount} suffix=" Recorded" />
         </div>
-      </div>
+      </BentoCard>
 
-      <div className="p-4 bg-surface border border-edge rounded-xl shadow-sm">
+      <BentoCard className="p-4">
         <span className="text-xs font-semibold text-ink-muted block mb-1">
           Applications Today
         </span>
         <div className="text-2xl font-semibold text-status-review">
-          {stats.applicationsToday} Received
+          <CountUpNumber value={stats.applicationsToday} suffix=" Received" />
         </div>
-      </div>
+      </BentoCard>
     </div>
   );
 };

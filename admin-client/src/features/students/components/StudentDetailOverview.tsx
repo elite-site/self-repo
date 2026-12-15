@@ -1,13 +1,18 @@
 import React from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { BentoCard, CountUpNumber } from '@/shared/motion';
+
+interface MediaStatusRecord {
+  status: string;
+}
 
 interface StudentDetailOverviewProps {
   pendingChanges: { type: string; title: string; note?: string }[];
   projectsCount: number;
   achievementsCount: number;
   certificatesCount: number;
-  introVideo: any;
-  resume: any;
+  introVideo: MediaStatusRecord | null;
+  resume: MediaStatusRecord | null;
 }
 
 export const StudentDetailOverview: React.FC<StudentDetailOverviewProps> = ({
@@ -18,11 +23,28 @@ export const StudentDetailOverview: React.FC<StudentDetailOverviewProps> = ({
   introVideo,
   resume,
 }) => {
+  const numericStats = [
+    { label: 'Projects', count: projectsCount },
+    { label: 'Achievements', count: achievementsCount },
+    { label: 'Certificates', count: certificatesCount },
+  ];
+
+  const statusStats = [
+    {
+      label: 'Intro Video',
+      value: introVideo ? introVideo.status.replace(/_/g, ' ') : 'Not uploaded',
+    },
+    {
+      label: 'Resume',
+      value: resume ? resume.status.replace(/_/g, ' ') : 'Not uploaded',
+    },
+  ];
+
   return (
     <div className="space-y-6">
       {/* Pending Revisions Banner */}
       {pendingChanges.length > 0 && (
-        <div className="p-4 bg-status-bg-changes/80 border border-edge rounded-lg flex items-start gap-3">
+        <div className="p-4 bg-status-bg-changes/80 border border-edge rounded-xl flex items-start gap-3">
           <AlertTriangle className="w-5 h-5 text-status-changes shrink-0 mt-0.5" />
           <div className="text-xs space-y-1">
             <p className="font-semibold text-ink">
@@ -41,17 +63,20 @@ export const StudentDetailOverview: React.FC<StudentDetailOverviewProps> = ({
 
       {/* At a glance */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        {[
-          { label: 'Projects', value: String(projectsCount) },
-          { label: 'Achievements', value: String(achievementsCount) },
-          { label: 'Certificates', value: String(certificatesCount) },
-          { label: 'Intro Video', value: introVideo ? introVideo.status.replace(/_/g, ' ') : 'Not uploaded' },
-          { label: 'Resume', value: resume ? resume.status.replace(/_/g, ' ') : 'Not uploaded' },
-        ].map((stat) => (
-          <div key={stat.label} className="bg-surface border border-edge rounded-lg p-4">
+        {numericStats.map((stat) => (
+          <BentoCard key={stat.label} className="rounded-xl p-4">
             <p className="text-xs font-bold text-ink-muted">{stat.label}</p>
-            <p className="text-sm font-semibold text-ink mt-1 capitalize">{stat.value}</p>
-          </div>
+            <p className="text-2xl font-mono font-bold text-ink mt-1 tabular-nums">
+              <CountUpNumber value={stat.count} />
+            </p>
+          </BentoCard>
+        ))}
+
+        {statusStats.map((stat) => (
+          <BentoCard key={stat.label} className="rounded-xl p-4">
+            <p className="text-xs font-bold text-ink-muted">{stat.label}</p>
+            <p className="text-sm font-semibold text-ink mt-2 capitalize">{stat.value}</p>
+          </BentoCard>
         ))}
       </div>
     </div>

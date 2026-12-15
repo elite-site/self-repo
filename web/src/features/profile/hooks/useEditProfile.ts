@@ -3,12 +3,20 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { profileApi } from '../api';
 import { profileKeys } from './useProfile';
 import { StudentProfile } from '../types';
-import type { SocialLinkKind } from '@/shared/utils/socialLinks';
+import { normalizeSocialLink, type SocialLinkKind } from '@/shared/utils/socialLinks';
 import { compressImageToWebP } from '@/shared/utils/cropImage';
 import { invalidateApiCache } from '@/shared/api';
 import { SESSION_QUERY_KEY } from '@/shared/lib/queryClient';
 import { useToast } from '@/shared/ui/Toast';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
+
+function extractApiErrorMessage(err: unknown, fallback: string): string {
+  if (typeof err === 'object' && err !== null && 'response' in err) {
+    const resp = (err as { response?: { data?: { message?: string } } }).response;
+    if (resp?.data?.message) return resp.data.message;
+  }
+  return fallback;
+}
 
 export function useEditProfile(onPhotoChangeProp?: (newUrl: string | null) => void) {
   const { showToast } = useToast();
@@ -25,14 +33,14 @@ export function useEditProfile(onPhotoChangeProp?: (newUrl: string | null) => vo
 
   const [bio, setBio] = useState('');
   const [specialQualities, setSpecialQualities] = useState('');
-  const [githubUrl, setGithubUrl] = useState('');
-  const [linkedinUrl, setLinkedinUrl] = useState('');
-  const [leetcodeUrl, setLeetcodeUrl] = useState('');
-  const [codechefUrl, setCodechefUrl] = useState('');
-  const [hackerrankUrl, setHackerrankUrl] = useState('');
-  const [codeforcesUrl, setCodeforcesUrl] = useState('');
-  const [portfolioUrl, setPortfolioUrl] = useState('');
-  const [linkErrors] = useState<Partial<Record<SocialLinkKind, string>>>({});
+  const [githubUrl, setGithubUrlState] = useState('');
+  const [linkedinUrl, setLinkedinUrlState] = useState('');
+  const [leetcodeUrl, setLeetcodeUrlState] = useState('');
+  const [codechefUrl, setCodechefUrlState] = useState('');
+  const [hackerrankUrl, setHackerrankUrlState] = useState('');
+  const [codeforcesUrl, setCodeforcesUrlState] = useState('');
+  const [portfolioUrl, setPortfolioUrlState] = useState('');
+  const [linkErrors, setLinkErrors] = useState<Partial<Record<SocialLinkKind, string>>>({});
 
   // Crop state
   const [isCropModalOpen, setIsCropModalOpen] = useState(false);
@@ -62,32 +70,95 @@ export function useEditProfile(onPhotoChangeProp?: (newUrl: string | null) => vo
     hydratedFormRef.current = true;
     setBio(profile.bio || '');
     setSpecialQualities(profile.specialQualities || '');
-    setGithubUrl(profile.githubUrl || '');
-    setLinkedinUrl(profile.linkedinUrl || '');
-    setLeetcodeUrl(profile.leetcodeUrl || '');
-    setCodechefUrl(profile.codechefUrl || '');
-    setHackerrankUrl(profile.hackerrankUrl || '');
-    setCodeforcesUrl(profile.codeforcesUrl || '');
-    setPortfolioUrl(profile.portfolioUrl || '');
+    setGithubUrlState(profile.githubUrl || '');
+    setLinkedinUrlState(profile.linkedinUrl || '');
+    setLeetcodeUrlState(profile.leetcodeUrl || '');
+    setCodechefUrlState(profile.codechefUrl || '');
+    setHackerrankUrlState(profile.hackerrankUrl || '');
+    setCodeforcesUrlState(profile.codeforcesUrl || '');
+    setPortfolioUrlState(profile.portfolioUrl || '');
   }, [profile]);
+
+  const clearLinkError = (kind: SocialLinkKind) => {
+    setLinkErrors((prev) => {
+      if (!prev[kind]) return prev;
+      const next = { ...prev };
+      delete next[kind];
+      return next;
+    });
+  };
+
+  const setGithubUrl = (val: string) => {
+    setGithubUrlState(val);
+    clearLinkError('github');
+  };
+  const setLinkedinUrl = (val: string) => {
+    setLinkedinUrlState(val);
+    clearLinkError('linkedin');
+  };
+  const setLeetcodeUrl = (val: string) => {
+    setLeetcodeUrlState(val);
+    clearLinkError('leetcode');
+  };
+  const setCodechefUrl = (val: string) => {
+    setCodechefUrlState(val);
+    clearLinkError('codechef');
+  };
+  const setHackerrankUrl = (val: string) => {
+    setHackerrankUrlState(val);
+    clearLinkError('hackerrank');
+  };
+  const setCodeforcesUrl = (val: string) => {
+    setCodeforcesUrlState(val);
+    clearLinkError('codeforces');
+  };
+  const setPortfolioUrl = (val: string) => {
+    setPortfolioUrlState(val);
+    clearLinkError('portfolio');
+  };
 
   const handleSave = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    setSaving(true);
     setActionError(null);
     setSuccess(false);
+
+    const normalized = {
+      github: normalizeSocialLink('github', githubUrl),
+      linkedin: normalizeSocialLink('linkedin', linkedinUrl),
+      leetcode: normalizeSocialLink('leetcode', leetcodeUrl),
+      codechef: normalizeSocialLink('codechef', codechefUrl),
+      hackerrank: normalizeSocialLink('hackerrank', hackerrankUrl),
+      codeforces: normalizeSocialLink('codeforces', codeforcesUrl),
+      portfolio: normalizeSocialLink('portfolio', portfolioUrl),
+    };
+
+    const nextLinkErrors: Partial<Record<SocialLinkKind, string>> = {};
+    (Object.keys(normalized) as SocialLinkKind[]).forEach((kind) => {
+      if (!normalized[kind].ok && normalized[kind].error) {
+        nextLinkErrors[kind] = normalized[kind].error;
+      }
+    });
+
+    if (Object.keys(nextLinkErrors).length > 0) {
+      setLinkErrors(nextLinkErrors);
+      setActionError('Please fix the highlighted link fields before saving.');
+      return;
+    }
+
+    setLinkErrors({});
+    setSaving(true);
 
     try {
       const updated = await profileApi.updateProfile({
         bio,
         specialQualities,
-        githubUrl: githubUrl.trim() || undefined,
-        linkedinUrl: linkedinUrl.trim() || undefined,
-        leetcodeUrl: leetcodeUrl.trim() || undefined,
-        codechefUrl: codechefUrl.trim() || undefined,
-        hackerrankUrl: hackerrankUrl.trim() || undefined,
-        codeforcesUrl: codeforcesUrl.trim() || undefined,
-        portfolioUrl: portfolioUrl.trim() || undefined,
+        githubUrl: normalized.github.value || undefined,
+        linkedinUrl: normalized.linkedin.value || undefined,
+        leetcodeUrl: normalized.leetcode.value || undefined,
+        codechefUrl: normalized.codechef.value || undefined,
+        hackerrankUrl: normalized.hackerrank.value || undefined,
+        codeforcesUrl: normalized.codeforces.value || undefined,
+        portfolioUrl: normalized.portfolio.value || undefined,
       });
       queryClient.setQueryData<StudentProfile>(editProfileKey, updated);
       setSuccess(true);
@@ -95,8 +166,8 @@ export function useEditProfile(onPhotoChangeProp?: (newUrl: string | null) => vo
       invalidateApiCache();
       void queryClient.invalidateQueries({ queryKey: profileKeys.overview() });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-    } catch (err: any) {
-      setActionError(err?.response?.data?.message || 'Failed to update profile.');
+    } catch (err: unknown) {
+      setActionError(extractApiErrorMessage(err, 'Failed to update profile.'));
       showToast('Failed to update profile.', 'error');
     } finally {
       setSaving(false);
@@ -146,8 +217,8 @@ export function useEditProfile(onPhotoChangeProp?: (newUrl: string | null) => vo
         void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
         void queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
       }
-    } catch (err: any) {
-      setPhotoError(err?.response?.data?.message || 'Failed to upload photo.');
+    } catch (err: unknown) {
+      setPhotoError(extractApiErrorMessage(err, 'Failed to upload photo.'));
       showToast('Failed to upload photo.', 'error');
     } finally {
       setUploadingPhoto(false);
@@ -176,8 +247,8 @@ export function useEditProfile(onPhotoChangeProp?: (newUrl: string | null) => vo
       void queryClient.invalidateQueries({ queryKey: profileKeys.overview() });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       void queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
-    } catch (err: any) {
-      setPhotoError(err?.response?.data?.message || 'Failed to remove photo.');
+    } catch (err: unknown) {
+      setPhotoError(extractApiErrorMessage(err, 'Failed to remove photo.'));
     } finally {
       setRemovingPhoto(false);
     }

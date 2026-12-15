@@ -55,7 +55,7 @@ export const ProfilePage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-8 text-left page-enter max-w-6xl mx-auto pb-10" role="main">
+    <div className="mx-auto max-w-6xl space-y-8 pb-[calc(6.5rem+var(--safe-area-bottom))] text-left md:pb-10" role="main">
       {/* 1. ASYMMETRIC PROFILE HERO */}
       <AsymGrid>
         <AsymFeatured cols="8">
@@ -95,6 +95,7 @@ export const ProfilePage: React.FC = () => {
               </button>
               <Link
                 to="/profile/edit"
+                viewTransition
                 className="btn btn-primary text-xs px-3.5 py-2 min-h-[44px] rounded-full inline-flex items-center gap-1.5 transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
               >
                 <Edit3 size={12} aria-hidden="true" />

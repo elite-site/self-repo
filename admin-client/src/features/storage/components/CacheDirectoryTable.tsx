@@ -42,10 +42,10 @@ export const CacheDirectoryTable: React.FC<CacheDirectoryTableProps> = ({ recent
                   <td className="px-5 py-3 font-mono font-medium text-ink">
                     {entry.folderKey}
                   </td>
-                  <td className="px-5 py-3 font-mono text-ink-muted">
+                  <td className="px-5 py-3 font-mono tabular-nums text-ink-muted">
                     {entry.folderId}
                   </td>
-                  <td className="px-5 py-3 text-ink-muted font-mono">
+                  <td className="px-5 py-3 text-ink-muted font-mono tabular-nums">
                     {new Date(entry.updatedAt).toLocaleString()}
                   </td>
                 </tr>

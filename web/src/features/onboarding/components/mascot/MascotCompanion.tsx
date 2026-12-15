@@ -1,11 +1,16 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { ONBOARDING_QUERY_KEY } from '@/shared/lib/queryClient';
+import { useKeyboardOpen } from '@/shared/hooks/useKeyboardOpen';
+import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
+import { cn } from '@/shared/lib/cn';
+import { MOTION_SPRINGS, transitionFast, transitionReduced } from '@/shared/lib/motion';
 import { prefetchRoute } from '@/shared/utils/prefetch';
 import { onboardingApi } from '../../api';
-import type { OnboardingData } from '../../types';
+import type { MascotMood, OnboardingData, OnboardingStepIndex } from '../../types';
 import { deriveDraftMerge } from '../../utils/deriveDraftMerge';
 import { IntroMascot } from './IntroMascot';
 
@@ -23,6 +28,81 @@ function readDismissed(): boolean {
 interface CompanionCopy {
   message: string;
   cta: string;
+}
+
+interface RouteSparkContext {
+  mood: MascotMood;
+  step: OnboardingStepIndex;
+  tip?: string;
+}
+
+function resolveRouteContext(pathname: string, data: OnboardingData): RouteSparkContext {
+  if (pathname.startsWith('/github')) {
+    return {
+      mood: data.integrations.githubSyncStatus === 'SYNCING' ? 'syncing' : data.integrations.githubConnected ? 'impressed' : 'curious',
+      step: 1,
+      tip: data.integrations.githubConnected
+        ? `${data.integrations.githubRepoCount} repos synced — showcase your strongest builds.`
+        : 'Connect GitHub to import repositories and skills automatically.',
+    };
+  }
+  if (pathname.startsWith('/codechef')) {
+    return {
+      mood: data.integrations.codechefConnected ? 'impressed' : 'curious',
+      step: 1,
+      tip: 'Track your competitive programming rating and contest streak.',
+    };
+  }
+  if (pathname.startsWith('/learning')) {
+    return {
+      mood: 'reading',
+      step: 2,
+      tip: 'Keep your streak moving — complete lessons and earn verified progress.',
+    };
+  }
+  if (pathname.startsWith('/voting')) {
+    return {
+      mood: 'listening',
+      step: 5,
+      tip: 'Review candidate profiles carefully before locking in your vote.',
+    };
+  }
+  if (pathname.startsWith('/events') || pathname.startsWith('/registrations') || pathname.startsWith('/teams')) {
+    return {
+      mood: 'nodding',
+      step: 5,
+      tip: 'Department hackathons, workshops, and team rosters live here.',
+    };
+  }
+  if (pathname.startsWith('/portfolio')) {
+    return {
+      mood: 'impressed',
+      step: 3,
+      tip: 'Curate projects, certificates, and achievements for your public profile.',
+    };
+  }
+  if (pathname.startsWith('/intro-video')) {
+    return {
+      mood: 'listening',
+      step: 4,
+      tip: 'Record a crisp 60-second intro pitch with steady lighting.',
+    };
+  }
+  if (pathname.startsWith('/resume')) {
+    return {
+      mood: 'reading',
+      step: 2,
+      tip: 'Keep your latest PDF resume uploaded so recruiters can view it anytime.',
+    };
+  }
+  if (pathname.startsWith('/dashboard')) {
+    return {
+      mood: 'greeting',
+      step: 0,
+      tip: 'Your showcase command center — track readiness and next actions.',
+    };
+  }
+  return { mood: 'greeting', step: 0 };
 }
 
 function buildCompanionCopy(data: OnboardingData): CompanionCopy {
@@ -43,16 +123,17 @@ function buildCompanionCopy(data: OnboardingData): CompanionCopy {
 }
 
 /**
- * The mascot that stays with the student after the Studio closes.
+ * The route-aware Spark companion inside the authenticated Student Portal.
  *
- * Real onboarding assistants do not hold a page hostage: they wait in a corner,
- * keep their state across navigation, and let the student come back on their own
- * schedule. This one is a passive companion — it never blocks the page, it can be
- * dismissed for the session, and it reads the same cached onboarding payload the
- * Studio uses, so it always reflects what is actually left to do.
+ * Waits unobtrusively in the bottom-right corner above the iPhone tab bar,
+ * adapts its mood and contextual aura/prop to the active portal section,
+ * hides automatically when a mobile virtual keyboard opens, and stays
+ * dismissible for the session.
  */
 export const MascotCompanion: React.FC = () => {
   const { pathname } = useLocation();
+  const shouldReduce = useReducedMotion();
+  const keyboardOpen = useKeyboardOpen();
   const [dismissed, setDismissed] = useState(readDismissed);
   const [isOpen, setIsOpen] = useState(false);
 
@@ -84,43 +165,73 @@ export const MascotCompanion: React.FC = () => {
   if (isStudio || dismissed || !data) return null;
 
   const copy = buildCompanionCopy(data);
+  const routeCtx = resolveRouteContext(pathname, data);
 
   return (
-    <div className="pointer-events-none fixed bottom-20 right-4 z-sticky flex flex-col items-end gap-2 md:bottom-6 md:right-6">
-      {isOpen && (
-        <div className="pointer-events-auto w-64 rounded-2xl border border-brand-ring bg-surface p-3 shadow-card">
-          <p className="font-body text-xs leading-relaxed text-ink">{copy.message}</p>
-          <div className="mt-2.5 flex items-center gap-2">
-            <Link
-              to="/onboarding"
-              viewTransition
-              onMouseEnter={() => prefetchRoute('/onboarding')}
-              onFocus={() => prefetchRoute('/onboarding')}
-              className="btn btn-primary inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 text-xs"
-            >
-              <span>{copy.cta}</span>
-              <ArrowRight size={13} aria-hidden="true" />
-            </Link>
-            <button
-              type="button"
-              onClick={handleDismiss}
-              className="min-h-[44px] rounded-lg px-2 font-ui text-label-xs font-semibold text-ink-muted transition-colors duration-quick hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-            >
-              Dismiss
-            </button>
-          </div>
-        </div>
+    <div
+      className={cn(
+        'pointer-events-none fixed bottom-[calc(5.5rem+var(--safe-area-bottom))] right-4 z-sticky flex flex-col items-end gap-2 transition-all duration-quick md:bottom-6 md:right-6 print:hidden',
+        keyboardOpen && 'translate-y-4 opacity-0',
       )}
+    >
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={shouldReduce ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.96 }}
+            transition={shouldReduce ? transitionReduced : MOTION_SPRINGS.spring}
+            className="pointer-events-auto w-64 rounded-2xl border border-brand-ring/70 bg-surface/95 p-3.5 shadow-raised backdrop-blur-xl"
+          >
+            <p className="font-body text-xs leading-relaxed text-ink">{copy.message}</p>
+            {routeCtx.tip ? (
+              <p className="mt-1.5 border-t border-edge pt-1.5 font-body text-[11px] leading-relaxed text-ink-muted">
+                {routeCtx.tip}
+              </p>
+            ) : null}
+            <div className="mt-2.5 flex items-center gap-2">
+              <Link
+                to="/onboarding"
+                viewTransition
+                onMouseEnter={() => prefetchRoute('/onboarding')}
+                onFocus={() => prefetchRoute('/onboarding')}
+                className="btn btn-primary inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 text-xs"
+              >
+                <span>{copy.cta}</span>
+                <ArrowRight size={13} aria-hidden="true" />
+              </Link>
+              <button
+                type="button"
+                onClick={handleDismiss}
+                className="min-h-[44px] rounded-lg px-2 font-ui text-label-xs font-semibold text-ink-muted transition-colors duration-quick hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+              >
+                Dismiss
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      <button
+      <motion.button
         type="button"
         onClick={() => setIsOpen((open) => !open)}
         aria-expanded={isOpen}
         aria-label="ELITE mascot: finish your showcase"
-        className="pointer-events-auto rounded-full p-1 transition-transform duration-quick hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+        whileHover={shouldReduce ? undefined : { scale: 1.06 }}
+        whileTap={shouldReduce ? undefined : { scale: 0.95 }}
+        transition={shouldReduce ? transitionReduced : transitionFast}
+        className={cn(
+          'pointer-events-auto rounded-full border border-edge bg-surface/90 p-1 shadow-raised backdrop-blur-md',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
+          keyboardOpen && 'pointer-events-none',
+        )}
       >
-        <IntroMascot mood={isOpen ? 'curious' : 'greeting'} step={0} compact />
-      </button>
+        <IntroMascot
+          mood={isOpen ? 'curious' : routeCtx.mood}
+          step={routeCtx.step}
+          compact
+        />
+      </motion.button>
     </div>
   );
 };

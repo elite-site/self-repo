@@ -1,10 +1,13 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { Vote, Plus, Loader2, AlertCircle, ShieldCheck, CheckCircle } from 'lucide-react';
 import { useVotingManagement } from '../hooks/useVotingManagement';
 import { VotingCampaignWizardModal } from '../components/VotingCampaignWizardModal';
 import { VotingCampaignCard } from '../components/VotingCampaignCard';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymGrid';
 import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryGrid';
+import { BentoCard, CountUpNumber, KineticHeading, MorphFilterBar } from '@/shared/motion';
+
+type CampaignFilter = 'ALL' | 'ACTIVE' | 'DRAFT' | 'CLOSED' | 'FINALIZED';
 
 export const VotingManagementPage: React.FC = () => {
   const {
@@ -19,12 +22,21 @@ export const VotingManagementPage: React.FC = () => {
     handleClose,
   } = useVotingManagement();
 
+  const [filter, setFilter] = useState<CampaignFilter>('ALL');
+
   const activeCount = campaigns.filter((c) => c.status === 'ACTIVE').length;
+  const draftCount = campaigns.filter((c) => c.status === 'DRAFT').length;
   const closedCount = campaigns.filter((c) => c.status === 'CLOSED').length;
+  const finalizedCount = campaigns.filter((c) => c.status === 'FINALIZED').length;
   const totalVotes = campaigns.reduce((sum, c) => sum + (c.totalVotes ?? 0), 0);
 
+  const filteredCampaigns = useMemo(
+    () => (filter === 'ALL' ? campaigns : campaigns.filter((c) => c.status === filter)),
+    [campaigns, filter],
+  );
+
   return (
-    <div className="space-y-8 animate-fade-in-up">
+    <div className="space-y-8">
       {showCreate && (
         <VotingCampaignWizardModal
           onClose={() => setShowCreate(false)}
@@ -35,16 +47,15 @@ export const VotingManagementPage: React.FC = () => {
       {/* 1. ASYMMETRICAL TOP SECTION */}
       <AsymGrid>
         <AsymFeatured cols={8}>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-edge">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-display">
-                Voting Management
-              </h1>
-              <p className="text-xs sm:text-sm text-ink-secondary mt-1">
-                Configure student elections, student council voting ballots, and live turnout metrics.
-              </p>
-            </div>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-3 border-b border-edge">
+            <KineticHeading
+              kicker="ELECTION CONTROL"
+              subtitle="Configure student elections, student council voting ballots, and live turnout metrics."
+            >
+              Voting Management
+            </KineticHeading>
             <button
+              type="button"
               onClick={() => setShowCreate(true)}
               className="btn btn-primary text-xs sm:text-sm min-h-[44px] px-4 inline-flex items-center gap-2 cursor-pointer shadow-xs self-start sm:self-auto"
             >
@@ -54,18 +65,27 @@ export const VotingManagementPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-1">
-            <div className="p-3.5 rounded-xl bg-surface border border-edge shadow-xs card-hover">
+            <BentoCard className="p-4">
               <span className="text-xs text-ink-muted block font-medium">Active Polls</span>
-              <span className="text-2xl font-mono font-bold text-status-approved tabular-nums">{activeCount}</span>
-            </div>
-            <div className="p-3.5 rounded-xl bg-surface border border-edge shadow-xs card-hover">
+              <CountUpNumber
+                value={activeCount}
+                className="mt-1 block text-2xl font-bold text-status-approved"
+              />
+            </BentoCard>
+            <BentoCard className="p-4">
               <span className="text-xs text-ink-muted block font-medium">Finalized / Closed</span>
-              <span className="text-2xl font-mono font-bold text-ink tabular-nums">{closedCount}</span>
-            </div>
-            <div className="p-3.5 rounded-xl bg-surface border border-edge shadow-xs card-hover col-span-2 sm:col-span-1">
+              <CountUpNumber
+                value={closedCount + finalizedCount}
+                className="mt-1 block text-2xl font-bold text-ink"
+              />
+            </BentoCard>
+            <BentoCard className="p-4 col-span-2 sm:col-span-1">
               <span className="text-xs text-ink-muted block font-medium">Total Ballots Cast</span>
-              <span className="text-2xl font-mono font-bold text-brand tabular-nums">{totalVotes}</span>
-            </div>
+              <CountUpNumber
+                value={totalVotes}
+                className="mt-1 block text-2xl font-bold text-brand"
+              />
+            </BentoCard>
           </div>
         </AsymFeatured>
 
@@ -104,6 +124,19 @@ export const VotingManagementPage: React.FC = () => {
         </AsymSide>
       </AsymGrid>
 
+      <MorphFilterBar
+        ariaLabel="Filter voting campaigns"
+        value={filter}
+        onChange={setFilter}
+        options={[
+          { id: 'ALL', label: 'All', count: campaigns.length },
+          { id: 'ACTIVE', label: 'Active', count: activeCount },
+          { id: 'DRAFT', label: 'Draft', count: draftCount },
+          { id: 'CLOSED', label: 'Closed', count: closedCount },
+          { id: 'FINALIZED', label: 'Finalized', count: finalizedCount },
+        ]}
+      />
+
       {/* 2. CAMPAIGNS GRID */}
       {loading ? (
         <div className="flex items-center justify-center h-48 bg-surface rounded-xl border border-edge">
@@ -114,23 +147,23 @@ export const VotingManagementPage: React.FC = () => {
           <AlertCircle className="w-8 h-8 text-status-rejected" />
           <p className="text-sm text-ink-muted">{error}</p>
         </div>
-      ) : campaigns.length === 0 ? (
+      ) : filteredCampaigns.length === 0 ? (
         <div className="flex flex-col items-center justify-center h-48 bg-surface rounded-xl border border-edge gap-3 p-6 text-center">
           <Vote className="w-10 h-10 text-ink-muted" />
-          <p className="text-sm font-semibold text-ink-muted">No campaigns yet</p>
+          <p className="text-sm font-semibold text-ink-muted">
+            {filter === 'ALL' ? 'No campaigns yet' : `No ${filter.toLowerCase()} campaigns`}
+          </p>
         </div>
       ) : (
         <MasonryGrid cols={2}>
-          {campaigns.map((c) => (
+          {filteredCampaigns.map((c) => (
             <MasonryItem key={c.id}>
-              <div className="card-hover">
-                <VotingCampaignCard
-                  campaign={c}
-                  activating={activating}
-                  onActivate={() => handleActivate(c.id)}
-                  onClose={() => handleClose(c.id)}
-                />
-              </div>
+              <VotingCampaignCard
+                campaign={c}
+                activating={activating}
+                onActivate={() => handleActivate(c.id)}
+                onClose={() => handleClose(c.id)}
+              />
             </MasonryItem>
           ))}
         </MasonryGrid>

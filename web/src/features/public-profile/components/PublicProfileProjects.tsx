@@ -2,6 +2,7 @@ import React from 'react';
 import { Github, FolderGit2, GitFork, Star, ExternalLink } from 'lucide-react';
 import { safeUrl } from '@/shared/utils/safeUrl';
 import { ReadmeExcerptView } from '@/shared/ui/ReadmeExcerptView';
+import { BentoCard, KineticHeading } from '@/shared/motion';
 import { PublicProject } from '../types';
 
 interface PublicProfileProjectsProps {
@@ -12,17 +13,22 @@ export const PublicProfileProjects: React.FC<PublicProfileProjectsProps> = ({ pr
   return (
     <section id="projects" className="scroll-mt-24 border-t border-edge pt-10">
       <div className="mb-6">
-        <h2 className="font-display text-2xl font-bold tracking-[-0.025em] text-ink sm:text-3xl">
+        <KineticHeading
+          as="h2"
+          kicker="Featured Work"
+          className="text-2xl font-bold tracking-[-0.03em] sm:text-3xl"
+        >
           Featured Projects
-        </h2>
+        </KineticHeading>
       </div>
 
       {projects.length > 0 ? (
         <div className="grid auto-rows-fr grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {projects.map((project, index) => (
-            <div
+            <BentoCard
               key={project.id}
-              className="card-lift flex h-full w-full flex-col justify-between rounded-2xl border border-edge bg-surface p-5 transition-colors duration-quick hover:border-edge-strong print:break-inside-avoid print:border-edge"
+              interactive
+              className="flex h-full w-full flex-col justify-between p-5 print:break-inside-avoid print:border-edge"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
@@ -112,7 +118,7 @@ export const PublicProfileProjects: React.FC<PublicProfileProjectsProps> = ({ pr
                   )}
                 </div>
               )}
-            </div>
+            </BentoCard>
           ))}
         </div>
       ) : (

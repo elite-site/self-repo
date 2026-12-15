@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
-import { MOTION_SPRINGS, selectVariantsByName } from '@/shared/lib/motion';
+import { selectVariantsByName } from '@/shared/lib/motion';
 import { prefetchRoute } from '@/shared/utils/prefetch';
 
 const isLearningHubEnabled = import.meta.env.VITE_FEATURE_LEARNINGHUB !== 'false';
@@ -218,17 +218,14 @@ export interface NavItemProps {
 }
 
 const ICON_SIZE = 18;
+const BOTTOM_CAPSULE_TRANSITION = { duration: 0.28, ease: [0.4, 0, 0.2, 1] } as const;
+const SIDEBAR_INDICATOR_TRANSITION = { duration: 0.28, ease: [0.4, 0, 0.2, 1] } as const;
 
 /**
  * One row of navigation.
  *
  * Every nav surface — sidebar, bottom tab bar, More sheet — renders through
  * this, so a destination looks and behaves the same wherever it is reached from.
- *
- * Three things carry "you are here", not one (§3.4, "colour alone is never the
- * sole differentiator"): react-router puts `aria-current="page"` on the active
- * link, the row goes to `font-semibold`, and a marker appears — a sliding bar/pill
- * inline, the travelling rule when stacked.
  */
 export const NavItem: React.FC<NavItemProps> = ({
   entry,
@@ -256,21 +253,24 @@ export const NavItem: React.FC<NavItemProps> = ({
       onFocus={() => prefetchRoute(entry.path)}
       className={({ isActive }) =>
         cn(
-          'group relative flex min-h-11 rounded-xl font-ui text-label-lg',
-          'transition-colors duration-quick',
+          'group relative flex min-h-11 font-ui text-label-lg',
+          'transition-[color,background-color,border-radius] duration-normal ease-in-out',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring',
           'focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
-          stacked ? 'flex-col items-center gap-1 px-1 py-1.5 text-center' : 'items-center gap-3 px-3 py-2.5',
-          collapsed && 'justify-center px-0',
-          showDescription && 'items-start',
+          stacked
+            ? 'flex-col items-center gap-0.5 rounded-[22px] px-1 py-1 text-center text-[11px] leading-tight'
+            : collapsed
+              ? 'mx-auto size-11 items-center justify-center rounded-full px-0 py-0'
+              : 'w-full items-center gap-3 rounded-full px-3.5 py-2.5',
+          showDescription && 'items-start rounded-2xl',
           isActive
             ? stacked
-              ? 'font-semibold text-ink-brand'
+              ? 'font-semibold text-brand-soft-text'
               : usesSidebarIndicator
                 ? 'font-semibold text-brand-soft-text'
                 : 'bg-brand-soft font-semibold text-brand-soft-text'
-            : 'text-ink-secondary hover:bg-surface-sunken hover:text-ink',
-          stacked && !isActive && 'bg-transparent',
+            : 'text-ink-secondary hover:bg-surface-sunken/85 hover:text-ink',
+          stacked && !isActive && 'bg-transparent hover:bg-transparent hover:text-ink',
           className,
         )
       }
@@ -281,38 +281,19 @@ export const NavItem: React.FC<NavItemProps> = ({
             shouldReduce ? (
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 rounded-xl border border-brand/15 bg-brand-soft"
-              >
-                <span
-                  className={cn(
-                    'absolute bottom-2.5 top-2.5 w-[3px] rounded-full bg-brand',
-                    collapsed ? 'left-0.5' : 'left-0',
-                  )}
-                />
-              </span>
+                className="pointer-events-none absolute inset-0 rounded-full border border-brand/25 bg-brand-soft"
+              />
             ) : (
               <motion.span
                 aria-hidden="true"
                 layoutId="sidebar-active-indicator"
-                transition={MOTION_SPRINGS.tab}
-                className="pointer-events-none absolute inset-0 rounded-xl border border-brand/15 bg-brand-soft"
-              >
-                <span
-                  className={cn(
-                    'absolute bottom-2.5 top-2.5 w-[3px] rounded-full bg-brand',
-                    collapsed ? 'left-0.5' : 'left-0',
-                  )}
-                />
-              </motion.span>
+                transition={SIDEBAR_INDICATOR_TRANSITION}
+                className="pointer-events-none absolute inset-0 rounded-full border border-brand/25 bg-brand-soft"
+              />
             )
           ) : null}
 
-          <span
-            className={cn(
-              'relative z-10 flex shrink-0 items-center justify-center',
-              collapsed && 'ml-1'
-            )}
-          >
+          <span className="relative z-10 flex shrink-0 items-center justify-center">
             {stacked ? (
               <motion.span
                 aria-hidden="true"
@@ -320,25 +301,28 @@ export const NavItem: React.FC<NavItemProps> = ({
                 className="flex items-center justify-center"
               >
                 <Icon
-                  size={ICON_SIZE + 2}
-                  strokeWidth={1.75}
-                  className={cn(isActive ? 'text-ink-brand' : 'text-ink-muted group-hover:text-ink')}
+                  size={ICON_SIZE + 1}
+                  strokeWidth={isActive ? 2.1 : 1.75}
+                  className={cn(
+                    'transition-transform duration-quick ease-in-out',
+                    isActive
+                      ? cn('text-ink-brand', !shouldReduce && 'scale-105')
+                      : 'text-ink-muted group-hover:text-ink',
+                  )}
                 />
               </motion.span>
             ) : (
               <Icon
                 size={ICON_SIZE}
-                strokeWidth={1.75}
+                strokeWidth={isActive ? 2 : 1.75}
                 aria-hidden="true"
                 className={cn(
-                  'shrink-0 transition-colors duration-quick',
+                  'shrink-0 transition-colors duration-quick ease-in-out',
                   isActive ? 'text-brand-soft-text' : 'text-ink-muted group-hover:text-ink',
                 )}
               />
             )}
 
-            {/* Collapsed rail: a dot instead of the pill, with the count kept for
-                the screen reader, because the label is already the link's name. */}
             {collapsed && count ? (
               <>
                 <span
@@ -350,21 +334,27 @@ export const NavItem: React.FC<NavItemProps> = ({
             ) : null}
           </span>
 
-          <span
-            className={cn(
-              'relative z-10',
-              collapsed ? 'sr-only' : stacked ? 'w-full truncate' : 'min-w-0 flex-1 truncate',
-            )}
-          >
-            <span className={cn('block', showDescription && 'text-label-lg font-semibold text-ink')}>
-              {entry.label}
-            </span>
-            {showDescription && entry.description ? (
-              <span className="mt-0.5 block text-body-sm font-normal text-ink-muted">
-                {entry.description}
+          {collapsed ? (
+            <span className="sr-only">{entry.label}</span>
+          ) : null}
+
+          {!collapsed || stacked || showDescription ? (
+            <span
+              className={cn(
+                'relative z-10',
+                stacked ? 'w-full truncate' : 'min-w-0 flex-1 truncate',
+              )}
+            >
+              <span className={cn('block', showDescription && 'text-label-lg font-semibold text-ink')}>
+                {entry.label}
               </span>
-            ) : null}
-          </span>
+              {showDescription && entry.description ? (
+                <span className="mt-0.5 block text-body-sm font-normal text-ink-muted">
+                  {entry.description}
+                </span>
+              ) : null}
+            </span>
+          ) : null}
 
           {!stacked && !collapsed && count ? (
             <span
@@ -377,16 +367,11 @@ export const NavItem: React.FC<NavItemProps> = ({
             </span>
           ) : null}
 
-          {/*
-            §5.2's travelling indicator. One `layoutId` across every tab and the
-            More button, so Framer moves the single element between positions
-            instead of cross-fading two. Collapses to static under reduced motion.
-          */}
           {stacked && isActive && !hideActiveIndicator ? (
             shouldReduce ? (
               <span
                 aria-hidden="true"
-                className="absolute inset-x-3 -top-px h-0.5 rounded-full bg-brand"
+                className="pointer-events-none absolute inset-0.5 rounded-[20px] border border-brand/20 bg-brand-soft"
               />
             ) : (
               <AnimatePresence initial={false}>
@@ -394,26 +379,21 @@ export const NavItem: React.FC<NavItemProps> = ({
                   key="bottom-tab-active"
                   layoutId="bottom-tab-active"
                   aria-hidden="true"
-                  transition={MOTION_SPRINGS.tab}
-                  className="absolute inset-x-3 -top-px h-0.5 rounded-full bg-brand"
+                  transition={BOTTOM_CAPSULE_TRANSITION}
+                  className="pointer-events-none absolute inset-0.5 rounded-[20px] border border-brand/20 bg-brand-soft"
                 />
               </AnimatePresence>
             )
           ) : null}
 
-          {/*
-            Collapsed rail tooltip. `aria-hidden` because the label is already
-            the link's accessible name one element up — repeating it would make
-            every collapsed item announce its label twice.
-          */}
           {collapsed ? (
             <span
               aria-hidden="true"
               className={cn(
-                'pointer-events-none absolute left-full top-1/2 z-modal ml-2 -translate-y-1/2',
-                'whitespace-nowrap rounded-md border border-edge bg-surface px-2 py-1',
-                'text-label-sm text-ink opacity-0 shadow-raised',
-                'transition-opacity duration-fast',
+                'pointer-events-none absolute left-full top-1/2 z-modal ml-3 -translate-y-1/2',
+                'whitespace-nowrap rounded-full border border-edge bg-surface px-3 py-1',
+                'text-label-sm font-medium text-ink opacity-0 shadow-raised',
+                'transition-opacity duration-fast ease-in-out',
                 'group-hover:opacity-100 group-focus-visible:opacity-100',
               )}
             >

@@ -1,6 +1,8 @@
 import React from 'react';
 import { Github, Linkedin, Globe } from 'lucide-react';
 import { LeetCodeIcon, CodeChefIcon, HackerRankIcon, CodeforcesIcon } from '@/shared/ui/PlatformIcons';
+import { BentoCard } from '@/shared/motion';
+import type { SocialLinkKind } from '@/shared/utils/socialLinks';
 
 interface SocialLinksFormProps {
   githubUrl: string;
@@ -10,6 +12,7 @@ interface SocialLinksFormProps {
   hackerrankUrl: string;
   codeforcesUrl: string;
   portfolioUrl: string;
+  errors?: Partial<Record<SocialLinkKind, string>>;
   onGithubChange: (val: string) => void;
   onLinkedinChange: (val: string) => void;
   onLeetcodeChange: (val: string) => void;
@@ -27,6 +30,7 @@ export const SocialLinksForm: React.FC<SocialLinksFormProps> = ({
   hackerrankUrl,
   codeforcesUrl,
   portfolioUrl,
+  errors,
   onGithubChange,
   onLinkedinChange,
   onLeetcodeChange,
@@ -36,16 +40,16 @@ export const SocialLinksForm: React.FC<SocialLinksFormProps> = ({
   onPortfolioChange,
 }) => {
   return (
-    <div className="surface p-6 sm:p-8 space-y-4">
+    <BentoCard spotlight className="space-y-4 p-6 sm:p-8">
       <h2 className="font-heading text-body-md font-bold text-ink">Online & Coding Profiles</h2>
       <p className="text-body-sm text-ink-secondary">
         Add links to your public accounts so recruiters can verify your activity and projects.
       </p>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+      <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2">
         <div>
           <label htmlFor="github-url-input" className="label inline-flex items-center gap-1.5">
-            <Github className="w-4 h-4" /> GitHub
+            <Github className="h-4 w-4" aria-hidden="true" /> GitHub
           </label>
           <input
             id="github-url-input"
@@ -53,13 +57,20 @@ export const SocialLinksForm: React.FC<SocialLinksFormProps> = ({
             value={githubUrl}
             onChange={(e) => onGithubChange(e.target.value)}
             placeholder="https://github.com/username"
-            className="input"
+            className="input min-h-[44px]"
+            aria-invalid={Boolean(errors?.github)}
+            aria-describedby={errors?.github ? 'github-url-error' : undefined}
           />
+          {errors?.github && (
+            <p id="github-url-error" className="error-text" role="alert">
+              {errors.github}
+            </p>
+          )}
         </div>
 
         <div>
           <label htmlFor="linkedin-url-input" className="label inline-flex items-center gap-1.5">
-            <Linkedin className="w-4 h-4 text-brand" /> LinkedIn
+            <Linkedin className="h-4 w-4 text-brand" aria-hidden="true" /> LinkedIn
           </label>
           <input
             id="linkedin-url-input"
@@ -67,13 +78,20 @@ export const SocialLinksForm: React.FC<SocialLinksFormProps> = ({
             value={linkedinUrl}
             onChange={(e) => onLinkedinChange(e.target.value)}
             placeholder="https://linkedin.com/in/username"
-            className="input"
+            className="input min-h-[44px]"
+            aria-invalid={Boolean(errors?.linkedin)}
+            aria-describedby={errors?.linkedin ? 'linkedin-url-error' : undefined}
           />
+          {errors?.linkedin && (
+            <p id="linkedin-url-error" className="error-text" role="alert">
+              {errors.linkedin}
+            </p>
+          )}
         </div>
 
         <div>
           <label htmlFor="leetcode-url-input" className="label inline-flex items-center gap-1.5">
-            <LeetCodeIcon className="w-4 h-4" /> LeetCode
+            <LeetCodeIcon className="h-4 w-4" /> LeetCode
           </label>
           <input
             id="leetcode-url-input"
@@ -81,13 +99,20 @@ export const SocialLinksForm: React.FC<SocialLinksFormProps> = ({
             value={leetcodeUrl}
             onChange={(e) => onLeetcodeChange(e.target.value)}
             placeholder="https://leetcode.com/username"
-            className="input"
+            className="input min-h-[44px]"
+            aria-invalid={Boolean(errors?.leetcode)}
+            aria-describedby={errors?.leetcode ? 'leetcode-url-error' : undefined}
           />
+          {errors?.leetcode && (
+            <p id="leetcode-url-error" className="error-text" role="alert">
+              {errors.leetcode}
+            </p>
+          )}
         </div>
 
         <div>
           <label htmlFor="codechef-url-input" className="label inline-flex items-center gap-1.5">
-            <CodeChefIcon className="w-4 h-4" /> CodeChef
+            <CodeChefIcon className="h-4 w-4" /> CodeChef
           </label>
           <input
             id="codechef-url-input"
@@ -95,13 +120,20 @@ export const SocialLinksForm: React.FC<SocialLinksFormProps> = ({
             value={codechefUrl}
             onChange={(e) => onCodechefChange(e.target.value)}
             placeholder="https://codechef.com/users/username"
-            className="input"
+            className="input min-h-[44px]"
+            aria-invalid={Boolean(errors?.codechef)}
+            aria-describedby={errors?.codechef ? 'codechef-url-error' : undefined}
           />
+          {errors?.codechef && (
+            <p id="codechef-url-error" className="error-text" role="alert">
+              {errors.codechef}
+            </p>
+          )}
         </div>
 
         <div>
           <label htmlFor="hackerrank-url-input" className="label inline-flex items-center gap-1.5">
-            <HackerRankIcon className="w-4 h-4" /> HackerRank
+            <HackerRankIcon className="h-4 w-4" /> HackerRank
           </label>
           <input
             id="hackerrank-url-input"
@@ -109,13 +141,20 @@ export const SocialLinksForm: React.FC<SocialLinksFormProps> = ({
             value={hackerrankUrl}
             onChange={(e) => onHackerrankChange(e.target.value)}
             placeholder="https://hackerrank.com"
-            className="input"
+            className="input min-h-[44px]"
+            aria-invalid={Boolean(errors?.hackerrank)}
+            aria-describedby={errors?.hackerrank ? 'hackerrank-url-error' : undefined}
           />
+          {errors?.hackerrank && (
+            <p id="hackerrank-url-error" className="error-text" role="alert">
+              {errors.hackerrank}
+            </p>
+          )}
         </div>
 
         <div>
           <label htmlFor="codeforces-url-input" className="label inline-flex items-center gap-1.5">
-            <CodeforcesIcon className="w-4 h-4" /> Codeforces
+            <CodeforcesIcon className="h-4 w-4" /> Codeforces
           </label>
           <input
             id="codeforces-url-input"
@@ -123,13 +162,20 @@ export const SocialLinksForm: React.FC<SocialLinksFormProps> = ({
             value={codeforcesUrl}
             onChange={(e) => onCodeforcesChange(e.target.value)}
             placeholder="https://codeforces.com"
-            className="input"
+            className="input min-h-[44px]"
+            aria-invalid={Boolean(errors?.codeforces)}
+            aria-describedby={errors?.codeforces ? 'codeforces-url-error' : undefined}
           />
+          {errors?.codeforces && (
+            <p id="codeforces-url-error" className="error-text" role="alert">
+              {errors.codeforces}
+            </p>
+          )}
         </div>
 
         <div className="sm:col-span-2">
           <label htmlFor="portfolio-url-input" className="label inline-flex items-center gap-1.5">
-            <Globe className="w-4 h-4" /> Personal Portfolio / Website
+            <Globe className="h-4 w-4" aria-hidden="true" /> Personal Portfolio / Website
           </label>
           <input
             id="portfolio-url-input"
@@ -137,10 +183,17 @@ export const SocialLinksForm: React.FC<SocialLinksFormProps> = ({
             value={portfolioUrl}
             onChange={(e) => onPortfolioChange(e.target.value)}
             placeholder="https://yourname.dev"
-            className="input"
+            className="input min-h-[44px]"
+            aria-invalid={Boolean(errors?.portfolio)}
+            aria-describedby={errors?.portfolio ? 'portfolio-url-error' : undefined}
           />
+          {errors?.portfolio && (
+            <p id="portfolio-url-error" className="error-text" role="alert">
+              {errors.portfolio}
+            </p>
+          )}
         </div>
       </div>
-    </div>
+    </BentoCard>
   );
 };

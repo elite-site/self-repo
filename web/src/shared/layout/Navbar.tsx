@@ -1,26 +1,29 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, X, LogOut, ChevronDown, ArrowRight, LayoutDashboard, Search } from 'lucide-react';
+import { LogOut, ChevronDown, ArrowRight, LayoutDashboard } from 'lucide-react';
 import { StudentSession } from '@/shared/types';
 import { getStudentOAuthAuthorizeUrl, resolveMediaUrl } from '@/shared/api';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
+import { useScrollCompact } from '@/shared/hooks/useScrollCompact';
 import { cn } from '@/shared/lib/cn';
-import { MOTION_EASINGS, MOTION_SPRINGS, transitionReduced } from '@/shared/lib/motion';
+import { MOTION_EASINGS, transitionFast, transitionReduced } from '@/shared/lib/motion';
 import { getPhotoStyle } from '@/shared/utils/photoStyle';
 import { prefetchRoute } from '@/shared/utils/prefetch';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
+import { ThemeToggle } from './ThemeToggle';
 
-interface NavbarProps {
+export interface NavbarProps {
   session?: StudentSession | null;
   onLogout?: () => void;
 }
 
+const NAV_PILL_SPRING = { type: 'spring', stiffness: 420, damping: 32 } as const;
+
 /**
- * The public header. Three links, one search entry point and one sign-in
- * action — the old bar carried a second brand block (the SASI logo repeated
- * the institution name next to "ELITE STUDENT PORTAL") and a single nav item,
- * so the two thirds of it that mattered were pushed to the edges.
+ * The public header. Morphs smoothly into a detached liquid-glass floating pill
+ * on scroll, uses a `layoutId="public-nav-pill"` magnetic capsule behind the
+ * active section, and animates Hamburger <-> X SVG paths on mobile.
  */
 export const Navbar: React.FC<NavbarProps> = ({ session, onLogout }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -29,6 +32,7 @@ export const Navbar: React.FC<NavbarProps> = ({ session, onLogout }) => {
   const location = useLocation();
   const confirm = useConfirm();
   const shouldReduce = useReducedMotion();
+  const { scrolled } = useScrollCompact(24);
 
   const isActive = (path: string) =>
     path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
@@ -48,8 +52,6 @@ export const Navbar: React.FC<NavbarProps> = ({ session, onLogout }) => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Navigating with the drawer open left it hanging over the new page, and the
-  // page behind it kept scrolling under the visitor's finger.
   useEffect(() => {
     setMobileMenuOpen(false);
     setProfileOpen(false);
@@ -100,11 +102,29 @@ export const Navbar: React.FC<NavbarProps> = ({ session, onLogout }) => {
   };
 
   return (
-    <header className="sticky top-0 z-sticky w-full safe-area-pt border-b border-edge bg-surface/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-canvas items-center gap-3 px-4 sm:px-8">
+    <header
+      className={cn(
+        'sticky top-0 z-sticky w-full safe-area-pt transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+        scrolled ? 'md:px-4 md:pt-2.5' : 'md:px-0 md:pt-0',
+      )}
+    >
+      <div
+        className={cn(
+          'mx-auto w-full border bg-surface/90 backdrop-blur-xl transition-[max-width,border-radius,border-color,background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+          scrolled
+            ? 'max-w-[1240px] border-transparent border-b-edge md:rounded-full md:border-edge-strong/70 md:bg-surface/85 md:shadow-raised'
+            : 'max-w-none rounded-none border-transparent border-b-edge',
+        )}
+      >
+        <div
+          className={cn(
+            'mx-auto flex items-center gap-3 px-4 transition-[height,padding,max-width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-6',
+            scrolled ? 'h-16 max-w-[1240px] md:h-14 md:px-5' : 'h-16 max-w-canvas sm:px-8',
+          )}
+        >
         <Link
           to="/"
-          className="flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+          className="flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-full px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
           aria-label="ELITE home"
         >
           <picture className="flex items-center">
@@ -136,162 +156,211 @@ export const Navbar: React.FC<NavbarProps> = ({ session, onLogout }) => {
                 onMouseEnter={() => prefetchRoute(link.to)}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'relative flex min-h-[44px] items-center rounded-lg px-3.5 py-2 font-ui text-label-lg transition-colors duration-quick',
+                  'relative flex min-h-[44px] items-center rounded-full px-4 py-2 font-ui text-label-lg transition-colors duration-quick',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
                   active
-                    ? 'font-semibold text-ink'
-                    : 'text-ink-secondary hover:bg-surface-sunken hover:text-ink',
+                    ? 'font-semibold text-brand-soft-text'
+                    : 'text-ink-secondary hover:text-ink',
                 )}
               >
-                <span>{link.label}</span>
                 {active ? (
                   shouldReduce ? (
                     <span
                       aria-hidden="true"
-                      className="absolute inset-x-3 bottom-1 h-0.5 rounded-full bg-brand"
+                      className="pointer-events-none absolute inset-0 rounded-full border border-brand/20 bg-brand-soft"
                     />
                   ) : (
                     <motion.span
-                      layoutId="public-nav-active"
+                      layoutId="public-nav-pill"
                       aria-hidden="true"
-                      transition={MOTION_SPRINGS.tab}
-                      className="absolute inset-x-3 bottom-1 h-0.5 rounded-full bg-brand"
+                      transition={NAV_PILL_SPRING}
+                      className="pointer-events-none absolute inset-0 rounded-full border border-brand/20 bg-brand-soft"
                     />
                   )
                 ) : null}
+                <span className="relative z-10">{link.label}</span>
               </Link>
             );
           })}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
-          <Link
-            to="/students"
-            onMouseEnter={() => prefetchRoute('/students')}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-secondary transition-colors duration-quick hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-            aria-label="Search students"
-          >
-            <Search size={18} strokeWidth={1.75} aria-hidden="true" />
-          </Link>
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+          <ThemeToggle className="hidden sm:flex" />
 
-          {session ? (
-            <div className="hidden items-center gap-2 md:flex">
-              <Link
-                to="/dashboard"
-                onMouseEnter={() => prefetchRoute('/dashboard')}
+          <AnimatePresence mode="wait" initial={false}>
+            {session ? (
+              <motion.div
+                key="auth-chip"
+                initial={shouldReduce ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={shouldReduce ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+                transition={shouldReduce ? transitionReduced : transitionFast}
+                className="hidden items-center gap-2 md:flex"
+              >
+                <Link
+                  to="/dashboard"
+                  onMouseEnter={() => prefetchRoute('/dashboard')}
+                  className={cn(
+                    'btn btn-primary min-h-[44px] rounded-full px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
+                    !shouldReduce && 'active:scale-[0.985]',
+                  )}
+                >
+                  <LayoutDashboard size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Dashboard</span>
+                </Link>
+
+                <div className="relative" ref={chipRef}>
+                  <button
+                    type="button"
+                    onClick={() => setProfileOpen((open) => !open)}
+                    className="flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-edge px-1.5 py-1 transition-colors duration-quick hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+                    aria-label="Your account"
+                    aria-expanded={profileOpen}
+                  >
+                    {session.student.photoUrl ? (
+                      <span className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border border-edge bg-surface">
+                        <img
+                          src={resolveMediaUrl(session.student.photoUrl)}
+                          alt=""
+                          style={getPhotoStyle(session.student)}
+                          className="h-full w-full object-cover"
+                        />
+                      </span>
+                    ) : (
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-soft font-heading text-label-md font-bold text-brand-soft-text">
+                        {initials}
+                      </span>
+                    )}
+                    <ChevronDown
+                      size={14}
+                      strokeWidth={2}
+                      className={cn(
+                        'mr-1 text-ink-muted transition-transform duration-quick',
+                        profileOpen && 'rotate-180',
+                      )}
+                      aria-hidden="true"
+                    />
+                  </button>
+
+                  <AnimatePresence>
+                    {profileOpen && (
+                      <motion.div
+                        initial={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
+                        transition={
+                          shouldReduce
+                            ? transitionReduced
+                            : { duration: 0.16, ease: MOTION_EASINGS.snappy }
+                        }
+                        className="absolute right-0 z-50 mt-2 w-56 origin-top-right rounded-xl border border-edge bg-surface p-1.5 shadow-modal"
+                      >
+                        <div className="border-b border-edge px-3 py-2">
+                          <p className="truncate font-ui text-label-md font-semibold text-ink">
+                            {session.student.name}
+                          </p>
+                          <p className="font-mono text-label-sm tabular-nums text-ink-muted">
+                            {session.student.rollNo}
+                          </p>
+                        </div>
+                        <Link
+                          to="/dashboard"
+                          onClick={() => setProfileOpen(false)}
+                          className="mt-1 flex min-h-[44px] items-center rounded-lg px-3 py-2 text-label-lg text-ink-secondary transition-colors duration-quick hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring"
+                        >
+                          Go to dashboard
+                        </Link>
+                        <Link
+                          to="/profile"
+                          onClick={() => setProfileOpen(false)}
+                          className="flex min-h-[44px] items-center rounded-lg px-3 py-2 text-label-lg text-ink-secondary transition-colors duration-quick hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring"
+                        >
+                          My profile
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={handleLogout}
+                          className="mt-1 flex min-h-[44px] w-full cursor-pointer items-center gap-2 rounded-lg border-t border-edge px-3 py-2 text-label-lg font-semibold text-status-rejected transition-colors duration-quick hover:bg-status-bg-rejected focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring"
+                        >
+                          <LogOut size={15} strokeWidth={1.75} aria-hidden="true" />
+                          <span>Sign out</span>
+                        </button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </motion.div>
+            ) : (
+              <motion.button
+                key="auth-signin"
+                type="button"
+                onClick={handleSignIn}
+                initial={shouldReduce ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={shouldReduce ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+                transition={shouldReduce ? transitionReduced : transitionFast}
                 className={cn(
-                  'btn btn-primary min-h-[44px] rounded-full px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
+                  'btn btn-primary hidden min-h-[44px] rounded-full px-5 md:inline-flex',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
                   !shouldReduce && 'active:scale-[0.985]',
                 )}
               >
-                <LayoutDashboard size={15} strokeWidth={1.75} aria-hidden="true" />
-                <span>Dashboard</span>
-              </Link>
-
-              <div className="relative" ref={chipRef}>
-                <button
-                  type="button"
-                  onClick={() => setProfileOpen((open) => !open)}
-                  className="flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-edge px-1.5 py-1 transition-colors duration-quick hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-                  aria-label="Your account"
-                  aria-expanded={profileOpen}
-                >
-                  {session.student.photoUrl ? (
-                    <span className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border border-edge bg-surface">
-                      <img
-                        src={resolveMediaUrl(session.student.photoUrl)}
-                        alt=""
-                        style={getPhotoStyle(session.student)}
-                        className="h-full w-full object-cover"
-                      />
-                    </span>
-                  ) : (
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-soft font-heading text-label-md font-bold text-brand-soft-text">
-                      {initials}
-                    </span>
-                  )}
-                  <ChevronDown
-                    size={14}
-                    strokeWidth={2}
-                    className={cn(
-                      'mr-1 text-ink-muted transition-transform duration-quick',
-                      profileOpen && 'rotate-180',
-                    )}
-                    aria-hidden="true"
-                  />
-                </button>
-
-                <AnimatePresence>
-                  {profileOpen && (
-                    <motion.div
-                      initial={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
-                      transition={
-                        shouldReduce
-                          ? transitionReduced
-                          : { duration: 0.16, ease: MOTION_EASINGS.snappy }
-                      }
-                      className="absolute right-0 z-50 mt-2 w-56 origin-top-right rounded-xl border border-edge bg-surface p-1.5 shadow-modal"
-                    >
-                      <div className="border-b border-edge px-3 py-2">
-                        <p className="truncate font-ui text-label-md font-semibold text-ink">
-                          {session.student.name}
-                        </p>
-                        <p className="font-mono text-label-sm tabular-nums text-ink-muted">
-                          {session.student.rollNo}
-                        </p>
-                      </div>
-                      <Link
-                        to="/dashboard"
-                        onClick={() => setProfileOpen(false)}
-                        className="mt-1 flex min-h-[44px] items-center rounded-lg px-3 py-2 text-label-lg text-ink-secondary transition-colors duration-quick hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring"
-                      >
-                        Go to dashboard
-                      </Link>
-                      <Link
-                        to="/profile"
-                        onClick={() => setProfileOpen(false)}
-                        className="flex min-h-[44px] items-center rounded-lg px-3 py-2 text-label-lg text-ink-secondary transition-colors duration-quick hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring"
-                      >
-                        My profile
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={handleLogout}
-                        className="mt-1 flex min-h-[44px] w-full cursor-pointer items-center gap-2 rounded-lg border-t border-edge px-3 py-2 text-label-lg font-semibold text-status-rejected transition-colors duration-quick hover:bg-status-bg-rejected focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring"
-                      >
-                        <LogOut size={15} strokeWidth={1.75} aria-hidden="true" />
-                        <span>Sign out</span>
-                      </button>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={handleSignIn}
-              className={cn(
-                'btn btn-primary hidden min-h-[44px] rounded-full px-5 md:inline-flex',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
-                !shouldReduce && 'active:scale-[0.985]',
-              )}
-            >
-              <span>Student Sign In</span>
-            </button>
-          )}
+                <span>Student Sign In</span>
+              </motion.button>
+            )}
+          </AnimatePresence>
 
           <button
             type="button"
             onClick={() => setMobileMenuOpen((open) => !open)}
-            className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl text-ink-secondary transition-colors duration-quick hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface md:hidden"
+            className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-ink-secondary transition-colors duration-quick hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface md:hidden"
             aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={mobileMenuOpen}
           >
-            {mobileMenuOpen ? <X size={22} strokeWidth={1.75} /> : <Menu size={22} strokeWidth={1.75} />}
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <motion.line
+                x1="4"
+                x2="20"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                animate={
+                  mobileMenuOpen
+                    ? { y1: 12, y2: 12, rotate: 45 }
+                    : { y1: 7.5, y2: 7.5, rotate: 0 }
+                }
+                transition={shouldReduce ? transitionReduced : NAV_PILL_SPRING}
+                style={{ transformOrigin: '12px 12px' }}
+              />
+              <motion.line
+                x1="4"
+                x2="20"
+                y1="12"
+                y2="12"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                animate={mobileMenuOpen ? { opacity: 0, scaleX: 0 } : { opacity: 1, scaleX: 1 }}
+                transition={shouldReduce ? transitionReduced : transitionFast}
+                style={{ transformOrigin: '12px 12px' }}
+              />
+              <motion.line
+                x1="4"
+                x2="20"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                animate={
+                  mobileMenuOpen
+                    ? { y1: 12, y2: 12, rotate: -45 }
+                    : { y1: 16.5, y2: 16.5, rotate: 0 }
+                }
+                transition={shouldReduce ? transitionReduced : NAV_PILL_SPRING}
+                style={{ transformOrigin: '12px 12px' }}
+              />
+            </svg>
           </button>
+        </div>
         </div>
       </div>
 
@@ -306,7 +375,7 @@ export const Navbar: React.FC<NavbarProps> = ({ session, onLogout }) => {
                 ? transitionReduced
                 : { duration: 0.18, ease: MOTION_EASINGS.snappy }
             }
-            className="space-y-1 border-t border-edge bg-surface px-4 py-4 md:hidden"
+            className="space-y-1 border-t border-edge bg-surface px-4 py-4 shadow-raised md:hidden"
           >
             {session && (
               <div className="mb-3 flex items-center gap-3 border-b border-edge pb-3">
@@ -324,7 +393,7 @@ export const Navbar: React.FC<NavbarProps> = ({ session, onLogout }) => {
                     {initials}
                   </span>
                 )}
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="truncate font-ui text-label-lg font-semibold text-ink">
                     {session.student.name}
                   </p>
@@ -332,6 +401,14 @@ export const Navbar: React.FC<NavbarProps> = ({ session, onLogout }) => {
                     {session.student.rollNo}
                   </p>
                 </div>
+                <ThemeToggle />
+              </div>
+            )}
+
+            {!session && (
+              <div className="mb-2 flex items-center justify-between px-3 py-1">
+                <span className="font-ui text-label-sm font-medium text-ink-muted">Appearance</span>
+                <ThemeToggle />
               </div>
             )}
 

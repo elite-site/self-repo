@@ -19,7 +19,14 @@ import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
-import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryLayout';
+import {
+  BentoCard,
+  CountUpNumber,
+  KineticHeading,
+  MorphAccordion,
+  MorphActionButton,
+  type MorphAccordionItemData,
+} from '@/shared/motion';
 import { requiresEnrollment } from '../lib/courseMode';
 import { LessonType } from '../types';
 
@@ -50,10 +57,10 @@ export const CourseDetailPage: React.FC = () => {
     return (
       <div className="space-y-6 p-4 sm:p-6 lg:p-8">
         <div className="surface border border-edge rounded-2xl p-8 text-center space-y-3 max-w-md mx-auto" role="alert">
-          <AlertTriangle className="size-8 text-status-rejected mx-auto" />
+          <AlertTriangle className="size-8 text-status-rejected mx-auto" aria-hidden="true" />
           <h2 className="text-base font-bold text-ink">Course unavailable</h2>
           <p className="text-xs text-ink-muted leading-relaxed">
-            {(error as any)?.message || 'We were unable to load this course. Please try again.'}
+            {error instanceof Error ? error.message : 'We were unable to load this course. Please try again.'}
           </p>
           <div className="flex justify-center gap-2 pt-2">
             <Link to="/learning/courses">
@@ -67,6 +74,7 @@ export const CourseDetailPage: React.FC = () => {
   }
 
   const { course, enrollment } = data;
+  const courseKey = course.slug || course.id;
   const firstUnfinishedLesson = course.lessons.find((l) => !l.completed) || course.lessons[0];
   const needsEnrollment = requiresEnrollment(course);
   const canDirectPlay = enrollment.enrolled || (!needsEnrollment && Boolean(firstUnfinishedLesson));
@@ -76,13 +84,77 @@ export const CourseDetailPage: React.FC = () => {
   const isOverdue = dueDate ? dueDate < now : false;
   const daysRemaining = dueDate ? Math.ceil((dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)) : null;
 
+  const completedCount = course.lessons.filter((l) => l.completed).length;
+
+  // Group syllabus into chunks of 5 lessons for smooth MorphAccordion modules
+  const moduleSize = 5;
+  const syllabusModules: MorphAccordionItemData[] = [];
+  for (let i = 0; i < course.lessons.length; i += moduleSize) {
+    const slice = course.lessons.slice(i, i + moduleSize);
+    const modNum = Math.floor(i / moduleSize) + 1;
+    const modDone = slice.filter((l) => l.completed).length;
+    syllabusModules.push({
+      id: `module-${modNum}`,
+      title: `Module ${String(modNum).padStart(2, '0')} · Lessons ${i + 1}–${i + slice.length}`,
+      subtitle: `${modDone} of ${slice.length} completed`,
+      badge: (
+        <span className="badge badge-brand font-mono text-[11px] tabular-nums">
+          {slice.length} {slice.length === 1 ? 'lesson' : 'lessons'}
+        </span>
+      ),
+      content: (
+        <div className="divide-y divide-edge -mx-5 -my-4">
+          {slice.map((lesson) => {
+            const Icon = TYPE_ICONS[lesson.type] || FileText;
+            return (
+              <Link
+                key={lesson.id}
+                to={`/learning/lessons/${lesson.id}`}
+                className="flex items-center justify-between min-h-[48px] px-5 py-3.5 transition-colors hover:bg-surface-sunken"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="font-mono text-xs font-semibold text-ink-muted w-6 tabular-nums shrink-0">
+                    {String(lesson.order).padStart(2, '0')}.
+                  </span>
+                  <Icon className="size-4 text-ink-muted shrink-0" aria-hidden="true" />
+                  <span className="text-sm font-medium text-ink truncate">{lesson.title}</span>
+                </div>
+                <div className="flex items-center gap-3 shrink-0 font-mono tabular-nums">
+                  {lesson.durationSec && (
+                    <span className="text-xs text-ink-muted">{Math.round(lesson.durationSec / 60)} min</span>
+                  )}
+                  {lesson.completed ? (
+                    <CheckCircle2 className="size-4 text-status-approved" aria-label="Completed" />
+                  ) : (
+                    <span className="text-xs text-ink-muted font-ui font-medium">Not started</span>
+                  )}
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      ),
+    });
+  }
+
   return (
-    <div className="mx-auto max-w-6xl space-y-8 p-4 sm:p-6 lg:p-8 page-enter text-left">
+    <div className="mx-auto max-w-6xl space-y-8 p-4 sm:p-6 lg:p-8 text-left pb-12">
       {/* 1. ASYMMETRIC COURSE HERO */}
       <AsymGrid>
         <AsymFeatured cols="8">
-          <div className="rounded-2xl border border-edge bg-surface-raised p-6 sm:p-8 space-y-4">
-            <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl font-heading">{course.title}</h1>
+          <BentoCard
+            style={{ viewTransitionName: `course-cover-${courseKey}` }}
+            className="bg-surface-raised p-6 sm:p-8 space-y-4"
+          >
+            <KineticHeading
+              as="h1"
+              indexLabel={course.category || 'COURSE'}
+              kicker={course.level || 'OPEN ACCESS'}
+              className="text-2xl sm:text-3xl font-bold text-ink"
+            >
+              {course.title}
+            </KineticHeading>
+
             <div className="flex flex-wrap items-center gap-2">
               {course.category && <Badge label={course.category} variant="neutral" dot={false} />}
               {course.level && <Badge label={course.level} variant="info" />}
@@ -92,7 +164,7 @@ export const CourseDetailPage: React.FC = () => {
                 </span>
               )}
             </div>
-            <p className="text-sm leading-relaxed text-ink-secondary">{course.description}</p>
+            <p className="text-sm leading-relaxed text-ink-secondary max-w-[65ch]">{course.description}</p>
 
             {dueDate && (
               <div
@@ -105,9 +177,9 @@ export const CourseDetailPage: React.FC = () => {
                 }`}
               >
                 {isOverdue ? (
-                  <AlertTriangle className="size-4 shrink-0 text-status-rejected" />
+                  <AlertTriangle className="size-4 shrink-0 text-status-rejected" aria-hidden="true" />
                 ) : (
-                  <Calendar className="size-4 shrink-0 text-brand" />
+                  <Calendar className="size-4 shrink-0 text-brand" aria-hidden="true" />
                 )}
                 <span>
                   <strong>Deadline:</strong> {dueDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })} at{' '}
@@ -131,14 +203,16 @@ export const CourseDetailPage: React.FC = () => {
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-4 text-xs text-ink-muted border-t border-edge pt-3 tabular-nums">
+            <div className="flex flex-wrap items-center gap-4 text-xs text-ink-muted border-t border-edge pt-3 font-mono tabular-nums">
               {course.estimatedHours !== null && course.estimatedHours !== undefined && (
                 <span className="flex items-center gap-1">
-                  <Clock className="size-3.5" aria-hidden="true" /> {course.estimatedHours}h total
+                  <Clock className="size-3.5" aria-hidden="true" />
+                  <CountUpNumber value={course.estimatedHours} duration={0.45} suffix="h total" />
                 </span>
               )}
               <span className="flex items-center gap-1">
-                <BookOpen className="size-3.5" aria-hidden="true" /> {course.lessons.length} lessons
+                <BookOpen className="size-3.5" aria-hidden="true" />
+                <CountUpNumber value={course.lessons.length} duration={0.45} suffix=" lessons" />
               </span>
             </div>
 
@@ -151,7 +225,7 @@ export const CourseDetailPage: React.FC = () => {
                   {firstUnfinishedLesson && (
                     <Link to={`/learning/lessons/${firstUnfinishedLesson.id}`}>
                       <Button variant="primary" size="md" className="gap-2 min-h-[44px]">
-                        <Play className="size-4 fill-current" />
+                        <Play className="size-4 fill-current" aria-hidden="true" />
                         <span>
                           {enrollment.progressPercent > 0
                             ? enrollment.enrolled
@@ -166,18 +240,16 @@ export const CourseDetailPage: React.FC = () => {
                   )}
                 </div>
               ) : (
-                <Button
-                  variant="primary"
-                  size="lg"
+                <MorphActionButton
+                  status={enrollMutation.isPending ? 'loading' : 'idle'}
                   disabled={enrollMutation.isPending}
                   onClick={() => enrollMutation.mutate(course.id)}
-                  className="min-h-[44px]"
-                >
-                  {enrollMutation.isPending ? 'Enrolling...' : 'Enroll in Course'}
-                </Button>
+                  label="Enroll in Course"
+                  loadingLabel="Enrolling..."
+                />
               )}
             </div>
-          </div>
+          </BentoCard>
         </AsymFeatured>
 
         <AsymSide cols="4">
@@ -193,9 +265,19 @@ export const CourseDetailPage: React.FC = () => {
                     ? 'Enroll in this playlist course to track your lessons, progress, and quizzes.'
                     : 'Open access course — start watching immediately without enrolling. Your progress is tracked automatically.'}
               </p>
-              <div className="space-y-1 pt-1 text-label-xs font-mono text-ink-secondary">
-                <div>Access: <span className="font-bold text-ink">{needsEnrollment ? course.enrolment : 'DIRECT PLAY'}</span></div>
-                <div>Status: <span className="text-ink">{course.status}</span></div>
+              <div className="grid grid-cols-2 gap-2 pt-1 text-label-xs font-mono text-ink-secondary tabular-nums">
+                <div className="rounded-xl border border-edge bg-surface/70 px-3 py-2">
+                  <div className="text-ink-muted">Completed</div>
+                  <div className="font-bold text-ink text-sm mt-0.5">
+                    <CountUpNumber value={completedCount} duration={0.45} /> / {course.lessons.length}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-edge bg-surface/70 px-3 py-2">
+                  <div className="text-ink-muted">Access</div>
+                  <div className="font-bold text-ink text-sm mt-0.5 truncate">
+                    {needsEnrollment ? course.enrolment : 'DIRECT PLAY'}
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -208,32 +290,30 @@ export const CourseDetailPage: React.FC = () => {
         </AsymSide>
       </AsymGrid>
 
-      {/* 2. MASONRY DETAILS & SYLLABUS */}
-      <MasonryGrid cols={2}>
+      {/* 2. OUTCOMES, PREREQUISITES & MORPH ACCORDION SYLLABUS */}
+      <AsymGrid>
         {(course.outcomes || course.prerequisites) && (
-          <MasonryItem>
-            <div className="space-y-4">
-              {course.outcomes && (
-                <div className="rounded-2xl border border-edge bg-surface p-6 space-y-2 card-lift">
-                  <h3 className="text-sm font-bold text-ink flex items-center gap-1.5">
-                    <CheckCircle2 className="size-4 text-status-approved" /> What You'll Learn
-                  </h3>
-                  <p className="text-xs text-ink-secondary whitespace-pre-line leading-relaxed">{course.outcomes}</p>
-                </div>
-              )}
-              {course.prerequisites && (
-                <div className="rounded-2xl border border-edge bg-surface p-6 space-y-2 card-lift">
-                  <h3 className="text-sm font-bold text-ink flex items-center gap-1.5">
-                    <BookOpen className="size-4 text-brand" /> Prerequisites
-                  </h3>
-                  <p className="text-xs text-ink-secondary whitespace-pre-line leading-relaxed">{course.prerequisites}</p>
-                </div>
-              )}
-            </div>
-          </MasonryItem>
+          <AsymSide cols="4">
+            {course.outcomes && (
+              <BentoCard className="space-y-2">
+                <h3 className="text-sm font-bold text-ink font-heading flex items-center gap-1.5">
+                  <CheckCircle2 className="size-4 text-status-approved" aria-hidden="true" /> What You'll Learn
+                </h3>
+                <p className="text-xs text-ink-secondary whitespace-pre-line leading-relaxed">{course.outcomes}</p>
+              </BentoCard>
+            )}
+            {course.prerequisites && (
+              <BentoCard className="space-y-2">
+                <h3 className="text-sm font-bold text-ink font-heading flex items-center gap-1.5">
+                  <BookOpen className="size-4 text-brand" aria-hidden="true" /> Prerequisites
+                </h3>
+                <p className="text-xs text-ink-secondary whitespace-pre-line leading-relaxed">{course.prerequisites}</p>
+              </BentoCard>
+            )}
+          </AsymSide>
         )}
 
-        <MasonryItem>
+        <AsymFeatured cols={course.outcomes || course.prerequisites ? '8' : '8'} className={!(course.outcomes || course.prerequisites) ? 'lg:col-span-12 xl:col-span-12' : ''}>
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-ink font-heading">Course Syllabus</h2>
             {course.lessons.length === 0 ? (
@@ -243,38 +323,15 @@ export const CourseDetailPage: React.FC = () => {
                 description="The syllabus for this course is being prepared by faculty."
               />
             ) : (
-              <div className="divide-y divide-edge rounded-2xl border border-edge bg-surface overflow-hidden">
-                {course.lessons.map((lesson) => {
-                  const Icon = TYPE_ICONS[lesson.type] || FileText;
-                  return (
-                    <Link
-                      key={lesson.id}
-                      to={`/learning/lessons/${lesson.id}`}
-                      className="flex items-center justify-between min-h-[48px] p-4 transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-surface-sunken"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="text-xs font-semibold text-ink-muted w-5 tabular-nums shrink-0">{lesson.order}.</span>
-                        <Icon className="size-4 text-ink-muted shrink-0" />
-                        <span className="text-sm font-medium text-ink truncate">{lesson.title}</span>
-                      </div>
-                      <div className="flex items-center gap-3 shrink-0 tabular-nums">
-                        {lesson.durationSec && (
-                          <span className="text-xs text-ink-muted">{Math.round(lesson.durationSec / 60)} min</span>
-                        )}
-                        {lesson.completed ? (
-                          <CheckCircle2 className="size-4 text-status-approved" aria-label="Completed" />
-                        ) : (
-                          <span className="text-xs text-ink-muted font-medium">Not started</span>
-                        )}
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
+              <MorphAccordion
+                items={syllabusModules}
+                allowMultiple
+                defaultOpenIds={['module-1']}
+              />
             )}
           </div>
-        </MasonryItem>
-      </MasonryGrid>
+        </AsymFeatured>
+      </AsymGrid>
     </div>
   );
 };

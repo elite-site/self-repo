@@ -1,6 +1,9 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { Inbox, Film, FileText, Award, FolderGit2, Trophy } from 'lucide-react';
 import { TabType } from '../types';
+import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
+import { MOTION_SPRINGS } from '@/shared/lib/motion';
 
 export const TAB_CONFIG: Array<{ id: TabType; label: string; icon: React.FC<{ className?: string }> }> = [
   { id: 'all', label: 'All Submissions', icon: Inbox },
@@ -23,8 +26,14 @@ export const ModerationFilterTabs: React.FC<ModerationFilterTabsProps> = ({
   counts,
   onTabChange,
 }) => {
+  const shouldReduce = useReducedMotion();
+
   return (
-    <div className="flex items-center gap-2 overflow-x-auto pb-2 pt-1 scrollbar-none border-b border-edge" role="tablist" aria-label="Moderation filters">
+    <div
+      className="flex items-center gap-2 overflow-x-auto pb-2 pt-1 scrollbar-none border-b border-edge"
+      role="tablist"
+      aria-label="Moderation filters"
+    >
       {TAB_CONFIG.map((tab) => {
         const Icon = tab.icon;
         const count = counts[tab.id];
@@ -32,23 +41,36 @@ export const ModerationFilterTabs: React.FC<ModerationFilterTabsProps> = ({
         return (
           <button
             key={tab.id}
+            type="button"
             onClick={() => onTabChange(tab.id)}
             role="tab"
             aria-selected={isActive}
-            className={`flex items-center gap-2 px-3.5 py-2 min-h-[40px] rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-quick cursor-pointer card-hover ${
+            className={`relative flex items-center gap-2 px-3.5 py-2 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors duration-quick cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
               isActive
-                ? 'bg-brand text-on-primary shadow-sm'
+                ? 'text-on-primary'
                 : 'bg-surface border border-edge text-ink-secondary hover:text-ink hover:bg-surface-sunken'
             }`}
           >
-            <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-on-primary' : 'text-ink-muted'}`} />
-            <span>{tab.label}</span>
-            <span
-              className={`ml-1 text-[11px] px-2 py-0.5 rounded-full font-mono font-bold ${
-                isActive ? 'bg-white/20 text-white' : 'bg-surface-sunken text-ink-muted border border-edge'
-              }`}
-            >
-              {count}
+            {isActive && (
+              <motion.span
+                layoutId={shouldReduce ? undefined : 'moderation-category-pill'}
+                aria-hidden="true"
+                transition={MOTION_SPRINGS.tab}
+                className="absolute inset-0 rounded-xl bg-brand shadow-sm"
+              />
+            )}
+            <span className="relative z-10 inline-flex items-center gap-2">
+              <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-on-primary' : 'text-ink-muted'}`} />
+              <span>{tab.label}</span>
+              <span
+                className={`ml-0.5 text-[11px] px-2 py-0.5 rounded-full font-mono tabular-nums font-bold ${
+                  isActive
+                    ? 'bg-on-primary/20 text-on-primary'
+                    : 'bg-surface-sunken text-ink-muted border border-edge'
+                }`}
+              >
+                {count}
+              </span>
             </span>
           </button>
         );

@@ -2,6 +2,7 @@ import React from 'react';
 import { Camera, Trash2, Loader2 } from 'lucide-react';
 import { resolveMediaUrl } from '@/shared/api';
 import { getPhotoStyle } from '@/shared/utils/photoStyle';
+import { BentoCard } from '@/shared/motion';
 import { StudentProfile } from '../types';
 
 interface PhotoUploadSectionProps {
@@ -32,14 +33,14 @@ export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
     .join('');
 
   return (
-    <div className="surface p-6 sm:p-8 space-y-4">
+    <BentoCard spotlight className="space-y-4 p-6 sm:p-8">
       <h2 className="font-heading text-body-md font-bold text-ink">Profile Photo</h2>
       <p className="text-body-sm text-ink-secondary">
         A clear headshot helps peers, faculty, and recruiters recognize you.
       </p>
 
       {photoError && (
-        <div className="p-3 bg-status-bg-rejected border border-edge-strong rounded-lg text-body-sm text-status-rejected">
+        <div role="alert" className="rounded-lg border border-edge-strong bg-status-bg-rejected p-3 text-body-sm text-status-rejected">
           {photoError}
         </div>
       )}
@@ -76,7 +77,7 @@ export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
           />
           <label
             htmlFor="photo-file-input"
-            className="btn btn-secondary inline-flex items-center gap-1.5 cursor-pointer"
+            className="btn btn-secondary inline-flex min-h-[44px] cursor-pointer items-center gap-1.5"
           >
             <Camera className="w-4 h-4" />
             <span>Upload New Photo</span>
@@ -87,7 +88,7 @@ export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
               type="button"
               onClick={onRemovePhoto}
               disabled={removingPhoto}
-              className="btn btn-ghost text-status-rejected hover:bg-status-bg-rejected inline-flex items-center gap-1.5"
+              className="btn btn-ghost inline-flex min-h-[44px] items-center gap-1.5 text-status-rejected hover:bg-status-bg-rejected"
             >
               {removingPhoto ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
               <span>Remove</span>
@@ -95,6 +96,6 @@ export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </BentoCard>
   );
 };

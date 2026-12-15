@@ -1,5 +1,16 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
+import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { prefetchAdminRoute } from '@/router/routePrefetch';
+import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
+import {
+  MOTION_DURATIONS,
+  MOTION_EASINGS,
+  MOTION_SPRINGS,
+  SIDEBAR_COLLAPSED_WIDTH,
+  SIDEBAR_EXPANDED_WIDTH,
+  sidebarTransition,
+  reducedSidebarTransition,
+} from '@/shared/lib/motion';
 import {
   Home,
   Users,
@@ -17,7 +28,6 @@ import {
   Mail,
   MailOpen,
   ChevronDown,
-  ChevronRight,
   PanelLeftClose,
   PanelLeftOpen,
   Layers,
@@ -69,9 +79,15 @@ interface SidebarProps {
   onLogout: () => void;
 }
 
+export interface NavItemEntry {
+  id: AdminTab;
+  label: string;
+  icon: React.FC<{ className?: string }>;
+}
+
 interface NavGroup {
   label: string;
-  items: { id: AdminTab; label: string; icon: React.FC<{ className?: string }> }[];
+  items: NavItemEntry[];
 }
 
 export const ADMIN_NAV_GROUPS: NavGroup[] = [
@@ -141,11 +157,13 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
 export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab, onLogout }) => {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [railCollapsed, setRailCollapsed] = useState(false);
+  const shouldReduce = useReducedMotion();
+  const groupInstanceId = useId();
 
   const toggle = (label: string) =>
     setCollapsed((c) => ({ ...c, [label]: !c[label] }));
 
-  const renderNavItem = (item: { id: AdminTab; label: string; icon: React.FC<{ className?: string }> }) => {
+  const renderNavItem = (item: NavItemEntry) => {
     const Icon = item.icon;
     const isActive = activeTab === item.id;
     return (
@@ -163,23 +181,27 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab, onLogo
           railCollapsed ? 'justify-center px-2' : 'gap-2.5 px-3'
         } py-2 rounded-lg text-xs font-medium transition-colors duration-fast cursor-pointer group ${
           isActive
-            ? 'bg-brand-soft text-brand-soft-text font-semibold'
+            ? 'text-brand-soft-text font-semibold'
             : 'text-ink-secondary hover:text-ink hover:bg-surface-sunken'
         }`}
       >
         {isActive && (
-          <span
+          <motion.span
+            layoutId={shouldReduce ? undefined : 'admin-nav-pill'}
             aria-hidden="true"
-            className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-brand transition-transform duration-fast motion-reduce:transition-none"
-          />
+            transition={shouldReduce ? { duration: 0 } : MOTION_SPRINGS.tab}
+            className="absolute inset-0 rounded-lg bg-brand-soft border border-brand/20"
+          >
+            <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-brand" />
+          </motion.span>
         )}
         <Icon
-          className={`w-4 h-4 shrink-0 transition-colors duration-fast ${
+          className={`relative z-10 w-4 h-4 shrink-0 transition-colors duration-fast ${
             isActive ? 'text-brand' : 'text-ink-muted group-hover:text-ink'
           }`}
           aria-hidden="true"
         />
-        {!railCollapsed && <span className="truncate">{item.label}</span>}
+        {!railCollapsed && <span className="relative z-10 truncate">{item.label}</span>}
         {railCollapsed && (
           <span
             role="tooltip"
@@ -193,10 +215,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab, onLogo
   };
 
   return (
-    <aside
-      className={`${
-        railCollapsed ? 'w-[72px]' : 'w-64'
-      } bg-surface border-r border-edge flex flex-col shrink-0 h-[100dvh] sticky top-0 text-left z-sticky select-none transition-[width] duration-normal ease-snappy motion-reduce:transition-none`}
+    <motion.aside
+      initial={false}
+      animate={{ width: railCollapsed ? SIDEBAR_COLLAPSED_WIDTH : SIDEBAR_EXPANDED_WIDTH }}
+      transition={shouldReduce ? reducedSidebarTransition : sidebarTransition}
+      className="bg-surface border-r border-edge flex flex-col shrink-0 h-[100dvh] sticky top-0 text-left z-sticky select-none overflow-hidden"
     >
       <div className="flex flex-col h-full overflow-y-auto overflow-x-hidden">
         {/* BRAND */}
@@ -233,57 +256,93 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab, onLogo
         </div>
 
         {/* NAV GROUPS */}
-        <nav className="flex-1 p-2.5 space-y-2 overflow-y-auto" aria-label="Admin navigation">
-          {ADMIN_NAV_GROUPS.map((group) => {
-            if (group.items.length === 1) {
+        <LayoutGroup id={`admin-sidebar-${groupInstanceId}`}>
+          <nav className="flex-1 p-2.5 space-y-2 overflow-y-auto" aria-label="Admin navigation">
+            {ADMIN_NAV_GROUPS.map((group) => {
+              if (group.items.length === 1) {
+                return (
+                  <div key={group.label} className="pb-1">
+                    {renderNavItem(group.items[0])}
+                  </div>
+                );
+              }
+              const hasActive = group.items.some((i) => i.id === activeTab);
+              // The group holding the current page can never be collapsed, so the
+              // sidebar always shows where the admin is rather than hiding the page
+              // they are looking at behind a closed disclosure.
+              const isOpen = railCollapsed || hasActive || !collapsed[group.label];
+              const groupSlug = group.label.replace(/\s+/g, '-').toLowerCase();
+
               return (
-                <div key={group.label} className="pb-1">
-                  {renderNavItem(group.items[0])}
+                <div key={group.label} className="pt-1 border-t border-edge/60 first:border-t-0 first:pt-0">
+                  {!railCollapsed && (
+                    <button
+                      type="button"
+                      onClick={() => toggle(group.label)}
+                      className="w-full min-h-[36px] flex items-center justify-between px-2.5 py-1.5 font-ui text-[11px] uppercase tracking-wider font-semibold text-ink-muted hover:text-ink transition-colors duration-fast cursor-pointer"
+                      aria-expanded={isOpen}
+                      aria-controls={`nav-group-${groupSlug}`}
+                    >
+                      <span id={`nav-group-label-${groupSlug}`} className={hasActive ? 'text-brand' : ''}>
+                        {group.label}
+                      </span>
+                      <motion.span
+                        aria-hidden="true"
+                        animate={{ rotate: isOpen ? 0 : -90 }}
+                        transition={
+                          shouldReduce
+                            ? { duration: 0 }
+                            : { duration: MOTION_DURATIONS.normal, ease: MOTION_EASINGS.snappy }
+                        }
+                        className="inline-flex items-center justify-center"
+                      >
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      </motion.span>
+                    </button>
+                  )}
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        id={`nav-group-${groupSlug}`}
+                        role="group"
+                        aria-labelledby={railCollapsed ? undefined : `nav-group-label-${groupSlug}`}
+                        aria-label={railCollapsed ? group.label : undefined}
+                        initial={shouldReduce ? false : { height: 0, opacity: 0 }}
+                        animate={
+                          shouldReduce
+                            ? { opacity: 1 }
+                            : {
+                                height: 'auto',
+                                opacity: 1,
+                                transition: {
+                                  height: { duration: MOTION_DURATIONS.normal, ease: MOTION_EASINGS.snappy },
+                                  opacity: { duration: MOTION_DURATIONS.quick, delay: 0.03 },
+                                },
+                              }
+                        }
+                        exit={
+                          shouldReduce
+                            ? { opacity: 0 }
+                            : {
+                                height: 0,
+                                opacity: 0,
+                                transition: {
+                                  height: { duration: MOTION_DURATIONS.quick, ease: MOTION_EASINGS.snappy },
+                                  opacity: { duration: MOTION_DURATIONS.fast },
+                                },
+                              }
+                        }
+                        className="space-y-0.5 mt-0.5 overflow-hidden"
+                      >
+                        {group.items.map((item) => renderNavItem(item))}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               );
-            }
-            const hasActive = group.items.some((i) => i.id === activeTab);
-            // The group holding the current page can never be collapsed, so the
-            // sidebar always shows where the admin is rather than hiding the page
-            // they are looking at behind a closed disclosure.
-            const isOpen = railCollapsed || hasActive || !collapsed[group.label];
-            const groupSlug = group.label.replace(/\s+/g, '-').toLowerCase();
-
-            return (
-              <div key={group.label} className="pt-1 border-t border-edge/60 first:border-t-0 first:pt-0">
-                {!railCollapsed && (
-                  <button
-                    type="button"
-                    onClick={() => toggle(group.label)}
-                    className="w-full min-h-[36px] flex items-center justify-between px-2.5 py-1.5 font-ui text-[11px] uppercase tracking-wider font-semibold text-ink-muted hover:text-ink transition-colors duration-fast cursor-pointer"
-                    aria-expanded={isOpen}
-                    aria-controls={`nav-group-${groupSlug}`}
-                  >
-                    <span id={`nav-group-label-${groupSlug}`} className={hasActive ? 'text-brand' : ''}>
-                      {group.label}
-                    </span>
-                    {isOpen ? (
-                      <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
-                    ) : (
-                      <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-                    )}
-                  </button>
-                )}
-                {isOpen && (
-                  <div
-                    id={`nav-group-${groupSlug}`}
-                    className="space-y-0.5 mt-0.5"
-                    role="group"
-                    aria-labelledby={railCollapsed ? undefined : `nav-group-label-${groupSlug}`}
-                    aria-label={railCollapsed ? group.label : undefined}
-                  >
-                    {group.items.map((item) => renderNavItem(item))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </nav>
+            })}
+          </nav>
+        </LayoutGroup>
 
         {/* FOOTER */}
         <div className="p-2.5 border-t border-edge">
@@ -301,6 +360,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab, onLogo
           </button>
         </div>
       </div>
-    </aside>
+    </motion.aside>
   );
 };

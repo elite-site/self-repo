@@ -1,9 +1,44 @@
 import React from 'react';
 import { Github, Linkedin, Globe, RefreshCw, ExternalLink, ArrowLeft } from 'lucide-react';
 import { LeetCodeIcon, CodeChefIcon, HackerRankIcon, CodeforcesIcon } from '@/shared/ui/PlatformIcons';
+import { BentoCard, KineticHeading } from '@/shared/motion';
+
+interface StudentSkillItem {
+  id?: string;
+  name?: string;
+  skill?: {
+    id?: string;
+    name?: string;
+  };
+}
+
+interface StudentProfileSummary {
+  photoUrl?: string | null;
+  biography?: string | null;
+  skills?: StudentSkillItem[];
+  githubUrl?: string | null;
+  linkedinUrl?: string | null;
+  leetcodeUrl?: string | null;
+  codechefUrl?: string | null;
+  hackerrankUrl?: string | null;
+  codeforcesUrl?: string | null;
+  portfolioUrl?: string | null;
+}
+
+export interface StudentDetailRecord {
+  id?: string;
+  rollNo: string;
+  name: string;
+  year: number;
+  section: string;
+  branch?: string | null;
+  status?: string | null;
+  email?: string | null;
+  profile?: StudentProfileSummary | null;
+}
 
 interface StudentDetailHeaderProps {
-  student: any;
+  student: StudentDetailRecord;
   onBack?: () => void;
   onRefresh: () => void;
 }
@@ -13,8 +48,9 @@ export const StudentDetailHeader: React.FC<StudentDetailHeaderProps> = ({
   onBack,
   onRefresh,
 }) => {
-  const profile = student.profile || {};
-  const skillsList = profile.skills || [];
+  const profile = student.profile ?? {};
+  const skillsList = profile.skills ?? [];
+  const transitionKey = student.id || student.rollNo;
 
   return (
     <>
@@ -58,9 +94,12 @@ export const StudentDetailHeader: React.FC<StudentDetailHeaderProps> = ({
       </div>
 
       {/* Student Profile Header Card */}
-      <div className="bg-surface border border-edge rounded-xl p-6">
+      <BentoCard hoverLift={false} className="p-6 rounded-xl">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="flex items-center gap-4">
+          <div
+            className="flex items-center gap-4 min-w-0"
+            style={{ viewTransitionName: `student-identity-${transitionKey}` } as React.CSSProperties}
+          >
             <div className="relative w-16 h-16 rounded-xl bg-brand-soft text-brand-soft-text flex items-center justify-center text-2xl font-display font-bold border border-brand/25 overflow-hidden shrink-0">
               <span>{student.name?.charAt(0) || 'S'}</span>
               {profile.photoUrl && (
@@ -75,11 +114,11 @@ export const StudentDetailHeader: React.FC<StudentDetailHeaderProps> = ({
                 />
               )}
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-2xl sm:text-3xl font-bold text-ink font-display tracking-tight">
+                <KineticHeading as="h1" className="min-w-0">
                   {student.name}
-                </h1>
+                </KineticHeading>
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-surface-sunken text-ink-secondary border border-edge">
                   {student.status || 'ACTIVE'}
                 </span>
@@ -101,7 +140,7 @@ export const StudentDetailHeader: React.FC<StudentDetailHeaderProps> = ({
                 href={profile.githubUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-edge hover:bg-surface-sunken text-xs font-semibold text-ink-secondary"
+                className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 rounded-xl border border-edge hover:bg-surface-sunken text-xs font-semibold text-ink-secondary"
               >
                 <Github className="w-3.5 h-3.5" /> GitHub
               </a>
@@ -111,7 +150,7 @@ export const StudentDetailHeader: React.FC<StudentDetailHeaderProps> = ({
                 href={profile.linkedinUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-edge hover:bg-surface-sunken text-xs font-semibold text-ink-secondary"
+                className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 rounded-xl border border-edge hover:bg-surface-sunken text-xs font-semibold text-ink-secondary"
               >
                 <Linkedin className="w-3.5 h-3.5 text-status-approved" /> LinkedIn
               </a>
@@ -121,7 +160,7 @@ export const StudentDetailHeader: React.FC<StudentDetailHeaderProps> = ({
                 href={profile.leetcodeUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-edge hover:bg-surface-sunken text-xs font-semibold text-warning"
+                className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 rounded-xl border border-edge hover:bg-surface-sunken text-xs font-semibold text-warning"
               >
                 <LeetCodeIcon className="w-3.5 h-3.5" /> LeetCode
               </a>
@@ -131,7 +170,7 @@ export const StudentDetailHeader: React.FC<StudentDetailHeaderProps> = ({
                 href={profile.codechefUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-edge hover:bg-surface-sunken text-xs font-semibold text-ink-secondary"
+                className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 rounded-xl border border-edge hover:bg-surface-sunken text-xs font-semibold text-ink-secondary"
               >
                 <CodeChefIcon className="w-3.5 h-3.5" /> CodeChef
               </a>
@@ -141,7 +180,7 @@ export const StudentDetailHeader: React.FC<StudentDetailHeaderProps> = ({
                 href={profile.hackerrankUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-edge hover:bg-surface-sunken text-xs font-semibold text-ink-secondary"
+                className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 rounded-xl border border-edge hover:bg-surface-sunken text-xs font-semibold text-ink-secondary"
               >
                 <HackerRankIcon className="w-3.5 h-3.5 text-status-approved" /> HackerRank
               </a>
@@ -151,7 +190,7 @@ export const StudentDetailHeader: React.FC<StudentDetailHeaderProps> = ({
                 href={profile.codeforcesUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-edge hover:bg-surface-sunken text-xs font-semibold text-ink-secondary"
+                className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 rounded-xl border border-edge hover:bg-surface-sunken text-xs font-semibold text-ink-secondary"
               >
                 <CodeforcesIcon className="w-3.5 h-3.5 text-brand" /> Codeforces
               </a>
@@ -161,7 +200,7 @@ export const StudentDetailHeader: React.FC<StudentDetailHeaderProps> = ({
                 href={profile.portfolioUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-edge hover:bg-surface-sunken text-xs font-semibold text-ink-secondary"
+                className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 rounded-xl border border-edge hover:bg-surface-sunken text-xs font-semibold text-ink-secondary"
               >
                 <Globe className="w-3.5 h-3.5 text-status-approved" /> Website
               </a>
@@ -183,9 +222,9 @@ export const StudentDetailHeader: React.FC<StudentDetailHeaderProps> = ({
                 Skills ({skillsList.length})
               </h4>
               <div className="flex flex-wrap gap-1.5">
-                {skillsList.map((s: any) => (
+                {skillsList.map((s, idx) => (
                   <span
-                    key={s.id || s.skill?.id}
+                    key={s.id || s.skill?.id || `${s.name || s.skill?.name || 'skill'}-${idx}`}
                     className="px-2 py-0.5 rounded-md text-xs font-bold bg-surface-sunken text-ink-secondary"
                   >
                     {s.skill?.name || s.name}
@@ -198,7 +237,7 @@ export const StudentDetailHeader: React.FC<StudentDetailHeaderProps> = ({
             </div>
           </div>
         )}
-      </div>
+      </BentoCard>
     </>
   );
 };

@@ -20,8 +20,8 @@ import {
   Video,
 } from 'lucide-react';
 import { resolveMediaUrl } from '@/shared/api/client';
-import { useCountUp } from '@/shared/hooks/useCountUp';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
+import { CountUpNumber } from '@/shared/motion';
 import { cn } from '@/shared/lib/cn';
 import {
   MOTION_SPRINGS,
@@ -67,7 +67,6 @@ export const LiveProfileCard: React.FC<LiveProfileCardProps> = ({
   className,
 }) => {
   const shouldReduce = useReducedMotion();
-  const animatedPct = useCountUp(draft.readinessPct);
   const [shimmerActive, setShimmerActive] = useState(false);
 
   const rawRotateX = useMotionValue(0);
@@ -218,7 +217,7 @@ export const LiveProfileCard: React.FC<LiveProfileCardProps> = ({
         </div>
 
         <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1 font-ui text-xs font-bold tabular-nums text-ink-brand">
-          <span>{animatedPct}%</span>
+          <CountUpNumber value={draft.readinessPct} suffix="%" />
           <span>Ready</span>
         </span>
       </div>

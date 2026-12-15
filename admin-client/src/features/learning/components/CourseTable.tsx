@@ -73,20 +73,20 @@ export const CourseTable: React.FC<CourseTableProps> = ({
                     <td className="px-4 py-3 text-ink-secondary text-xs uppercase">{c.level || '—'}</td>
                     <td className="px-4 py-3">{statusBadge(c.status)}</td>
                     <td className="px-4 py-3 text-xs text-ink-secondary">{c.enrolment === 'ASSIGNED_ONLY' ? 'Assigned' : 'Open'}</td>
-                    <td className="px-4 py-3 text-ink font-medium">{c.lessonCount ?? 0}</td>
-                    <td className="px-4 py-3 text-ink font-medium">{c.enrollmentCount ?? 0}</td>
+                    <td className="px-4 py-3 text-ink font-medium font-mono tabular-nums">{c.lessonCount ?? 0}</td>
+                    <td className="px-4 py-3 text-ink font-medium font-mono tabular-nums">{c.enrollmentCount ?? 0}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1.5" role="group" aria-label={`Actions for ${c.title}`}>
-                        <button type="button" onClick={() => onEdit(c)} className="btn btn-ghost px-2 py-1 text-xs cursor-pointer inline-flex items-center gap-1" aria-label={`Edit ${c.title}`}>
+                        <button type="button" onClick={() => onEdit(c)} className="btn btn-ghost min-h-[44px] px-2.5 py-1 text-xs cursor-pointer inline-flex items-center gap-1" aria-label={`Edit ${c.title}`}>
                           <Edit3 className="w-3.5 h-3.5" /><span>Edit</span>
                         </button>
-                        <button type="button" onClick={() => onReports(c)} className="btn btn-ghost px-2 py-1 text-xs cursor-pointer inline-flex items-center gap-1" aria-label={`Reports for ${c.title}`}>
+                        <button type="button" onClick={() => onReports(c)} className="btn btn-ghost min-h-[44px] px-2.5 py-1 text-xs cursor-pointer inline-flex items-center gap-1" aria-label={`Reports for ${c.title}`}>
                           <BarChart2 className="w-3.5 h-3.5" /><span>Reports</span>
                         </button>
-                        <button type="button" onClick={() => onEnrollments(c)} className="btn btn-ghost px-2 py-1 text-xs cursor-pointer inline-flex items-center gap-1" aria-label={`Enrollments for ${c.title}`}>
+                        <button type="button" onClick={() => onEnrollments(c)} className="btn btn-ghost min-h-[44px] px-2.5 py-1 text-xs cursor-pointer inline-flex items-center gap-1" aria-label={`Enrollments for ${c.title}`}>
                           <Users className="w-3.5 h-3.5" /><span>Enrollments</span>
                         </button>
-                        <button type="button" onClick={() => onDelete(c)} className="btn btn-ghost px-2 py-1 text-xs cursor-pointer text-status-rejected hover:bg-status-bg-rejected inline-flex items-center gap-1" aria-label={`Delete ${c.title}`}>
+                        <button type="button" onClick={() => onDelete(c)} className="btn btn-ghost min-h-[44px] px-2.5 py-1 text-xs cursor-pointer text-status-rejected hover:bg-status-bg-rejected inline-flex items-center gap-1" aria-label={`Delete ${c.title}`}>
                           <Trash2 className="w-3.5 h-3.5" /><span>Delete</span>
                         </button>
                       </div>

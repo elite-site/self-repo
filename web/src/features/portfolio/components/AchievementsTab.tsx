@@ -1,7 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Plus, Trophy, Trash2, Calendar, Pencil, FileText, Eye, ExternalLink } from 'lucide-react';
 import { portfolioApi } from '../api';
 import { Achievement } from '@/shared/types';
-import { Plus, Trophy, Loader2, Trash2, Calendar, Pencil, FileText } from 'lucide-react';
 import { useToast } from '@/shared/ui/Toast';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
 import { Modal } from '@/shared/ui/Modal';
@@ -9,6 +9,15 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryLayout';
 import { FileField } from '@/shared/ui/FileField';
+import {
+  BentoCard,
+  CountUpNumber,
+  KineticHeading,
+  MorphActionButton,
+  MorphFilterBar,
+  type MorphButtonStatus,
+} from '@/shared/motion';
+import { PortfolioPreviewModal } from './PortfolioPreviewModal';
 
 const statusBadge = (status: string) => {
   switch (status) {
@@ -28,6 +37,14 @@ const statusBadge = (status: string) => {
   }
 };
 
+function extractApiMessage(err: unknown, fallback: string): string {
+  if (typeof err === 'object' && err !== null && 'response' in err) {
+    const resp = (err as { response?: { data?: { message?: string } } }).response;
+    if (resp?.data?.message) return resp.data.message;
+  }
+  return fallback;
+}
+
 const FormSection: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <fieldset className="space-y-3">
     <legend className="text-label-sm uppercase tracking-wider text-ink-muted">{title}</legend>
@@ -35,16 +52,21 @@ const FormSection: React.FC<{ title: string; children: React.ReactNode }> = ({ t
   </fieldset>
 );
 
+type AchievementFilter = 'all' | 'APPROVED' | 'PENDING' | 'CHANGES_REQUESTED';
+
 export const AchievementsTab: React.FC = () => {
   const { showToast } = useToast();
   const confirm = useConfirm();
   const [achievements, setAchievements] = useState<Achievement[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<AchievementFilter>('all');
+  const [previewItem, setPreviewItem] = useState<Achievement | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingAchievement, setEditingAchievement] = useState<Achievement | null>(null);
   const [saving, setSaving] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
   const [titleError, setTitleError] = useState<string | null>(null);
 
@@ -54,6 +76,7 @@ export const AchievementsTab: React.FC = () => {
   const [date, setDate] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [proofUrl, setProofUrl] = useState('');
+  const [removedExistingProof, setRemovedExistingProof] = useState(false);
 
   const firstInputRef = useRef<HTMLInputElement>(null);
 
@@ -71,7 +94,7 @@ export const AchievementsTab: React.FC = () => {
   };
 
   useEffect(() => {
-    loadAchievements();
+    void loadAchievements();
   }, []);
 
   const handleOpenCreateModal = () => {
@@ -82,8 +105,10 @@ export const AchievementsTab: React.FC = () => {
     setDate(new Date().toISOString().split('T')[0]);
     setSelectedFile(null);
     setProofUrl('');
+    setRemovedExistingProof(false);
     setModalError(null);
     setTitleError(null);
+    setSaveSuccess(false);
     setModalOpen(true);
   };
 
@@ -95,8 +120,10 @@ export const AchievementsTab: React.FC = () => {
     setDate(a.date ? new Date(a.date).toISOString().split('T')[0] : '');
     setSelectedFile(null);
     setProofUrl(a.proofUrl || '');
+    setRemovedExistingProof(false);
     setModalError(null);
     setTitleError(null);
+    setSaveSuccess(false);
     setModalOpen(true);
   };
 
@@ -108,16 +135,17 @@ export const AchievementsTab: React.FC = () => {
     }
 
     setSaving(true);
+    setSaveSuccess(false);
     setModalError(null);
 
     try {
       if (editingAchievement) {
-        const payload: any = {
+        const payload = {
           title: title.trim(),
           description: description.trim(),
           organization: organization.trim(),
           date: date || new Date().toISOString(),
-          proofUrl: proofUrl.trim() || undefined,
+          proofUrl: removedExistingProof ? undefined : proofUrl.trim() || undefined,
         };
         await portfolioApi.updateAchievement(editingAchievement.id, payload);
         showToast('Achievement updated.');
@@ -132,11 +160,15 @@ export const AchievementsTab: React.FC = () => {
         await portfolioApi.createAchievement(formData);
         showToast('Achievement added.');
       }
+      setSaveSuccess(true);
       setModalOpen(false);
-      loadAchievements();
-    } catch (err: any) {
+      void loadAchievements();
+    } catch (err: unknown) {
       setModalError(
-        err.response?.data?.message || 'We could not save this achievement. Your changes are still here — try again.'
+        extractApiMessage(
+          err,
+          'We could not save this achievement. Your changes are still here — try again.',
+        ),
       );
     } finally {
       setSaving(false);
@@ -155,31 +187,86 @@ export const AchievementsTab: React.FC = () => {
     try {
       await portfolioApi.deleteAchievement(achievement.id);
       showToast('Achievement deleted.');
-      loadAchievements();
+      void loadAchievements();
     } catch {
       showToast('We could not delete that achievement. Try again.', 'error');
     }
   };
 
+  const approvedCount = useMemo(
+    () => achievements.filter((a) => a.status === 'APPROVED').length,
+    [achievements],
+  );
+  const pendingCount = useMemo(
+    () => achievements.filter((a) => a.status === 'PENDING' || a.status === 'DRAFT').length,
+    [achievements],
+  );
+  const changesCount = useMemo(
+    () => achievements.filter((a) => a.status === 'CHANGES_REQUESTED').length,
+    [achievements],
+  );
+
+  const filteredAchievements = useMemo(() => {
+    if (statusFilter === 'all') return achievements;
+    if (statusFilter === 'PENDING') {
+      return achievements.filter((a) => a.status === 'PENDING' || a.status === 'DRAFT');
+    }
+    return achievements.filter((a) => a.status === statusFilter);
+  }, [achievements, statusFilter]);
+
+  const filterItems = [
+    { value: 'all' as const, label: 'All', count: achievements.length },
+    { value: 'APPROVED' as const, label: 'Approved', count: approvedCount },
+    { value: 'PENDING' as const, label: 'Under Review', count: pendingCount },
+    ...(changesCount > 0
+      ? [{ value: 'CHANGES_REQUESTED' as const, label: 'Needs Changes', count: changesCount }]
+      : []),
+  ];
+
+  const submitStatus: MorphButtonStatus = saving
+    ? 'loading'
+    : saveSuccess
+      ? 'success'
+      : modalError
+        ? 'error'
+        : 'idle';
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="font-heading text-headline-sm text-ink">
+          <KineticHeading as="h2" kicker="Honors & Milestones" className="font-heading text-headline-sm text-ink">
             Achievements{' '}
-            <span className="font-sans text-body-sm font-normal text-ink-muted">{achievements.length}</span>
-          </h2>
+            <CountUpNumber
+              value={achievements.length}
+              className="text-body-sm font-normal text-ink-muted"
+            />
+          </KineticHeading>
           <p className="mt-0.5 text-body-sm text-ink-secondary">
             Hackathon results, competition ranks and academic distinctions.
           </p>
         </div>
         {achievements.length > 0 && (
-          <button type="button" onClick={handleOpenCreateModal} className="btn btn-primary shrink-0">
+          <button
+            type="button"
+            onClick={handleOpenCreateModal}
+            className="btn btn-primary min-h-[44px] shrink-0 self-start sm:self-auto"
+          >
             <Plus size={16} strokeWidth={2} aria-hidden="true" />
             <span>Add achievement</span>
           </button>
         )}
       </div>
+
+      {achievements.length > 0 && (
+        <MorphFilterBar
+          items={filterItems}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          layoutId="achievements-status-filter"
+          ariaLabel="Filter achievements by status"
+        />
+      )}
 
       {error && <ErrorState message={error} onRetry={loadAchievements} />}
 
@@ -203,80 +290,153 @@ export const AchievementsTab: React.FC = () => {
           title="No achievements recorded yet"
           description="Add contest wins, hackathon results, coding ranks or academic honours so they appear on your public profile."
           action={
-            <button type="button" onClick={handleOpenCreateModal} className="btn btn-primary">
+            <button type="button" onClick={handleOpenCreateModal} className="btn btn-primary min-h-[44px]">
               <Plus size={16} strokeWidth={2} aria-hidden="true" />
               <span>Add achievement</span>
             </button>
           }
         />
-      ) : achievements.length > 0 ? (
+      ) : filteredAchievements.length === 0 ? (
+        <EmptyState
+          icon={Trophy}
+          title="No achievements in this category"
+          description="Try switching filters to view all of your recorded achievements."
+        />
+      ) : (
         <MasonryGrid cols={2}>
-          {achievements.map((a) => (
-            <MasonryItem key={a.id}>
-              <div className="surface card-lift rounded-2xl p-5 border border-edge shadow-xs transition-all duration-quick hover:-translate-y-0.5 hover:shadow-md flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-heading text-label-lg font-semibold text-ink">{a.title}</h3>
-                  {statusBadge(a.status || 'PENDING')}
-                </div>
-                {a.description && (
-                  <p className="mt-1 text-body-sm text-ink-secondary">{a.description}</p>
-                )}
-                <div className="mt-1.5 flex flex-wrap items-center gap-3 text-label-md text-ink-muted">
-                  {a.organization && <span>{a.organization}</span>}
-                  {a.organization && a.date && <span aria-hidden="true">·</span>}
-                  <span className="flex items-center gap-1">
-                    <Calendar size={12} strokeWidth={2} aria-hidden="true" />
-                    {a.date ? new Date(a.date).toLocaleDateString() : 'No date set'}
-                  </span>
-                </div>
-                {(a.proofUrl || (a as any).viewUrl) && (
-                  <div className="mt-2.5">
-                    <a
-                      href={(a as any).viewUrl || a.proofUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-surface px-2.5 py-1 text-label-sm font-medium text-ink hover:border-brand hover:text-brand"
-                    >
-                      <FileText size={14} aria-hidden="true" />
-                      <span>View certificate / proof</span>
-                    </a>
-                  </div>
-                )}
-                {a.status === 'CHANGES_REQUESTED' && (
-                  <div className="mt-2 rounded-lg border border-status-changes bg-status-bg-changes px-3 py-2 text-body-sm text-status-changes">
-                    <strong className="font-semibold">Faculty revision note: </strong>
-                    <span>
-                      {a.reviewNote ||
-                        'Changes were requested on this achievement. Edit it to update and re-submit.'}
-                    </span>
-                  </div>
-                )}
-              </div>
+          {filteredAchievements.map((a) => {
+            const proofLink = a.viewUrl || a.proofUrl;
+            return (
+              <MasonryItem key={a.id}>
+                <BentoCard interactive spotlight className="p-5">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-4">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-heading text-label-lg font-semibold text-ink">{a.title}</h3>
+                        {statusBadge(a.status || 'PENDING')}
+                      </div>
+                      {a.description && (
+                        <p className="mt-1.5 text-body-sm text-ink-secondary">{a.description}</p>
+                      )}
+                      <div className="mt-2 flex flex-wrap items-center gap-3 font-mono text-label-xs text-ink-muted">
+                        {a.organization && <span>{a.organization}</span>}
+                        {a.organization && a.date && <span aria-hidden="true">·</span>}
+                        <span className="flex items-center gap-1 tabular-nums">
+                          <Calendar size={12} strokeWidth={2} aria-hidden="true" />
+                          {a.date ? new Date(a.date).toLocaleDateString() : 'No date set'}
+                        </span>
+                      </div>
 
-              <div className="flex shrink-0 items-center gap-1 self-start">
-                <button
-                  type="button"
-                  onClick={() => handleOpenEditModal(a)}
-                  className="btn btn-ghost px-2"
-                  aria-label={`Edit ${a.title}`}
-                >
-                  <Pencil size={16} strokeWidth={1.75} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(a)}
-                  className="btn btn-ghost px-2 text-ink-muted hover:text-status-rejected"
-                  aria-label={`Delete ${a.title}`}
-                >
-                  <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-            </MasonryItem>
-          ))}
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewItem(a)}
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-edge bg-surface-sunken px-3 py-1.5 font-ui text-label-xs font-semibold text-ink transition-colors hover:border-brand-ring hover:text-ink-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring"
+                        >
+                          <Eye size={13} aria-hidden="true" />
+                          <span>Preview</span>
+                        </button>
+                        {proofLink && (
+                          <a
+                            href={proofLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-edge bg-surface px-3 py-1.5 font-ui text-label-xs font-medium text-ink transition-colors hover:border-brand hover:text-ink-brand"
+                          >
+                            <FileText size={13} aria-hidden="true" />
+                            <span>View proof</span>
+                          </a>
+                        )}
+                      </div>
+
+                      {a.status === 'CHANGES_REQUESTED' && (
+                        <div className="mt-3 rounded-lg border border-status-changes bg-status-bg-changes px-3 py-2 text-body-sm text-status-changes">
+                          <strong className="font-semibold">Faculty revision note: </strong>
+                          <span>
+                            {a.reviewNote ||
+                              'Changes were requested on this achievement. Edit it to update and re-submit.'}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-1 self-start">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditModal(a)}
+                        className="btn btn-ghost min-h-[44px] min-w-[44px] px-2"
+                        aria-label={`Edit ${a.title}`}
+                      >
+                        <Pencil size={16} strokeWidth={1.75} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDelete(a)}
+                        className="btn btn-ghost min-h-[44px] min-w-[44px] px-2 text-ink-muted hover:text-status-rejected"
+                        aria-label={`Delete ${a.title}`}
+                      >
+                        <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                </BentoCard>
+              </MasonryItem>
+            );
+          })}
         </MasonryGrid>
-      ) : null}
+      )}
+
+      <PortfolioPreviewModal
+        open={Boolean(previewItem)}
+        onClose={() => setPreviewItem(null)}
+        title={previewItem?.title ?? ''}
+        subtitle={previewItem?.organization || undefined}
+        badge={previewItem ? statusBadge(previewItem.status || 'PENDING') : null}
+        footer={
+          previewItem ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setPreviewItem(null)}
+                className="btn btn-secondary min-h-[44px]"
+              >
+                Close
+              </button>
+              {(previewItem.viewUrl || previewItem.proofUrl) && (
+                <a
+                  href={previewItem.viewUrl || previewItem.proofUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-primary inline-flex min-h-[44px] items-center gap-1.5"
+                >
+                  <span>Open Proof</span>
+                  <ExternalLink size={14} aria-hidden="true" />
+                </a>
+              )}
+            </>
+          ) : null
+        }
+      >
+        {previewItem && (
+          <div className="space-y-4">
+            <p className="text-body-sm leading-relaxed text-ink-secondary">
+              {previewItem.description || 'No description provided.'}
+            </p>
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-edge bg-surface-sunken/60 p-3.5 font-mono text-label-xs text-ink-secondary">
+              <span className="inline-flex items-center gap-1.5">
+                <Calendar size={13} aria-hidden="true" />
+                {previewItem.date ? new Date(previewItem.date).toLocaleDateString() : 'No date set'}
+              </span>
+              {previewItem.organization && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{previewItem.organization}</span>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+      </PortfolioPreviewModal>
 
       <Modal
         open={modalOpen}
@@ -303,7 +463,7 @@ export const AchievementsTab: React.FC = () => {
                   setTitleError(null);
                 }}
                 placeholder="1st place — Smart India Hackathon"
-                className="input"
+                className="input min-h-[44px]"
                 aria-required="true"
                 aria-invalid={Boolean(titleError)}
                 aria-describedby={titleError ? 'achievement-title-error' : undefined}
@@ -341,7 +501,7 @@ export const AchievementsTab: React.FC = () => {
                 value={organization}
                 onChange={(e) => setOrganization(e.target.value)}
                 placeholder="Ministry of Education"
-                className="input"
+                className="input min-h-[44px]"
               />
             </div>
 
@@ -354,7 +514,7 @@ export const AchievementsTab: React.FC = () => {
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="input"
+                className="input min-h-[44px]"
               />
             </div>
           </FormSection>
@@ -367,13 +527,14 @@ export const AchievementsTab: React.FC = () => {
               hint="PDF, JPG, PNG or WebP, up to 15 MB"
               selectedFile={selectedFile}
               onFileSelect={(file) => setSelectedFile(file)}
-              existingFileUrl={editingAchievement ? ((editingAchievement as any).viewUrl || editingAchievement.proofUrl) : null}
+              existingFileUrl={
+                editingAchievement && !removedExistingProof
+                  ? editingAchievement.viewUrl || editingAchievement.proofUrl
+                  : null
+              }
               onRemoveExisting={() => {
                 setProofUrl('');
-                if (editingAchievement) {
-                  (editingAchievement as any).viewUrl = undefined;
-                  editingAchievement.proofUrl = undefined;
-                }
+                setRemovedExistingProof(true);
               }}
               disabled={saving}
             />
@@ -387,19 +548,24 @@ export const AchievementsTab: React.FC = () => {
                 value={proofUrl}
                 onChange={(e) => setProofUrl(e.target.value)}
                 placeholder="https://..."
-                className="input"
+                className="input min-h-[44px]"
               />
             </div>
           </FormSection>
 
           <div className="flex flex-wrap justify-end gap-3 border-t border-edge pt-4">
-            <button type="button" onClick={() => setModalOpen(false)} className="btn btn-secondary">
+            <button type="button" onClick={() => setModalOpen(false)} className="btn btn-secondary min-h-[44px]">
               Cancel
             </button>
-            <button type="submit" disabled={saving} className="btn btn-primary" aria-busy={saving}>
-              {saving && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
-              <span>{saving ? 'Saving…' : 'Save achievement'}</span>
-            </button>
+            <MorphActionButton
+              type="submit"
+              status={submitStatus}
+              label="Save achievement"
+              loadingLabel="Saving…"
+              successLabel="Saved"
+              errorLabel="Retry save"
+              disabled={saving}
+            />
           </div>
         </form>
       </Modal>

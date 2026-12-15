@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DashboardPage } from '../pages/DashboardPage';
@@ -95,38 +95,55 @@ describe('DashboardPage layout and theme consistency', () => {
     } as never);
   });
 
-  it('pairs hero spotlight and placement priority at equal height without metrics stacked in top-right', () => {
+  it('renders an editorial split hero without bento grid wrappers and exposes workspace tabs', async () => {
     vi.spyOn(useDashboardModule, 'useDashboard').mockReturnValue(
-      buildUseDashboardResult() as never,
+      buildUseDashboardResult({
+        tasks: [
+          {
+            id: 'resume',
+            title: 'Upload Resume',
+            hint: 'Keep your latest PDF ready',
+            state: 'todo',
+            badge: 'Pending',
+            tone: 'badge-draft',
+            cta: 'Upload',
+            to: '/resume',
+            destination: 'Resume',
+            icon: () => null,
+          },
+        ],
+      }) as never,
     );
 
     const { container } = renderWithProviders(<DashboardPage />);
 
-    const asymGrid = container.querySelector('.asym-grid');
-    expect(asymGrid).toBeInTheDocument();
-    expect(asymGrid?.className).toContain('items-stretch');
+    // No bento grid or masonry wrappers
+    expect(container.querySelector('.asym-grid')).not.toBeInTheDocument();
+    expect(container.querySelector('.masonry-grid')).not.toBeInTheDocument();
 
-    // Top-right side column holds only Placement Priority, not Course Progress
-    const asymSide = container.querySelector('.asym-side');
-    expect(asymSide).toHaveTextContent('Placement Priority');
-    expect(asymSide).not.toHaveTextContent('Course Progress');
-
-    // Greeting uses UI sans-serif rather than serif display font
+    // Greeting renders immediately with UI sans-serif
     const heading = screen.getByRole('heading', { name: /Welcome back, Aarav/i });
     expect(heading.className).toContain('font-ui');
-    expect(heading.className).not.toContain('text-headline-xl');
+
+    // Placement Priority + Course Progress are present in the open hero split
+    expect(screen.getByText('Placement Priority')).toBeInTheDocument();
+    expect(screen.getByText('Course Progress')).toBeInTheDocument();
+
+    // Morphing focus canvas switches cleanly between Overview and Setup Checklist
+    const checklistTab = screen.getByRole('tab', { name: /Setup Checklist/i });
+    fireEvent.click(checklistTab);
+    expect(checklistTab).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByText('Upload Resume')).toBeInTheDocument();
   });
 
-  it('renders single-column metrics row when CodeChef is disconnected and 2-column grid when connected', () => {
+  it('displays CodeChef telemetry in the hero anchor only when CodeChef is connected', () => {
     vi.spyOn(useDashboardModule, 'useDashboard').mockReturnValue(
       buildUseDashboardResult() as never,
     );
-    const { container, rerender } = renderWithProviders(<DashboardPage />);
+    const { rerender } = renderWithProviders(<DashboardPage />);
 
-    const progressHeading = screen.getByText('Course Progress');
-    const singleMetricsRow = progressHeading.closest('.grid');
-    expect(singleMetricsRow?.className).toContain('grid-cols-1');
-    expect(singleMetricsRow?.className).not.toContain('md:grid-cols-2');
+    expect(screen.getByText('Course Progress')).toBeInTheDocument();
+    expect(screen.queryByText(/@synth_coder/i)).not.toBeInTheDocument();
 
     vi.spyOn(useDashboardModule, 'useDashboard').mockReturnValue(
       buildUseDashboardResult({
@@ -152,12 +169,9 @@ describe('DashboardPage layout and theme consistency', () => {
       </QueryClientProvider>,
     );
 
-    const twoMetricsRow = screen.getByText('Course Progress').closest('.grid');
-    expect(twoMetricsRow?.className).toContain('md:grid-cols-2');
     expect(screen.getByText('@synth_coder')).toBeInTheDocument();
-
-    // No CSS masonry columns cramping Resume Learning / Your setup
-    expect(container.querySelector('.masonry-grid')).not.toBeInTheDocument();
+    expect(screen.getByText(/1450 rating/i)).toBeInTheDocument();
+    expect(screen.getByText(/75 solved/i)).toBeInTheDocument();
   });
 
   it('uses tokenized stroke-edge track on RadialRing', () => {

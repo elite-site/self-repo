@@ -5,6 +5,7 @@ import { ComposeAnnouncementDialog } from '../components/ComposeAnnouncementDial
 import { AnnouncementCard } from '../components/AnnouncementCard';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymGrid';
 import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryGrid';
+import { BentoCard, CountUpNumber, KineticHeading } from '@/shared/motion';
 
 export const AnnouncementsPage: React.FC = () => {
   const {
@@ -24,7 +25,7 @@ export const AnnouncementsPage: React.FC = () => {
   const urgentCount = (announcements || []).filter((a) => a.priority === 'URGENT' || a.priority === 'HIGH').length;
 
   return (
-    <div className="space-y-8 animate-fade-in-up">
+    <div className="space-y-8">
       {showCompose && (
         <ComposeAnnouncementDialog
           onClose={() => setShowCompose(false)}
@@ -37,6 +38,7 @@ export const AnnouncementsPage: React.FC = () => {
           <AlertCircle className="w-4 h-4 shrink-0 mt-px" />
           <span className="flex-1 font-medium">{actionError}</span>
           <button
+            type="button"
             onClick={() => setActionError(null)}
             className="shrink-0 font-bold hover:underline cursor-pointer"
           >
@@ -48,16 +50,15 @@ export const AnnouncementsPage: React.FC = () => {
       {/* 1. ASYMMETRICAL TOP SECTION */}
       <AsymGrid>
         <AsymFeatured cols={8}>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-edge">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-display">
-                Announcements
-              </h1>
-              <p className="text-xs sm:text-sm text-ink-secondary mt-1">
-                Broadcast priority notices, deadline alerts, and general updates to targeted student cohorts.
-              </p>
-            </div>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-3 border-b border-edge">
+            <KineticHeading
+              kicker="BROADCAST CENTER"
+              subtitle="Broadcast priority notices, deadline alerts, and general updates to targeted student cohorts."
+            >
+              Announcements
+            </KineticHeading>
             <button
+              type="button"
               onClick={() => setShowCompose(true)}
               className="btn btn-primary text-xs sm:text-sm min-h-[44px] px-4 inline-flex items-center gap-2 cursor-pointer shadow-xs self-start sm:self-auto"
             >
@@ -67,18 +68,24 @@ export const AnnouncementsPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-1">
-            <div className="p-3.5 rounded-xl bg-surface border border-edge shadow-xs card-hover">
+            <BentoCard className="p-4">
               <span className="text-xs text-ink-muted block font-medium">Broadcast Notices</span>
-              <span className="text-2xl font-mono font-bold text-ink tabular-nums">{totalAnnouncements}</span>
-            </div>
-            <div className="p-3.5 rounded-xl bg-surface border border-edge shadow-xs card-hover">
+              <CountUpNumber
+                value={totalAnnouncements}
+                className="mt-1 block text-2xl font-bold text-ink"
+              />
+            </BentoCard>
+            <BentoCard className="p-4">
               <span className="text-xs text-ink-muted block font-medium">High / Urgent Priority</span>
-              <span className="text-2xl font-mono font-bold text-status-rejected tabular-nums">{urgentCount}</span>
-            </div>
-            <div className="p-3.5 rounded-xl bg-surface border border-edge shadow-xs card-hover col-span-2 sm:col-span-1">
+              <CountUpNumber
+                value={urgentCount}
+                className="mt-1 block text-2xl font-bold text-status-rejected"
+              />
+            </BentoCard>
+            <BentoCard className="p-4 col-span-2 sm:col-span-1">
               <span className="text-xs text-ink-muted block font-medium">Delivery Mode</span>
-              <span className="text-2xl font-bold text-brand">Portal & Push</span>
-            </div>
+              <span className="mt-1 block text-2xl font-bold text-brand">Portal &amp; Push</span>
+            </BentoCard>
           </div>
         </AsymFeatured>
 

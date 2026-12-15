@@ -9,11 +9,17 @@ import {
   AlertCircle,
   Plus,
   Trash2,
-  Loader2,
   Sparkles,
 } from 'lucide-react';
 import { SkeletonPage } from '@/shared/ui/Skeleton';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
+import {
+  BentoCard,
+  KineticHeading,
+  MorphAccordion,
+  MorphActionButton,
+  type MorphAccordionItemData,
+} from '@/shared/motion';
 import { useEventDetail } from '../hooks/useEventDetail';
 import { RegistrationModal, EventTeamModal } from '../components';
 
@@ -49,25 +55,65 @@ export const EventDetailPage: React.FC = () => {
 
   if (error || !event) {
     return (
-      <div className="surface max-w-xl mx-auto p-8 text-center space-y-4">
-        <AlertCircle className="w-12 h-12 text-status-rejected mx-auto" />
+      <div className="surface max-w-xl mx-auto p-8 text-center space-y-4 rounded-2xl border border-edge">
+        <AlertCircle className="w-12 h-12 text-status-rejected mx-auto" aria-hidden="true" />
         <h2 className="text-body-md font-bold text-ink font-heading">Event Not Found</h2>
         <p className="text-body-sm text-ink-muted">{error || 'This event does not exist.'}</p>
-        <Link to="/events" className="btn btn-secondary inline-flex items-center gap-1.5">
-          <ArrowLeft className="w-4 h-4" /> Back to events
+        <Link to="/events" className="btn btn-secondary inline-flex items-center gap-1.5 min-h-[44px]">
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Back to events
         </Link>
       </div>
     );
   }
 
   const formatDate = (d?: string) => (d ? new Date(d).toLocaleDateString() : 'TBA');
+  const isTeamEvent = Boolean(event.maxTeamSize && event.maxTeamSize > 1);
+
+  const faqItems: MorphAccordionItemData[] = [
+    {
+      id: 'eligibility',
+      title: 'Eligibility & Participation Guidelines',
+      subtitle: event.eligibility || 'Open to all enrolled IT department students',
+      content: (
+        <p className="leading-relaxed">
+          {event.eligibility
+            ? `Eligibility: ${event.eligibility}. Please ensure your institutional profile is active before the registration deadline.`
+            : 'All enrolled students are eligible to participate. Registrations are confirmed immediately unless capacity is reached.'}
+        </p>
+      ),
+    },
+    {
+      id: 'team-rules',
+      title: isTeamEvent ? 'Team Formation & Squad Rules' : 'Individual Participation Format',
+      subtitle: isTeamEvent
+        ? `${event.minTeamSize || 1} to ${event.maxTeamSize} members per squad`
+        : 'Solo registration',
+      content: (
+        <p className="leading-relaxed">
+          {isTeamEvent
+            ? `After registering individually, use "Create / Join Team" or visit the Teams page to form a squad of ${event.minTeamSize || 1}–${event.maxTeamSize} members.`
+            : 'This is an individual event. Your registration links directly to your student profile and verified attendance record.'}
+        </p>
+      ),
+    },
+    {
+      id: 'cancellation',
+      title: 'Schedule & Cancellation Policy',
+      subtitle: `Deadline: ${formatDate(event.deadline)}`,
+      content: (
+        <p className="leading-relaxed">
+          You can cancel your registration anytime before the event closes from this page or from My Registrations.
+        </p>
+      ),
+    },
+  ];
 
   return (
-    <div className="space-y-8 text-left page-enter max-w-6xl mx-auto pb-12" role="main">
+    <div className="space-y-8 text-left max-w-6xl mx-auto pb-12" role="main">
       <div>
         <Link
           to="/events"
-          className="inline-flex items-center gap-1.5 min-h-[44px] text-body-sm text-ink-secondary hover:text-ink font-semibold transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+          className="inline-flex items-center gap-1.5 min-h-[44px] text-body-sm text-ink-secondary hover:text-ink font-semibold transition-colors"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Back to events
         </Link>
@@ -76,60 +122,75 @@ export const EventDetailPage: React.FC = () => {
       {/* 1. ASYMMETRIC EVENT SPOTLIGHT HEADER */}
       <AsymGrid>
         <AsymFeatured cols="8">
-          <div className="surface p-6 sm:p-8 space-y-6 rounded-2xl border border-edge">
+          <BentoCard
+            style={{ viewTransitionName: `event-card-${event.id}` }}
+            className="space-y-6"
+          >
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-edge pb-6">
               <div className="space-y-2">
-                <h1 className="text-xl sm:text-2xl font-bold text-ink font-heading">{event.title}</h1>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="badge badge-brand text-xs">{event.type || 'Event'}</span>
-                  <p className="text-body-sm text-ink-secondary">{event.eligibility || 'Open to all students'}</p>
-                </div>
+                <KineticHeading
+                  as="h1"
+                  indexLabel={event.type || 'EVENT'}
+                  kicker={event.status || 'Active'}
+                  className="text-xl sm:text-3xl font-bold text-ink"
+                >
+                  {event.title}
+                </KineticHeading>
+                <p className="text-body-sm text-ink-secondary">
+                  {event.eligibility || 'Open to all students'}
+                </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 {registration ? (
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
                     <span className="badge badge-approved inline-flex items-center gap-1">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Registered
+                      <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> Registered
                     </span>
-                    <button
+                    <MorphActionButton
+                      status={cancelling ? 'loading' : 'idle'}
+                      variant="ghost"
                       onClick={handleCancelRegistration}
                       disabled={cancelling}
-                      className="btn btn-ghost text-status-rejected hover:bg-status-bg-rejected text-xs min-h-[44px]"
-                    >
-                      {cancelling ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
-                      <span>Cancel</span>
-                    </button>
+                      label="Cancel"
+                      loadingLabel="Cancelling"
+                      icon={<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
+                      className="text-status-rejected hover:bg-status-bg-rejected text-xs"
+                    />
                   </div>
                 ) : (
-                  <button onClick={() => setModalOpen(true)} className="btn btn-primary min-h-[44px] px-6 shadow-sm">
-                    Register now
-                  </button>
+                  <MorphActionButton
+                    status={submitting ? 'loading' : 'idle'}
+                    onClick={() => setModalOpen(true)}
+                    label="Register now"
+                    loadingLabel="Opening"
+                    className="px-6"
+                  />
                 )}
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 tabular-nums">
-              <div className="surface-sunken p-4 rounded-xl flex items-center gap-3">
-                <Calendar className="w-5 h-5 text-brand" aria-hidden="true" />
+              <div className="bg-surface-sunken p-4 rounded-xl border border-edge flex items-center gap-3">
+                <Calendar className="w-5 h-5 text-brand shrink-0" aria-hidden="true" />
                 <div>
                   <div className="text-label-xs text-ink-muted">Event date</div>
-                  <div className="text-body-sm font-bold text-ink">{formatDate(event.date)}</div>
+                  <div className="font-mono text-body-sm font-bold text-ink">{formatDate(event.date)}</div>
                 </div>
               </div>
-              <div className="surface-sunken p-4 rounded-xl flex items-center gap-3">
-                <Clock className="w-5 h-5 text-status-review" aria-hidden="true" />
+              <div className="bg-surface-sunken p-4 rounded-xl border border-edge flex items-center gap-3">
+                <Clock className="w-5 h-5 text-status-review shrink-0" aria-hidden="true" />
                 <div>
                   <div className="text-label-xs text-ink-muted">Deadline</div>
-                  <div className="text-body-sm font-bold text-ink">{formatDate(event.deadline)}</div>
+                  <div className="font-mono text-body-sm font-bold text-ink">{formatDate(event.deadline)}</div>
                 </div>
               </div>
-              <div className="surface-sunken p-4 rounded-xl flex items-center gap-3">
-                <Users className="w-5 h-5 text-status-changes" aria-hidden="true" />
+              <div className="bg-surface-sunken p-4 rounded-xl border border-edge flex items-center gap-3">
+                <Users className="w-5 h-5 text-status-changes shrink-0" aria-hidden="true" />
                 <div>
                   <div className="text-label-xs text-ink-muted">Team size</div>
-                  <div className="text-body-sm font-bold text-ink">
-                    {event.maxTeamSize && event.maxTeamSize > 1
+                  <div className="font-mono text-body-sm font-bold text-ink">
+                    {isTeamEvent
                       ? `${event.minTeamSize || 1}–${event.maxTeamSize} members`
                       : 'Individual'}
                   </div>
@@ -139,11 +200,11 @@ export const EventDetailPage: React.FC = () => {
 
             <div className="space-y-3 pt-2">
               <h2 className="font-heading text-body-md font-bold text-ink">About this event</h2>
-              <p className="text-body-sm text-ink-secondary leading-relaxed whitespace-pre-wrap">
+              <p className="text-body-sm text-ink-secondary leading-relaxed whitespace-pre-wrap max-w-[65ch]">
                 {event.description || 'No detailed description provided for this event.'}
               </p>
             </div>
-          </div>
+          </BentoCard>
         </AsymFeatured>
 
         <AsymSide cols="4">
@@ -164,12 +225,12 @@ export const EventDetailPage: React.FC = () => {
               </div>
             </div>
 
-            {event.maxTeamSize && event.maxTeamSize > 1 && registration && (
+            {isTeamEvent && registration && (
               <div className="mt-4 pt-3 border-t border-brand/20">
                 <button
                   type="button"
                   onClick={() => setTeamModalOpen(true)}
-                  className="btn btn-primary text-xs w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+                  className="btn btn-primary text-xs w-full min-h-[44px] inline-flex items-center justify-center gap-1.5"
                 >
                   <Plus size={14} aria-hidden="true" />
                   <span>Create / Join Team</span>
@@ -179,6 +240,14 @@ export const EventDetailPage: React.FC = () => {
           </AsymAccent>
         </AsymSide>
       </AsymGrid>
+
+      {/* 2. MORPH ACCORDION FAQ & RULES */}
+      <section aria-label="Event guidelines and FAQ" className="space-y-3">
+        <h2 className="font-heading text-headline-sm font-bold text-ink">
+          Participation Guide & FAQ
+        </h2>
+        <MorphAccordion items={faqItems} defaultOpenIds={['eligibility']} />
+      </section>
 
       <RegistrationModal
         isOpen={modalOpen}

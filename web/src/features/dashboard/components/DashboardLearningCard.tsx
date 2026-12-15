@@ -14,9 +14,10 @@ const isLearningHubEnabled =
 
 export interface DashboardLearningCardProps {
   className?: string;
+  bare?: boolean;
 }
 
-export const DashboardLearningCard: React.FC<DashboardLearningCardProps> = ({ className }) => {
+export const DashboardLearningCard: React.FC<DashboardLearningCardProps> = ({ className, bare = false }) => {
   const [imageError, setImageError] = useState(false);
   const { data, isLoading, isError } = useLearningHomeQuery({ enabled: isLearningHubEnabled });
 
@@ -103,7 +104,12 @@ export const DashboardLearningCard: React.FC<DashboardLearningCardProps> = ({ cl
 
     return (
       <Card
-        className={cn('p-5 sm:p-6 transition-[border-color] duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] border border-edge bg-surface shadow-none hover:border-edge-strong', className)}
+        className={cn(
+          bare
+            ? 'border-0 bg-transparent p-0 shadow-none'
+            : 'p-5 sm:p-6 transition-[border-color] duration-normal ease-in-out border border-edge bg-surface shadow-none hover:border-edge-strong',
+          className,
+        )}
         aria-labelledby="learninghub-dashboard-heading"
       >
         <div className="flex items-center justify-between gap-3 pb-3 border-b border-edge">
@@ -194,7 +200,12 @@ export const DashboardLearningCard: React.FC<DashboardLearningCardProps> = ({ cl
 
   return (
     <Card
-      className={cn('p-5 sm:p-6 transition-[border-color] duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] border border-edge bg-surface shadow-none hover:border-edge-strong', className)}
+      className={cn(
+        bare
+          ? 'border-0 bg-transparent p-0 shadow-none'
+          : 'p-5 sm:p-6 transition-[border-color] duration-normal ease-in-out border border-edge bg-surface shadow-none hover:border-edge-strong',
+        className,
+      )}
       aria-labelledby="learninghub-dashboard-heading"
     >
       <div className="flex items-center justify-between gap-3 pb-3 border-b border-edge">
