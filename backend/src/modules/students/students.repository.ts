@@ -336,14 +336,19 @@ export async function findStudentAcademicAndSkillChangeRequests(studentId: strin
 
 // --- Dashboard & Me Operations ---
 export async function findStudentLearningStats(studentId: string) {
-  const [activeCount, completedCount] = await Promise.all([
-    prisma.enrollment.count({
-      where: { studentId, status: 'ACTIVE' },
-    }),
-    prisma.enrollment.count({
-      where: { studentId, status: 'COMPLETED' },
-    }),
-  ]);
+  const rows = await prisma.enrollment.groupBy({
+    by: ['status'],
+    where: { studentId, status: { in: ['ACTIVE', 'COMPLETED'] } },
+    _count: { _all: true },
+  });
+
+  let activeCount = 0;
+  let completedCount = 0;
+  for (const row of rows) {
+    if (row.status === 'ACTIVE') activeCount = row._count._all;
+    else if (row.status === 'COMPLETED') completedCount = row._count._all;
+  }
+
   return {
     activeCount,
     completedCount,
@@ -503,7 +508,7 @@ export async function findActiveVotingCampaigns() {
   return votingCampaignsCache.wrap('active_campaigns', fetcher);
 }
 
-export async function findDashboardNotifications(studentId: string) {
+export async function findDashboardNotifications(studentId: string, take: number = 8) {
   return prisma.notification.findMany({
     where: {
       studentId,
@@ -515,7 +520,7 @@ export async function findDashboardNotifications(studentId: string) {
       ],
     },
     orderBy: { createdAt: 'desc' },
-    take: 8,
+    take,
     select: {
       id: true,
       title: true,
@@ -582,22 +587,34 @@ export async function findIntroVideoForMe(studentId: string) {
 }
 
 // --- Notifications ---
+const publishedAnnouncementCache = new TtlCache<any>(5 * 60_000, 100);
+onPrismaModelMutation(['Announcement'], () => {
+  publishedAnnouncementCache.clear();
+});
+
 export async function findNotificationsPaginated(studentId: string, limit: number, offset: number) {
   const notCriteria: any[] = [
     { type: 'EVENT' },
     { title: { contains: 'Spring Boot', mode: 'insensitive' as const } },
     { message: { contains: 'Spring Boot', mode: 'insensitive' as const } },
   ];
-  const [items, total, unreadCount] = await Promise.all([
-    prisma.notification.findMany({
-      where: {
-        studentId,
-        NOT: notCriteria,
-      },
-      orderBy: { createdAt: 'desc' },
-      take: limit,
-      skip: offset,
-    }),
+  const items = await prisma.notification.findMany({
+    where: {
+      studentId,
+      NOT: notCriteria,
+    },
+    orderBy: { createdAt: 'desc' },
+    take: limit,
+    skip: offset,
+  });
+
+  // When all notifications fit on page 1, derive totals without two extra COUNT round-trips.
+  if (offset === 0 && items.length < limit) {
+    const unreadCount = items.reduce((acc, item) => acc + (item.status === 'UNREAD' ? 1 : 0), 0);
+    return { items, total: items.length, unreadCount };
+  }
+
+  const [total, unreadCount] = await Promise.all([
     prisma.notification.count({
       where: {
         studentId,
@@ -616,9 +633,13 @@ export async function findNotificationsPaginated(studentId: string, limit: numbe
 }
 
 export async function findPublishedAnnouncement(id: string) {
-  return prisma.announcement.findFirst({
-    where: { id, status: 'PUBLISHED' },
-  });
+  const fetcher = () =>
+    prisma.announcement.findFirst({
+      where: { id, status: 'PUBLISHED' },
+    });
+
+  if (isTestEnv()) return fetcher();
+  return publishedAnnouncementCache.wrap(id, fetcher);
 }
 
 export async function findStudentYearAndSection(studentId: string) {

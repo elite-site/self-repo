@@ -7,26 +7,18 @@ export async function getStudentDashboardData(studentId: string, rollNo?: string
   try {
     const [
       student,
-      submission,
       events,
       registrations,
       votingCampaigns,
-      notifications,
-      unreadNotificationsCount,
+      notificationsPlusOne,
       learningStats,
-      githubStats,
     ] = await Promise.all([
       repo.findStudentDashboardDetails(studentId),
-      rollNo
-        ? repo.findSubmissionReview(rollNo)
-        : Promise.resolve(null),
       repo.findOpenEventsForDashboard(EXCLUDE_INTERNAL_EVENT),
       repo.findStudentRegistrations(studentId),
       repo.findActiveVotingCampaigns(),
-      repo.findDashboardNotifications(studentId),
-      repo.countUnreadNotifications(studentId),
+      repo.findDashboardNotifications(studentId, 9),
       repo.findStudentLearningStats(studentId),
-      repo.findStudentGithubStats(studentId),
     ]);
 
     if (!student) {
@@ -37,12 +29,25 @@ export async function getStudentDashboardData(studentId: string, rollNo?: string
       ? `/api/public/media/photo/${student.profile?.id || student.id}`
       : null;
 
-    let effectiveSubmission = submission;
-    if (!effectiveSubmission && student.rollNo) {
-      effectiveSubmission = await repo.findSubmissionReview(student.rollNo);
-    }
-
     const introVideo = student.introVideos?.[0] || null;
+    const effectiveRollNo = rollNo || student.rollNo;
+    const needsLegacySubmission = Boolean(effectiveRollNo && (!introVideo || !introVideo.submittedAt));
+    const needsFullUnreadCount = notificationsPlusOne.length > 8;
+
+    const [effectiveSubmission, unreadNotificationsCount, githubStats] = await Promise.all([
+      needsLegacySubmission ? repo.findSubmissionReview(effectiveRollNo) : Promise.resolve(null),
+      needsFullUnreadCount
+        ? repo.countUnreadNotifications(studentId)
+        : Promise.resolve(notificationsPlusOne.length),
+      student.githubAccount
+        ? repo.findStudentGithubStats(studentId)
+        : Promise.resolve({ totalCommits: 0, streakDays: 0, lastCommitAt: null }),
+    ]);
+
+    const notifications = needsFullUnreadCount
+      ? notificationsPlusOne.slice(0, 8)
+      : notificationsPlusOne;
+
     const resume = student.resumes?.[0] || null;
     const portfolioCounts = (student as any)._count || { projects: 0, achievements: 0, certificates: 0 };
 

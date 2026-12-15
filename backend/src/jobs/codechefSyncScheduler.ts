@@ -30,10 +30,13 @@ export function startCodeChefSyncScheduler(): void {
   if (started) return;
   started = true;
 
-  // Initial backfill on startup
-  void backfillUnlinkedProfileAccounts().catch((err) => {
-    console.error('[CodeChefSyncScheduler] Initial startup backfill failed:', err);
-  });
+  // Defer startup backfill so boot & initial health check avoid DB pool contention
+  const startupTimer = setTimeout(() => {
+    void backfillUnlinkedProfileAccounts().catch((err) => {
+      console.error('[CodeChefSyncScheduler] Initial startup backfill failed:', err);
+    });
+  }, 20_000);
+  startupTimer.unref();
 
   cron.schedule('*/30 * * * *', () => {
     void tick();
