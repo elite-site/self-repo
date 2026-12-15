@@ -2,7 +2,7 @@ import { GithubSyncStatus, GithubSyncTrigger, GithubSyncLogStatus } from '@prism
 import type { Prisma } from '@prisma/client';
 import * as repo from '../github.repository';
 import { env } from '../../../config/env';
-import { githubApiService, GithubRateLimitError } from './github.api.service';
+import { githubApiService, GithubRateLimitError, sanitizeNullablePgText, sanitizePgText } from './github.api.service';
 import { logger } from '../../../utils/logger';
 
 export class GithubSyncCooldownError extends Error {
@@ -181,11 +181,41 @@ export class GithubSyncService {
           continue; // Skip DB write for unchanged repos
         }
 
-        let languages = repoData.languages || (existing?.languages as Record<string, number>) || {};
-        const dependencies = repoData.dependencies || (existing?.dependencies as any[]) || [];
+        const rawLanguages = repoData.languages || (existing?.languages as Record<string, number>) || {};
+        const languages: Record<string, number> = {};
+        for (const [k, v] of Object.entries(rawLanguages)) {
+          if (typeof v === 'number' && Number.isFinite(v)) {
+            languages[sanitizePgText(k)] = v;
+          }
+        }
+        const rawDependencies: Array<{ ecosystem?: unknown; name?: unknown }> = (
+          repoData.dependencies ||
+          (existing?.dependencies as any[]) ||
+          []
+        ).slice(0, 300);
+        const dependencies = rawDependencies
+          .filter(
+            (d): d is { ecosystem: string; name: string } =>
+              Boolean(d) && typeof d.name === 'string' && typeof d.ecosystem === 'string',
+          )
+          .map((d) => ({
+            ecosystem: sanitizePgText(d.ecosystem),
+            name: sanitizePgText(d.name),
+          }));
         const commitCount = repoData.commitCount ?? existing?.commitCount ?? 0;
         const lastCommitAt = repoData.lastCommitAt || existing?.lastCommitAt || null;
-        let etag = repoData.etag || existing?.etag || null;
+        let etag = sanitizeNullablePgText(repoData.etag || existing?.etag || null);
+        const cleanFullName = sanitizePgText(repoData.full_name || '');
+        const cleanName = sanitizePgText(repoData.name || '');
+        const cleanDescription = sanitizeNullablePgText(repoData.description);
+        const cleanHtmlUrl = sanitizePgText(repoData.html_url || '');
+        const cleanPrimaryLanguage = sanitizeNullablePgText(repoData.language);
+        const cleanTopics = Array.isArray(repoData.topics)
+          ? repoData.topics.map((t: unknown) => sanitizePgText(String(t))).filter(Boolean)
+          : [];
+        const cleanReadmeExcerpt = sanitizeNullablePgText(
+          repoData.readmeExcerpt !== undefined ? repoData.readmeExcerpt : (existing?.readmeExcerpt || null),
+        );
 
         // If not using GraphQL, fetch details sequentially as legacy fallback
         if (!usedGraphQL) {
@@ -193,8 +223,13 @@ export class GithubSyncService {
             apiCalls++;
             const langResult = await githubApiService.fetchRepoLanguages(account.login, repoData.name, etag);
             if (!langResult.notModified && langResult.languages) {
-              languages = langResult.languages;
-              etag = langResult.etag || null;
+              for (const key of Object.keys(languages)) delete languages[key];
+              for (const [k, v] of Object.entries(langResult.languages)) {
+                if (typeof v === 'number' && Number.isFinite(v)) {
+                  languages[sanitizePgText(k)] = v;
+                }
+              }
+              etag = sanitizeNullablePgText(langResult.etag || null);
             }
           } catch (err: any) {
             if (err instanceof GithubRateLimitError) throw err;
@@ -210,13 +245,13 @@ export class GithubSyncService {
               },
             },
             update: {
-              fullName: repoData.full_name,
-              name: repoData.name,
-              description: repoData.description,
-              htmlUrl: repoData.html_url,
+              fullName: cleanFullName,
+              name: cleanName,
+              description: cleanDescription,
+              htmlUrl: cleanHtmlUrl,
               isFork: repoData.fork,
-              primaryLanguage: repoData.language,
-              topics: repoData.topics,
+              primaryLanguage: cleanPrimaryLanguage,
+              topics: cleanTopics,
               stars: repoData.stargazers_count,
               githubCreatedAt: repoData.created_at ? new Date(repoData.created_at) : null,
               pushedAt: repoData.pushed_at ? new Date(repoData.pushed_at) : null,
@@ -224,7 +259,7 @@ export class GithubSyncService {
               dependencies,
               commitCount,
               lastCommitAt,
-              readmeExcerpt: repoData.readmeExcerpt !== undefined ? repoData.readmeExcerpt : (existing?.readmeExcerpt || null),
+              readmeExcerpt: cleanReadmeExcerpt,
               readmeFetchedAt: repoData.readmeFetchedAt || existing?.readmeFetchedAt || null,
               etag,
               syncedAt: new Date(),
@@ -233,13 +268,13 @@ export class GithubSyncService {
             create: {
               studentId,
               githubRepoId: BigInt(repoData.id),
-              fullName: repoData.full_name,
-              name: repoData.name,
-              description: repoData.description,
-              htmlUrl: repoData.html_url,
+              fullName: cleanFullName,
+              name: cleanName,
+              description: cleanDescription,
+              htmlUrl: cleanHtmlUrl,
               isFork: repoData.fork,
-              primaryLanguage: repoData.language,
-              topics: repoData.topics,
+              primaryLanguage: cleanPrimaryLanguage,
+              topics: cleanTopics,
               stars: repoData.stargazers_count,
               githubCreatedAt: repoData.created_at ? new Date(repoData.created_at) : null,
               pushedAt: repoData.pushed_at ? new Date(repoData.pushed_at) : null,
@@ -247,7 +282,7 @@ export class GithubSyncService {
               dependencies,
               commitCount,
               lastCommitAt,
-              readmeExcerpt: repoData.readmeExcerpt || null,
+              readmeExcerpt: cleanReadmeExcerpt,
               readmeFetchedAt: repoData.readmeFetchedAt || null,
               etag,
               syncedAt: new Date(),

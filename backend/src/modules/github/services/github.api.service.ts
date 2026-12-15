@@ -32,9 +32,29 @@ export interface RepoDependency {
   name: string;
 }
 
+const LONE_SURROGATE_RE =
+  /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+
+/**
+ * Removes NUL bytes and repairs unpaired UTF-16 surrogates so strings and
+ * JSONB payloads never fail Prisma's JSON parser or PostgreSQL UTF-8 checks.
+ */
+export function sanitizePgText(value: string): string {
+  const withoutNull = value.includes('\0') ? value.split('\0').join('') : value;
+  if (typeof (withoutNull as string & { toWellFormed?: () => string }).toWellFormed === 'function') {
+    return (withoutNull as string & { toWellFormed: () => string }).toWellFormed();
+  }
+  return withoutNull.replace(LONE_SURROGATE_RE, '\uFFFD');
+}
+
+export function sanitizeNullablePgText(value?: string | null): string | null {
+  if (typeof value !== 'string') return null;
+  return sanitizePgText(value);
+}
+
 export function stripReadme(rawText?: string | null): string | null {
   if (!rawText || typeof rawText !== 'string') return null;
-  let text = rawText;
+  let text = sanitizePgText(rawText);
   // 1. Strip YAML front matter
   text = text.replace(/^---[\r\n]+[\s\S]*?[\r\n]+---[\r\n]*/m, '');
   // 2. Strip HTML comments
@@ -53,9 +73,15 @@ export function stripReadme(rawText?: string | null): string | null {
   text = cleanedLines.join('\n').trim();
   if (!text) return null;
   if (text.length > 4000) {
-    text = text.slice(0, 4000).trimEnd() + '…';
+    // Avoid splitting a UTF-16 surrogate pair (e.g. an emoji) across the cut boundary.
+    let cut = 4000;
+    const lastCode = text.charCodeAt(cut - 1);
+    if (lastCode >= 0xd800 && lastCode <= 0xdbff) {
+      cut -= 1;
+    }
+    text = text.slice(0, cut).trimEnd() + '…';
   }
-  return text;
+  return sanitizePgText(text);
 }
 
 export function parseDependenciesFromManifests(
@@ -67,12 +93,12 @@ export function parseDependenciesFromManifests(
   const seen = new Set<string>();
 
   const addDep = (ecosystem: string, name: string) => {
-    const cleanName = name.trim().toLowerCase();
+    const cleanName = sanitizePgText(name).trim().toLowerCase();
     if (!cleanName) return;
     const key = `${ecosystem}:${cleanName}`;
     if (!seen.has(key)) {
       seen.add(key);
-      dependencies.push({ ecosystem, name: cleanName });
+      dependencies.push({ ecosystem: sanitizePgText(ecosystem), name: cleanName });
     }
   };
 

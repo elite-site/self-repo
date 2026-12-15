@@ -383,8 +383,15 @@ export function updateSyncedGithubRepo(args: Prisma.GithubRepoUpdateArgs) {
   return prisma.githubRepo.update(args);
 }
 
-export function commitGithubRepoWrites(writes: Prisma.PrismaPromise<unknown>[]) {
-  return prisma.$transaction(writes);
+export async function commitGithubRepoWrites(writes: Prisma.PrismaPromise<unknown>[]) {
+  const results: unknown[] = [];
+  const CHUNK_SIZE = 25;
+  for (let i = 0; i < writes.length; i += CHUNK_SIZE) {
+    const chunk = writes.slice(i, i + CHUNK_SIZE);
+    const chunkResults = await prisma.$transaction(chunk);
+    results.push(...chunkResults);
+  }
+  return results;
 }
 
 export function findActiveReposForShowcase(studentId: string) {
