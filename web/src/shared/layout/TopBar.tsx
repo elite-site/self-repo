@@ -4,6 +4,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Bell, ChevronDown, LogOut, Settings, Sparkles, User } from 'lucide-react';
 import { Avatar } from '@/shared/ui/Avatar';
+import { BrandLogo } from '@/shared/ui/BrandLogo';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { cn } from '@/shared/lib/cn';
@@ -106,17 +107,7 @@ export const TopBar: React.FC<TopBarProps> = ({ session, unreadCount = 0, onLogo
           to="/dashboard"
           className="flex shrink-0 items-center gap-2 rounded-full py-1 pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
         >
-          <picture className="flex shrink-0 items-center">
-            <source srcSet="/elite-logo.webp" type="image/webp" />
-            <img
-              src="/elite-logo.png"
-              alt="ELITE"
-              width={28}
-              height={28}
-              decoding="async"
-              className="size-7 object-contain"
-            />
-          </picture>
+          <BrandLogo alt="ELITE" size={28} className="size-7 object-contain" />
           <span className="truncate font-heading text-label-lg font-extrabold tracking-tight text-ink-brand">
             ELITE
           </span>

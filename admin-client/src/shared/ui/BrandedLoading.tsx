@@ -1,4 +1,5 @@
 import React from 'react';
+import { BrandLogo } from './BrandLogo';
 
 export interface BrandedLoadingProps {
   message?: string;
@@ -24,22 +25,7 @@ export const BrandedLoading: React.FC<BrandedLoadingProps> = ({
 
         {/* Centered circular logo card */}
         <div className="relative w-12 h-12 rounded-full surface border border-edge shadow-xs flex items-center justify-center p-2 z-10">
-          <picture className="flex items-center justify-center">
-            <source srcSet="/admin/elite-logo.webp" type="image/webp" />
-            <img
-              src="/admin/elite-logo.png"
-              alt="ELITE"
-              className="w-7 h-7 object-contain"
-              onError={(e) => {
-                const target = e.target as HTMLImageElement;
-                if (!target.src.endsWith('/elite-logo.png')) {
-                  target.src = '/elite-logo.png';
-                } else {
-                  target.style.display = 'none';
-                }
-              }}
-            />
-          </picture>
+          <BrandLogo alt="ELITE" size={28} className="w-7 h-7 object-contain" />
         </div>
       </div>
 

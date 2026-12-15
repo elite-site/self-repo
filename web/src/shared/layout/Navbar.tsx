@@ -7,6 +7,7 @@ import { getStudentOAuthAuthorizeUrl, resolveMediaUrl } from '@/shared/api';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { useScrollCompact } from '@/shared/hooks/useScrollCompact';
 import { cn } from '@/shared/lib/cn';
+import { BrandLogo } from '@/shared/ui/BrandLogo';
 import { MOTION_EASINGS, transitionFast, transitionReduced } from '@/shared/lib/motion';
 import { getPhotoStyle } from '@/shared/utils/photoStyle';
 import { prefetchRoute } from '@/shared/utils/prefetch';
@@ -127,20 +128,7 @@ export const Navbar: React.FC<NavbarProps> = ({ session, onLogout }) => {
           className="flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-full px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
           aria-label="ELITE home"
         >
-          <picture className="flex items-center">
-            <source srcSet="/elite-logo.webp" type="image/webp" />
-            <img
-              src="/elite-logo.png"
-              alt=""
-              width="32"
-              height="32"
-              decoding="async"
-              className="h-8 w-auto object-contain"
-              onError={(e) => {
-                (e.target as HTMLElement).style.display = 'none';
-              }}
-            />
-          </picture>
+          <BrandLogo alt="" size={32} className="h-8 w-auto object-contain" hideOnError />
           <span className="font-heading text-label-lg font-extrabold tracking-tight text-ink-brand">
             ELITE
           </span>

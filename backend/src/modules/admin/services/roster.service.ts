@@ -1,10 +1,35 @@
+import crypto from 'crypto';
 import ExcelJS from 'exceljs';
 import { ActivityService } from './activity.service';
 import { INTERNAL_EVENT_ID, RATING_LABELS } from '../../../config/constants';
+import { TtlCache } from '../../../utils/ttlCache';
+import { onPrismaModelMutation } from '../../../infrastructure/prismaMutationHook';
 import * as adminRepo from '../admin.repository';
 import type { StudentRosterQueryParams } from '../admin.types';
 
 const ACTIVE_EVENT_ID = INTERNAL_EVENT_ID;
+
+export interface CachedAdminRosterIndex {
+  body: string;
+  etag: string;
+}
+
+/**
+ * In-process cache for the compact admin student roster index.
+ * Invalidated automatically whenever Student, Submission, or IntroVideo rows
+ * are mutated through Prisma, with a 5-minute safety TTL as a backstop.
+ */
+export const adminRosterIndexCache = new TtlCache<CachedAdminRosterIndex>(5 * 60_000, 10);
+
+export function clearAdminRosterIndexCache(): void {
+  adminRosterIndexCache.clear();
+}
+
+if (typeof onPrismaModelMutation === 'function') {
+  onPrismaModelMutation(['Student', 'Submission', 'IntroVideo'], () => {
+    clearAdminRosterIndexCache();
+  });
+}
 
 export async function exportSubmissionsWorkbook(eventId: string) {
   const event = await adminRepo.findEventById(eventId);
@@ -72,6 +97,67 @@ export async function exportSubmissionsWorkbook(eventId: string) {
   return { workbook, filename: `ELITE_${eventSlug}_2026_Submissions.xlsx` };
 }
 
+function buildStudentLookupMaps(
+  submissions: Array<{ rollNo: string; year: number; section: string }>,
+  introVideos: Array<{ studentId: string; status: string; isPublic: boolean; driveFileId?: string | null }>,
+) {
+  const submissionByRoll = new Map<string, any>();
+  for (const sub of submissions) {
+    const key = `${sub.rollNo}|${sub.year}|${sub.section}`;
+    if (!submissionByRoll.has(key)) submissionByRoll.set(key, sub);
+  }
+
+  const videoByStudent = new Map<string, { status: string; isPublic: boolean; hasFile: boolean }>();
+  for (const vid of introVideos) {
+    if (!videoByStudent.has(vid.studentId)) {
+      videoByStudent.set(vid.studentId, {
+        status: vid.status,
+        isPublic: vid.isPublic,
+        hasFile: Boolean(vid.driveFileId && vid.driveFileId.trim() !== ''),
+      });
+    }
+  }
+
+  return { submissionByRoll, videoByStudent };
+}
+
+export async function getAdminStudentIndex(rawEventId?: string): Promise<CachedAdminRosterIndex> {
+  const eventId = (rawEventId || ACTIVE_EVENT_ID).trim();
+
+  return adminRosterIndexCache.wrap(eventId, async () => {
+    const [students, submissions, introVideos] = await Promise.all([
+      adminRepo.findAllStudentsForIndex(),
+      adminRepo.findAllSubmissionsForIndex(eventId),
+      adminRepo.findAllIntroVideosForIndex(),
+    ]);
+
+    const { submissionByRoll, videoByStudent } = buildStudentLookupMaps(submissions, introVideos);
+
+    const rows = students.map((student) => {
+      const key = `${student.rollNo}|${student.year}|${student.section}`;
+      const submission = submissionByRoll.get(key) || null;
+      const video = videoByStudent.get(student.id) || null;
+      const hasSubmissionVideo = Boolean(submission?.videoDriveId && submission.videoDriveId.trim() !== '');
+      return {
+        ...student,
+        video: video ? { status: video.status, isPublic: video.isPublic } : null,
+        hasUploaded: Boolean(video?.hasFile || hasSubmissionVideo),
+        submission: submission
+          ? {
+              id: submission.id,
+              status: submission.status,
+              submittedAt: submission.submittedAt,
+            }
+          : null,
+      };
+    });
+
+    const body = JSON.stringify({ eventId, data: rows });
+    const hash = crypto.createHash('md5').update(body).digest('hex');
+    return { body, etag: `"${hash}"` };
+  });
+}
+
 export async function getStudentRoster(query: StudentRosterQueryParams) {
   const eventId = (query.eventId || ACTIVE_EVENT_ID).trim();
   const page = Math.max(1, parseInt(query.page || '1', 10));
@@ -118,18 +204,7 @@ export async function getStudentRoster(query: StudentRosterQueryParams) {
     adminRepo.findIntroVideosByStudentIds(studentIds),
   ]);
 
-  const submissionByRoll = new Map<string, any>();
-  for (const sub of submissions) {
-    const key = `${sub.rollNo}|${sub.year}|${sub.section}`;
-    if (!submissionByRoll.has(key)) submissionByRoll.set(key, sub);
-  }
-
-  const videoByStudent = new Map<string, { status: string; isPublic: boolean }>();
-  for (const vid of introVideos) {
-    if (!videoByStudent.has(vid.studentId)) {
-      videoByStudent.set(vid.studentId, { status: vid.status, isPublic: vid.isPublic });
-    }
-  }
+  const { submissionByRoll, videoByStudent } = buildStudentLookupMaps(submissions, introVideos);
 
   const rows = students.map((student) => {
     const key = `${student.rollNo}|${student.year}|${student.section}`;
@@ -137,7 +212,7 @@ export async function getStudentRoster(query: StudentRosterQueryParams) {
     const video = videoByStudent.get(student.id) || null;
     return {
       ...student,
-      video,
+      video: video ? { status: video.status, isPublic: video.isPublic } : null,
       hasUploaded: Boolean(video ? true : submission?.videoDriveId),
       submission: submission
         ? {

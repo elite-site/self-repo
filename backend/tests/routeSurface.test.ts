@@ -140,6 +140,7 @@ const ADMIN_CLIENT_ROUTES: readonly AdminClientRoute[] = [
 
   // students/api/index.ts
   { method: 'GET', path: '/admin/api/students' },
+  { method: 'GET', path: '/admin/api/students/index' },
   { method: 'GET', path: '/admin/api/portal/students/route-surface-probe' },
   {
     method: 'POST',

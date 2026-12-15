@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ChevronsLeft } from 'lucide-react';
 import { Avatar } from '@/shared/ui/Avatar';
+import { BrandLogo } from '@/shared/ui/BrandLogo';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { cn } from '@/shared/lib/cn';
 import {
@@ -139,17 +140,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           collapsed ? 'justify-center px-2' : 'gap-2.5 px-5',
         )}
       >
-        <picture className="flex shrink-0 items-center">
-          <source srcSet="/elite-logo.webp" type="image/webp" />
-          <img
-            src="/elite-logo.png"
-            alt="ELITE"
-            width={32}
-            height={32}
-            decoding="async"
-            className="size-8 object-contain"
-          />
-        </picture>
+        <BrandLogo alt="ELITE" size={32} className="size-8 object-contain" />
         <div
           aria-hidden={collapsed}
           className={cn(

@@ -1,5 +1,6 @@
 import * as studentRepo from '../repositories/students.repository';
 import { ActivityService } from './activity.service';
+import { clearAdminRosterIndexCache } from './roster.service';
 import { AcademicYearPromotionError, type AcademicYearPromotionErrorCode } from '../admin.errors';
 
 export { AcademicYearPromotionError, type AcademicYearPromotionErrorCode };
@@ -25,6 +26,7 @@ export async function promoteAcademicYear(
     adminEmail: opts.adminEmail,
     force: opts.force,
   });
+  clearAdminRosterIndexCache();
 
   await ActivityService.log({
     category: 'ADMIN',

@@ -132,6 +132,49 @@ export async function findAllStudentsForExport() {
   });
 }
 
+export async function findAllStudentsForIndex() {
+  return prisma.student.findMany({
+    orderBy: [{ year: 'asc' }, { section: 'asc' }, { rollNo: 'asc' }],
+    select: {
+      id: true,
+      rollNo: true,
+      name: true,
+      year: true,
+      section: true,
+      branch: true,
+      status: true,
+    },
+  });
+}
+
+export async function findAllSubmissionsForIndex(eventId: string) {
+  return prisma.submission.findMany({
+    where: { eventId },
+    orderBy: { submittedAt: 'desc' },
+    select: {
+      id: true,
+      rollNo: true,
+      year: true,
+      section: true,
+      status: true,
+      submittedAt: true,
+      videoDriveId: true,
+    },
+  });
+}
+
+export async function findAllIntroVideosForIndex() {
+  return prisma.introVideo.findMany({
+    orderBy: { submittedAt: 'desc' },
+    select: {
+      studentId: true,
+      status: true,
+      isPublic: true,
+      driveFileId: true,
+    },
+  });
+}
+
 export async function findStudentWithFullProfile(id: string) {
   return prisma.student.findUnique({
     where: { id },

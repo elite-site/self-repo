@@ -1,11 +1,13 @@
 import { useState, useCallback } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { studentsApi } from '../api/index';
+import { patchCachedStudentIndex } from './useStudents';
 
 export const getAdminStudentDetailKey = (studentId: string) =>
   ['admin', 'student', studentId] as const;
 
 export const useStudentDetail = (studentId: string) => {
+  const queryClient = useQueryClient();
   const [toast, setToast] = useState<string | null>(null);
 
   // Modal states
@@ -66,6 +68,16 @@ export const useStudentDetail = (studentId: string) => {
         requestModal.itemId,
         requestNote.trim()
       );
+      if (requestModal.type === 'video' || requestModal.type === 'videos') {
+        patchCachedStudentIndex(
+          queryClient,
+          (s) => s.id === student.id,
+          (s) => ({
+            ...s,
+            video: s.video ? { ...s.video, status: 'CHANGES_REQUESTED' } : s.video,
+          }),
+        );
+      }
       showToast('Change request sent.');
       setRequestModal(null);
       setRequestNote('');
@@ -89,6 +101,17 @@ export const useStudentDetail = (studentId: string) => {
         deleteModal.itemId,
         deleteReason.trim() || undefined
       );
+      if (deleteModal.type === 'video' || deleteModal.type === 'videos') {
+        patchCachedStudentIndex(
+          queryClient,
+          (s) => s.id === student.id,
+          (s) => ({
+            ...s,
+            video: null,
+            hasUploaded: Boolean(s.submission?.videoDriveId),
+          }),
+        );
+      }
       showToast('Item deleted.');
       setDeleteModal(null);
       setDeleteReason('');

@@ -1,3 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="#ED1E26">
-<rect x="0" y="0" width="3" height="1"/><rect x="15" y="0" width="2" height="1"/><rect x="22" y="0" width="1" height="1"/><rect x="29" y="0" width="3" height="1"/><rect x="0" y="1" width="3" height="1"/><rect x="29" y="1" width="3" height="1"/><rect x="0" y="2" width="5" height="1"/><rect x="7" y="2" width="2" height="1"/><rect x="27" y="2" width="5" height="1"/><rect x="0" y="3" width="5" height="1"/><rect x="23" y="3" width="1" height="1"/><rect x="27" y="3" width="5" height="1"/><rect x="0" y="4" width="6" height="1"/><rect x="16" y="4" width="1" height="1"/><rect x="18" y="4" width="1" height="1"/><rect x="27" y="4" width="5" height="1"/><rect x="0" y="5" width="6" height="1"/><rect x="12" y="5" width="1" height="1"/><rect x="18" y="5" width="1" height="1"/><rect x="27" y="5" width="5" height="1"/><rect x="0" y="6" width="5" height="1"/><rect x="22" y="6" width="2" height="1"/><rect x="27" y="6" width="5" height="1"/><rect x="0" y="7" width="6" height="1"/><rect x="8" y="7" width="2" height="1"/><rect x="12" y="7" width="1" height="1"/><rect x="18" y="7" width="1" height="1"/><rect x="22" y="7" width="3" height="1"/><rect x="26" y="7" width="6" height="1"/><rect x="0" y="8" width="6" height="1"/><rect x="9" y="8" width="1" height="1"/><rect x="12" y="8" width="1" height="1"/><rect x="17" y="8" width="2" height="1"/><rect x="22" y="8" width="3" height="1"/><rect x="26" y="8" width="6" height="1"/><rect x="0" y="9" width="6" height="1"/><rect x="7" y="9" width="1" height="1"/><rect x="12" y="9" width="1" height="1"/><rect x="16" y="9" width="4" height="1"/><rect x="22" y="9" width="2" height="1"/><rect x="26" y="9" width="6" height="1"/><rect x="0" y="10" width="10" height="1"/><rect x="12" y="10" width="1" height="1"/><rect x="16" y="10" width="4" height="1"/><rect x="25" y="10" width="7" height="1"/><rect x="0" y="11" width="12" height="1"/><rect x="16" y="11" width="2" height="1"/><rect x="23" y="11" width="9" height="1"/><rect x="0" y="12" width="11" height="1"/><rect x="12" y="12" width="3" height="1"/><rect x="18" y="12" width="14" height="1"/><rect x="0" y="13" width="16" height="1"/><rect x="17" y="13" width="15" height="1"/><rect x="1" y="14" width="15" height="1"/><rect x="18" y="14" width="13" height="1"/><rect x="2" y="15" width="14" height="1"/><rect x="17" y="15" width="13" height="1"/><rect x="3" y="16" width="13" height="1"/><rect x="17" y="16" width="12" height="1"/><rect x="4" y="17" width="24" height="1"/><rect x="5" y="18" width="22" height="1"/><rect x="6" y="19" width="20" height="1"/><rect x="6" y="20" width="20" height="1"/><rect x="7" y="21" width="6" height="1"/><rect x="15" y="21" width="3" height="1"/><rect x="19" y="21" width="6" height="1"/><rect x="7" y="22" width="6" height="1"/><rect x="15" y="22" width="2" height="1"/><rect x="19" y="22" width="6" height="1"/><rect x="7" y="23" width="7" height="1"/><rect x="15" y="23" width="2" height="1"/><rect x="18" y="23" width="7" height="1"/><rect x="7" y="24" width="7" height="1"/><rect x="18" y="24" width="7" height="1"/><rect x="7" y="25" width="7" height="1"/><rect x="18" y="25" width="7" height="1"/><rect x="7" y="26" width="7" height="1"/><rect x="18" y="26" width="7" height="1"/><rect x="7" y="27" width="7" height="1"/><rect x="18" y="27" width="7" height="1"/><rect x="7" y="28" width="7" height="1"/><rect x="18" y="28" width="7" height="1"/><rect x="7" y="29" width="7" height="1"/><rect x="18" y="29" width="7" height="1"/><rect x="7" y="30" width="8" height="1"/><rect x="18" y="30" width="7" height="1"/><rect x="8" y="31" width="6" height="1"/><rect x="18" y="31" width="6" height="1"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>
+    .ring { stroke: #0F172A; fill: none; }
+    .hands { fill: #0F172A; }
+    .petal-main { fill: #E11D48; }
+    .petal-warm { fill: #F59E0B; }
+    .petal-cool { fill: #2563EB; }
+    .ops-dot { fill: #E11D48; stroke: #FFFFFF; stroke-width: 2; }
+    @media (prefers-color-scheme: dark) {
+      .ring { stroke: #F8FAFC; }
+      .hands { fill: #F1F5F9; }
+      .petal-main { fill: #FB7185; }
+      .petal-warm { fill: #FBBF24; }
+      .petal-cool { fill: #60A5FA; }
+      .ops-dot { fill: #F43F5E; stroke: #0F172A; }
+    }
+  </style>
+  <circle cx="32" cy="32" r="28" class="ring" stroke-width="3.5"/>
+  <!-- Rising petals / spark -->
+  <path class="petal-warm" d="M23.5 35.5c-3.5-5.5-2.5-12.5 2-17.5 3.5 5 4 11.5 1.2 17.5z"/>
+  <path class="petal-cool" d="M40.5 35.5c3.5-5.5 2.5-12.5-2-17.5-3.5 5-4 11.5-1.2 17.5z"/>
+  <path class="petal-main" d="M32 13c-5.2 6.8-5.6 15.2 0 22.8 5.6-7.6 5.2-16 0-22.8z"/>
+  <!-- Cupped hands silhouette -->
+  <path class="hands" d="M13 28.5c-.8 7.5 2.2 15.5 9.5 19.6 2.9 1.6 6.1 2.4 9.5 2.4-2.5-4.3-4.6-8.4-8.8-11.2-3.4-2.3-7.1-5.8-10.2-10.8z"/>
+  <path class="hands" d="M51 28.5c.8 7.5-2.2 15.5-9.5 19.6-2.9 1.6-6.1 2.4-9.5 2.4 2.5-4.3 4.6-8.4 8.8-11.2 3.4-2.3 7.1-5.8 10.2-10.8z"/>
+  <circle cx="51" cy="51" r="9" class="ops-dot"/><path d="M47.5 51l2.3 2.3 4.7-4.7" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

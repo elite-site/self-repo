@@ -1,21 +1,16 @@
 import { apiClient } from '@/shared/api';
-import { StudentsResponse } from '../types';
+import { AdminStudentIndexResponse } from '../types';
 
 export const studentsApi = {
   getStudentsExportUrl(eventId?: string): string {
     return `/admin/api/students/export?eventId=${encodeURIComponent(eventId || '')}`;
   },
 
-  async getStudents(params: {
-    eventId?: string;
-    page?: number;
-    limit?: number;
-    year?: number;
-    section?: string;
-    uploaded?: string;
-    search?: string;
-  }): Promise<StudentsResponse> {
-    const res = await apiClient.get('/admin/api/students', { params });
+  async getStudentIndex(eventId?: string, signal?: AbortSignal): Promise<AdminStudentIndexResponse> {
+    const res = await apiClient.get('/admin/api/students/index', {
+      params: eventId ? { eventId } : undefined,
+      signal,
+    });
     return res.data;
   },
 

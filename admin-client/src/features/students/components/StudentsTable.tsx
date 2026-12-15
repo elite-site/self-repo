@@ -107,7 +107,7 @@ export const StudentsTable: React.FC<StudentsTableProps> = ({
   const [uploadedFilter, setUploadedFilter] = useState<UploadFilterValue>(initialUploaded);
   const [viewMode, setViewMode] = useState<RosterViewMode>('table');
 
-  const { data, loading, error, refetch, exportUrl } = useStudents({
+  const { data, loading, refreshing, error, refetch, exportUrl } = useStudents({
     eventId: activeEventId,
     page,
     search: appliedSearch,
@@ -167,7 +167,7 @@ export const StudentsTable: React.FC<StudentsTableProps> = ({
                 onClick={() => void refetch()}
                 className="btn btn-secondary min-h-[44px] px-4 inline-flex items-center gap-2 cursor-pointer"
               >
-                <RefreshCw size={15} strokeWidth={1.75} className={loading ? 'animate-spin text-brand' : ''} aria-hidden="true" />
+                <RefreshCw size={15} strokeWidth={1.75} className={loading || refreshing ? 'animate-spin text-brand' : ''} aria-hidden="true" />
                 <span>Refresh</span>
               </button>
 

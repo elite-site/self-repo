@@ -89,6 +89,7 @@ adminApiRouter.delete('/submissions/:id/video', asyncHandler(controller.deleteSu
 adminApiRouter.delete('/submissions/:id', asyncHandler(controller.deleteSubmission));
 
 adminApiRouter.get('/students', asyncHandler(controller.getRoster));
+adminApiRouter.get('/students/index', asyncHandler(controller.getRosterIndex));
 adminApiRouter.get('/students/export', asyncHandler(controller.exportRoster));
 adminApiRouter.get('/export/excel', asyncHandler(controller.exportSubmissions));
 

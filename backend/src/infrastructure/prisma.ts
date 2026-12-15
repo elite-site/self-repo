@@ -83,6 +83,7 @@ import {
   isProductionEnv,
 } from '../config/env';
 import { dbTimingStorage } from './dbTiming';
+import { notifyModelMutation } from './prismaMutationHook';
 export { dbTimingStorage };
 
 const DATABASE_URL = buildDatabaseUrl(env.DATABASE_URL_RAW);
@@ -151,6 +152,8 @@ function createPrismaClient(): PrismaClient {
       if (store) {
         store.dbDuration += duration;
       }
+
+      notifyModelMutation(params.model, params.action);
 
       return result;
     } catch (err: unknown) {

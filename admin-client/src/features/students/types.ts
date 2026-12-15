@@ -37,6 +37,11 @@ export interface SectionProgress {
   submitted: number;
 }
 
+export interface AdminStudentIndexResponse {
+  eventId: string;
+  data: Student[];
+}
+
 export interface StudentsResponse {
   eventId?: string;
   data: Student[];

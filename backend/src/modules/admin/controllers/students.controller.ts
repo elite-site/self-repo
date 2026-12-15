@@ -12,6 +12,21 @@ export async function getRoster(req: Request, res: Response): Promise<void> {
   res.json(result);
 }
 
+export async function getRosterIndex(req: Request, res: Response): Promise<void> {
+  res.setHeader('Cache-Control', 'private, max-age=0, must-revalidate');
+  const eventId = typeof req.query.eventId === 'string' ? req.query.eventId : undefined;
+  const cached = await adminService.getAdminStudentIndex(eventId);
+
+  res.setHeader('ETag', cached.etag);
+  if (req.headers['if-none-match'] === cached.etag) {
+    res.status(304).end();
+    return;
+  }
+
+  res.setHeader('Content-Type', 'application/json');
+  res.send(cached.body);
+}
+
 export async function exportRoster(req: Request, res: Response): Promise<void> {
   const eventId = ((req.query.eventId as string) || adminService.ACTIVE_EVENT_ID).trim();
   const { workbook, filename } = await adminService.exportRosterWorkbook(eventId);

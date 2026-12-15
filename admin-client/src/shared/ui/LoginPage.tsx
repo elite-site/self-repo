@@ -5,6 +5,7 @@ import { authApi } from '@/shared/api';
 import { AdminUser } from '@/types';
 import { KineticHeading, MorphActionButton, type MorphActionStatus } from '@/shared/motion';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
+import { BrandLogo } from './BrandLogo';
 import { MOTION_DURATIONS, MOTION_EASINGS } from '@/shared/lib/motion';
 
 export interface LoginPageProps {
@@ -82,20 +83,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
         {/* Left Editorial / Ops Brand Stage (Desktop split + compact mobile banner) */}
         <div className="lg:col-span-5 bg-surface-sunken/80 border-b lg:border-b-0 lg:border-r border-edge p-6 sm:p-8 flex flex-col justify-between gap-6">
           <div className="flex items-center justify-between lg:justify-start gap-3">
-            <picture className="flex items-center">
-              <source srcSet="/admin/elite-logo.webp" type="image/webp" />
-              <img
-                src="/admin/elite-logo.png"
-                alt="ELITE"
-                className="w-12 h-12 sm:w-14 sm:h-14 object-contain transition-transform duration-quick hover:scale-105"
-                onError={(e) => {
-                  const target = e.target as HTMLImageElement;
-                  if (!target.src.endsWith('/elite-logo.png')) {
-                    target.src = '/elite-logo.png';
-                  }
-                }}
-              />
-            </picture>
+            <BrandLogo
+              alt="ELITE"
+              size={56}
+              className="w-12 h-12 sm:w-14 sm:h-14 object-contain transition-transform duration-quick hover:scale-105"
+            />
             <SparkOpsMark reduced={shouldReduce} />
           </div>
 
