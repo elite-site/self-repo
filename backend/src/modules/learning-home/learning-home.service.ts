@@ -1,4 +1,5 @@
 import { TtlCache } from '../../utils/ttlCache';
+import { onPrismaModelMutation } from '../../infrastructure/prismaMutationHook';
 import { learningHomeRepository, LearningHomeRepository } from './learning-home.repository';
 import { coursesService, CoursesService } from '../learning-courses';
 import { progressService, ProgressService } from '../learning-progress';
@@ -12,6 +13,12 @@ interface CachedPublicRows {
 
 const FIVE_MIN_MS = 5 * 60 * 1000;
 const publicRowsCache = new TtlCache<CachedPublicRows>(FIVE_MIN_MS, 10);
+
+if (typeof onPrismaModelMutation === 'function') {
+  onPrismaModelMutation(['Course', 'Lesson'], () => {
+    publicRowsCache.clear();
+  });
+}
 
 export class LearningHomeService {
   constructor(

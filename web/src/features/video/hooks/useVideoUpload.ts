@@ -2,9 +2,13 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { videoApi } from '../api';
 import { profileApi } from '@/features/profile/api';
-import { resolveMediaUrl, UploadProgressInfo } from '@/shared/api';
+import { invalidateApiCache, resolveMediaUrl, UploadProgressInfo } from '@/shared/api';
 import { pauseNotificationPolling, resumeNotificationPolling } from '@/shared/api';
-import { SESSION_QUERY_KEY } from '@/shared/lib/queryClient';
+import {
+  ONBOARDING_QUERY_KEY,
+  PUBLIC_VIDEOS_QUERY_KEY,
+  SESSION_QUERY_KEY,
+} from '@/shared/lib/queryClient';
 import { StudentIntroVideo, StudentSubmission, UploadStats, VideoMeta } from '../types';
 import { useSession } from '@/context/SessionContext';
 import { useToast } from '@/shared/ui/Toast';
@@ -154,9 +158,12 @@ export function useVideoUpload() {
   }, [video?.id]);
 
   const syncRelatedCaches = () => {
+    invalidateApiCache();
     void queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
     void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     void queryClient.invalidateQueries({ queryKey: ['profile'] });
+    void queryClient.invalidateQueries({ queryKey: ONBOARDING_QUERY_KEY });
+    void queryClient.invalidateQueries({ queryKey: PUBLIC_VIDEOS_QUERY_KEY });
   };
 
   const handleTogglePublish = async (next: boolean) => {

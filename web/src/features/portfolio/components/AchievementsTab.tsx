@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Plus, Trophy, Trash2, Calendar, Pencil, FileText, Eye, ExternalLink } from 'lucide-react';
+import { invalidateApiCache } from '@/shared/api';
 import { portfolioApi } from '../api';
 import { Achievement } from '@/shared/types';
 import { useToast } from '@/shared/ui/Toast';
@@ -63,6 +65,7 @@ export const AchievementsTab: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<AchievementFilter>('all');
   const [previewItem, setPreviewItem] = useState<Achievement | null>(null);
 
+  const queryClient = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingAchievement, setEditingAchievement] = useState<Achievement | null>(null);
   const [saving, setSaving] = useState(false);
@@ -162,6 +165,9 @@ export const AchievementsTab: React.FC = () => {
       }
       setSaveSuccess(true);
       setModalOpen(false);
+      invalidateApiCache();
+      void queryClient.invalidateQueries({ queryKey: ['profile'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       void loadAchievements();
     } catch (err: unknown) {
       setModalError(
@@ -187,6 +193,9 @@ export const AchievementsTab: React.FC = () => {
     try {
       await portfolioApi.deleteAchievement(achievement.id);
       showToast('Achievement deleted.');
+      invalidateApiCache();
+      void queryClient.invalidateQueries({ queryKey: ['profile'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       void loadAchievements();
     } catch {
       showToast('We could not delete that achievement. Try again.', 'error');

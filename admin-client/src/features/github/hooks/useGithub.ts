@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { githubApi } from '../api/index';
-import { GithubOverview, GithubLog } from '../types';
+import { GithubOverview, GithubLog, isGithubSyncInProgress } from '../types';
 import type { MorphActionStatus } from '@/shared/motion';
 
 export const ADMIN_GITHUB_QUERY_KEY = ['admin', 'github'] as const;
@@ -16,6 +16,7 @@ function extractErrorMessage(err: unknown, fallback: string): string {
 }
 
 export const useGithub = () => {
+  const queryClient = useQueryClient();
   const [logFilter, setLogFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
   const [resyncingId, setResyncingId] = useState<string | null>(null);
@@ -35,6 +36,10 @@ export const useGithub = () => {
       };
     },
     placeholderData: (previous) => previous,
+    refetchInterval: (q) => {
+      const accounts = q.state.data?.overview?.accounts ?? [];
+      return accounts.some(isGithubSyncInProgress) ? 3000 : false;
+    },
   });
 
   useEffect(() => {
@@ -59,6 +64,8 @@ export const useGithub = () => {
         text: `Sync queued for ${studentName}: ${res?.status || 'Success'}`,
         type: 'success',
       });
+      void queryClient.invalidateQueries({ queryKey: ADMIN_GITHUB_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'student', studentId] });
       void query.refetch();
     } catch (err: unknown) {
       const msg = extractErrorMessage(err, 'Sync failed');
@@ -71,7 +78,7 @@ export const useGithub = () => {
   const handleBatchSync = async () => {
     const accounts = query.data?.overview?.accounts ?? [];
     const attentionAccounts = accounts.filter(
-      (a) => a.syncStatus === 'FAILED' || a.syncStatus === 'PENDING',
+      (a) => a.syncStatus === 'FAILED' || (a.syncStatus === 'IDLE' && !a.lastSyncedAt),
     );
     const targets = (attentionAccounts.length > 0 ? attentionAccounts : accounts).slice(0, 8);
 
@@ -98,6 +105,8 @@ export const useGithub = () => {
               : `Batch sync queued for ${succeeded} GitHub account${succeeded === 1 ? '' : 's'}.`,
           type: failed > 0 ? 'error' : 'success',
         });
+        void queryClient.invalidateQueries({ queryKey: ADMIN_GITHUB_QUERY_KEY });
+        void queryClient.invalidateQueries({ queryKey: ['admin', 'student'] });
         void query.refetch();
       } else {
         setBatchStatus('error');

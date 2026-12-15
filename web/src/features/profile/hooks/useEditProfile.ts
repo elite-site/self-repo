@@ -6,7 +6,7 @@ import { StudentProfile } from '../types';
 import { normalizeSocialLink, type SocialLinkKind } from '@/shared/utils/socialLinks';
 import { compressImageToWebP } from '@/shared/utils/cropImage';
 import { invalidateApiCache } from '@/shared/api';
-import { SESSION_QUERY_KEY } from '@/shared/lib/queryClient';
+import { ONBOARDING_QUERY_KEY, SESSION_QUERY_KEY } from '@/shared/lib/queryClient';
 import { useToast } from '@/shared/ui/Toast';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
 
@@ -166,6 +166,10 @@ export function useEditProfile(onPhotoChangeProp?: (newUrl: string | null) => vo
       invalidateApiCache();
       void queryClient.invalidateQueries({ queryKey: profileKeys.overview() });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: ONBOARDING_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: ['codechef'] });
+      void queryClient.invalidateQueries({ queryKey: ['github'] });
     } catch (err: unknown) {
       setActionError(extractApiErrorMessage(err, 'Failed to update profile.'));
       showToast('Failed to update profile.', 'error');
@@ -216,6 +220,7 @@ export function useEditProfile(onPhotoChangeProp?: (newUrl: string | null) => vo
         void queryClient.invalidateQueries({ queryKey: profileKeys.overview() });
         void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
         void queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
+        void queryClient.invalidateQueries({ queryKey: ONBOARDING_QUERY_KEY });
       }
     } catch (err: unknown) {
       setPhotoError(extractApiErrorMessage(err, 'Failed to upload photo.'));
@@ -247,6 +252,7 @@ export function useEditProfile(onPhotoChangeProp?: (newUrl: string | null) => vo
       void queryClient.invalidateQueries({ queryKey: profileKeys.overview() });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       void queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: ONBOARDING_QUERY_KEY });
     } catch (err: unknown) {
       setPhotoError(extractApiErrorMessage(err, 'Failed to remove photo.'));
     } finally {

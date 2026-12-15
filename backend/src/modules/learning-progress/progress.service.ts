@@ -13,6 +13,7 @@ import {
 } from './progress.types';
 import { mapCourseCard } from '../learning-courses/courses.mappers';
 import { TtlCache } from '../../utils/ttlCache';
+import { onPrismaModelMutation } from '../../infrastructure/prismaMutationHook';
 import { cacheService } from '../video-cache';
 import { r2Adapter } from '../../infrastructure/r2';
 import { env } from '../../config/env';
@@ -49,7 +50,16 @@ export class ProgressService {
 
   private readonly courseProgressCache = new TtlCache<number>(60 * 1000, 1000);
 
-  constructor(private repo: ProgressRepository = progressRepository) {}
+  constructor(private repo: ProgressRepository = progressRepository) {
+    if (typeof onPrismaModelMutation === 'function') {
+      onPrismaModelMutation(['Course', 'Lesson'], () => {
+        this.lessonMetadataCache.clear();
+      });
+      onPrismaModelMutation(['LessonProgress', 'Enrollment'], () => {
+        this.courseProgressCache.clear();
+      });
+    }
+  }
 
   clearCaches(): void {
     this.lessonMetadataCache.clear();

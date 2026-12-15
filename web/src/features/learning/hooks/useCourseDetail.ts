@@ -23,6 +23,7 @@ export function useEnrollCourseMutation(slugOrId?: string) {
       queryClient.invalidateQueries({ queryKey: ['learning', 'courses'] });
       queryClient.invalidateQueries({ queryKey: ['learning', 'home'] });
       queryClient.invalidateQueries({ queryKey: ['learning', 'my-learning'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });
 }

@@ -1,9 +1,12 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import { githubApi } from '../api';
 import { GithubStatusResponse } from '../types';
 import { useToast } from '@/shared/ui/Toast';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
+import { invalidateApiCache } from '@/shared/api';
+import { ONBOARDING_QUERY_KEY } from '@/shared/lib/queryClient';
 
 const MAX_SHOWCASE = 30;
 
@@ -16,6 +19,7 @@ export function useGithub() {
   const { showToast } = useToast();
   const confirm = useConfirm();
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [connecting, setConnecting] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -40,10 +44,29 @@ export function useGithub() {
       queryFn: () => githubApi.getGithubStatus(),
       staleTime: 60_000,
       refetchInterval: (query) => {
-        const status = query.state.data?.account?.syncStatus;
-        return status === 'RUNNING' || status === 'QUEUED' ? 3000 : false;
+        const d = query.state.data;
+        const status = d?.account?.syncStatus;
+        const initialPending = Boolean(d?.connected && !d?.account?.lastSyncedAt && status !== 'FAILED');
+        return status === 'RUNNING' || status === 'QUEUED' || initialPending ? 2500 : false;
       },
     });
+
+  // Force a fresh status fetch when returning from GitHub OAuth (?connected=1),
+  // bypassing any stale localStorage-persisted disconnected snapshot.
+  const handledConnectParamRef = useRef(false);
+  useEffect(() => {
+    if (searchParams.get('connected') !== '1' || handledConnectParamRef.current) return;
+    handledConnectParamRef.current = true;
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('connected');
+    setSearchParams(nextParams, { replace: true });
+    invalidateApiCache();
+    void queryClient.invalidateQueries({ queryKey: githubKeys.status() });
+    void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    void queryClient.invalidateQueries({ queryKey: ['profile'] });
+    void queryClient.invalidateQueries({ queryKey: ONBOARDING_QUERY_KEY });
+    void refetch();
+  }, [searchParams, setSearchParams, queryClient, refetch]);
 
   const nextSyncAllowedAt = statusData?.account?.nextSyncAllowedAt;
   const [now, setNow] = useState(() => Date.now());
@@ -102,7 +125,10 @@ export function useGithub() {
   }, [statusData, isShowcaseDirty, isSkillsDirty, editingSkills]);
 
   const syncStatus = statusData?.account?.syncStatus;
-  const isSyncActive = syncStatus === 'RUNNING' || syncStatus === 'QUEUED';
+  const isSyncActive =
+    syncStatus === 'RUNNING' ||
+    syncStatus === 'QUEUED' ||
+    Boolean(statusData?.connected && !statusData?.account?.lastSyncedAt && syncStatus !== 'FAILED');
 
   const prevSyncStatusRef = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -112,8 +138,10 @@ export function useGithub() {
 
     if (syncStatus === 'IDLE') {
       showToast('GitHub synchronization completed!', 'success');
+      invalidateApiCache();
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       void queryClient.invalidateQueries({ queryKey: ['profile'] });
+      void queryClient.invalidateQueries({ queryKey: ONBOARDING_QUERY_KEY });
     } else if (syncStatus === 'FAILED') {
       showToast(statusData?.account?.syncError || 'GitHub synchronization failed.', 'error');
     }
@@ -194,10 +222,19 @@ export function useGithub() {
       setInitialShowcaseIds([]);
       setSelectedSkillIds([]);
       setInitialSelectedSkillIds([]);
+      queryClient.setQueryData<GithubStatusResponse>(githubKeys.status(), {
+        connected: false,
+        account: null,
+        repos: [],
+        showcase: [],
+        skills: [],
+        showcasedSkillIds: [],
+      });
       showToast('GitHub disconnected successfully.');
-      await queryClient.invalidateQueries({ queryKey: githubKeys.status() });
+      invalidateApiCache();
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       void queryClient.invalidateQueries({ queryKey: ['profile'] });
+      void queryClient.invalidateQueries({ queryKey: ONBOARDING_QUERY_KEY });
     } catch (err: any) {
       const msg = err.response?.data?.message || 'Failed to disconnect GitHub.';
       showToast(msg, 'error');
@@ -234,8 +271,10 @@ export function useGithub() {
       await githubApi.updateShowcase(showcaseIds);
       setInitialShowcaseIds([...showcaseIds]);
       showToast('Showcase projects saved successfully!', 'success');
+      invalidateApiCache();
       await queryClient.invalidateQueries({ queryKey: githubKeys.status() });
       void queryClient.invalidateQueries({ queryKey: ['profile'] });
+      void queryClient.invalidateQueries({ queryKey: ONBOARDING_QUERY_KEY });
     } catch (err: any) {
       const msg = err.response?.data?.message || 'Failed to save showcase.';
       showToast(msg, 'error');
@@ -289,8 +328,10 @@ export function useGithub() {
       setInitialSelectedSkillIds([...selectedSkillIds]);
       setEditingSkills(false);
       showToast('Skill showcase updated successfully!', 'success');
+      invalidateApiCache();
       await queryClient.invalidateQueries({ queryKey: githubKeys.status() });
       void queryClient.invalidateQueries({ queryKey: ['profile'] });
+      void queryClient.invalidateQueries({ queryKey: ONBOARDING_QUERY_KEY });
     } catch (err: any) {
       const msg = err.response?.data?.message || 'Failed to update showcased skills.';
       showToast(msg, 'error');

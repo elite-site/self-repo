@@ -28,6 +28,7 @@ export const CodeChefPage: React.FC = () => {
     details,
     loading,
     detailsLoading,
+    initialSyncPending,
     error,
     actionError,
     cooldownText,
@@ -192,9 +193,16 @@ export const CodeChefPage: React.FC = () => {
         </BentoCard>
       </div>
 
-      {detailsLoading && !details && (
-        <div className="surface rounded-2xl border border-edge p-8 text-center text-sm text-ink-muted">
-          Loading rich CodeChef profile details...
+      {(detailsLoading || initialSyncPending) && (
+        <div className="surface flex items-center justify-center gap-3 rounded-2xl border border-edge p-8 text-center text-sm text-ink-muted">
+          <RefreshCw className="h-4 w-4 animate-spin text-brand" aria-hidden="true" />
+          <span>Syncing your CodeChef rating, contest history, and solved stats…</span>
+        </div>
+      )}
+
+      {status.status === 'ERROR' && status.lastError && (
+        <div className="rounded-2xl border border-status-rejected/30 bg-status-bg-rejected px-4 py-3 text-body-sm text-status-rejected">
+          CodeChef sync failed: {status.lastError}
         </div>
       )}
 

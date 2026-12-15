@@ -6,6 +6,23 @@ import type {
 } from './announcements.types';
 import * as repo from './announcements.repository';
 import { announcementActionUrl } from './announcements.schemas';
+import { onPrismaModelMutation } from '../../infrastructure/prismaMutationHook';
+
+/**
+ * In-memory cursor for the earliest `SCHEDULED` announcement timestamp:
+ * - `undefined`: unknown (check DB once)
+ * - `null`: confirmed zero scheduled announcements exist (skip DB ticks)
+ * - `number`: epoch ms of earliest due announcement (skip DB until due)
+ */
+let nextScheduledAtMs: number | null | undefined;
+
+export function resetScheduledAnnouncementCache(): void {
+  nextScheduledAtMs = undefined;
+}
+
+onPrismaModelMutation(['Announcement'], () => {
+  resetScheduledAnnouncementCache();
+});
 
 export function resolveAnnouncementTarget(input: {
   audience?: unknown;
@@ -123,6 +140,13 @@ export async function createAnnouncement(input: CreateAnnouncementInput) {
     publishedAt: isFutureScheduled ? null : (scheduledDate || new Date()),
   });
 
+  if (isFutureScheduled && scheduledDate) {
+    nextScheduledAtMs =
+      typeof nextScheduledAtMs === 'number'
+        ? Math.min(nextScheduledAtMs, scheduledDate.getTime())
+        : scheduledDate.getTime();
+  }
+
   if (!isFutureScheduled) {
     await deliverAnnouncementNotifications({
       id: announcement.id,
@@ -151,6 +175,7 @@ export async function publishAnnouncement(id: string) {
   const announcement = claimed.count > 0 ? await repo.findAnnouncementById(id) : existing;
 
   if (claimed.count > 0 && announcement) {
+    resetScheduledAnnouncementCache();
     await deliverAnnouncementNotifications({
       id: announcement.id,
       title: announcement.title,
@@ -171,6 +196,7 @@ export async function deleteAnnouncement(id: string) {
   }
 
   const [, deletedNotifications] = await repo.deleteAnnouncementWithNotifications(id);
+  resetScheduledAnnouncementCache();
 
   return {
     announcement,
@@ -179,6 +205,15 @@ export async function deleteAnnouncement(id: string) {
 }
 
 export async function processDueScheduledAnnouncements(): Promise<void> {
+  if (nextScheduledAtMs === undefined) {
+    const next = await repo.findNextScheduledAnnouncementAt();
+    nextScheduledAtMs = next?.scheduledAt ? next.scheduledAt.getTime() : null;
+  }
+
+  if (nextScheduledAtMs === null || Date.now() < nextScheduledAtMs) {
+    return;
+  }
+
   const due = await repo.findDueScheduledAnnouncements();
 
   for (const announcement of due) {
@@ -197,4 +232,7 @@ export async function processDueScheduledAnnouncements(): Promise<void> {
       targetSection: published.targetSection,
     });
   }
+
+  const remaining = await repo.findNextScheduledAnnouncementAt();
+  nextScheduledAtMs = remaining?.scheduledAt ? remaining.scheduledAt.getTime() : null;
 }

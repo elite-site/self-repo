@@ -297,10 +297,29 @@ export const GithubPage: React.FC = () => {
         </div>
 
         <div className="pt-2">
+          {account?.syncStatus === 'FAILED' && account.syncError && (
+            <div className="mb-4 rounded-xl border border-status-rejected/30 bg-status-bg-rejected px-4 py-3 text-body-sm text-status-rejected">
+              GitHub sync failed: {account.syncError}
+            </div>
+          )}
           {filteredRepos.length === 0 ? (
             <div className="surface rounded-2xl border border-edge px-4 py-12 text-center">
-              <Code2 className="mx-auto mb-2 h-10 w-10 text-ink-muted" aria-hidden="true" />
-              <p className="text-body-sm text-ink-secondary">No repositories match your filter.</p>
+              {isSyncActive && (statusData?.repos?.length ?? 0) === 0 ? (
+                <>
+                  <RefreshCw className="mx-auto mb-2 h-8 w-8 animate-spin text-brand" aria-hidden="true" />
+                  <p className="font-heading text-body-md font-semibold text-ink">
+                    Syncing your GitHub repositories &amp; skills…
+                  </p>
+                  <p className="mt-1 text-body-xs text-ink-muted">
+                    Fetching public repos, languages, and stars from GitHub. This usually takes a few seconds.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <Code2 className="mx-auto mb-2 h-10 w-10 text-ink-muted" aria-hidden="true" />
+                  <p className="text-body-sm text-ink-secondary">No repositories match your filter.</p>
+                </>
+              )}
             </div>
           ) : (
             <MasonryGrid cols={2}>

@@ -1,23 +1,51 @@
 import * as repo from '../students.repository';
 import { AppError } from '../../../utils/appError';
 import { logger } from '../../../utils/logger';
+import { TtlCache } from '../../../utils/ttlCache';
+import { onPrismaModelMutation } from '../../../infrastructure/prismaMutationHook';
+
+export interface CachedNotificationsPage {
+  items: any[];
+  total: number;
+  unreadCount: number;
+  hasMore: boolean;
+}
+
+/**
+ * Bounded per-student cache for `/api/student/notifications`.
+ * Automatically invalidated whenever any `Notification` row is created,
+ * marked read, dismissed, or deleted.
+ */
+export const studentNotificationsCache = new TtlCache<CachedNotificationsPage>(5 * 60_000, 300);
+
+export function clearStudentNotificationsCache(): void {
+  studentNotificationsCache.clear();
+}
+
+onPrismaModelMutation(['Notification'], () => {
+  clearStudentNotificationsCache();
+});
 
 export async function getNotifications(studentId: string, pagination: { limit: number; offset: number }) {
   try {
     const { limit, offset } = pagination;
-    const { items: notifications, total, unreadCount } = await repo.findNotificationsPaginated(studentId, limit, offset);
+    const cacheKey = `${studentId}:${limit}:${offset}`;
 
-    const items = notifications.map((n) => ({
-      ...n,
-      isRead: n.status === 'READ',
-    }));
+    return await studentNotificationsCache.wrap(cacheKey, async () => {
+      const { items: notifications, total, unreadCount } = await repo.findNotificationsPaginated(studentId, limit, offset);
 
-    return {
-      items,
-      total,
-      unreadCount,
-      hasMore: offset + items.length < total,
-    };
+      const items = notifications.map((n) => ({
+        ...n,
+        isRead: n.status === 'READ',
+      }));
+
+      return {
+        items,
+        total,
+        unreadCount,
+        hasMore: offset + items.length < total,
+      };
+    });
   } catch (err: any) {
     if (err instanceof AppError) throw err;
     logger.error(`[notifications.service:getNotifications] studentId=${studentId}:`, { error: err });
@@ -28,6 +56,7 @@ export async function getNotifications(studentId: string, pagination: { limit: n
 export async function markAllNotificationsRead(studentId: string) {
   try {
     await repo.markAllNotificationsAsRead(studentId);
+    clearStudentNotificationsCache();
     return { message: 'All marked as read' };
   } catch (err: any) {
     if (err instanceof AppError) throw err;
@@ -42,6 +71,7 @@ export async function markNotificationRead(id: string, studentId: string) {
     if (updated.count === 0) {
       throw new AppError('NOT_FOUND', 'Not found', 404);
     }
+    clearStudentNotificationsCache();
     return { message: 'Marked as read' };
   } catch (err: any) {
     if (err instanceof AppError) throw err;
@@ -56,6 +86,7 @@ export async function deleteNotification(id: string, studentId: string) {
     if (deleted.count === 0) {
       throw new AppError('NOT_FOUND', 'Notification not found', 404);
     }
+    clearStudentNotificationsCache();
     return { success: true, message: 'Notification deleted' };
   } catch (err: any) {
     if (err instanceof AppError) throw err;
@@ -67,6 +98,7 @@ export async function deleteNotification(id: string, studentId: string) {
 export async function deleteNotificationsByQuery(studentId: string, search: string) {
   try {
     const deleted = await repo.deleteNotificationsByQuery(studentId, search);
+    clearStudentNotificationsCache();
     return { success: true, count: deleted.count, message: `Deleted ${deleted.count} notification(s)` };
   } catch (err: any) {
     if (err instanceof AppError) throw err;

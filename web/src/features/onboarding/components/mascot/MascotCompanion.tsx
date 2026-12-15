@@ -39,7 +39,13 @@ interface RouteSparkContext {
 function resolveRouteContext(pathname: string, data: OnboardingData): RouteSparkContext {
   if (pathname.startsWith('/github')) {
     return {
-      mood: data.integrations.githubSyncStatus === 'SYNCING' ? 'syncing' : data.integrations.githubConnected ? 'impressed' : 'curious',
+      mood:
+        data.integrations.githubSyncStatus === 'QUEUED' ||
+        data.integrations.githubSyncStatus === 'RUNNING'
+          ? 'syncing'
+          : data.integrations.githubConnected
+            ? 'impressed'
+            : 'curious',
       step: 1,
       tip: data.integrations.githubConnected
         ? `${data.integrations.githubRepoCount} repos synced — showcase your strongest builds.`

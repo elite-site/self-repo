@@ -61,6 +61,7 @@ export const PublicResumeViewerPage: React.FC<PublicResumeViewerProps> = ({
   const shouldReduce = useReducedMotion();
   const { rollNo } = useParams<{ rollNo: string }>();
   const [resumeUrl, setResumeUrl] = useState<string | null>(null);
+  const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const [studentName, setStudentName] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -91,12 +92,26 @@ export const PublicResumeViewerPage: React.FC<PublicResumeViewerProps> = ({
               drivePreview ||
               res.viewUrl ||
               (res.id ? `/api/public/media/resume/${res.id}` : res.fileUrl);
+            const rawDownload =
+              (res.id ? `/api/public/media/resume/${res.id}` : null) ||
+              res.viewUrl ||
+              res.fileUrl ||
+              drivePreview;
             setResumeUrl(raw ? (raw.startsWith('http') ? raw : resolveMediaUrl(raw)) : null);
+            setDownloadUrl(
+              rawDownload
+                ? rawDownload.startsWith('http')
+                  ? rawDownload
+                  : resolveMediaUrl(rawDownload)
+                : null,
+            );
           } else {
             setResumeUrl(null);
+            setDownloadUrl(null);
           }
         } else {
           setResumeUrl(null);
+          setDownloadUrl(null);
         }
       })
       .catch((err: unknown) => {
@@ -107,9 +122,11 @@ export const PublicResumeViewerPage: React.FC<PublicResumeViewerProps> = ({
             : undefined;
         if (status === 404) {
           setResumeUrl(null);
+          setDownloadUrl(null);
           setError(null);
         } else {
           setResumeUrl(null);
+          setDownloadUrl(null);
           const msg = err instanceof Error ? err.message : undefined;
           setError(msg || 'We could not reach the server to load this resume.');
         }
@@ -146,8 +163,8 @@ export const PublicResumeViewerPage: React.FC<PublicResumeViewerProps> = ({
     !(window as Window & { MSStream?: unknown }).MSStream;
 
   const safeResumeHref = resumeUrl ? safeUrl(resumeUrl) : undefined;
-  const safeDownloadHref = resumeUrl
-    ? safeUrl(`${resumeUrl}${resumeUrl.includes('?') ? '&' : '?'}download=1`)
+  const safeDownloadHref = downloadUrl
+    ? safeUrl(`${downloadUrl}${downloadUrl.includes('?') ? '&' : '?'}download=1`)
     : undefined;
 
   const handleDownload = () => {

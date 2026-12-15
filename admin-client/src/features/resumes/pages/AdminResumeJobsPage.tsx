@@ -20,6 +20,10 @@ export const AdminResumeJobsPage: React.FC = () => {
       const res = await apiClient.get('/admin/api/resume/jobs');
       return res.data?.jobs || [];
     },
+    refetchInterval: (q) => {
+      const list = q.state.data || [];
+      return list.some((j) => j.status === 'QUEUED' || j.status === 'RENDERING') ? 3000 : false;
+    },
   });
 
   const jobs = query.data || [];

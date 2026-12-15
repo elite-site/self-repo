@@ -1,5 +1,6 @@
 import { env } from '../../config/env';
 import { TtlCache } from '../../utils/ttlCache';
+import { onPrismaModelMutation } from '../../infrastructure/prismaMutationHook';
 import { getAllowedSemesters } from '../resources';
 import {
   searchRepository,
@@ -18,6 +19,15 @@ import {
 
 const CATALOG_INDEX_TTL_MS = 60_000;
 const sharedCatalogCache = new TtlCache<SharedCatalogIndex>(CATALOG_INDEX_TTL_MS, 4);
+
+if (typeof onPrismaModelMutation === 'function') {
+  onPrismaModelMutation(
+    ['Course', 'Lesson', 'Event', 'Resource', 'Announcement', 'Student'],
+    () => {
+      sharedCatalogCache.clear();
+    },
+  );
+}
 
 const CATALOG_TYPES = new Set<SearchResultType>([
   'course',

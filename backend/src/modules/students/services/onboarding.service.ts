@@ -1,6 +1,7 @@
 import * as repo from '../students.repository';
 import { env, isTestEnv } from '../../../config/env';
 import { TtlCache } from '../../../utils/ttlCache';
+import { onPrismaModelMutation } from '../../../infrastructure/prismaMutationHook';
 import { AppError, NotFoundError } from '../../../utils/appError';
 import { logger } from '../../../utils/logger';
 import { clearPublicStudentCaches } from '../../public';
@@ -28,6 +29,13 @@ const MAX_README_EXCERPT_CHARS = 280;
 const SKILL_CATALOG_CACHE_TTL_MS = 10 * 60 * 1000;
 const skillCatalogCache = new TtlCache<SkillCatalogEntry[]>(SKILL_CATALOG_CACHE_TTL_MS, 4);
 const skillAliasCache = new TtlCache<SkillAliasEntry[]>(SKILL_CATALOG_CACHE_TTL_MS, 4);
+
+if (typeof onPrismaModelMutation === 'function') {
+  onPrismaModelMutation(['Skill', 'SkillSourceMap'], () => {
+    skillCatalogCache.clear();
+    skillAliasCache.clear();
+  });
+}
 
 export const ONBOARDING_INTEREST_DOMAINS = [
   'Web & Mobile',

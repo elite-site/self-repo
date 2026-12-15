@@ -275,6 +275,20 @@ export class GithubSyncService {
 
       writesCount = writes.length;
 
+      // Abort if the student disconnected or switched GitHub accounts while syncing.
+      const latestAccount = await repo.findGithubAccount(studentId);
+      if (!latestAccount || latestAccount.githubUserId !== account.githubUserId) {
+        logStatus = GithubSyncLogStatus.FAILED;
+        syncError = 'GitHub account disconnected or replaced during sync';
+        return {
+          status: logStatus,
+          reposSeen,
+          apiCalls,
+          writesCount: 0,
+          error: syncError,
+        };
+      }
+
       // Execute all pending writes in one batch transaction
       if (writes.length > 0) {
         await repo.commitGithubRepoWrites(writes);
@@ -325,10 +339,13 @@ export class GithubSyncService {
         syncError = err?.message || String(err);
       }
 
-      await repo.updateGithubAccountSyncState(studentId, {
-        syncStatus: GithubSyncStatus.FAILED,
-        syncError,
-      });
+      const stillSameAccount = await repo.findGithubAccount(studentId);
+      if (stillSameAccount && stillSameAccount.githubUserId === account.githubUserId) {
+        await repo.updateGithubAccountSyncState(studentId, {
+          syncStatus: GithubSyncStatus.FAILED,
+          syncError,
+        });
+      }
     } finally {
       // 6. Record log
       const rateStatus = githubApiService.getRateLimitStatus();

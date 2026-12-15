@@ -53,19 +53,56 @@ export async function findAccountByHandle(handle: string) {
 }
 
 export async function upsertAccount(studentId: string, handle: string, data: Prisma.CodeChefAccountCreateInput) {
-  return prisma.codeChefAccount.upsert({
-    where: { studentId },
-    create: data,
-    update: {
-      handle,
-      status: data.status,
-      verified: data.verified,
-      verifyCode: data.verifyCode,
-      verifyCodeExpiresAt: data.verifyCodeExpiresAt,
-      lastSyncedAt: data.lastSyncedAt,
-      lastError: data.lastError,
-    },
-  });
+  const run = async (db: typeof prisma | Prisma.TransactionClient) => {
+    const existing = await db.codeChefAccount.findUnique({
+      where: { studentId },
+      select: { id: true, handle: true },
+    });
+
+    const handleChanged =
+      Boolean(existing) && existing!.handle.toLowerCase() !== handle.toLowerCase();
+
+    if (handleChanged && existing) {
+      await db.codeChefProfileData.deleteMany({ where: { accountId: existing.id } });
+    }
+
+    return db.codeChefAccount.upsert({
+      where: { studentId },
+      create: data,
+      update: {
+        handle,
+        status: data.status,
+        verified: data.verified,
+        verifyCode: data.verifyCode,
+        verifyCodeExpiresAt: data.verifyCodeExpiresAt,
+        lastSyncedAt: data.lastSyncedAt,
+        lastError: data.lastError,
+        ...(handleChanged
+          ? {
+              displayName: null,
+              avatarUrl: null,
+              country: null,
+              institution: null,
+              currentRating: null,
+              maxRating: null,
+              stars: null,
+              globalRank: null,
+              topPercentage: null,
+              totalSolved: null,
+              totalContests: null,
+              totalActiveDays: null,
+              currentStreak: null,
+              longestStreak: null,
+              badgesCount: null,
+            }
+          : {}),
+      },
+    });
+  };
+
+  return typeof prisma.$transaction === 'function'
+    ? prisma.$transaction((tx) => run(tx))
+    : run(prisma);
 }
 
 export async function updateAccount(id: string, data: Prisma.CodeChefAccountUpdateInput) {

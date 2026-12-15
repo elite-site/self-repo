@@ -4,6 +4,8 @@ import { resumeApi } from '../api';
 import { ResumeData } from '../types';
 import { useToast } from '@/shared/ui/Toast';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
+import { invalidateApiCache } from '@/shared/api';
+import { ONBOARDING_QUERY_KEY } from '@/shared/lib/queryClient';
 
 export const resumeKeys = {
   all: ['resume'] as const,
@@ -52,9 +54,11 @@ export function useResume() {
       await resumeApi.deleteResume();
       queryClient.setQueryData<ResumeData | null>(resumeKeys.detail(), null);
       setUploadSuccess(false);
+      invalidateApiCache();
       void queryClient.invalidateQueries({ queryKey: resumeKeys.detail() });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       void queryClient.invalidateQueries({ queryKey: ['profile'] });
+      void queryClient.invalidateQueries({ queryKey: ONBOARDING_QUERY_KEY });
       showToast('Resume deleted.');
     } catch (err: any) {
       const notice = err?.response?.data?.message || 'Could not delete your resume. Please try again.';
@@ -94,9 +98,11 @@ export function useResume() {
       await resumeApi.uploadResume(formData);
       setUploadSuccess(true);
       showToast('Resume uploaded successfully!');
+      invalidateApiCache();
       await refetch();
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       void queryClient.invalidateQueries({ queryKey: ['profile'] });
+      void queryClient.invalidateQueries({ queryKey: ONBOARDING_QUERY_KEY });
     } catch (err: any) {
       const notice = err?.response?.data?.message || 'Upload failed. Please try again.';
       setActionError(notice);

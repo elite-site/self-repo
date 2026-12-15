@@ -1,6 +1,7 @@
 import React from 'react';
 import { CheckCircle2, AlertCircle, GitBranch, ShieldCheck, RefreshCw } from 'lucide-react';
 import { useGithub } from '../hooks/useGithub';
+import { isGithubAccountSynced } from '../types';
 import { GithubMetricsCards } from '../components/GithubMetricsCards';
 import { GithubAccountsTable } from '../components/GithubAccountsTable';
 import { GithubSyncLogsTable } from '../components/GithubSyncLogsTable';
@@ -25,9 +26,9 @@ export const AdminGithubPage: React.FC = () => {
   } = useGithub();
 
   const accounts = overview.accounts || [];
-  const activeSyncs = accounts.filter((a) => a.syncStatus === 'COMPLETED').length;
+  const activeSyncs = accounts.filter(isGithubAccountSynced).length;
   const syncErrors = accounts.filter((a) => a.syncStatus === 'FAILED').length;
-  const syncRate = overview.total > 0 ? Math.round((activeSyncs / overview.total) * 100) : 100;
+  const syncRate = accounts.length > 0 ? Math.round((activeSyncs / accounts.length) * 100) : 100;
 
   return (
     <div className="space-y-8">

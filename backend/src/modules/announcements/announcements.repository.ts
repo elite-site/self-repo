@@ -64,6 +64,14 @@ export async function findDueScheduledAnnouncements() {
   });
 }
 
+export async function findNextScheduledAnnouncementAt() {
+  return prisma.announcement.findFirst({
+    where: { status: 'SCHEDULED' },
+    orderBy: { scheduledAt: 'asc' },
+    select: { scheduledAt: true },
+  });
+}
+
 export async function claimScheduledAnnouncement(id: string) {
   return prisma.announcement.updateMany({
     where: { id, status: 'SCHEDULED' },

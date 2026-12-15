@@ -272,6 +272,14 @@ export class GithubAccountService {
       }
     }
 
+    const serializedRepos = repos.map((r) => ({
+      ...r,
+      githubRepoId: String(r.githubRepoId),
+      stargazersCount: r.stars ?? 0,
+    }));
+
+    const totalStarsCount = serializedRepos.reduce((sum, r) => sum + (r.stars || 0), 0);
+
     const serializedAccount = {
       id: account.id,
       studentId: account.studentId,
@@ -284,12 +292,9 @@ export class GithubAccountService {
       syncStatus: account.syncStatus,
       syncError: account.syncError,
       manualSyncCountToday: dailyCount,
+      publicReposCount: serializedRepos.length,
+      totalStarsCount,
     };
-
-    const serializedRepos = repos.map((r) => ({
-      ...r,
-      githubRepoId: String(r.githubRepoId),
-    }));
 
     const showcasedRepos = serializedRepos
       .filter((r) => r.isShowcased)

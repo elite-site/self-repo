@@ -28,7 +28,10 @@ export function useSubmitQuizMutation(quizId?: string) {
         queryClient.invalidateQueries({ queryKey: ['learning', 'quiz', quizId] });
         queryClient.invalidateQueries({ queryKey: ['learning', 'quiz-attempts', quizId] });
       }
+      queryClient.invalidateQueries({ queryKey: ['learning', 'courses'] });
       queryClient.invalidateQueries({ queryKey: ['learning', 'home'] });
+      queryClient.invalidateQueries({ queryKey: ['learning', 'my-learning'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });
 }

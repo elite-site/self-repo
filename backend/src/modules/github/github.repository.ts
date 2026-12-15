@@ -156,48 +156,74 @@ export function findGithubAccountByUserId(githubUserId: bigint) {
   return prisma.githubAccount.findUnique({ where: { githubUserId } });
 }
 
-export function upsertConnectedGithubAccount(params: {
+async function clearStudentGithubArtifacts(
+  db: typeof prisma | Prisma.TransactionClient,
+  studentId: string,
+): Promise<void> {
+  await db.project.updateMany({
+    where: { studentId, githubRepoId: { not: null } },
+    data: { githubRepoId: null },
+  });
+
+  await db.githubStudentSkill.deleteMany({ where: { studentId } });
+  await db.githubRepo.deleteMany({ where: { studentId } });
+}
+
+export async function upsertConnectedGithubAccount(params: {
   studentId: string;
   githubUserId: bigint;
   login: string;
   avatarUrl: string | null;
 }) {
   const { studentId, githubUserId, login, avatarUrl } = params;
-  return prisma.githubAccount.upsert({
-    where: { studentId },
-    update: {
-      githubUserId,
-      login,
-      avatarUrl,
-      syncStatus: 'QUEUED',
-      syncError: null,
-    },
-    create: {
-      studentId,
-      githubUserId,
-      login,
-      avatarUrl,
-      syncStatus: 'QUEUED',
-    },
-  });
+  const run = async (db: typeof prisma | Prisma.TransactionClient) => {
+    const existing = await db.githubAccount.findUnique({
+      where: { studentId },
+      select: { githubUserId: true },
+    });
+
+    // If replacing one GitHub account with a different GitHub identity, wipe
+    // the previous account's repos & derived skills so they cannot bleed over.
+    if (existing && existing.githubUserId !== githubUserId) {
+      await clearStudentGithubArtifacts(db, studentId);
+    }
+
+    return db.githubAccount.upsert({
+      where: { studentId },
+      update: {
+        githubUserId,
+        login,
+        avatarUrl,
+        lastSyncedAt: null,
+        nextSyncAllowedAt: null,
+        syncStatus: 'QUEUED',
+        syncError: null,
+      },
+      create: {
+        studentId,
+        githubUserId,
+        login,
+        avatarUrl,
+        syncStatus: 'QUEUED',
+      },
+    });
+  };
+
+  return typeof prisma.$transaction === 'function'
+    ? prisma.$transaction((tx) => run(tx), { maxWait: 2000, timeout: 5000 })
+    : run(prisma);
 }
 
 export function updateGithubAccountSyncState(
   studentId: string,
   data: Prisma.GithubAccountUncheckedUpdateInput,
 ) {
-  return prisma.githubAccount.update({ where: { studentId }, data });
+  return prisma.githubAccount.updateMany({ where: { studentId }, data });
 }
 
 export async function deleteGithubConnection(studentId: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
-    await tx.project.updateMany({
-      where: { studentId, githubRepoId: { not: null } },
-      data: { githubRepoId: null },
-    });
-
-    await tx.githubStudentSkill.deleteMany({ where: { studentId } });
-    await tx.githubRepo.deleteMany({ where: { studentId } });
+    await clearStudentGithubArtifacts(tx, studentId);
     await tx.githubAccount.deleteMany({ where: { studentId } });
     await tx.githubOAuthState.deleteMany({ where: { studentId } });
   }, { maxWait: 2000, timeout: 5000 });

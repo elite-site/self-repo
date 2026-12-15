@@ -3,9 +3,11 @@ import { QueryClient } from '@tanstack/react-query';
 import {
   CACHE_STORAGE_KEY,
   SESSION_QUERY_KEY,
+  clearPersistedQueryCache,
   restoreQueryCache,
   setupQueryCachePersistence,
 } from '../queryClient';
+import { cachedFetch } from '@/shared/api/client';
 import { TOKEN_STORAGE_KEY } from '@/shared/utils/sessionBootstrap';
 
 describe('queryClient session cache persistence', () => {
@@ -85,5 +87,16 @@ describe('queryClient session cache persistence', () => {
     restoreQueryCache(client);
     expect(client.getQueryData(SESSION_QUERY_KEY)).toBeUndefined();
     vi.useRealTimers();
+  });
+
+  it('clearPersistedQueryCache also clears in-memory API cachedFetch responses', async () => {
+    const fetcher = vi.fn().mockResolvedValueOnce('first').mockResolvedValueOnce('second');
+    expect(await cachedFetch('events', 30_000, fetcher)).toBe('first');
+    expect(await cachedFetch('events', 30_000, fetcher)).toBe('first');
+    expect(fetcher).toHaveBeenCalledTimes(1);
+
+    clearPersistedQueryCache();
+    expect(await cachedFetch('events', 30_000, fetcher)).toBe('second');
+    expect(fetcher).toHaveBeenCalledTimes(2);
   });
 });

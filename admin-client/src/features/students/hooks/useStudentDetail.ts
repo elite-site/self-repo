@@ -81,6 +81,7 @@ export const useStudentDetail = (studentId: string) => {
       showToast('Change request sent.');
       setRequestModal(null);
       setRequestNote('');
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'moderation'] });
       await loadStudent();
     } catch (err: any) {
       showToast(err?.response?.data?.message || 'Failed to request changes.');
@@ -115,6 +116,7 @@ export const useStudentDetail = (studentId: string) => {
       showToast('Item deleted.');
       setDeleteModal(null);
       setDeleteReason('');
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'moderation'] });
       await loadStudent();
     } catch (err: any) {
       showToast(err?.response?.data?.message || 'Failed to delete item.');

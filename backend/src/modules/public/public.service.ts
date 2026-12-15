@@ -1,17 +1,18 @@
 import * as repo from './public.repository';
 import { TtlCache } from '../../utils/ttlCache';
+import { onPrismaModelMutation } from '../../infrastructure/prismaMutationHook';
 import { driveService } from '../media';
 import { isInternalEvent } from '../../config/constants';
 import { AppError } from '../../utils/appError';
 
 export const mediaDriveIdCache = new TtlCache<string>(300_000, 1000);
 export const videoFileIdCache = new TtlCache<string>(300_000, 500);
-export const videoListCache = new TtlCache<{ items: unknown[]; total: number }>(30_000, 50);
+export const videoListCache = new TtlCache<{ items: unknown[]; total: number }>(2 * 60_000, 50);
 
-export const studentListCache = new TtlCache<unknown>(20_000, 100);
-export const studentProfileCache = new TtlCache<any>(30_000, 200);
-export const skillsCache = new TtlCache<unknown>(300_000, 4);
-export const studentIndexCache = new TtlCache<{ body: string; etag: string }>(60_000, 5);
+export const studentListCache = new TtlCache<unknown>(2 * 60_000, 100);
+export const studentProfileCache = new TtlCache<any>(2 * 60_000, 200);
+export const skillsCache = new TtlCache<unknown>(5 * 60_000, 4);
+export const studentIndexCache = new TtlCache<{ body: string; etag: string }>(5 * 60_000, 5);
 
 export const clearVideoListCache = (): void => videoListCache.clear();
 
@@ -21,6 +22,31 @@ export const clearPublicStudentCaches = (): void => {
   skillsCache.clear();
   studentIndexCache.clear();
 };
+
+onPrismaModelMutation(['IntroVideo'], clearVideoListCache);
+onPrismaModelMutation(
+  ['StudentProfile', 'Resume', 'Certificate', 'Achievement', 'IntroVideo'],
+  () => mediaDriveIdCache.clear(),
+);
+onPrismaModelMutation(['IntroVideo', 'Submission'], () => videoFileIdCache.clear());
+onPrismaModelMutation(
+  [
+    'Student',
+    'StudentProfile',
+    'Skill',
+    'StudentSkill',
+    'IntroVideo',
+    'Project',
+    'Achievement',
+    'Certificate',
+    'Resume',
+    'GithubAccount',
+    'GithubRepo',
+    'GithubStudentSkill',
+    'CodeChefAccount',
+  ],
+  clearPublicStudentCaches,
+);
 
 export function invalidateMediaDriveIdCache(type: string, id: string): void {
   mediaDriveIdCache.delete(`${type}:${id}`);

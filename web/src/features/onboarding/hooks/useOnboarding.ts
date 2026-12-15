@@ -35,6 +35,9 @@ const RELATED_QUERY_KEYS = [
   ['dashboard'],
   ['profile'],
   ['github'],
+  ['codechef'],
+  ['resume'],
+  ['video'],
 ] as const;
 
 export interface GithubSyncOutcome {
@@ -227,8 +230,11 @@ export function useOnboarding(
 
         const syncRunning =
           summary.syncStatus === 'RUNNING' || summary.syncStatus === 'QUEUED';
+        const syncFailed = summary.syncStatus === 'FAILED';
         const landedData =
-          summary.connected && !syncRunning && (summary.repoCount > 0 || attempt >= 2);
+          summary.connected &&
+          !syncRunning &&
+          (syncFailed || summary.repoCount > 0 || Boolean(summary.lastSyncedAt));
 
         if (landedData || attempt >= GITHUB_POLL_MAX_ATTEMPTS) {
           await finishSync();

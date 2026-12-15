@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { notificationsApi } from '../api';
 import { Notification, NotificationFilterType } from '../types';
 import { getNotificationDestination, navigateToNotification } from '@/shared/utils/notificationRouting';
+import { UNREAD_COUNT_QUERY_KEY } from '@/shared/lib/queryClient';
 import { useToast } from '@/shared/ui/Toast';
 
 export const notificationKeys = {
@@ -82,18 +83,28 @@ export function useNotifications() {
     }
   };
 
-  const syncBadgeAndDashboard = () => {
-    void queryClient.invalidateQueries({ queryKey: ['student', 'notifications', 'unread-count'] });
-    void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+  const syncBadgeAndDashboard = (nextUnreadCount: number) => {
+    queryClient.setQueryData<{ unreadCount?: number }>(UNREAD_COUNT_QUERY_KEY, {
+      unreadCount: nextUnreadCount,
+    });
+    void queryClient.invalidateQueries({ queryKey: ['dashboard'], refetchType: 'active' });
   };
 
   const handleMarkAllRead = async () => {
     setMarkingAll(true);
     try {
       await notificationsApi.markAllNotificationsRead();
+      queryClient.setQueryData<NotificationsPageData>(notificationKeys.list(), (prev) =>
+        prev
+          ? {
+              ...prev,
+              items: prev.items.map((n) => ({ ...n, isRead: true, status: 'READ' })),
+              unreadCount: 0,
+            }
+          : prev,
+      );
       setExtraNotifs((prev) => prev.map((n) => ({ ...n, isRead: true, status: 'READ' })));
-      await loadNotifications(true);
-      syncBadgeAndDashboard();
+      syncBadgeAndDashboard(0);
       showToast('All notifications marked as read.');
     } catch {
       showToast('Failed to mark all as read.', 'error');
@@ -105,6 +116,7 @@ export function useNotifications() {
   const handleMarkSingleRead = async (id: string) => {
     try {
       await notificationsApi.markNotificationRead(id);
+      const nextUnread = Math.max(0, unreadCount - 1);
       queryClient.setQueryData<NotificationsPageData>(notificationKeys.list(), (prev) => {
         if (!prev) return prev;
         return {
@@ -116,7 +128,7 @@ export function useNotifications() {
       setExtraNotifs((prev) =>
         prev.map((n) => (n.id === id ? { ...n, isRead: true, status: 'READ' } : n)),
       );
-      syncBadgeAndDashboard();
+      syncBadgeAndDashboard(nextUnread);
     } catch {
       // Non-fatal: notification state refresh failure
     }
@@ -125,6 +137,7 @@ export function useNotifications() {
   const handleDeleteNotification = async (id: string) => {
     const target = notifs.find((n) => n.id === id);
     const wasUnread = Boolean(target && !target.isRead && target.status !== 'READ');
+    const nextUnread = wasUnread ? Math.max(0, unreadCount - 1) : unreadCount;
     queryClient.setQueryData<NotificationsPageData>(notificationKeys.list(), (prev) =>
       prev
         ? {
@@ -138,7 +151,7 @@ export function useNotifications() {
 
     try {
       await notificationsApi.deleteNotification(id);
-      syncBadgeAndDashboard();
+      syncBadgeAndDashboard(nextUnread);
       showToast('Notification deleted.');
     } catch {
       showToast('Failed to delete notification.', 'error');

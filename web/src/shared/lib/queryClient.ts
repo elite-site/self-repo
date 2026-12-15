@@ -1,4 +1,5 @@
 import { QueryClient, QueryCache, MutationCache, dehydrate, hydrate } from '@tanstack/react-query';
+import { invalidateApiCache } from '@/shared/api/client';
 import { hasStoredToken } from '@/shared/utils/sessionBootstrap';
 
 /**
@@ -32,6 +33,7 @@ export const CACHE_STORAGE_KEY = 'elite_query_cache_v1';
 const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 export function clearPersistedQueryCache(): void {
+  invalidateApiCache();
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.removeItem(CACHE_STORAGE_KEY);

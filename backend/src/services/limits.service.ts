@@ -2,6 +2,7 @@ import { findPortalSettingByKey } from '../modules/admin/repositories/settings.r
 import { env, getMaxVideoSizeHardCapMb, isTestEnv } from '../config/env';
 import { logger } from '../utils/logger';
 import { TtlCache } from '../utils/ttlCache';
+import { onPrismaModelMutation } from '../infrastructure/prismaMutationHook';
 
 /**
  * Portal-wide operational limits.
@@ -19,11 +20,13 @@ import { TtlCache } from '../utils/ttlCache';
  */
 export const VIDEO_SIZE_SETTING_KEY = 'max_video_size_mb';
 
-const limitsCache = new TtlCache<number>(60 * 1000, 10);
+const limitsCache = new TtlCache<number>(10 * 60 * 1000, 10);
 
 export function clearLimitsCache(): void {
   limitsCache.clear();
 }
+
+onPrismaModelMutation(['PortalSettings'], clearLimitsCache);
 
 /** Hard ceiling on an upload body, independent of the configured limit. */
 export function getMaxVideoHardCapMb(): number {

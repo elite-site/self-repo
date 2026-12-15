@@ -1,5 +1,6 @@
 import { AppError } from '../../utils/appError';
 import { logger } from '../../utils/logger';
+import { isTestEnv } from '../../config/env';
 import * as repo from './codechef.repository';
 import { executeSync } from './services/codechef.sync.service';
 import { CODECHEF_LIMITS, extractCodeChefHandle } from './codechef.constants';
@@ -181,6 +182,8 @@ export async function connect(studentId: string, rawHandle: string): Promise<Cod
     verifiedAt: new Date(),
     verifyCode: null,
     verifyCodeExpiresAt: null,
+    lastSyncedAt: null,
+    lastError: null,
     status: 'CONNECTED',
   });
 
@@ -188,8 +191,18 @@ export async function connect(studentId: string, rawHandle: string): Promise<Cod
   const canonicalUrl = `https://www.codechef.com/users/${handle}`;
   await repo.updateProfileCodeChefUrl(studentId, canonicalUrl);
 
-  // Trigger non-blocking initial sync
-  void executeSync(account.id, handle, 'CONNECT');
+  // Run initial sync; await briefly in production so connect() returns populated
+  // stats immediately when upstream responds quickly, without blocking slow calls.
+  const syncPromise = executeSync(account.id, handle, 'CONNECT').catch((err) => {
+    logger.warn(`[CodeChefService] Initial connect sync failed for handle=${handle}:`, { err });
+  });
+
+  if (!isTestEnv()) {
+    await Promise.race([
+      syncPromise,
+      new Promise<void>((resolve) => setTimeout(resolve, 5000)),
+    ]);
+  }
 
   return getStatus(studentId, true);
 }
@@ -340,6 +353,8 @@ export async function adminUnlink(studentId: string) {
   const account = await repo.findAccountByStudentId(studentId);
   if (!account) throw new AppError('NOT_FOUND', 'Student has no CodeChef account connected', 404);
   await repo.deleteAccountByStudentId(studentId);
+  // Clear profile link as well so getStatus does not immediately re-link it.
+  await repo.updateProfileCodeChefUrl(studentId, null);
   return { success: true, message: 'Account unlinked by administrator' };
 }
 

@@ -212,10 +212,25 @@ export async function streamPublicMedia(
       req.headers.range,
     );
 
-    res.setHeader('Content-Type', mimeType || 'application/octet-stream');
+    const effectiveMime = mimeType || 'application/octet-stream';
+    res.setHeader('Content-Type', effectiveMime);
     res.setHeader('Accept-Ranges', 'bytes');
     res.setHeader('Cache-Control', 'private, max-age=3600');
     res.setHeader('ETag', etag);
+
+    if (req.query.download === '1' || req.query.download === 'true') {
+      const safeExt = effectiveMime.includes('pdf')
+        ? '.pdf'
+        : effectiveMime.includes('webp')
+        ? '.webp'
+        : effectiveMime.includes('png')
+        ? '.png'
+        : effectiveMime.includes('jpeg') || effectiveMime.includes('jpg')
+        ? '.jpg'
+        : '';
+      const safeName = `${type}-${fileId}`.replace(/[^a-zA-Z0-9._-]/g, '_');
+      res.setHeader('Content-Disposition', `attachment; filename="${safeName}${safeExt}"`);
+    }
 
     if (contentRange) {
       res.setHeader('Content-Range', `bytes ${contentRange.start}-${contentRange.end}/${contentRange.total}`);

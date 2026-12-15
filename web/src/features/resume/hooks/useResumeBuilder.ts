@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { invalidateApiCache } from '@/shared/api';
+import { ONBOARDING_QUERY_KEY } from '@/shared/lib/queryClient';
 import { useToast } from '@/shared/ui/Toast';
 import { resumeBuilderApi } from '../api';
 import type { ResumeJobDTO } from '../api';
@@ -113,6 +116,7 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
   const [job, setJob] = useState<ResumeJobDTO | null>(null);
   const [jobLoading, setJobLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
   const { showToast } = useToast();
 
   const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -295,6 +299,14 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
     };
   }, []);
 
+  const invalidateShowcaseResumeCaches = useCallback(() => {
+    invalidateApiCache();
+    void queryClient.invalidateQueries({ queryKey: ['resume'] });
+    void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    void queryClient.invalidateQueries({ queryKey: ['profile'] });
+    void queryClient.invalidateQueries({ queryKey: ONBOARDING_QUERY_KEY });
+  }, [queryClient]);
+
   const adoptGenerated = useCallback(async (): Promise<void> => {
     if (!job?.id) return;
     setJobLoading(true);
@@ -302,12 +314,13 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
       await resumeBuilderApi.adoptJob(job.id);
       showToast('Saved as your official showcase resume.');
       setJob((prev) => prev ? { ...prev, status: 'DONE', adoptedAt: new Date().toISOString() } : prev);
+      invalidateShowcaseResumeCaches();
     } catch {
       showToast('Could not save this resume as your showcase resume.', 'error');
     } finally {
       setJobLoading(false);
     }
-  }, [job?.id, showToast]);
+  }, [job?.id, showToast, invalidateShowcaseResumeCaches]);
 
   const discardGenerated = useCallback(async (): Promise<void> => {
     if (!job?.id) return;
@@ -316,12 +329,13 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
       await resumeBuilderApi.discardJob(job.id);
       showToast('Generated resume removed. A copy was emailed when possible.');
       setJob(null);
+      invalidateShowcaseResumeCaches();
     } catch {
       showToast('Could not remove the generated resume.', 'error');
     } finally {
       setJobLoading(false);
     }
-  }, [job?.id, showToast]);
+  }, [job?.id, showToast, invalidateShowcaseResumeCaches]);
 
   return {
     step, data, setData, drafts, loading, saving, job, jobLoading,

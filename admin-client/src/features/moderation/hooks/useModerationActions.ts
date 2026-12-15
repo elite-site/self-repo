@@ -18,6 +18,17 @@ const ACTION_TO_STATUS: Record<NonNullable<ModerationDecisionData['action']>, st
   hide: 'HIDDEN',
 };
 
+function invalidateVisitedStudentDetail(
+  queryClient: ReturnType<typeof useQueryClient>,
+  studentId: string | undefined,
+): void {
+  if (!studentId) return;
+  const detailKey = ['admin', 'student', studentId] as const;
+  if (queryClient.getQueryData(detailKey) !== undefined) {
+    void queryClient.invalidateQueries({ queryKey: detailKey });
+  }
+}
+
 export function useModerationDecisionMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -43,6 +54,7 @@ export function useModerationDecisionMutation() {
           : prev,
       );
 
+      invalidateVisitedStudentDetail(queryClient, target?.studentId);
       if (type === 'videos' && target) {
         patchCachedStudentIndex(
           queryClient,
@@ -75,6 +87,7 @@ export function useModerationVisibilityMutation() {
         prev ? prev.map((item) => (item.id === id ? { ...item, isPublic } : item)) : prev,
       );
 
+      invalidateVisitedStudentDetail(queryClient, target?.studentId);
       if (type === 'videos' && target) {
         patchCachedStudentIndex(
           queryClient,
@@ -103,6 +116,7 @@ export function useDeleteModerationItemMutation() {
         prev ? prev.filter((item) => item.id !== id) : prev,
       );
 
+      invalidateVisitedStudentDetail(queryClient, target?.studentId);
       if (type === 'videos' && target) {
         patchCachedStudentIndex(
           queryClient,

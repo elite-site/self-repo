@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Plus, FileText, Trash2, ExternalLink, Globe, EyeOff, Eye } from 'lucide-react';
 import { portfolioApi } from '../api';
-import { resolveMediaUrl } from '@/shared/api';
+import { invalidateApiCache, resolveMediaUrl } from '@/shared/api';
 import { Certificate } from '@/shared/types';
 import { useToast } from '@/shared/ui/Toast';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
@@ -63,6 +64,7 @@ export const CertificatesTab: React.FC = () => {
   const [filter, setFilter] = useState<CertificateFilter>('all');
   const [previewCert, setPreviewCert] = useState<Certificate | null>(null);
 
+  const queryClient = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadSuccess, setUploadSuccess] = useState(false);
@@ -131,6 +133,9 @@ export const CertificatesTab: React.FC = () => {
       setModalOpen(false);
       showToast(`${title.trim()} added.`);
       void celebrate('success');
+      invalidateApiCache();
+      void queryClient.invalidateQueries({ queryKey: ['profile'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       void loadCertificates();
     } catch (err: unknown) {
       setModalError(
@@ -156,6 +161,9 @@ export const CertificatesTab: React.FC = () => {
     try {
       await portfolioApi.deleteCertificate(certificate.id);
       showToast('Certificate deleted.');
+      invalidateApiCache();
+      void queryClient.invalidateQueries({ queryKey: ['profile'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       void loadCertificates();
     } catch {
       showToast('We could not delete that certificate. Try again.', 'error');
@@ -170,6 +178,8 @@ export const CertificatesTab: React.FC = () => {
 
     try {
       await portfolioApi.setCertificatePublic(id, newIsPublic);
+      invalidateApiCache();
+      void queryClient.invalidateQueries({ queryKey: ['profile'] });
     } catch (err: unknown) {
       setCertificates((prev) =>
         prev.map((c) => (c.id === id ? { ...c, isPublic: !newIsPublic } : c)),

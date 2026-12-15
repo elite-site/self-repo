@@ -1,16 +1,30 @@
+export type GithubAccountSyncStatus = 'IDLE' | 'QUEUED' | 'RUNNING' | 'FAILED';
+
 export interface GithubAccount {
   id: string;
   studentId: string;
   login: string;
   reposCount: number;
   showcasedCount: number;
-  syncStatus: 'COMPLETED' | 'FAILED' | 'SYNCING' | 'PENDING';
+  syncStatus: GithubAccountSyncStatus;
   syncError?: string | null;
   lastSyncedAt?: string | null;
   student?: {
     name: string;
     rollNo: string;
   };
+}
+
+export function isGithubAccountSynced(
+  account: Pick<GithubAccount, 'syncStatus' | 'lastSyncedAt'>,
+): boolean {
+  return account.syncStatus === 'IDLE' && Boolean(account.lastSyncedAt);
+}
+
+export function isGithubSyncInProgress(
+  account: Pick<GithubAccount, 'syncStatus'>,
+): boolean {
+  return account.syncStatus === 'QUEUED' || account.syncStatus === 'RUNNING';
 }
 
 export interface GithubOverview {

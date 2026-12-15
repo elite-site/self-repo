@@ -1,6 +1,6 @@
 import React from 'react';
 import { Users, CheckCircle2, AlertCircle } from 'lucide-react';
-import { GithubOverview } from '../types';
+import { GithubOverview, isGithubAccountSynced } from '../types';
 import { BentoCard, CountUpNumber } from '@/shared/motion';
 
 interface GithubMetricsCardsProps {
@@ -9,7 +9,7 @@ interface GithubMetricsCardsProps {
 
 export const GithubMetricsCards: React.FC<GithubMetricsCardsProps> = ({ overview }) => {
   const accounts = overview.accounts || [];
-  const activeSyncs = accounts.filter((a) => a.syncStatus === 'COMPLETED').length;
+  const activeSyncs = accounts.filter(isGithubAccountSynced).length;
   const syncErrors = accounts.filter((a) => a.syncStatus === 'FAILED').length;
 
   return (

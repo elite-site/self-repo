@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Github,
@@ -74,22 +74,30 @@ export const ProjectsTab: React.FC = () => {
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [previewRepo, setPreviewRepo] = useState<GithubRepoItem | null>(null);
 
-  const loadData = async () => {
-    setLoading(true);
+  const pollAttemptsRef = useRef(0);
+
+  const loadData = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent) {
+      setLoading(true);
+    }
     setError(null);
     try {
       const data = await portfolioApi.getStudentPortfolio();
       setPortfolioData(data);
     } catch {
-      setError('We could not load your portfolio. Check your connection and try again.');
+      if (!opts?.silent) {
+        setError('We could not load your portfolio. Check your connection and try again.');
+      }
     } finally {
-      setLoading(false);
+      if (!opts?.silent) {
+        setLoading(false);
+      }
     }
-  };
+  }, []);
 
   useEffect(() => {
     void loadData();
-  }, []);
+  }, [loadData]);
 
   const isGithubConnected = Boolean(portfolioData?.connected);
   const showcasedRepos = useMemo(
@@ -97,10 +105,30 @@ export const ProjectsTab: React.FC = () => {
     [portfolioData],
   );
   const hasShowcasedRepos = isGithubConnected && showcasedRepos.length > 0;
-  const isSyncing =
-    portfolioData?.githubAccount?.syncStatus === 'QUEUED' ||
-    portfolioData?.githubAccount?.syncStatus === 'RUNNING';
+  const syncStatus = portfolioData?.githubAccount?.syncStatus;
   const lastSynced = portfolioData?.githubAccount?.lastSyncedAt || portfolioData?.account?.lastSyncedAt;
+  const isSyncing =
+    syncStatus === 'QUEUED' ||
+    syncStatus === 'RUNNING' ||
+    (isGithubConnected && !lastSynced && showcasedRepos.length === 0 && syncStatus !== 'FAILED');
+
+  useEffect(() => {
+    if (!isSyncing) {
+      pollAttemptsRef.current = 0;
+      return undefined;
+    }
+
+    const interval = setInterval(() => {
+      if (pollAttemptsRef.current >= 20) {
+        clearInterval(interval);
+        return;
+      }
+      pollAttemptsRef.current += 1;
+      void loadData({ silent: true });
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [isSyncing, loadData]);
 
   const originalCount = useMemo(() => showcasedRepos.filter((r) => !r.isFork).length, [showcasedRepos]);
   const forkCount = useMemo(() => showcasedRepos.filter((r) => r.isFork).length, [showcasedRepos]);

@@ -1,4 +1,5 @@
 import { prisma } from '../../infrastructure/prisma';
+import { onPrismaModelMutation } from '../../infrastructure/prismaMutationHook';
 import { isTestEnv } from '../../config/env';
 import { TtlCache } from '../../utils/ttlCache';
 import type { OnboardingStatus, Prisma } from '@prisma/client';
@@ -447,8 +448,16 @@ export async function findStudentDashboardDetails(studentId: string) {
   });
 }
 
-const dashboardEventsCache = new TtlCache<any[]>(30_000, 5);
-const votingCampaignsCache = new TtlCache<any[]>(30_000, 5);
+const dashboardEventsCache = new TtlCache<any[]>(5 * 60_000, 5);
+const votingCampaignsCache = new TtlCache<any[]>(5 * 60_000, 5);
+
+onPrismaModelMutation(['Event'], () => {
+  dashboardEventsCache.clear();
+});
+
+onPrismaModelMutation(['VotingCampaign', 'Vote'], () => {
+  votingCampaignsCache.clear();
+});
 
 export async function findOpenEventsForDashboard(excludeInternalClause: any) {
   const fetcher = () =>

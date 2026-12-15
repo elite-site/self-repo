@@ -1,4 +1,5 @@
 import { TtlCache } from '../../../utils/ttlCache';
+import { onPrismaModelMutation } from '../../../infrastructure/prismaMutationHook';
 import * as adminRepo from '../admin.repository';
 
 type StatsCounts = Awaited<ReturnType<typeof adminRepo.getAdminStatsCounts>>;
@@ -43,11 +44,34 @@ export interface AdminStatsPayload {
 // A short TTL is not enough on its own: without `wrap`, every concurrent miss
 // (three admins opening the dashboard within the same second) runs the whole
 // burst. `wrap` makes the burst happen once and share the result.
-const STATS_TTL_MS = 15_000;
-const ANALYTICS_TTL_MS = 60_000;
+const STATS_TTL_MS = 5 * 60_000;
+const ANALYTICS_TTL_MS = 5 * 60_000;
 
 const adminStatsCache = new TtlCache<AdminStatsPayload>(STATS_TTL_MS, 10);
 const portalAnalyticsCache = new TtlCache<AnalyticsPayload>(ANALYTICS_TTL_MS, 1);
+
+export function clearAdminStatsCaches(): void {
+  adminStatsCache.clear();
+  portalAnalyticsCache.clear();
+}
+
+onPrismaModelMutation(
+  [
+    'Student',
+    'StudentProfile',
+    'Submission',
+    'IntroVideo',
+    'Project',
+    'Achievement',
+    'Certificate',
+    'Resume',
+    'Event',
+    'EventRegistration',
+    'VotingCampaign',
+    'Vote',
+  ],
+  clearAdminStatsCaches,
+);
 
 function formatYearLabel(y: number | string): string {
   const num = parseInt(String(y), 10);

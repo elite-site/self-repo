@@ -93,19 +93,30 @@ export const GithubAccountsTable: React.FC<GithubAccountsTableProps> = ({
                   <td className="p-3.5 text-right font-mono font-medium text-xs text-ink tabular-nums">{acc.reposCount}</td>
                   <td className="p-3.5 text-right font-mono font-medium text-xs text-ink tabular-nums">{acc.showcasedCount}</td>
                   <td className="p-3.5">
-                    <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                        acc.syncStatus === 'COMPLETED'
-                          ? 'bg-status-approved/10 text-status-approved border border-status-approved/20'
-                          : acc.syncStatus === 'FAILED'
-                          ? 'bg-status-rejected/10 text-status-rejected border border-status-rejected/20'
-                          : acc.syncStatus === 'SYNCING'
-                          ? 'bg-status-pending/10 text-status-pending border border-status-pending/20'
-                          : 'bg-surface-sunken text-ink-muted border border-edge'
-                      }`}
-                    >
-                      {acc.syncStatus}
-                    </span>
+                    {(() => {
+                      const synced = acc.syncStatus === 'IDLE' && Boolean(acc.lastSyncedAt);
+                      const inProgress = acc.syncStatus === 'QUEUED' || acc.syncStatus === 'RUNNING';
+                      const label = synced
+                        ? 'SYNCED'
+                        : acc.syncStatus === 'IDLE'
+                        ? 'PENDING'
+                        : acc.syncStatus;
+                      return (
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                            synced
+                              ? 'bg-status-approved/10 text-status-approved border border-status-approved/20'
+                              : acc.syncStatus === 'FAILED'
+                              ? 'bg-status-rejected/10 text-status-rejected border border-status-rejected/20'
+                              : inProgress
+                              ? 'bg-status-pending/10 text-status-pending border border-status-pending/20'
+                              : 'bg-surface-sunken text-ink-muted border border-edge'
+                          }`}
+                        >
+                          {label}
+                        </span>
+                      );
+                    })()}
                     {acc.syncError && (
                       <div className="text-xs text-status-rejected truncate max-w-xs mt-0.5" title={acc.syncError}>
                         {acc.syncError}
