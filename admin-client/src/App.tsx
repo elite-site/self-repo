@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import {
   createBrowserRouter,
   RouterProvider,
@@ -8,7 +8,7 @@ import {
   useNavigate,
 } from 'react-router-dom';
 import type { RouteObject } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   Sidebar,
   AdminHeader,
@@ -18,14 +18,21 @@ import {
 } from '@/shared/layout';
 import { AdminSparkCompanion } from '@/shared/mascot';
 import { useKeyboardOpen } from '@/shared/hooks/useKeyboardOpen';
+import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { BrandedLoading, ConfirmProvider, LoginPage } from '@/shared/ui';
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
 import { AdminUser } from '@/shared/types';
-import { authApi, ApiError } from '@/shared/api';
-import { ADMIN_SESSION_QUERY_KEY, clearPersistedQueryCache } from '@/shared/lib/queryClient';
-import { prefetchActiveAdminRoute, prefetchHotAdminRouteChunks } from '@/router/routePrefetch';
+import { MOTION_DURATIONS, MOTION_EASINGS } from '@/shared/lib/motion';
+import { isTeacherAllowedPath, isTeacherRole } from '@/shared/lib/roles';
+import {
+  prefetchActiveAdminRoute,
+  prefetchAdminRouteChunk,
+  prefetchHotAdminRouteChunks,
+} from '@/router/routePrefetch';
 import { usePortalStats } from '@/features/analytics/hooks/usePortalStats';
-import { useTheme } from './context/ThemeContext';
+import { AuthProvider, useAuth, useOptionalAuth } from './context/AuthContext';
+
+export { AuthProvider, useAuth, useOptionalAuth };
 
 // Direct page-level lazy imports avoid bundling unrelated sibling pages from feature barrels.
 const DashboardPage = React.lazy(() => import('@/features/analytics/pages/DashboardPage'));
@@ -61,103 +68,18 @@ const PageLoadingFallback: React.FC = () => (
 );
 
 // ──────────────────────────────────────────────
-// Layout components
+// Route & Layout guards
 // ──────────────────────────────────────────────
 
-interface AuthContextValue {
+export const TeacherRouteGuard: React.FC<{
   user: AdminUser | null;
-  authChecking: boolean;
-  authError: string | null;
-  completeLogin: (user: AdminUser) => void;
-  logout: () => Promise<void>;
-  retryAuthCheck: () => Promise<void>;
-}
-
-const AuthContext = React.createContext<AuthContextValue | null>(null);
-
-export const useAuth = () => {
-  const ctx = React.useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
-  return ctx;
-};
-
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const queryClient = useQueryClient();
-  const { setAdminUser } = useTheme();
-
-  const { data, error, isPending, refetch } = useQuery<AdminUser | null>({
-    queryKey: ADMIN_SESSION_QUERY_KEY,
-    queryFn: async () => {
-      const res = await authApi.getMe();
-      return res.authenticated && res.user ? res.user : null;
-    },
-    retry: false,
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-  });
-
-  const user = data ?? null;
-  const errorStatus = error instanceof ApiError ? error.status : (error as { status?: number } | null)?.status ?? null;
-  const unauthorized = errorStatus === 401 || errorStatus === 403;
-  const authError =
-    !user && error && !unauthorized
-      ? errorStatus
-        ? `Could not reach the server (HTTP ${errorStatus}). Please retry.`
-        : 'Could not reach the server. Please check your connection and retry.'
-      : null;
-  // Block the shell only on a cold load with no cached session snapshot.
-  const authChecking = !user && isPending;
-
-  useEffect(() => {
-    setAdminUser(user);
-  }, [user, setAdminUser]);
-
-  useEffect(() => {
-    if (error && unauthorized) {
-      queryClient.setQueryData<AdminUser | null>(ADMIN_SESSION_QUERY_KEY, null);
-      clearPersistedQueryCache();
-    }
-  }, [error, unauthorized, queryClient]);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const handleExpired = () => {
-      queryClient.setQueryData<AdminUser | null>(ADMIN_SESSION_QUERY_KEY, null);
-      clearPersistedQueryCache();
-    };
-    window.addEventListener('admin-session-expired', handleExpired);
-    return () => window.removeEventListener('admin-session-expired', handleExpired);
-  }, [queryClient]);
-
-  const retryAuthCheck = useCallback(async () => {
-    await refetch();
-  }, [refetch]);
-
-  const completeLogin = useCallback(
-    (newUser: AdminUser) => {
-      queryClient.setQueryData<AdminUser | null>(ADMIN_SESSION_QUERY_KEY, newUser);
-      setAdminUser(newUser);
-    },
-    [queryClient, setAdminUser],
-  );
-
-  const logout = useCallback(async () => {
-    try {
-      await authApi.logout();
-    } catch (err) {
-      console.error('Logout failed', err);
-    } finally {
-      queryClient.removeQueries();
-      clearPersistedQueryCache();
-      setAdminUser(null);
-    }
-  }, [queryClient, setAdminUser]);
-
-  return (
-    <AuthContext.Provider value={{ user, authChecking, authError, completeLogin, logout, retryAuthCheck }}>
-      {children}
-    </AuthContext.Provider>
-  );
+  children: React.ReactNode;
+}> = ({ user, children }) => {
+  const location = useLocation();
+  if (isTeacherRole(user) && !isTeacherAllowedPath(location.pathname)) {
+    return <Navigate to="/admin/moderation" replace />;
+  }
+  return <>{children}</>;
 };
 
 export const ProtectedLayout: React.FC = () => {
@@ -166,6 +88,7 @@ export const ProtectedLayout: React.FC = () => {
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const keyboardOpen = useKeyboardOpen();
+  const shouldReduce = useReducedMotion();
   const portalStats = usePortalStats();
   const location = useLocation();
   const navigate = useNavigate();
@@ -176,11 +99,19 @@ export const ProtectedLayout: React.FC = () => {
   useEffect(() => {
     if (!user) return undefined;
     if (typeof window === 'undefined') return undefined;
+    const warmChunks = () => {
+      if (isTeacherRole(user)) {
+        prefetchAdminRouteChunk('moderation');
+        prefetchAdminRouteChunk('students');
+        return;
+      }
+      prefetchHotAdminRouteChunks();
+    };
     if (typeof window.requestIdleCallback === 'function') {
-      const idleId = window.requestIdleCallback(prefetchHotAdminRouteChunks, { timeout: 3000 });
+      const idleId = window.requestIdleCallback(warmChunks, { timeout: 3000 });
       return () => window.cancelIdleCallback(idleId);
     }
-    const timeoutId = window.setTimeout(prefetchHotAdminRouteChunks, 1200);
+    const timeoutId = window.setTimeout(warmChunks, 1200);
     return () => window.clearTimeout(timeoutId);
   }, [user]);
 
@@ -227,78 +158,110 @@ export const ProtectedLayout: React.FC = () => {
   const pendingModeration = portalStats?.portal?.pendingModeration || 0;
 
   return (
-    <div className="min-h-[100dvh] bg-surface flex flex-row w-full overflow-hidden">
-      {/* 1. LEFT VERTICAL SIDEBAR (DESKTOP) */}
-      <div className="hidden md:block shrink-0">
-        <Sidebar
-          activeTab={currentTab}
-          onSelectTab={(tab) => navigate(`/admin/${tab}`)}
-          onLogout={logout}
-        />
-      </div>
-
-      {/* 2. MOBILE SIDEBAR OVERLAY */}
-      {mobileSidebarOpen && (
-        <div className="md:hidden fixed inset-0 z-modal bg-scrim flex">
-          <div className="w-64 bg-surface h-full shadow-drawer relative border-r border-edge animate-drawer-in">
-            <Sidebar
-              activeTab={currentTab}
-              onSelectTab={(tab) => {
-                navigate(`/admin/${tab}`);
-                setMobileSidebarOpen(false);
-              }}
-              onLogout={logout}
-            />
-          </div>
-          <div
-            className="flex-1 h-full cursor-pointer"
-            onClick={() => setMobileSidebarOpen(false)}
+    <TeacherRouteGuard user={user}>
+      <div className="min-h-[100dvh] bg-surface flex flex-row w-full overflow-hidden">
+        {/* 1. LEFT VERTICAL SIDEBAR (DESKTOP) */}
+        <div className="hidden md:block shrink-0">
+          <Sidebar
+            activeTab={currentTab}
+            onSelectTab={(tab) => navigate(`/admin/${tab}`)}
+            onLogout={logout}
+            userRole={user.role}
           />
         </div>
-      )}
 
-      {/* 3. RIGHT MAIN CONTENT AREA */}
-      <div
-        ref={scrollContainerRef}
-        className="flex-1 flex flex-col min-w-0 h-[100dvh] overflow-y-auto bg-surface-canvas"
-      >
-        {/* TOP HEADER BAR */}
-        <AdminHeader
-          user={user}
-          portalStats={portalStats}
-          onToggleMobileSidebar={() => setMobileSidebarOpen(!mobileSidebarOpen)}
+        {/* 2. MOBILE SIDEBAR OVERLAY */}
+        <AnimatePresence>
+          {mobileSidebarOpen && (
+            <div className="md:hidden fixed inset-0 z-modal flex">
+              <motion.div
+                aria-hidden="true"
+                onClick={() => setMobileSidebarOpen(false)}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: shouldReduce ? 0 : MOTION_DURATIONS.normal }}
+                className="fixed inset-0 bg-scrim"
+              />
+              <motion.div
+                initial={shouldReduce ? { opacity: 0 } : { x: '-100%', opacity: 0 }}
+                animate={{
+                  x: 0,
+                  opacity: 1,
+                  transition: shouldReduce
+                    ? { duration: 0.1 }
+                    : { duration: MOTION_DURATIONS.moderate, ease: MOTION_EASINGS.out },
+                }}
+                exit={
+                  shouldReduce
+                    ? { opacity: 0 }
+                    : {
+                        x: '-100%',
+                        opacity: 0,
+                        transition: { duration: MOTION_DURATIONS.normal, ease: MOTION_EASINGS.in },
+                      }
+                }
+                className="relative z-10 w-64 bg-surface h-full shadow-drawer border-r border-edge will-change-transform"
+              >
+                <Sidebar
+                  activeTab={currentTab}
+                  onSelectTab={(tab) => {
+                    navigate(`/admin/${tab}`);
+                    setMobileSidebarOpen(false);
+                  }}
+                  onLogout={logout}
+                  userRole={user.role}
+                />
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
+
+        {/* 3. RIGHT MAIN CONTENT AREA */}
+        <div
+          ref={scrollContainerRef}
+          className="flex-1 flex flex-col min-w-0 h-[100dvh] overflow-y-auto bg-surface-canvas"
+        >
+          {/* TOP HEADER BAR */}
+          <AdminHeader
+            user={user}
+            portalStats={portalStats}
+            onToggleMobileSidebar={() => setMobileSidebarOpen(!mobileSidebarOpen)}
+            onLogout={logout}
+          />
+
+          {/* MAIN WORKSPACE VIEW */}
+          <main className="flex-1 p-5 pb-24 sm:p-8 md:pb-8 max-w-canvas w-full mx-auto">
+            <ErrorBoundary>
+              <Suspense fallback={<PageLoadingFallback />}>
+                <PageTransition>
+                  <Outlet />
+                </PageTransition>
+              </Suspense>
+            </ErrorBoundary>
+          </main>
+        </div>
+
+        {/* 4. MOBILE IPHONE FLOATING TAB DOCK & DRAGGABLE MORE SHEET */}
+        <AdminBottomTabBar
+          activeTab={currentTab}
+          pendingModeration={pendingModeration}
+          onSelectTab={(tab) => navigate(`/admin/${tab}`)}
           onLogout={logout}
+          scrollContainerRef={scrollContainerRef}
+          onMoreOpenChange={setMoreSheetOpen}
+          userRole={user.role}
         />
 
-        {/* MAIN WORKSPACE VIEW */}
-        <main className="flex-1 p-5 pb-24 sm:p-8 md:pb-8 max-w-canvas w-full mx-auto">
-          <ErrorBoundary>
-            <Suspense fallback={<PageLoadingFallback />}>
-              <PageTransition>
-                <Outlet />
-              </PageTransition>
-            </Suspense>
-          </ErrorBoundary>
-        </main>
+        {/* 5. OPS CO-PILOT SPARK COMPANION */}
+        <AdminSparkCompanion
+          pendingModeration={pendingModeration}
+          activeTab={currentTab}
+          hidden={moreSheetOpen || keyboardOpen}
+          userRole={user.role}
+        />
       </div>
-
-      {/* 4. MOBILE IPHONE FLOATING TAB DOCK & DRAGGABLE MORE SHEET */}
-      <AdminBottomTabBar
-        activeTab={currentTab}
-        pendingModeration={pendingModeration}
-        onSelectTab={(tab) => navigate(`/admin/${tab}`)}
-        onLogout={logout}
-        scrollContainerRef={scrollContainerRef}
-        onMoreOpenChange={setMoreSheetOpen}
-      />
-
-      {/* 5. OPS CO-PILOT SPARK COMPANION */}
-      <AdminSparkCompanion
-        pendingModeration={pendingModeration}
-        activeTab={currentTab}
-        hidden={moreSheetOpen || keyboardOpen}
-      />
-    </div>
+    </TeacherRouteGuard>
   );
 };
 

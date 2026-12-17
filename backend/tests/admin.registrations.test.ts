@@ -47,7 +47,7 @@ vi.mock('../src/modules/admin', async (importOriginal) => {
 });
 
 const adminToken = jwt.sign(
-  { userId: 'admin-1', username: 'admin' },
+  { userId: 'admin-1', username: 'admin', role: 'SUPER_ADMIN' },
   env.JWT_SECRET,
   { expiresIn: '1h' }
 );

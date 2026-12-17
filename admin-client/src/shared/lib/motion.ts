@@ -124,8 +124,16 @@ export const reducedModalPanelVariants: Variants = {
 
 export const bottomSheetVariants: Variants = {
   hidden: { opacity: 0, y: '100%' },
-  visible: { opacity: 1, y: 0, transition: transitionSpring },
-  exit: { opacity: 0, y: '100%', transition: transitionFast },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: MOTION_DURATIONS.moderate, ease: MOTION_EASINGS.out },
+  },
+  exit: {
+    opacity: 0,
+    y: '100%',
+    transition: { duration: MOTION_DURATIONS.normal, ease: MOTION_EASINGS.in },
+  },
 };
 
 export const reducedBottomSheetVariants: Variants = {

@@ -11,6 +11,8 @@ export function usePortalStats(): AdminStats | null {
   const { data } = useQuery<AdminStats>({
     queryKey: getAdminStatsQueryKey(ACTIVE_EVENT_ID),
     queryFn: () => analyticsApi.getStats(ACTIVE_EVENT_ID),
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
     retry: false,
   });
 

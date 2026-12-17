@@ -5,7 +5,7 @@ import { logger } from '../../../utils/logger';
 
 export interface LogActivityParams {
   eventId?: string;
-  category: 'APPLICATION' | 'ADMIN' | 'FILE_UPLOAD' | 'EMAIL' | 'GOOGLE_DRIVE' | 'DATABASE' | 'AUTH';
+  category: 'APPLICATION' | 'ADMIN' | 'FILE_UPLOAD' | 'EMAIL' | 'GOOGLE_DRIVE' | 'DATABASE' | 'AUTH' | 'ROLES';
   action: string;
   details?: string;
   userEmail?: string;

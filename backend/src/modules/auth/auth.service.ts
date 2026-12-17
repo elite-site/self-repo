@@ -127,6 +127,7 @@ export async function adminLogin(username?: string, password?: string) {
       userId: adminUser.id,
       email: adminUser.email || undefined,
       username: adminUser.username || undefined,
+      role: adminUser.role,
     },
     env.JWT_SECRET,
     { expiresIn: '12h' }
@@ -138,6 +139,7 @@ export async function adminLogin(username?: string, password?: string) {
       id: adminUser.id,
       email: adminUser.email,
       username: adminUser.username,
+      role: adminUser.role,
     },
   };
 }

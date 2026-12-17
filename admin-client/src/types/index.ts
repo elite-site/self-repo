@@ -159,10 +159,14 @@ export interface StudentsResponse {
   };
 }
 
+export type AdminRole = 'SUPER_ADMIN' | 'ADMIN' | 'EVENT_MANAGER' | 'MODERATOR' | 'TEACHER';
+
 export interface AdminUser {
+  id?: string;
   userId: string;
   email: string;
   username?: string;
+  role?: AdminRole | string;
 }
 
 export type RegistrationStatus = 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'REJECTED' | 'WAITLISTED';

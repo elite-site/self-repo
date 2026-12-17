@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { requireStudentAuth } from '../../middleware/studentAuth';
 import { requireAdminAuth } from '../../middleware/auth';
+import { requireFullAdmin } from '../../middleware/adminRoleGuard';
 import { asyncHandler } from '../../utils/asyncHandler';
 import * as controller from './events.controller';
 
@@ -12,7 +13,7 @@ studentEventsRouter.get('/:id', asyncHandler(controller.getStudentEventById));
 
 // Admin API events router (mounted in /admin/api)
 export const adminEventsRouter = Router();
-adminEventsRouter.use(requireAdminAuth);
+adminEventsRouter.use(['/events', '/registrations', '/teams'], requireAdminAuth, requireFullAdmin);
 adminEventsRouter.get('/events', asyncHandler(controller.getAdminEvents));
 adminEventsRouter.get('/registrations', asyncHandler(controller.getRegistrations));
 adminEventsRouter.get('/registrations/export', asyncHandler(controller.exportRegistrations));
@@ -25,7 +26,7 @@ adminEventsRouter.post('/teams/:id/members/remove', asyncHandler(controller.remo
 
 // Admin Portal events router (mounted in /admin/portal)
 export const portalEventsRouter = Router();
-portalEventsRouter.use(requireAdminAuth);
+portalEventsRouter.use('/events', requireAdminAuth, requireFullAdmin);
 portalEventsRouter.get('/events', asyncHandler(controller.getPortalEvents));
 portalEventsRouter.post('/events', asyncHandler(controller.createPortalEvent));
 portalEventsRouter.get('/events/:id', asyncHandler(controller.getPortalEventById));

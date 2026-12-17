@@ -26,7 +26,7 @@ vi.mock('../src/modules/admin/services/submissions.service', async (importOrigin
   return { ...actual, exportSubmissionsWorkbook: vi.fn() };
 });
 
-const adminToken = jwt.sign({ userId: 'admin-1', username: 'admin' }, env.JWT_SECRET, { expiresIn: '1h' });
+const adminToken = jwt.sign({ userId: 'admin-1', username: 'admin', role: 'SUPER_ADMIN' }, env.JWT_SECRET, { expiresIn: '1h' });
 
 const asMock = (fn: unknown) => fn as ReturnType<typeof vi.fn>;
 

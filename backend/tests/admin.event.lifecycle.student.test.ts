@@ -90,7 +90,7 @@ vi.mock('../src/modules/announcements', async (importOriginal) => {
 });
 
 const adminToken = jwt.sign(
-  { userId: 'admin_1', email: 'admin@sasi.ac.in', username: 'admin' },
+  { userId: 'admin_1', email: 'admin@sasi.ac.in', username: 'admin', role: 'SUPER_ADMIN' },
   env.JWT_SECRET,
   { expiresIn: '1h' }
 );

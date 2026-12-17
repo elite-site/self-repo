@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { requireStudentAuth } from '../../middleware/studentAuth';
 import { requireAdminAuth } from '../../middleware/auth';
+import { requireFullAdmin } from '../../middleware/adminRoleGuard';
 import * as controller from './resources.controller';
 
 export const studentResourcesRouter = Router();
@@ -10,7 +11,7 @@ studentResourcesRouter.get('/semesters', asyncHandler(controller.getStudentSemes
 studentResourcesRouter.get('/', asyncHandler(controller.getStudentResources));
 
 export const adminResourcesRouter = Router();
-adminResourcesRouter.use(requireAdminAuth);
+adminResourcesRouter.use(requireAdminAuth, requireFullAdmin);
 adminResourcesRouter.get('/', asyncHandler(controller.adminListResources));
 adminResourcesRouter.post('/', asyncHandler(controller.adminCreateResource));
 adminResourcesRouter.put('/:id', asyncHandler(controller.adminUpdateResource));

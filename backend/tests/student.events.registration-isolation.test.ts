@@ -245,7 +245,7 @@ describe('Internal self-introduction event isolation', () => {
   });
 
   describe('Admin isolation of internal event', () => {
-    const adminToken = jwt.sign({ userId: 'admin_1', username: 'admin' }, env.JWT_SECRET);
+    const adminToken = jwt.sign({ userId: 'admin_1', username: 'admin', role: 'SUPER_ADMIN' }, env.JWT_SECRET);
     const adminAuth = { Authorization: `Bearer ${adminToken}` };
 
     it('excludes the internal event from GET /admin/api/events', async () => {

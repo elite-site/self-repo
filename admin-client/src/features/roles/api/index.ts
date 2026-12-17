@@ -1,10 +1,33 @@
 import { apiClient } from '@/shared/api';
-import { RolesResponse, RoleItem, RoleAssignmentItem } from '../types';
+import {
+  RolesResponse,
+  RoleItem,
+  RoleAssignmentItem,
+  AdminAccountItem,
+  CreateAdminAccountPayload,
+} from '../types';
 
 export const rolesApi = {
   async getRoles(): Promise<RolesResponse> {
-    const res = await apiClient.get('/admin/api/roles');
-    return res.data;
+    const [rolesRes, adminsRes] = await Promise.all([
+      apiClient.get('/admin/api/roles'),
+      apiClient.get('/admin/api/portal/admins'),
+    ]);
+    const rawRoles = rolesRes.data;
+    if (rawRoles && !Array.isArray(rawRoles) && Array.isArray(rawRoles.roles)) {
+      return {
+        roles: rawRoles.roles,
+        admins: Array.isArray(rawRoles.admins)
+          ? rawRoles.admins
+          : Array.isArray(adminsRes?.data)
+            ? adminsRes.data
+            : [],
+      };
+    }
+    return {
+      roles: Array.isArray(rawRoles) ? rawRoles : [],
+      admins: Array.isArray(adminsRes?.data) ? adminsRes.data : [],
+    };
   },
 
   async createRole(data: { name: string; description?: string }): Promise<RoleItem> {
@@ -22,6 +45,13 @@ export const rolesApi = {
     roleId: string
   ): Promise<{ success: boolean; assignment: RoleAssignmentItem }> {
     const res = await apiClient.post('/admin/api/roles/assign', { adminId, roleId });
+    return res.data;
+  },
+
+  async createAdmin(
+    data: CreateAdminAccountPayload,
+  ): Promise<AdminAccountItem | { success?: boolean; admin: AdminAccountItem }> {
+    const res = await apiClient.post('/admin/api/portal/admins', data);
     return res.data;
   },
 };

@@ -42,7 +42,7 @@ import {
 } from '../src/modules/admin/services/roster.service';
 
 const adminToken = jwt.sign(
-  { userId: 'admin-1', username: 'admin', email: 'admin@club.internal' },
+  { userId: 'admin-1', username: 'admin', email: 'admin@club.internal', role: 'SUPER_ADMIN' },
   env.JWT_SECRET,
 );
 

@@ -26,8 +26,11 @@ import {
 import type { AdminTab } from './Sidebar';
 import { prefetchAdminRoute } from '@/router/routePrefetch';
 import { useTheme, type ThemeMode } from '@/context/ThemeContext';
+import { useOptionalAuth } from '@/context/AuthContext';
+import { isTabAllowedForRole, isTeacherRole } from '@/shared/lib/roles';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { bottomSheetVariants, reducedBottomSheetVariants, selectVariants } from '@/shared/lib/motion';
+import type { AdminRole } from '@/types';
 
 const isCodeChefEnabled = import.meta.env.VITE_FEATURE_CODECHEF !== 'false';
 
@@ -63,6 +66,14 @@ export interface AdminMoreSheetProps {
   onClose: () => void;
   onSelectTab: (tab: AdminTab) => void;
   onLogout?: () => void;
+  userRole?: AdminRole | string | null;
+}
+
+export function filterMoreItemsForRole(
+  items: AdminMoreItem[],
+  role?: AdminRole | string | null,
+): AdminMoreItem[] {
+  return items.filter((item) => isTabAllowedForRole(item.id, role));
 }
 
 const THEME_OPTIONS: { mode: ThemeMode; label: string; icon: React.FC<{ className?: string }> }[] = [
@@ -77,9 +88,14 @@ export const AdminMoreSheet: React.FC<AdminMoreSheetProps> = ({
   onClose,
   onSelectTab,
   onLogout,
+  userRole,
 }) => {
   const shouldReduce = useReducedMotion();
   const { theme, setTheme } = useTheme();
+  const auth = useOptionalAuth();
+  const effectiveRole = userRole !== undefined ? userRole : (auth?.user?.role ?? null);
+  const visibleItems = filterMoreItemsForRole(ADMIN_MORE_ITEMS, effectiveRole);
+  const isTeacher = isTeacherRole({ role: effectiveRole });
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const sheetVariants = selectVariants(shouldReduce, bottomSheetVariants, reducedBottomSheetVariants);
 
@@ -123,8 +139,8 @@ export const AdminMoreSheet: React.FC<AdminMoreSheetProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: shouldReduce ? 0 : 0.18 }}
-            className="fixed inset-0 bg-scrim backdrop-blur-xs"
+            transition={{ duration: shouldReduce ? 0 : 0.2 }}
+            className="fixed inset-0 bg-scrim"
           />
 
           {/* Draggable iOS Sheet */}
@@ -140,7 +156,7 @@ export const AdminMoreSheet: React.FC<AdminMoreSheetProps> = ({
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0.04, bottom: 0.5 }}
             onDragEnd={handleDragEnd}
-            className="relative z-10 flex max-h-[86dvh] w-full flex-col rounded-t-[28px] border-t border-edge bg-surface shadow-modal safe-area-pb"
+            className="relative z-10 flex max-h-[86dvh] w-full flex-col rounded-t-[28px] border-t border-edge bg-surface shadow-modal safe-area-pb will-change-transform"
           >
             {/* Drag Handle & Header */}
             <div className="flex flex-col items-center px-4 pt-2.5 pb-3 border-b border-edge/80 shrink-0">
@@ -150,9 +166,13 @@ export const AdminMoreSheet: React.FC<AdminMoreSheetProps> = ({
               />
               <div className="flex w-full items-center justify-between gap-2">
                 <div>
-                  <h2 className="font-display text-base font-bold text-ink">All Admin Modules</h2>
+                  <h2 className="font-display text-base font-bold text-ink">
+                    {isTeacher ? 'Reviewer Controls' : 'All Admin Modules'}
+                  </h2>
                   <p className="font-mono text-[11px] text-ink-muted">
-                    {ADMIN_MORE_ITEMS.length} tools &amp; governance views
+                    {isTeacher
+                      ? 'Theme & session preferences'
+                      : `${visibleItems.length} tools & governance views`}
                   </p>
                 </div>
                 <button
@@ -185,7 +205,7 @@ export const AdminMoreSheet: React.FC<AdminMoreSheetProps> = ({
                         type="button"
                         onClick={() => setTheme(opt.mode)}
                         aria-pressed={active}
-                        className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 font-ui text-xs font-semibold transition-colors cursor-pointer ${
+                        className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 font-ui text-xs font-semibold transition-colors cursor-pointer ${
                           active
                             ? 'bg-surface text-brand-soft-text border border-edge shadow-xs'
                             : 'text-ink-muted hover:text-ink'
@@ -200,8 +220,9 @@ export const AdminMoreSheet: React.FC<AdminMoreSheetProps> = ({
               </div>
 
               {/* Bento Tile Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {ADMIN_MORE_ITEMS.map((item) => {
+              {visibleItems.length > 0 ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {visibleItems.map((item) => {
                   const Icon = item.icon;
                   const isActive = activeTab === item.id;
                   return (
@@ -232,7 +253,17 @@ export const AdminMoreSheet: React.FC<AdminMoreSheetProps> = ({
                     </button>
                   );
                 })}
-              </div>
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-edge bg-surface-sunken p-4 text-left">
+                  <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand">
+                    Teacher reviewer
+                  </p>
+                  <p className="mt-1 font-body text-xs text-ink-secondary leading-relaxed">
+                    Moderation queue and student directory are pinned directly in your bottom navigation dock.
+                  </p>
+                </div>
+              )}
 
               {/* Logout */}
               {onLogout && (

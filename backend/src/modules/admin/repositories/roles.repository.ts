@@ -1,4 +1,13 @@
 import { prisma } from '../../../infrastructure/prisma';
+import type { AdminRole } from '../../../middleware/auth';
+
+const SAFE_ADMIN_SELECT = {
+  id: true,
+  username: true,
+  email: true,
+  role: true,
+  createdAt: true,
+} as const;
 
 export async function findAllRoles() {
   return prisma.role.findMany({
@@ -67,24 +76,72 @@ export async function findRolePermissions(roleId: string) {
 
 export async function findAllAdminUsers() {
   return prisma.adminUser.findMany({
-    select: {
-      id: true,
-      username: true,
-      email: true,
-      role: true,
-      createdAt: true,
-    },
+    select: SAFE_ADMIN_SELECT,
+    orderBy: { createdAt: 'desc' },
   });
 }
 
-export async function createAdminUser(data: any) {
-  return prisma.adminUser.create({ data });
+export async function findAdminAccountById(id: string) {
+  return prisma.adminUser.findUnique({
+    where: { id },
+    select: SAFE_ADMIN_SELECT,
+  });
 }
 
-export async function updateAdminUser(id: string, data: any) {
-  return prisma.adminUser.update({ where: { id }, data });
+export async function findAdminByUsernameOrEmail(
+  username?: string,
+  email?: string,
+  excludeId?: string,
+) {
+  const filters: Array<Record<string, unknown>> = [];
+  if (username) {
+    filters.push({ username: { equals: username, mode: 'insensitive' } });
+  }
+  if (email) {
+    filters.push({ email: { equals: email, mode: 'insensitive' } });
+  }
+  if (filters.length === 0) return null;
+
+  return prisma.adminUser.findFirst({
+    where: {
+      ...(excludeId ? { NOT: { id: excludeId } } : {}),
+      OR: filters,
+    },
+    select: SAFE_ADMIN_SELECT,
+  });
+}
+
+export async function createAdminUser(data: {
+  username: string;
+  email: string;
+  passwordHash: string;
+  role: AdminRole;
+}) {
+  return prisma.adminUser.create({
+    data,
+    select: SAFE_ADMIN_SELECT,
+  });
+}
+
+export async function updateAdminUser(
+  id: string,
+  data: Partial<{
+    username: string;
+    email: string;
+    passwordHash: string;
+    role: AdminRole;
+  }>,
+) {
+  return prisma.adminUser.update({
+    where: { id },
+    data,
+    select: SAFE_ADMIN_SELECT,
+  });
 }
 
 export async function deleteAdminUser(id: string) {
-  return prisma.adminUser.delete({ where: { id } });
+  return prisma.adminUser.delete({
+    where: { id },
+    select: SAFE_ADMIN_SELECT,
+  });
 }

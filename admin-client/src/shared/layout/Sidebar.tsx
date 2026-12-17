@@ -2,7 +2,10 @@ import React, { useId, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { prefetchAdminRoute } from '@/router/routePrefetch';
 import { ACTIVE_EVENT_ID } from '@/shared/lib/activeEvent';
+import { isTabAllowedForRole, isTeacherRole } from '@/shared/lib/roles';
+import { useOptionalAuth } from '@/context/AuthContext';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
+import type { AdminRole } from '@/types';
 import {
   MOTION_DURATIONS,
   MOTION_EASINGS,
@@ -71,15 +74,17 @@ interface SidebarProps {
   activeTab: AdminTab;
   onSelectTab: (tab: AdminTab) => void;
   onLogout: () => void;
+  userRole?: AdminRole | string | null;
 }
 
 export interface NavItemEntry {
   id: AdminTab;
   label: string;
   icon: React.FC<{ className?: string }>;
+  superAdminScoped?: boolean;
 }
 
-interface NavGroup {
+export interface NavGroup {
   label: string;
   items: NavItemEntry[];
 }
@@ -140,7 +145,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
     label: 'System',
     items: [
       { id: 'storage', label: 'Storage', icon: HardDrive },
-      { id: 'roles', label: 'Roles & Permissions', icon: Lock },
+      { id: 'roles', label: 'Roles & Permissions', icon: Lock, superAdminScoped: true },
       { id: 'audit-logs', label: 'Audit Logs', icon: ScrollText },
       { id: 'resume-jobs', label: 'Resume Jobs', icon: FileCheck },
       { id: 'settings', label: 'Settings', icon: Settings },
@@ -148,7 +153,29 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
   },
 ];
 
-export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab, onLogout }) => {
+export function filterNavGroupsForRole(
+  groups: NavGroup[],
+  role?: AdminRole | string | null,
+): NavGroup[] {
+  return groups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => isTabAllowedForRole(item.id, role)),
+    }))
+    .filter((group) => group.items.length > 0);
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({
+  activeTab,
+  onSelectTab,
+  onLogout,
+  userRole,
+}) => {
+  const auth = useOptionalAuth();
+  const effectiveRole = userRole !== undefined ? userRole : (auth?.user?.role ?? null);
+  const isTeacher = isTeacherRole({ role: effectiveRole });
+  const visibleGroups = filterNavGroupsForRole(ADMIN_NAV_GROUPS, effectiveRole);
+
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [railCollapsed, setRailCollapsed] = useState(false);
   const shouldReduce = useReducedMotion();
@@ -196,7 +223,19 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab, onLogo
           }`}
           aria-hidden="true"
         />
-        {!railCollapsed && <span className="relative z-10 truncate">{item.label}</span>}
+        {!railCollapsed && (
+          <span className="relative z-10 flex-1 flex items-center justify-between gap-1.5 min-w-0">
+            <span className="truncate">{item.label}</span>
+            {item.superAdminScoped && (
+              <span
+                aria-hidden="true"
+                className="shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider bg-surface-sunken border border-edge text-ink-muted"
+              >
+                SA
+              </span>
+            )}
+          </span>
+        )}
         {railCollapsed && (
           <span
             role="tooltip"
@@ -229,7 +268,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab, onLogo
                   <span className="text-ink">ELITE</span>
                   <span className="text-brand">Admin</span>
                 </div>
-                <div className="text-[11px] font-mono text-ink-muted truncate">Control Studio</div>
+                {isTeacher ? (
+                  <div className="text-[11px] font-mono font-semibold uppercase tracking-[0.12em] text-brand truncate">
+                    Teacher reviewer
+                  </div>
+                ) : (
+                  <div className="text-[11px] font-mono text-ink-muted truncate">Control Studio</div>
+                )}
               </div>
             </div>
           )}
@@ -253,7 +298,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab, onLogo
         {/* NAV GROUPS */}
         <LayoutGroup id={`admin-sidebar-${groupInstanceId}`}>
           <nav className="flex-1 p-2.5 space-y-2 overflow-y-auto" aria-label="Admin navigation">
-            {ADMIN_NAV_GROUPS.map((group) => {
+            {visibleGroups.map((group) => {
               if (group.items.length === 1) {
                 return (
                   <div key={group.label} className="pb-1">
@@ -302,16 +347,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab, onLogo
                         role="group"
                         aria-labelledby={railCollapsed ? undefined : `nav-group-label-${groupSlug}`}
                         aria-label={railCollapsed ? group.label : undefined}
-                        initial={shouldReduce ? false : { height: 0, opacity: 0 }}
+                        initial={shouldReduce ? false : { opacity: 0, y: -4 }}
                         animate={
                           shouldReduce
                             ? { opacity: 1 }
                             : {
-                                height: 'auto',
                                 opacity: 1,
+                                y: 0,
                                 transition: {
-                                  height: { duration: MOTION_DURATIONS.normal, ease: MOTION_EASINGS.snappy },
-                                  opacity: { duration: MOTION_DURATIONS.quick, delay: 0.03 },
+                                  duration: MOTION_DURATIONS.normal,
+                                  ease: MOTION_EASINGS.out,
                                 },
                               }
                         }
@@ -319,15 +364,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab, onLogo
                           shouldReduce
                             ? { opacity: 0 }
                             : {
-                                height: 0,
                                 opacity: 0,
+                                y: -4,
                                 transition: {
-                                  height: { duration: MOTION_DURATIONS.quick, ease: MOTION_EASINGS.snappy },
-                                  opacity: { duration: MOTION_DURATIONS.fast },
+                                  duration: MOTION_DURATIONS.fast,
+                                  ease: MOTION_EASINGS.in,
                                 },
                               }
                         }
-                        className="space-y-0.5 mt-0.5 overflow-hidden"
+                        className="space-y-0.5 mt-0.5 will-change-transform"
                       >
                         {group.items.map((item) => renderNavItem(item))}
                       </motion.div>

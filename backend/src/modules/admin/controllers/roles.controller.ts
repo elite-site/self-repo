@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { ValidationError } from '../../../utils/appError';
+import { parseCreateAdminInput, parseUpdateAdminInput } from '../admin.schemas';
 import * as adminService from '../admin.service';
 
 export async function listRoles(_req: Request, res: Response): Promise<void> {
@@ -52,16 +53,18 @@ export async function listAdmins(_req: Request, res: Response): Promise<void> {
 }
 
 export async function createAdmin(req: Request, res: Response): Promise<void> {
-  const admin = await adminService.createAdmin(req.body);
+  const input = parseCreateAdminInput(req.body);
+  const admin = await adminService.createAdmin(input, req.adminUser);
   res.status(201).json(admin);
 }
 
 export async function updateAdmin(req: Request, res: Response): Promise<void> {
-  const admin = await adminService.updateAdmin(req.params.id, req.body);
+  const input = parseUpdateAdminInput(req.body);
+  const admin = await adminService.updateAdmin(req.params.id, input, req.adminUser);
   res.json(admin);
 }
 
 export async function deleteAdmin(req: Request, res: Response): Promise<void> {
-  await adminService.deleteAdmin(req.params.id);
+  await adminService.deleteAdmin(req.params.id, req.adminUser);
   res.json({ success: true, message: 'Admin user deleted' });
 }

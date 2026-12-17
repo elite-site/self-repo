@@ -1,9 +1,12 @@
+import crypto from 'crypto';
 import * as repo from './moderation.repository';
 import { parseModerationStatus } from './moderation.schemas';
 import { ConflictError, NotFoundError, ValidationError } from '../../utils/appError';
 import { notifyStudent, notifyVideoChangeRequested } from '../students';
 import { driveService } from '../media';
 import { logger } from '../../utils/logger';
+import { TtlCache } from '../../utils/ttlCache';
+import { onPrismaModelMutation } from '../../infrastructure/prismaMutationHook';
 import type {
   ModerationDecision,
   ModerationDecisionOptions,
@@ -12,6 +15,29 @@ import type {
   ModerationRecord,
   ModerationUpdate,
 } from './moderation.types';
+
+export interface CachedModerationList {
+  body: string;
+  etag: string;
+}
+
+/**
+ * Short-lived single-flight cache for admin moderation queue reads.
+ * Capped at 30 `(type, status)` combinations to bound heap usage and
+ * invalidated on any moderation or student content mutation.
+ */
+export const moderationQueueCache = new TtlCache<unknown>(30_000, 30);
+
+export function clearModerationQueueCache(): void {
+  moderationQueueCache.clear();
+}
+
+if (typeof onPrismaModelMutation === 'function') {
+  onPrismaModelMutation(
+    ['IntroVideo', 'Resume', 'Achievement', 'Certificate', 'Project', 'Student'],
+    clearModerationQueueCache,
+  );
+}
 
 const ITEM_LABELS: Record<ModerationItemType, string> = {
   videos: 'Video',
@@ -63,199 +89,235 @@ function mapProjectItem(p: {
 
 export async function getUnifiedModerationItems(rawType: string = 'all', rawStatus: string = 'ALL') {
   const normalizedType = rawType.toLowerCase();
-  const statusFilter = parseModerationStatus(rawStatus);
-  const whereClause = statusFilter ? { status: statusFilter } : {};
+  const normalizedStatus = String(rawStatus || 'ALL').toUpperCase();
+  const cacheKey = `unified:${normalizedType}:${normalizedStatus}`;
 
-  const [videos, resumes, achievements, certificates, projects] = await Promise.all([
-    normalizedType === 'all' || normalizedType === 'videos'
-      ? repo.findVideos(whereClause, 200)
-      : Promise.resolve([]),
-    normalizedType === 'all' || normalizedType === 'resumes'
-      ? repo.findResumes(whereClause, 200)
-      : Promise.resolve([]),
-    normalizedType === 'all' || normalizedType === 'achievements'
-      ? repo.findAchievements(whereClause, 200)
-      : Promise.resolve([]),
-    normalizedType === 'all' || normalizedType === 'certificates'
-      ? repo.findCertificates(whereClause, 200)
-      : Promise.resolve([]),
-    normalizedType === 'all' || normalizedType === 'projects'
-      ? repo.findProjects(whereClause, 200)
-      : Promise.resolve([]),
-  ]);
+  return moderationQueueCache.wrap(cacheKey, async () => {
+    const statusFilter = parseModerationStatus(rawStatus);
+    const whereClause = statusFilter ? { status: statusFilter } : {};
 
-  const mappedVideos = videos.map((v) => ({
-    id: v.id,
-    type: 'videos' as const,
-    itemType: 'video' as const,
-    studentId: v.studentId,
-    studentName: v.student?.name || 'Unknown',
-    studentRoll: v.student?.rollNo || 'Unknown',
-    studentYear: v.student?.year,
-    studentSection: v.student?.section,
-    studentBranch: v.student?.branch,
-    title: `${v.student?.name || 'Student'} (${v.student?.rollNo || 'Unknown'})`,
-    description: null,
-    fileUrl: (v.driveFileId && v.driveFileId.trim())
-      ? `/api/public/media/video/${v.driveFileId.trim()}?stream=true`
-      : (v.id ? `/api/public/media/video/${v.id}?stream=true` : null),
-    thumbnailUrl: (v.driveFileId && v.driveFileId.trim()) ? `/api/public/media/thumbnail/video/${v.id}?v=${encodeURIComponent(v.driveFileId.trim())}` : null,
-    driveFileId: v.driveFileId ? v.driveFileId.trim() : null,
-    status: v.status,
-    submittedAt: v.submittedAt?.toISOString() || (v as any).createdAt?.toISOString() || new Date().toISOString(),
-    isPublic: Boolean(v.isPublic),
-    publicUrl: v.isPublic && v.status === 'APPROVED' ? `/api/public/videos/stream/${v.id}` : null,
-    reviewNote: v.reviewNote,
-  }));
+    const [videos, resumes, achievements, certificates, projects] = await Promise.all([
+      normalizedType === 'all' || normalizedType === 'videos'
+        ? repo.findVideos(whereClause, 200)
+        : Promise.resolve([]),
+      normalizedType === 'all' || normalizedType === 'resumes'
+        ? repo.findResumes(whereClause, 200)
+        : Promise.resolve([]),
+      normalizedType === 'all' || normalizedType === 'achievements'
+        ? repo.findAchievements(whereClause, 200)
+        : Promise.resolve([]),
+      normalizedType === 'all' || normalizedType === 'certificates'
+        ? repo.findCertificates(whereClause, 200)
+        : Promise.resolve([]),
+      normalizedType === 'all' || normalizedType === 'projects'
+        ? repo.findProjects(whereClause, 200)
+        : Promise.resolve([]),
+    ]);
 
-  const mappedResumes = resumes.map((r) => ({
-    id: r.id,
-    type: 'resumes' as const,
-    itemType: 'resume' as const,
-    studentId: r.studentId,
-    studentName: r.student?.name || 'Unknown',
-    studentRoll: r.student?.rollNo || 'Unknown',
-    studentYear: r.student?.year,
-    studentSection: r.student?.section,
-    studentBranch: r.student?.branch,
-    title: `${r.student?.name || 'Student'} — Resume`,
-    description: null,
-    fileUrl: r.driveFileId ? `/api/public/media/resume/${r.id}` : null,
-    thumbnailUrl: r.driveFileId ? `/api/public/media/thumbnail/resume/${r.id}?v=${encodeURIComponent(r.driveFileId)}` : null,
-    driveFileId: r.driveFileId,
-    status: r.status,
-    submittedAt: r.submittedAt?.toISOString() || (r as any).createdAt?.toISOString() || new Date().toISOString(),
-    isPublic: Boolean(r.isPublic),
-    reviewNote: r.reviewNote,
-  }));
+    const mappedVideos = videos.map((v) => ({
+      id: v.id,
+      type: 'videos' as const,
+      itemType: 'video' as const,
+      studentId: v.studentId,
+      studentName: v.student?.name || 'Unknown',
+      studentRoll: v.student?.rollNo || 'Unknown',
+      studentYear: v.student?.year,
+      studentSection: v.student?.section,
+      studentBranch: v.student?.branch,
+      title: `${v.student?.name || 'Student'} (${v.student?.rollNo || 'Unknown'})`,
+      description: null,
+      fileUrl: (v.driveFileId && v.driveFileId.trim())
+        ? `/api/public/media/video/${v.driveFileId.trim()}?stream=true`
+        : (v.id ? `/api/public/media/video/${v.id}?stream=true` : null),
+      thumbnailUrl: (v.driveFileId && v.driveFileId.trim()) ? `/api/public/media/thumbnail/video/${v.id}?v=${encodeURIComponent(v.driveFileId.trim())}` : null,
+      driveFileId: v.driveFileId ? v.driveFileId.trim() : null,
+      status: v.status,
+      submittedAt: v.submittedAt?.toISOString() || (v as any).createdAt?.toISOString() || new Date().toISOString(),
+      isPublic: Boolean(v.isPublic),
+      publicUrl: v.isPublic && v.status === 'APPROVED' ? `/api/public/videos/stream/${v.id}` : null,
+      reviewNote: v.reviewNote,
+    }));
 
-  const mappedAchievements = achievements.map((a) => {
-    const proofUrl = a.proofUrl || (a.proofDriveId ? `/api/public/media/achievement/${a.id}` : null);
-    const thumbnailUrl = a.proofDriveId ? `/api/public/media/thumbnail/achievement/${a.id}?v=${encodeURIComponent(a.proofDriveId)}` : null;
+    const mappedResumes = resumes.map((r) => ({
+      id: r.id,
+      type: 'resumes' as const,
+      itemType: 'resume' as const,
+      studentId: r.studentId,
+      studentName: r.student?.name || 'Unknown',
+      studentRoll: r.student?.rollNo || 'Unknown',
+      studentYear: r.student?.year,
+      studentSection: r.student?.section,
+      studentBranch: r.student?.branch,
+      title: `${r.student?.name || 'Student'} — Resume`,
+      description: null,
+      fileUrl: r.driveFileId ? `/api/public/media/resume/${r.id}` : null,
+      thumbnailUrl: r.driveFileId ? `/api/public/media/thumbnail/resume/${r.id}?v=${encodeURIComponent(r.driveFileId)}` : null,
+      driveFileId: r.driveFileId,
+      status: r.status,
+      submittedAt: r.submittedAt?.toISOString() || (r as any).createdAt?.toISOString() || new Date().toISOString(),
+      isPublic: Boolean(r.isPublic),
+      reviewNote: r.reviewNote,
+    }));
+
+    const mappedAchievements = achievements.map((a) => {
+      const proofUrl = a.proofUrl || (a.proofDriveId ? `/api/public/media/achievement/${a.id}` : null);
+      const thumbnailUrl = a.proofDriveId ? `/api/public/media/thumbnail/achievement/${a.id}?v=${encodeURIComponent(a.proofDriveId)}` : null;
+      return {
+        id: a.id,
+        type: 'achievements' as const,
+        itemType: 'achievement' as const,
+        studentId: a.studentId,
+        studentName: a.student?.name || 'Unknown',
+        studentRoll: a.student?.rollNo || 'Unknown',
+        studentYear: a.student?.year,
+        studentSection: a.student?.section,
+        studentBranch: a.student?.branch,
+        title: a.title,
+        description: a.description,
+        organization: a.organization,
+        category: a.category?.name || 'Achievement',
+        proofUrl,
+        fileUrl: proofUrl,
+        thumbnailUrl,
+        proofDriveId: a.proofDriveId,
+        status: a.status,
+        submittedAt: (a as any).createdAt?.toISOString() || new Date().toISOString(),
+        isPublic: Boolean(a.isPublic),
+        reviewNote: a.reviewNote,
+      };
+    });
+
+    const mappedCertificates = certificates.map((c) => ({
+      id: c.id,
+      type: 'certificates' as const,
+      itemType: 'certificate' as const,
+      studentId: c.studentId,
+      studentName: c.student?.name || 'Unknown',
+      studentRoll: c.student?.rollNo || 'Unknown',
+      studentYear: c.student?.year,
+      studentSection: c.student?.section,
+      studentBranch: c.student?.branch,
+      title: c.title,
+      description: c.issuer || null,
+      fileUrl: c.fileDriveId ? `/api/public/media/certificate/${c.id}` : null,
+      thumbnailUrl: c.fileDriveId ? `/api/public/media/thumbnail/certificate/${c.id}?v=${encodeURIComponent(c.fileDriveId)}` : null,
+      fileDriveId: c.fileDriveId,
+      status: c.status,
+      submittedAt: (c as any).createdAt?.toISOString() || new Date().toISOString(),
+      isPublic: Boolean(c.isPublic),
+      reviewNote: c.reviewNote,
+    }));
+
+    const mappedProjects = projects.map(mapProjectItem);
+
+    const allItems = [
+      ...mappedVideos,
+      ...mappedResumes,
+      ...mappedCertificates,
+      ...mappedProjects,
+      ...mappedAchievements,
+    ];
+
+    allItems.sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime());
+
     return {
-      id: a.id,
-      type: 'achievements' as const,
-      itemType: 'achievement' as const,
-      studentId: a.studentId,
-      studentName: a.student?.name || 'Unknown',
-      studentRoll: a.student?.rollNo || 'Unknown',
-      studentYear: a.student?.year,
-      studentSection: a.student?.section,
-      studentBranch: a.student?.branch,
-      title: a.title,
-      description: a.description,
-      organization: a.organization,
-      category: a.category?.name || 'Achievement',
-      proofUrl,
-      fileUrl: proofUrl,
-      thumbnailUrl,
-      proofDriveId: a.proofDriveId,
-      status: a.status,
-      submittedAt: (a as any).createdAt?.toISOString() || new Date().toISOString(),
-      isPublic: Boolean(a.isPublic),
-      reviewNote: a.reviewNote,
+      items: allItems,
+      total: allItems.length,
     };
-  });
+  }) as Promise<{ items: any[]; total: number }>;
+}
 
-  const mappedCertificates = certificates.map((c) => ({
-    id: c.id,
-    type: 'certificates' as const,
-    itemType: 'certificate' as const,
-    studentId: c.studentId,
-    studentName: c.student?.name || 'Unknown',
-    studentRoll: c.student?.rollNo || 'Unknown',
-    studentYear: c.student?.year,
-    studentSection: c.student?.section,
-    studentBranch: c.student?.branch,
-    title: c.title,
-    description: c.issuer || null,
-    fileUrl: c.fileDriveId ? `/api/public/media/certificate/${c.id}` : null,
-    thumbnailUrl: c.fileDriveId ? `/api/public/media/thumbnail/certificate/${c.id}?v=${encodeURIComponent(c.fileDriveId)}` : null,
-    fileDriveId: c.fileDriveId,
-    status: c.status,
-    submittedAt: (c as any).createdAt?.toISOString() || new Date().toISOString(),
-    isPublic: Boolean(c.isPublic),
-    reviewNote: c.reviewNote,
-  }));
+/**
+ * Returns pre-serialized JSON and a deterministic ETag computed once per cache fill
+ * so conditional GET /admin/api/moderation polls short-circuit to 304 without
+ * re-hashing or re-serializing on every request.
+ */
+export async function getUnifiedModerationItemsWithEtag(
+  rawType: string = 'all',
+  rawStatus: string = 'ALL',
+): Promise<CachedModerationList> {
+  const normalizedType = rawType.toLowerCase();
+  const normalizedStatus = String(rawStatus || 'ALL').toUpperCase();
+  const cacheKey = `unified-http:${normalizedType}:${normalizedStatus}`;
 
-  const mappedProjects = projects.map(mapProjectItem);
-
-  const allItems = [
-    ...mappedVideos,
-    ...mappedResumes,
-    ...mappedCertificates,
-    ...mappedProjects,
-    ...mappedAchievements,
-  ];
-
-  allItems.sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime());
-
-  return {
-    items: allItems,
-    total: allItems.length,
-  };
+  return moderationQueueCache.wrap(cacheKey, async () => {
+    const payload = await getUnifiedModerationItems(rawType, rawStatus);
+    const body = JSON.stringify(payload);
+    const hash = crypto.createHash('sha1').update(body).digest('base64url');
+    return { body, etag: `"${hash}"` };
+  }) as Promise<CachedModerationList>;
 }
 
 export async function getVideoModerationQueue() {
-  const videos = await repo.findVideosQueue(200);
-  return videos.map((v) => ({
-    ...v,
-    studentName: v.student?.name || 'Unknown',
-    studentRoll: v.student?.rollNo || 'Unknown',
-    title: `${v.student?.name} (${v.student?.rollNo})`,
-    fileUrl: (v.driveFileId && v.driveFileId.trim())
-      ? `/api/public/media/video/${v.driveFileId.trim()}?stream=true`
-      : (v.id ? `/api/public/media/video/${v.id}?stream=true` : null),
-    thumbnailUrl: (v.driveFileId && v.driveFileId.trim()) ? `/api/public/media/thumbnail/video/${v.id}?v=${encodeURIComponent(v.driveFileId.trim())}` : null,
-    isPublic: Boolean(v.isPublic),
-    publicUrl: v.isPublic && v.status === 'APPROVED' ? `/api/public/videos/stream/${v.id}` : null,
-  }));
+  return moderationQueueCache.wrap('queue:videos', async () => {
+    const videos = await repo.findVideosQueue(200);
+    return videos.map((v) => ({
+      ...v,
+      studentName: v.student?.name || 'Unknown',
+      studentRoll: v.student?.rollNo || 'Unknown',
+      title: `${v.student?.name} (${v.student?.rollNo})`,
+      fileUrl: (v.driveFileId && v.driveFileId.trim())
+        ? `/api/public/media/video/${v.driveFileId.trim()}?stream=true`
+        : (v.id ? `/api/public/media/video/${v.id}?stream=true` : null),
+      thumbnailUrl: (v.driveFileId && v.driveFileId.trim()) ? `/api/public/media/thumbnail/video/${v.id}?v=${encodeURIComponent(v.driveFileId.trim())}` : null,
+      isPublic: Boolean(v.isPublic),
+      publicUrl: v.isPublic && v.status === 'APPROVED' ? `/api/public/videos/stream/${v.id}` : null,
+    }));
+  });
 }
 
 export async function getResumeModerationQueue() {
-  const resumes = await repo.findResumesQueue(200);
-  return resumes.map((r) => ({
-    ...r,
-    studentName: r.student?.name || 'Unknown',
-    studentRoll: r.student?.rollNo || 'Unknown',
-    title: `${r.student?.name} (${r.student?.rollNo})`,
-    fileUrl: r.driveFileId ? `/api/public/media/resume/${r.id}` : null,
-  }));
+  return moderationQueueCache.wrap('queue:resumes', async () => {
+    const resumes = await repo.findResumesQueue(200);
+    return resumes.map((r) => ({
+      ...r,
+      studentName: r.student?.name || 'Unknown',
+      studentRoll: r.student?.rollNo || 'Unknown',
+      title: `${r.student?.name} (${r.student?.rollNo})`,
+      fileUrl: r.driveFileId ? `/api/public/media/resume/${r.id}` : null,
+    }));
+  });
 }
 
 export async function getAchievementModerationQueue() {
-  const achievements = await repo.findAchievementsQueue();
-  return achievements.map((a) => {
-    const proofUrl = a.proofUrl || (a.proofDriveId ? `/api/public/media/achievement/${a.id}` : null);
-    return {
-      ...a,
-      studentName: a.student?.name || 'Unknown',
-      studentRoll: a.student?.rollNo || 'Unknown',
-      submittedAt: a.createdAt,
-      title: a.title,
-      description: a.description,
-      organization: a.organization,
-      category: a.category?.name,
-      proofUrl,
-      fileUrl: proofUrl,
-    };
+  return moderationQueueCache.wrap('queue:achievements', async () => {
+    const achievements = await repo.findAchievementsQueue();
+    return achievements.map((a) => {
+      const proofUrl = a.proofUrl || (a.proofDriveId ? `/api/public/media/achievement/${a.id}` : null);
+      return {
+        ...a,
+        studentName: a.student?.name || 'Unknown',
+        studentRoll: a.student?.rollNo || 'Unknown',
+        submittedAt: a.createdAt,
+        title: a.title,
+        description: a.description,
+        organization: a.organization,
+        category: a.category?.name,
+        proofUrl,
+        fileUrl: proofUrl,
+      };
+    });
   });
 }
 
 export async function getCertificateModerationQueue() {
-  const certificates = await repo.findCertificatesQueue();
-  return certificates.map((c) => ({
-    ...c,
-    studentName: c.student?.name || 'Unknown',
-    studentRoll: c.student?.rollNo || 'Unknown',
-    submittedAt: c.createdAt,
-    fileUrl: c.fileDriveId ? `/api/public/media/certificate/${c.id}` : null,
-  }));
+  return moderationQueueCache.wrap('queue:certificates', async () => {
+    const certificates = await repo.findCertificatesQueue();
+    return certificates.map((c) => ({
+      ...c,
+      studentName: c.student?.name || 'Unknown',
+      studentRoll: c.student?.rollNo || 'Unknown',
+      submittedAt: c.createdAt,
+      fileUrl: c.fileDriveId ? `/api/public/media/certificate/${c.id}` : null,
+    }));
+  });
 }
 
 export async function getProjectModerationQueue() {
-  const projects = await repo.findProjects({}, 200);
-  return projects.map(mapProjectItem);
+  return moderationQueueCache.wrap('queue:projects', async () => {
+    const projects = await repo.findProjects({}, 200);
+    return projects.map(mapProjectItem);
+  });
 }
 
 interface ModerationItemAdapter {
@@ -377,6 +439,7 @@ export async function applyModerationDecision(
 ): Promise<ModerationDecisionOutcome> {
   if (type === 'videos') {
     const result = await decideVideo(id, decision, options);
+    clearModerationQueueCache();
     return { type, item: result.video, isPublic: result.isPublic };
   }
 
@@ -387,6 +450,7 @@ export async function applyModerationDecision(
   }
 
   const item = await adapter.update(id, buildDecisionUpdate(type, decision, options.note, options.reviewer));
+  clearModerationQueueCache();
   return { type, item };
 }
 
@@ -423,6 +487,7 @@ export async function setModerationVisibility(
 
   if (type === 'videos') {
     const item = await updateVideoVisibility(id, isPublic);
+    clearModerationQueueCache();
     return { type, item, isPublic };
   }
 
@@ -437,6 +502,7 @@ export async function setModerationVisibility(
   }
 
   const item = await adapter.update(id, { isPublic });
+  clearModerationQueueCache();
   return { type, item, isPublic };
 }
 
@@ -463,6 +529,7 @@ export async function deleteModerationItem(type: ModerationItemType, id: string)
   }
 
   await adapter.remove(id);
+  clearModerationQueueCache();
 }
 
 // Portal Moderation
@@ -519,12 +586,21 @@ export async function handlePortalModerationDecision(
 
       return updated;
     }
-    case 'resumes':
-      return repo.updateResume(id, { status, reviewNote: reason });
-    case 'achievements':
-      return repo.updateAchievement(id, { status, reviewNote: reason });
-    case 'certificates':
-      return repo.updateCertificate(id, { status, reviewNote: reason });
+    case 'resumes': {
+      const updated = await repo.updateResume(id, { status, reviewNote: reason });
+      clearModerationQueueCache();
+      return updated;
+    }
+    case 'achievements': {
+      const updated = await repo.updateAchievement(id, { status, reviewNote: reason });
+      clearModerationQueueCache();
+      return updated;
+    }
+    case 'certificates': {
+      const updated = await repo.updateCertificate(id, { status, reviewNote: reason });
+      clearModerationQueueCache();
+      return updated;
+    }
     default:
       throw new NotFoundError(`Invalid moderation type: ${type}`);
   }

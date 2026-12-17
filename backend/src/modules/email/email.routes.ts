@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import { requireAdminAuth } from '../../middleware/auth';
+import { requireFullAdmin } from '../../middleware/adminRoleGuard';
 import { asyncHandler } from '../../utils/asyncHandler';
 import * as controller from './email.controller';
 
 const router = Router();
-router.use(requireAdminAuth);
+router.use('/email', requireAdminAuth, requireFullAdmin);
 
 router.get('/email/automations', asyncHandler(controller.getEmailAutomations));
 router.post('/email/automations', asyncHandler(controller.createEmailAutomation));

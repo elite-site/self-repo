@@ -111,7 +111,7 @@ describe('admin route registrations', () => {
 
 describe('admin controller rejections', () => {
   const adminToken = jwt.sign(
-    { userId: 'admin-1', username: 'admin' },
+    { userId: 'admin-1', username: 'admin', role: 'SUPER_ADMIN' },
     env.JWT_SECRET,
     { expiresIn: '1h' }
   );

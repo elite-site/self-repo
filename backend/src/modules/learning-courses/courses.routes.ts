@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { requireStudentAuth } from '../../middleware/studentAuth';
 import { requireAdminAuth } from '../../middleware/auth';
+import { requireFullAdmin } from '../../middleware/adminRoleGuard';
 import * as controller from './courses.controller';
 
 export const studentCoursesRouter = Router();
@@ -12,7 +13,7 @@ studentCoursesRouter.get(['/courses/:slugOrId', '/:slugOrId'], asyncHandler(cont
 studentCoursesRouter.post(['/courses/:id/enroll', '/:id/enroll'], asyncHandler(controller.enrollCourse));
 
 export const adminCoursesRouter = Router();
-adminCoursesRouter.use(requireAdminAuth);
+adminCoursesRouter.use(requireAdminAuth, requireFullAdmin);
 adminCoursesRouter.get(['/admin/youtube/preview', '/youtube/preview'], asyncHandler(controller.getYouTubePreview));
 adminCoursesRouter.get(['/admin/youtube/playlist', '/youtube/playlist'], asyncHandler(controller.getYouTubePlaylist));
 adminCoursesRouter.get(['/admin/courses', '/courses', '/'], asyncHandler(controller.getAdminCourses));

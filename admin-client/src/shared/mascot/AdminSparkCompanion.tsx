@@ -4,8 +4,11 @@ import { AnimatePresence, motion, useMotionValue, useSpring } from 'framer-motio
 import { ArrowRight, Download, Home, ShieldCheck, X } from 'lucide-react';
 import type { AdminTab } from '@/shared/layout/Sidebar';
 import { prefetchAdminRoute } from '@/router/routePrefetch';
+import { useOptionalAuth } from '@/context/AuthContext';
+import { isTeacherRole } from '@/shared/lib/roles';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { MOTION_EASINGS, MOTION_SPRINGS } from '@/shared/lib/motion';
+import type { AdminRole } from '@/types';
 
 export const ADMIN_SPARK_DISMISS_KEY = 'elite_admin_spark_dismissed';
 
@@ -80,15 +83,20 @@ export interface AdminSparkCompanionProps {
   pendingModeration?: number;
   activeTab?: AdminTab;
   hidden?: boolean;
+  userRole?: AdminRole | string | null;
 }
 
 export const AdminSparkCompanion: React.FC<AdminSparkCompanionProps> = ({
   pendingModeration = 0,
   activeTab = 'dashboard',
   hidden = false,
+  userRole,
 }) => {
   const navigate = useNavigate();
   const shouldReduce = useReducedMotion();
+  const auth = useOptionalAuth();
+  const effectiveRole = userRole !== undefined ? userRole : (auth?.user?.role ?? null);
+  const isTeacher = isTeacherRole({ role: effectiveRole });
   const uid = useId().replace(/:/g, '');
   const [dismissed, setDismissed] = useState(readDismissed);
   const [isOpen, setIsOpen] = useState(false);
@@ -338,28 +346,30 @@ export const AdminSparkCompanion: React.FC<AdminSparkCompanionProps> = ({
                 </span>
               </button>
 
-              <div className="grid grid-cols-2 gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => handleNavigate('exports')}
-                  onMouseEnter={() => prefetchAdminRoute('exports')}
-                  onFocus={() => prefetchAdminRoute('exports')}
-                  className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-edge bg-surface-sunken px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:border-edge-strong hover:text-ink transition-colors cursor-pointer"
-                >
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Exports</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleNavigate('dashboard')}
-                  onMouseEnter={() => prefetchAdminRoute('dashboard')}
-                  onFocus={() => prefetchAdminRoute('dashboard')}
-                  className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-edge bg-surface-sunken px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:border-edge-strong hover:text-ink transition-colors cursor-pointer"
-                >
-                  <Home className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Dashboard</span>
-                </button>
-              </div>
+              {!isTeacher && (
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleNavigate('exports')}
+                    onMouseEnter={() => prefetchAdminRoute('exports')}
+                    onFocus={() => prefetchAdminRoute('exports')}
+                    className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-edge bg-surface-sunken px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:border-edge-strong hover:text-ink transition-colors cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Exports</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleNavigate('dashboard')}
+                    onMouseEnter={() => prefetchAdminRoute('dashboard')}
+                    onFocus={() => prefetchAdminRoute('dashboard')}
+                    className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-edge bg-surface-sunken px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:border-edge-strong hover:text-ink transition-colors cursor-pointer"
+                  >
+                    <Home className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Dashboard</span>
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="mt-2.5 flex justify-end border-t border-edge pt-2">

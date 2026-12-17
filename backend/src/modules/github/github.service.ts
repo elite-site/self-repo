@@ -2,63 +2,85 @@ import * as repo from './github.repository';
 import { githubSyncService } from './services/github.sync.service';
 import { GithubSyncTrigger } from '@prisma/client';
 import { AppError } from '../../utils/appError';
+import { TtlCache } from '../../utils/ttlCache';
+import { onPrismaModelMutation } from '../../infrastructure/prismaMutationHook';
 
 export * from './services/student.github.service';
 export * from './services/github.account.service';
 export * from './services/github.sync.service';
 export * from './services/github.api.service';
 
+export const adminGithubProjectsCache = new TtlCache<unknown>(60_000, 40);
+export const adminGithubOverviewCache = new TtlCache<unknown>(60_000, 40);
+
+export function clearAdminGithubCaches(): void {
+  adminGithubProjectsCache.clear();
+  adminGithubOverviewCache.clear();
+}
+
+if (typeof onPrismaModelMutation === 'function') {
+  onPrismaModelMutation(
+    ['GithubAccount', 'GithubRepo', 'GithubSyncLog', 'Student'],
+    clearAdminGithubCaches,
+  );
+}
+
 export async function getAdminGithubOverview(params: { page?: number; limit?: number; search?: string }) {
   const p = Math.max(1, params.page || 1);
   const l = Math.max(1, Math.min(100, params.limit || 25));
-  const skip = (p - 1) * l;
+  const search = (params.search || '').trim();
+  const cacheKey = `${p}:${l}:${search}`;
 
-  const studentWhere: any = {};
-  if (params.search) {
-    studentWhere.OR = [
-      { name: { contains: String(params.search), mode: 'insensitive' } },
-      { rollNo: { contains: String(params.search), mode: 'insensitive' } },
-    ];
-  }
+  return adminGithubOverviewCache.wrap(cacheKey, async () => {
+    const skip = (p - 1) * l;
 
-  const where: any = params.search ? { student: studentWhere } : {};
+    const studentWhere: any = {};
+    if (search) {
+      studentWhere.OR = [
+        { name: { contains: search, mode: 'insensitive' } },
+        { rollNo: { contains: search, mode: 'insensitive' } },
+      ];
+    }
 
-  const [totalConnected, total, accounts] = await Promise.all([
-    repo.countTotalGithubAccounts(),
-    repo.countGithubAccounts(where),
-    repo.findGithubAccountsWithStudent(where, skip, l),
-  ]);
+    const where: any = search ? { student: studentWhere } : {};
 
-  const studentIds = accounts.map((a) => a.studentId);
-  const [repoCounts, showcasedCounts] = await Promise.all([
-    repo.getRepoCountsByStudentIds(studentIds),
-    repo.getShowcasedCountsByStudentIds(studentIds),
-  ]);
+    const [totalConnected, total, accounts] = await Promise.all([
+      repo.countTotalGithubAccounts(),
+      repo.countGithubAccounts(where),
+      repo.findGithubAccountsWithStudent(where, skip, l),
+    ]);
 
-  const repoCountMap = new Map(repoCounts.map((rc) => [rc.studentId, rc._count.id]));
-  const showcasedMap = new Map(showcasedCounts.map((sc) => [sc.studentId, sc._count.id]));
+    const studentIds = accounts.map((a) => a.studentId);
+    const [repoCounts, showcasedCounts] = await Promise.all([
+      repo.getRepoCountsByStudentIds(studentIds),
+      repo.getShowcasedCountsByStudentIds(studentIds),
+    ]);
 
-  return {
-    totalConnected,
-    total,
-    page: p,
-    limit: l,
-    totalPages: Math.ceil(total / l),
-    accounts: accounts.map((acc) => ({
-      id: acc.id,
-      studentId: acc.studentId,
-      student: acc.student,
-      githubUserId: String(acc.githubUserId),
-      login: acc.login,
-      avatarUrl: acc.avatarUrl,
-      connectedAt: acc.connectedAt,
-      lastSyncedAt: acc.lastSyncedAt,
-      syncStatus: acc.syncStatus,
-      syncError: acc.syncError,
-      reposCount: repoCountMap.get(acc.studentId) || 0,
-      showcasedCount: showcasedMap.get(acc.studentId) || 0,
-    })),
-  };
+    const repoCountMap = new Map(repoCounts.map((rc) => [rc.studentId, rc._count.id]));
+    const showcasedMap = new Map(showcasedCounts.map((sc) => [sc.studentId, sc._count.id]));
+
+    return {
+      totalConnected,
+      total,
+      page: p,
+      limit: l,
+      totalPages: Math.ceil(total / l),
+      accounts: accounts.map((acc) => ({
+        id: acc.id,
+        studentId: acc.studentId,
+        student: acc.student,
+        githubUserId: String(acc.githubUserId),
+        login: acc.login,
+        avatarUrl: acc.avatarUrl,
+        connectedAt: acc.connectedAt,
+        lastSyncedAt: acc.lastSyncedAt,
+        syncStatus: acc.syncStatus,
+        syncError: acc.syncError,
+        reposCount: repoCountMap.get(acc.studentId) || 0,
+        showcasedCount: showcasedMap.get(acc.studentId) || 0,
+      })),
+    };
+  });
 }
 
 export async function getAdminGithubLogs(params: { status?: string; filter?: string }) {
@@ -79,42 +101,49 @@ export async function adminResyncStudent(studentId: string) {
   if (!account) {
     throw new AppError('NOT_FOUND', 'Student does not have a connected GitHub account.', 404);
   }
-  return githubSyncService.queueSync(studentId, GithubSyncTrigger.MANUAL);
+  const result = await githubSyncService.queueSync(studentId, GithubSyncTrigger.MANUAL);
+  clearAdminGithubCaches();
+  return result;
 }
 
 export async function getAdminGithubProjects(params: { search?: string; page?: number; limit?: number }) {
   const p = Math.max(1, params.page || 1);
   const l = Math.max(1, Math.min(100, params.limit || 20));
-  const skip = (p - 1) * l;
+  const search = (params.search || '').trim();
+  const cacheKey = `${p}:${l}:${search}`;
 
-  const where: any = {
-    removedFromGithub: false,
-    isShowcased: true,
-  };
-  if (params.search) {
-    where.OR = [
-      { name: { contains: String(params.search), mode: 'insensitive' } },
-      { description: { contains: String(params.search), mode: 'insensitive' } },
-      { student: { name: { contains: String(params.search), mode: 'insensitive' } } },
-      { student: { rollNo: { contains: String(params.search), mode: 'insensitive' } } },
-    ];
-  }
+  return adminGithubProjectsCache.wrap(cacheKey, async () => {
+    const skip = (p - 1) * l;
 
-  const [total, repos] = await Promise.all([
-    repo.countGithubShowcasedRepos(where),
-    repo.findGithubShowcasedRepos(where, skip, l),
-  ]);
+    const where: any = {
+      removedFromGithub: false,
+      isShowcased: true,
+    };
+    if (search) {
+      where.OR = [
+        { name: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
+        { student: { name: { contains: search, mode: 'insensitive' } } },
+        { student: { rollNo: { contains: search, mode: 'insensitive' } } },
+      ];
+    }
 
-  return {
-    total,
-    page: p,
-    limit: l,
-    totalPages: Math.ceil(total / l),
-    items: repos.map((r) => ({
-      ...r,
-      githubRepoId: String(r.githubRepoId),
-    })),
-  };
+    const [total, repos] = await Promise.all([
+      repo.countGithubShowcasedRepos(where),
+      repo.findGithubShowcasedRepos(where, skip, l),
+    ]);
+
+    return {
+      total,
+      page: p,
+      limit: l,
+      totalPages: Math.ceil(total / l),
+      items: repos.map((r) => ({
+        ...r,
+        githubRepoId: String(r.githubRepoId),
+      })),
+    };
+  });
 }
 
 export async function syncScheduledBatch(take: number = 10): Promise<{ processed: number }> {

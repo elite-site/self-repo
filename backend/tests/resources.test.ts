@@ -62,7 +62,7 @@ function createStudentToken(studentId: string, rollNo: string = '21IT001'): stri
 
 function createAdminToken(userId: string = 'admin-1'): string {
   return jwt.sign(
-    { userId, username: 'ADMIN', email: 'admin@gmrit.edu.in' },
+    { userId, username: 'ADMIN', email: 'admin@gmrit.edu.in', role: 'SUPER_ADMIN' },
     env.JWT_SECRET
   );
 }

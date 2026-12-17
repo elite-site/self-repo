@@ -17,6 +17,8 @@ import {
   LayoutGrid,
 } from 'lucide-react';
 import { Student } from '@/types';
+import { useOptionalAuth } from '@/context/AuthContext';
+import { isTeacherRole } from '@/shared/lib/roles';
 import { useStudents } from '../hooks/useStudents';
 import { formatDateTime } from '@/shared/utils/formatDate';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymGrid';
@@ -91,6 +93,8 @@ export const StudentsTable: React.FC<StudentsTableProps> = ({
 }) => {
   const [searchParams] = useSearchParams();
   const shouldReduce = useReducedMotion();
+  const auth = useOptionalAuth();
+  const isTeacher = isTeacherRole(auth?.user);
 
   const initialUploaded = normalizeUploadFilter(
     searchParams.get('uploaded') || (searchParams.get('filter') === 'active' ? 'yes' : ''),
@@ -171,15 +175,17 @@ export const StudentsTable: React.FC<StudentsTableProps> = ({
                 <span>Refresh</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => window.open(exportUrl, '_blank')}
-                className="btn btn-primary min-h-[44px] px-4 inline-flex items-center gap-2 cursor-pointer"
-                title="Download the full student roster as an Excel (.xlsx) file"
-              >
-                <FileSpreadsheet size={15} strokeWidth={1.75} aria-hidden="true" />
-                <span>Export roster</span>
-              </button>
+              {!isTeacher && (
+                <button
+                  type="button"
+                  onClick={() => window.open(exportUrl, '_blank')}
+                  className="btn btn-primary min-h-[44px] px-4 inline-flex items-center gap-2 cursor-pointer"
+                  title="Download the full student roster as an Excel (.xlsx) file"
+                >
+                  <FileSpreadsheet size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Export roster</span>
+                </button>
+              )}
             </div>
           </div>
 

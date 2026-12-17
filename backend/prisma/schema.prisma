@@ -160,6 +160,7 @@ enum AdminRole {
   ADMIN
   EVENT_MANAGER
   MODERATOR
+  TEACHER
 }
 
 enum PortalModule {

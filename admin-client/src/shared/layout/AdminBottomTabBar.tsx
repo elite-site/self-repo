@@ -4,9 +4,12 @@ import { CalendarDays, Home, MoreHorizontal, ShieldCheck, Users } from 'lucide-r
 import type { AdminTab } from './Sidebar';
 import { AdminMoreSheet } from './AdminMoreSheet';
 import { prefetchAdminRoute } from '@/router/routePrefetch';
+import { useOptionalAuth } from '@/context/AuthContext';
+import { isTabAllowedForRole } from '@/shared/lib/roles';
 import { useKeyboardOpen } from '@/shared/hooks/useKeyboardOpen';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { MOTION_DURATIONS, MOTION_EASINGS, MOTION_SPRINGS } from '@/shared/lib/motion';
+import type { AdminRole } from '@/types';
 
 export interface AdminBottomTabBarProps {
   activeTab: AdminTab;
@@ -15,6 +18,7 @@ export interface AdminBottomTabBarProps {
   onLogout?: () => void;
   scrollContainerRef?: React.RefObject<HTMLDivElement>;
   onMoreOpenChange?: (open: boolean) => void;
+  userRole?: AdminRole | string | null;
 }
 
 interface PrimaryMobileTab {
@@ -30,7 +34,12 @@ export const ADMIN_PRIMARY_MOBILE_TABS: PrimaryMobileTab[] = [
   { id: 'events', label: 'Events', icon: CalendarDays },
 ];
 
-const PRIMARY_TAB_IDS = new Set<AdminTab>(ADMIN_PRIMARY_MOBILE_TABS.map((t) => t.id));
+export function filterPrimaryMobileTabsForRole(
+  tabs: PrimaryMobileTab[],
+  role?: AdminRole | string | null,
+): PrimaryMobileTab[] {
+  return tabs.filter((tab) => isTabAllowedForRole(tab.id, role));
+}
 
 export const AdminBottomTabBar: React.FC<AdminBottomTabBarProps> = ({
   activeTab,
@@ -39,7 +48,13 @@ export const AdminBottomTabBar: React.FC<AdminBottomTabBarProps> = ({
   onLogout,
   scrollContainerRef,
   onMoreOpenChange,
+  userRole,
 }) => {
+  const auth = useOptionalAuth();
+  const effectiveRole = userRole !== undefined ? userRole : (auth?.user?.role ?? null);
+  const visiblePrimaryTabs = filterPrimaryMobileTabsForRole(ADMIN_PRIMARY_MOBILE_TABS, effectiveRole);
+  const visiblePrimaryTabIds = new Set<AdminTab>(visiblePrimaryTabs.map((t) => t.id));
+
   const shouldReduce = useReducedMotion();
   const keyboardOpen = useKeyboardOpen();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -73,7 +88,7 @@ export const AdminBottomTabBar: React.FC<AdminBottomTabBarProps> = ({
     return () => target.removeEventListener('scroll', handleScroll);
   }, [scrollContainerRef]);
 
-  const isMoreActive = moreOpen || !PRIMARY_TAB_IDS.has(activeTab);
+  const isMoreActive = moreOpen || !visiblePrimaryTabIds.has(activeTab);
 
   return (
     <>
@@ -93,11 +108,11 @@ export const AdminBottomTabBar: React.FC<AdminBottomTabBarProps> = ({
                 ? { duration: 0 }
                 : { duration: MOTION_DURATIONS.normal, ease: MOTION_EASINGS.snappy }
             }
-            className="fixed inset-x-0 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-sticky mx-3 md:hidden"
+            className="fixed inset-x-0 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-sticky mx-3 md:hidden will-change-transform"
           >
             <LayoutGroup id="admin-mobile-dock">
-              <ul className="flex items-stretch gap-1 rounded-[28px] border border-edge/80 bg-surface/85 px-1.5 py-1.5 shadow-raised backdrop-blur-2xl">
-                {ADMIN_PRIMARY_MOBILE_TABS.map((tab) => {
+              <ul className="flex items-stretch gap-1 rounded-[28px] border border-edge bg-surface px-1.5 py-1.5 shadow-raised">
+                {visiblePrimaryTabs.map((tab) => {
                   const Icon = tab.icon;
                   const isActive = !moreOpen && activeTab === tab.id;
                   const showQueueBadge = tab.id === 'moderation' && pendingModeration > 0;
@@ -200,6 +215,7 @@ export const AdminBottomTabBar: React.FC<AdminBottomTabBarProps> = ({
         onClose={() => setMoreSheetOpen(false)}
         onSelectTab={onSelectTab}
         onLogout={onLogout}
+        userRole={effectiveRole}
       />
     </>
   );

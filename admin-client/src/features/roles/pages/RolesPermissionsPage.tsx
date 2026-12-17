@@ -1,14 +1,26 @@
 import React from 'react';
-import { RefreshCw, Plus, CheckCircle, AlertCircle, Key, Lock } from 'lucide-react';
+import { RefreshCw, Plus, CheckCircle, AlertCircle, Key, Lock, UserPlus } from 'lucide-react';
 import { useRoles } from '../hooks/useRoles';
 import { RolesCardsGrid } from '../components/RolesCardsGrid';
 import { PermissionsMatrixTable } from '../components/PermissionsMatrixTable';
 import { AdminAccountsTable } from '../components/AdminAccountsTable';
 import { CreateRoleModal } from '../components/CreateRoleModal';
+import { CreateAdminAccountModal } from '../components/CreateAdminAccountModal';
+import { useOptionalAuth } from '@/context/AuthContext';
+import { isSuperAdmin } from '@/shared/lib/roles';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymGrid';
 import { BentoCard, CountUpNumber, KineticHeading, MorphActionButton } from '@/shared/motion';
+import type { AdminUser } from '@/types';
 
-export const RolesPermissionsPage: React.FC = () => {
+export interface RolesPermissionsPageProps {
+  currentUser?: AdminUser | null;
+}
+
+export const RolesPermissionsPage: React.FC<RolesPermissionsPageProps> = ({ currentUser }) => {
+  const auth = useOptionalAuth();
+  const effectiveUser = currentUser !== undefined ? currentUser : (auth?.user ?? null);
+  const canManageAccounts = isSuperAdmin(effectiveUser);
+
   const {
     data,
     loading,
@@ -21,9 +33,15 @@ export const RolesPermissionsPage: React.FC = () => {
     isModalOpen,
     setIsModalOpen,
     creating,
+    isCreateAccountModalOpen,
+    setIsCreateAccountModalOpen,
+    creatingAdmin,
+    createAdminError,
+    setCreateAdminError,
     loadRoles,
     handleAssign,
     handleCreateRole,
+    handleCreateAdmin,
   } = useRoles();
 
   if (loading) {
@@ -50,7 +68,7 @@ export const RolesPermissionsPage: React.FC = () => {
             >
               Roles &amp; Permissions Matrix
             </KineticHeading>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <MorphActionButton
                 status={refreshing ? 'loading' : 'idle'}
                 idleLabel="Refresh"
@@ -59,12 +77,25 @@ export const RolesPermissionsPage: React.FC = () => {
                 icon={<RefreshCw className="w-3.5 h-3.5" />}
                 onClick={() => loadRoles(true)}
               />
+              {canManageAccounts && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCreateAdminError(null);
+                    setIsCreateAccountModalOpen(true);
+                  }}
+                  className="btn btn-primary min-h-[44px] px-4 inline-flex items-center gap-1.5 cursor-pointer shadow-xs font-ui"
+                >
+                  <UserPlus className="w-4 h-4" aria-hidden="true" />
+                  <span>Create Account</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setIsModalOpen(true)}
-                className="btn btn-primary min-h-[44px] px-4 inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                className="btn btn-secondary min-h-[44px] px-4 inline-flex items-center gap-1.5 cursor-pointer shadow-xs font-ui"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4" aria-hidden="true" />
                 <span>Create Role</span>
               </button>
             </div>
@@ -126,24 +157,32 @@ export const RolesPermissionsPage: React.FC = () => {
       </AsymGrid>
 
       {success && (
-        <div className="p-4 rounded-xl bg-status-approved/10 border border-status-approved/20 flex items-center justify-between text-xs text-ink">
+        <div role="status" className="p-4 rounded-xl bg-status-approved/10 border border-status-approved/20 flex items-center justify-between text-xs text-ink">
           <div className="flex items-center gap-2">
             <CheckCircle className="w-4 h-4 text-status-approved shrink-0" />
             <span className="font-medium">{success}</span>
           </div>
-          <button onClick={() => setSuccess(null)} className="font-bold underline text-status-approved cursor-pointer">
+          <button
+            type="button"
+            onClick={() => setSuccess(null)}
+            className="min-h-[44px] px-2 font-bold underline text-status-approved cursor-pointer"
+          >
             Dismiss
           </button>
         </div>
       )}
 
       {error && (
-        <div className="p-4 rounded-xl bg-status-rejected/10 border border-status-rejected/20 flex items-center justify-between text-xs text-ink">
+        <div role="alert" className="p-4 rounded-xl bg-status-rejected/10 border border-status-rejected/20 flex items-center justify-between text-xs text-ink">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-status-rejected shrink-0" />
             <span className="font-medium">{error}</span>
           </div>
-          <button onClick={() => setError(null)} className="font-bold underline text-status-rejected cursor-pointer">
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            className="min-h-[44px] px-2 font-bold underline text-status-rejected cursor-pointer"
+          >
             Dismiss
           </button>
         </div>
@@ -161,6 +200,7 @@ export const RolesPermissionsPage: React.FC = () => {
         roles={roles}
         assigningAdminId={assigningAdminId}
         onAssign={handleAssign}
+        canManageRoles={canManageAccounts}
       />
 
       {/* 5. CREATE ROLE MODAL */}
@@ -170,6 +210,20 @@ export const RolesPermissionsPage: React.FC = () => {
         onClose={() => setIsModalOpen(false)}
         onCreate={handleCreateRole}
       />
+
+      {/* 6. CREATE ADMIN ACCOUNT MODAL (SUPER_ADMIN ONLY) */}
+      {canManageAccounts && (
+        <CreateAdminAccountModal
+          isOpen={isCreateAccountModalOpen}
+          creating={creatingAdmin}
+          serverError={createAdminError}
+          onClose={() => {
+            setCreateAdminError(null);
+            setIsCreateAccountModalOpen(false);
+          }}
+          onCreate={handleCreateAdmin}
+        />
+      )}
     </div>
   );
 };

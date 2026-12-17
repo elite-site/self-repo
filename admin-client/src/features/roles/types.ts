@@ -1,4 +1,5 @@
 export type {
+  AdminRole,
   RolePermissionItem,
   RoleItem,
   AdminAccountItem,
@@ -8,4 +9,11 @@ export type {
 export interface RoleAssignmentItem {
   adminId: string;
   roleId: string;
+}
+
+export interface CreateAdminAccountPayload {
+  username: string;
+  email: string;
+  password: string;
+  role: 'TEACHER' | 'MODERATOR' | 'EVENT_MANAGER' | 'ADMIN' | 'SUPER_ADMIN';
 }

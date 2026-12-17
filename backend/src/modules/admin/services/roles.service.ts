@@ -1,5 +1,27 @@
+import bcrypt from 'bcryptjs';
 import * as adminRepo from '../admin.repository';
-import { NotFoundError } from '../../../utils/appError';
+import { ConflictError, NotFoundError } from '../../../utils/appError';
+import { ActivityService } from './activity.service';
+import type { CreateAdminInput, UpdateAdminInput } from '../admin.schemas';
+import type { AdminJwtPayload, AdminRole } from '../../../middleware/auth';
+
+const BCRYPT_ROUNDS = 12;
+
+function sanitizeAdminUser<T extends Record<string, unknown>>(admin: T): Omit<T, 'passwordHash'> {
+  if (admin && typeof admin === 'object' && 'passwordHash' in admin) {
+    const { passwordHash: _omitted, ...safe } = admin;
+    return safe;
+  }
+  return admin;
+}
+
+function isUniqueConstraintError(err: unknown): boolean {
+  return Boolean(err && typeof err === 'object' && (err as { code?: string }).code === 'P2002');
+}
+
+function formatActorLabel(actor?: AdminJwtPayload): string {
+  return actor?.username || actor?.email || actor?.userId || 'SUPER_ADMIN';
+}
 
 export async function listRoles() {
   return adminRepo.findAllRoles();
@@ -40,14 +62,106 @@ export async function listAdmins() {
   return adminRepo.findAllAdminUsers();
 }
 
-export async function createAdmin(data: any) {
-  return adminRepo.createAdminUser(data);
+export async function createAdmin(input: CreateAdminInput, actor?: AdminJwtPayload) {
+  const duplicate = await adminRepo.findAdminByUsernameOrEmail(input.username, input.email);
+  if (duplicate) {
+    throw new ConflictError('An admin account with this username or email already exists.');
+  }
+
+  const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
+
+  let created;
+  try {
+    created = await adminRepo.createAdminUser({
+      username: input.username,
+      email: input.email,
+      passwordHash,
+      role: input.role,
+    });
+  } catch (err) {
+    if (isUniqueConstraintError(err)) {
+      throw new ConflictError('An admin account with this username or email already exists.');
+    }
+    throw err;
+  }
+
+  await ActivityService.log({
+    category: 'ROLES',
+    action: 'ADMIN_ACCOUNT_CREATED',
+    details: `Created ${input.role} account "${input.username}" (${input.email}) by ${formatActorLabel(actor)}`,
+    userEmail: actor?.email,
+    applicantName: actor?.username,
+    status: 'SUCCESS',
+  });
+
+  return sanitizeAdminUser(created as Record<string, unknown>);
 }
 
-export async function updateAdmin(id: string, data: any) {
-  return adminRepo.updateAdminUser(id, data);
+export async function updateAdmin(id: string, input: UpdateAdminInput, actor?: AdminJwtPayload) {
+  const existing = await adminRepo.findAdminAccountById(id);
+  if (!existing) {
+    throw new NotFoundError('Admin user not found');
+  }
+
+  if (input.username || input.email) {
+    const duplicate = await adminRepo.findAdminByUsernameOrEmail(input.username, input.email, id);
+    if (duplicate) {
+      throw new ConflictError('An admin account with this username or email already exists.');
+    }
+  }
+
+  const updateData: Partial<{
+    username: string;
+    email: string;
+    passwordHash: string;
+    role: AdminRole;
+  }> = {};
+
+  if (input.username !== undefined) updateData.username = input.username;
+  if (input.email !== undefined) updateData.email = input.email;
+  if (input.role !== undefined) updateData.role = input.role;
+  if (input.password !== undefined) {
+    updateData.passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
+  }
+
+  let updated;
+  try {
+    updated = await adminRepo.updateAdminUser(id, updateData);
+  } catch (err) {
+    if (isUniqueConstraintError(err)) {
+      throw new ConflictError('An admin account with this username or email already exists.');
+    }
+    throw err;
+  }
+
+  await ActivityService.log({
+    category: 'ROLES',
+    action: 'ADMIN_ACCOUNT_UPDATED',
+    details: `Updated admin account ${id} by ${formatActorLabel(actor)}`,
+    userEmail: actor?.email,
+    applicantName: actor?.username,
+    status: 'SUCCESS',
+  });
+
+  return sanitizeAdminUser(updated as Record<string, unknown>);
 }
 
-export async function deleteAdmin(id: string) {
-  return adminRepo.deleteAdminUser(id);
+export async function deleteAdmin(id: string, actor?: AdminJwtPayload) {
+  const existing = await adminRepo.findAdminAccountById(id);
+  if (!existing) {
+    throw new NotFoundError('Admin user not found');
+  }
+
+  const deleted = await adminRepo.deleteAdminUser(id);
+
+  await ActivityService.log({
+    category: 'ROLES',
+    action: 'ADMIN_ACCOUNT_DELETED',
+    details: `Deleted admin account "${existing.username || id}" by ${formatActorLabel(actor)}`,
+    userEmail: actor?.email,
+    applicantName: actor?.username,
+    status: 'SUCCESS',
+  });
+
+  return sanitizeAdminUser(deleted as Record<string, unknown>);
 }

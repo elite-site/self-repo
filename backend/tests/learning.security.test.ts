@@ -110,6 +110,7 @@ const adminPayload = {
   userId: 'admin_sec_1',
   email: 'admin@sasi.ac.in',
   username: 'admin_sec',
+  role: 'SUPER_ADMIN',
 };
 const adminCookie = `${env.ADMIN_SESSION_COOKIE_NAME}=${jwt.sign(adminPayload, env.JWT_SECRET)}`;
 

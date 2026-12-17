@@ -33,7 +33,7 @@ app.use(express.json());
 app.use('/admin/api', adminApiRouter);
 
 const adminToken = jwt.sign(
-  { userId: 'admin-1', email: 'admin@example.com', username: 'admin' },
+  { userId: 'admin-1', email: 'admin@example.com', username: 'admin', role: 'SUPER_ADMIN' },
   env.JWT_SECRET,
   { expiresIn: '1h' },
 );

@@ -1,6 +1,7 @@
 import { queryClient, ADMIN_SESSION_QUERY_KEY } from '@/shared/lib/queryClient';
 import { ACTIVE_EVENT_ID } from '@/shared/lib/activeEvent';
 import { analyticsApi } from '@/features/analytics/api';
+import { getAdminStatsQueryKey } from '@/features/analytics/hooks/usePortalStats';
 import { studentsApi } from '@/features/students/api';
 import { moderationApi } from '@/features/moderation/api';
 import { githubApi } from '@/features/github/api';
@@ -53,8 +54,9 @@ const ADMIN_ROUTE_LOADERS: Record<string, AdminRouteLoader> = {
 const ADMIN_DATA_LOADERS: Record<string, AdminDataLoader> = {
   dashboard: () =>
     queryClient.prefetchQuery({
-      queryKey: ['admin', 'stats', ACTIVE_EVENT_ID],
+      queryKey: getAdminStatsQueryKey(ACTIVE_EVENT_ID),
       queryFn: () => analyticsApi.getStats(ACTIVE_EVENT_ID),
+      staleTime: 60_000,
     }),
   students: () =>
     queryClient.prefetchQuery({

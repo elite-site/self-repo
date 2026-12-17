@@ -5,4 +5,5 @@ export * from './components/RolesCardsGrid';
 export * from './components/PermissionsMatrixTable';
 export * from './components/AdminAccountsTable';
 export * from './components/CreateRoleModal';
+export * from './components/CreateAdminAccountModal';
 export * from './pages/RolesPermissionsPage';

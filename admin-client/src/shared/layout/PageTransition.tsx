@@ -63,6 +63,7 @@ export const PageTransition: React.FC<{ children: React.ReactNode }> = ({ childr
       initial={isFirstMount.current ? false : 'initial'}
       animate="animate"
       transition={transition}
+      className="will-change-transform"
     >
       {children}
     </motion.div>

@@ -5,6 +5,7 @@ import app from '../src/server';
 import { env } from '../src/config/env';
 import { prisma } from '../src/infrastructure/prisma';
 import { driveService } from '../src/modules/media/drive';
+import { clearModerationQueueCache } from '../src/modules/moderation/moderation.service';
 
 vi.mock('../src/infrastructure/prisma', () => ({
   prisma: {
@@ -24,7 +25,7 @@ vi.mock('../src/modules/media/drive', () => ({
   },
 }));
 
-const adminToken = jwt.sign({ userId: 'admin-1', username: 'admin' }, env.JWT_SECRET, { expiresIn: '1h' });
+const adminToken = jwt.sign({ userId: 'admin-1', username: 'admin', role: 'SUPER_ADMIN' }, env.JWT_SECRET, { expiresIn: '1h' });
 
 type ModerationTestType = 'videos' | 'resumes' | 'certificates' | 'achievements' | 'projects';
 
@@ -53,6 +54,7 @@ function asAdmin<T extends { set(field: string, value: string): T }>(req: T): T 
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearModerationQueueCache();
 });
 
 describe('Admin moderation routes', () => {

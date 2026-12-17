@@ -50,9 +50,20 @@ export async function findResumes(whereClause: any, take: number = 200) {
 export async function findAchievements(whereClause: any, take: number = 200) {
   return prisma.achievement.findMany({
     where: whereClause,
-    include: {
+    select: {
+      id: true,
+      studentId: true,
+      title: true,
+      description: true,
+      organization: true,
+      proofUrl: true,
+      proofDriveId: true,
+      status: true,
+      isPublic: true,
+      reviewNote: true,
+      createdAt: true,
       student: { select: studentSelect },
-      category: true,
+      category: { select: { name: true } },
     },
     take,
     orderBy: { createdAt: 'desc' },
@@ -82,7 +93,17 @@ export async function findCertificates(whereClause: any, take: number = 200) {
 export async function findProjects(whereClause: any, take: number = 200) {
   return prisma.project.findMany({
     where: whereClause,
-    include: {
+    select: {
+      id: true,
+      studentId: true,
+      title: true,
+      description: true,
+      githubUrl: true,
+      driveVideoUrl: true,
+      status: true,
+      isPublic: true,
+      reviewNote: true,
+      createdAt: true,
       student: { select: studentSelect },
     },
     take,

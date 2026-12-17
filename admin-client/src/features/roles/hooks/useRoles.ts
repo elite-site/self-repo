@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { rolesApi } from '../api/index';
-import { RolesResponse } from '../types';
+import { CreateAdminAccountPayload, RolesResponse } from '../types';
 
 export const ADMIN_ROLES_QUERY_KEY = ['admin', 'roles'] as const;
 
@@ -11,6 +11,9 @@ export const useRoles = () => {
   const [assigningAdminId, setAssigningAdminId] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [isCreateAccountModalOpen, setIsCreateAccountModalOpen] = useState(false);
+  const [creatingAdmin, setCreatingAdmin] = useState(false);
+  const [createAdminError, setCreateAdminError] = useState<string | null>(null);
 
   const query = useQuery<RolesResponse>({
     queryKey: ADMIN_ROLES_QUERY_KEY,
@@ -42,7 +45,7 @@ export const useRoles = () => {
       await query.refetch();
     } catch (err: any) {
       console.error('Failed to assign role:', err);
-      setError(err?.response?.data?.message || 'Failed to assign role');
+      setError(err?.response?.data?.message || err?.message || 'Failed to assign role');
     } finally {
       setAssigningAdminId(null);
     }
@@ -62,9 +65,33 @@ export const useRoles = () => {
       await query.refetch();
     } catch (err: any) {
       console.error('Failed to create role:', err);
-      setError(err?.response?.data?.message || 'Failed to create role');
+      setError(err?.response?.data?.message || err?.message || 'Failed to create role');
     } finally {
       setCreating(false);
+    }
+  };
+
+  const handleCreateAdmin = async (payload: CreateAdminAccountPayload): Promise<boolean> => {
+    setCreatingAdmin(true);
+    setCreateAdminError(null);
+    setError(null);
+    setSuccess(null);
+    try {
+      await rolesApi.createAdmin(payload);
+      setIsCreateAccountModalOpen(false);
+      setSuccess(
+        `Account "${payload.username}" (${payload.role === 'TEACHER' ? 'Teacher reviewer' : payload.role}) provisioned.`,
+      );
+      await query.refetch();
+      return true;
+    } catch (err: any) {
+      console.error('Failed to create admin account:', err);
+      const message =
+        err?.response?.data?.message || err?.message || 'Failed to create administrator account';
+      setCreateAdminError(message);
+      return false;
+    } finally {
+      setCreatingAdmin(false);
     }
   };
 
@@ -80,8 +107,14 @@ export const useRoles = () => {
     isModalOpen,
     setIsModalOpen,
     creating,
+    isCreateAccountModalOpen,
+    setIsCreateAccountModalOpen,
+    creatingAdmin,
+    createAdminError,
+    setCreateAdminError,
     loadRoles,
     handleAssign,
     handleCreateRole,
+    handleCreateAdmin,
   };
 };

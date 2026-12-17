@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { requireStudentAuth } from '../../middleware/studentAuth';
 import { requireAdminAuth } from '../../middleware/auth';
+import { requireFullAdmin } from '../../middleware/adminRoleGuard';
 import { asyncHandler } from '../../utils/asyncHandler';
 import * as controller from './github.controller';
 
@@ -26,7 +27,7 @@ studentGithubRouter.post('/reminder/snooze', asyncHandler(controller.snoozeRemin
 
 // 2. Admin Portal GitHub Router (/admin/portal)
 export const adminPortalGithubRouter = Router();
-adminPortalGithubRouter.use(requireAdminAuth);
+adminPortalGithubRouter.use('/github', requireAdminAuth, requireFullAdmin);
 
 adminPortalGithubRouter.get('/github/overview', asyncHandler(controller.getAdminOverview));
 adminPortalGithubRouter.get('/github/logs', asyncHandler(controller.getAdminLogs));

@@ -22,6 +22,8 @@ import {
 } from 'lucide-react';
 import { AdminUser, AdminStats } from '@/types';
 import { useTheme, ThemeMode } from '@/context/ThemeContext';
+import { useOptionalAuth } from '@/context/AuthContext';
+import { getAdminRoleLabel, isTeacherRole } from '@/shared/lib/roles';
 
 interface AdminHeaderProps {
   user?: AdminUser | null;
@@ -36,6 +38,10 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   onToggleMobileSidebar,
   onLogout,
 }) => {
+  const auth = useOptionalAuth();
+  const effectiveUser = user !== undefined ? user : (auth?.user ?? null);
+  const isTeacher = isTeacherRole(effectiveUser);
+
   const [themeDropdownOpen, setThemeDropdownOpen] = useState(false);
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
   const [accountDropdownOpen, setAccountDropdownOpen] = useState(false);
@@ -369,10 +375,19 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                 <User strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
               </div>
               <div className="text-left leading-tight hidden sm:block">
-                <div className="font-ui text-xs font-semibold text-ink truncate max-w-[130px]">
-                  {user?.username || user?.email || 'Admin'}
+                <div className="flex items-center gap-2">
+                  <span className="font-ui text-xs font-semibold text-ink truncate max-w-[130px]">
+                    {effectiveUser?.username || effectiveUser?.email || 'Admin'}
+                  </span>
+                  {isTeacher && (
+                    <span className="inline-flex items-center rounded-full border border-brand/25 bg-brand-soft px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-soft-text whitespace-nowrap">
+                      Teacher reviewer
+                    </span>
+                  )}
                 </div>
-                <div className="text-[11px] text-ink-muted font-medium">Administrator</div>
+                <div className="text-[11px] text-ink-muted font-medium">
+                  {isTeacher ? 'Moderation & review' : getAdminRoleLabel(effectiveUser?.role)}
+                </div>
               </div>
               <ChevronDown className="w-3.5 h-3.5 text-ink-muted hidden sm:block" aria-hidden="true" />
             </button>
@@ -387,10 +402,10 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                 >
                   <div className="px-4 py-2 border-b border-edge">
                     <div className="font-ui text-xs font-bold text-ink truncate">
-                      {user?.username || user?.email || 'Admin'}
+                      {effectiveUser?.username || effectiveUser?.email || 'Admin'}
                     </div>
                     <div className="text-xs text-ink-muted truncate font-mono">
-                      {user?.email || 'admin@sasi.ac.in'}
+                      {effectiveUser?.email || 'admin@sasi.ac.in'}
                     </div>
                   </div>
 
@@ -403,24 +418,26 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                       }}
                       onMouseEnter={() => prefetchAdminRoute('moderation')}
                       role="menuitem"
-                      className="w-full min-h-[40px] flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-ink-secondary hover:bg-surface-sunken hover:text-ink transition-colors cursor-pointer"
+                      className="w-full min-h-[44px] flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-ink-secondary hover:bg-surface-sunken hover:text-ink transition-colors cursor-pointer"
                     >
                       <ShieldCheck strokeWidth={1.75} className="w-4 h-4 text-brand" aria-hidden="true" />
                       <span>Moderation Queue</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAccountDropdownOpen(false);
-                        navigate('/admin/settings');
-                      }}
-                      onMouseEnter={() => prefetchAdminRoute('settings')}
-                      role="menuitem"
-                      className="w-full min-h-[40px] flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-ink-secondary hover:bg-surface-sunken hover:text-ink transition-colors cursor-pointer"
-                    >
-                      <Settings strokeWidth={1.75} className="w-4 h-4 text-ink-muted" aria-hidden="true" />
-                      <span>System Settings</span>
-                    </button>
+                    {!isTeacher && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountDropdownOpen(false);
+                          navigate('/admin/settings');
+                        }}
+                        onMouseEnter={() => prefetchAdminRoute('settings')}
+                        role="menuitem"
+                        className="w-full min-h-[44px] flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-ink-secondary hover:bg-surface-sunken hover:text-ink transition-colors cursor-pointer"
+                      >
+                        <Settings strokeWidth={1.75} className="w-4 h-4 text-ink-muted" aria-hidden="true" />
+                        <span>System Settings</span>
+                      </button>
+                    )}
                   </div>
 
                   {onLogout && (

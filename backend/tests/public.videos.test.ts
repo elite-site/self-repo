@@ -54,7 +54,7 @@ const studentToken = jwt.sign(
   { expiresIn: '1h' },
 );
 
-const adminToken = jwt.sign({ userId: 'admin-1', username: 'admin' }, env.JWT_SECRET, { expiresIn: '1h' });
+const adminToken = jwt.sign({ userId: 'admin-1', username: 'admin', role: 'SUPER_ADMIN' }, env.JWT_SECRET, { expiresIn: '1h' });
 
 const publishedVideo = {
   id: 'iv_public',

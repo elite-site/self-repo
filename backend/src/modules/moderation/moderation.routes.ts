@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireAdminAuth } from '../../middleware/auth';
+import { requireFullAdmin } from '../../middleware/adminRoleGuard';
 import { asyncHandler } from '../../utils/asyncHandler';
 import * as controller from './moderation.controller';
 
@@ -14,7 +15,7 @@ adminModerationRouter.get('/moderation/certificates', asyncHandler(controller.ge
 adminModerationRouter.get('/moderation/projects', asyncHandler(controller.getProjectQueue));
 adminModerationRouter.patch('/moderation/:type/:id', asyncHandler(controller.moderateItem));
 adminModerationRouter.patch('/moderation/:type/:id/visibility', asyncHandler(controller.updateItemVisibility));
-adminModerationRouter.delete('/moderation/:type/:id', asyncHandler(controller.deleteItem));
+adminModerationRouter.delete('/moderation/:type/:id', requireFullAdmin, asyncHandler(controller.deleteItem));
 adminModerationRouter.post('/moderation/:type/:id/request-changes', asyncHandler(controller.requestItemChanges));
 
 export const portalModerationRouter = Router();

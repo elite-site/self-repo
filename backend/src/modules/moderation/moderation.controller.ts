@@ -4,12 +4,34 @@ import { parseModerationDecision, parseModerationType, readModerationNote } from
 import * as service from './moderation.service';
 import type { ModerationDecisionOptions } from './moderation.types';
 
+function matchesIfNoneMatch(headerValue: string | string[] | undefined, etag: string): boolean {
+  if (!headerValue) return false;
+  const raw = Array.isArray(headerValue) ? headerValue.join(',') : headerValue;
+  if (raw.trim() === '*') return true;
+  const normalizedTarget = etag.replace(/^W\//, '').replace(/^"|"$/g, '');
+  return raw.split(',').some((part) => {
+    const candidate = part.trim();
+    if (candidate === etag) return true;
+    const normalizedCandidate = candidate.replace(/^W\//, '').replace(/^"|"$/g, '');
+    return normalizedCandidate === normalizedTarget;
+  });
+}
+
 export async function listModerationItems(req: Request, res: Response): Promise<void> {
   const rawType = String(req.query.type || 'all');
   const rawStatus = String(req.query.status || 'ALL');
-  const result = await service.getUnifiedModerationItems(rawType, rawStatus);
+  const cached = await service.getUnifiedModerationItemsWithEtag(rawType, rawStatus);
+
+  res.setHeader('ETag', cached.etag);
   res.setHeader('Cache-Control', 'private, max-age=15, must-revalidate');
-  res.json(result);
+
+  if (matchesIfNoneMatch(req.headers['if-none-match'], cached.etag)) {
+    res.status(304).end();
+    return;
+  }
+
+  res.setHeader('Content-Type', 'application/json');
+  res.send(cached.body);
 }
 
 export async function getVideoQueue(_req: Request, res: Response): Promise<void> {

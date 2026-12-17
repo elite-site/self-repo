@@ -17,12 +17,18 @@ beforeEach(() => {
 });
 
 describe('rolesApi', () => {
-  it('lists roles from /admin/api/roles', async () => {
-    const response = { roles: [], admins: [] };
-    client.get.mockResolvedValue({ data: response });
+  it('lists roles from /admin/api/roles and admins from /admin/api/portal/admins', async () => {
+    const roles = [{ id: 'role-1', name: 'ADMIN', isSystem: true, permissions: [], assignments: [] }];
+    const admins = [{ id: 'adm-1', username: 'phase3', email: 'p@test.local', role: 'TEACHER', createdAt: '2026-01-01' }];
+    client.get.mockImplementation(async (url: string) => {
+      if (url === '/admin/api/roles') return { data: roles };
+      if (url === '/admin/api/portal/admins') return { data: admins };
+      return { data: [] };
+    });
 
-    await expect(rolesApi.getRoles()).resolves.toEqual(response);
+    await expect(rolesApi.getRoles()).resolves.toEqual({ roles, admins });
     expect(client.get).toHaveBeenCalledWith('/admin/api/roles');
+    expect(client.get).toHaveBeenCalledWith('/admin/api/portal/admins');
   });
 
   it('creates roles on the portal roles prefix', async () => {
@@ -52,5 +58,21 @@ describe('rolesApi', () => {
       adminId: 'admin-1',
       roleId: 'role-2',
     });
+  });
+
+  it('creates an admin account on /admin/api/portal/admins', async () => {
+    const payload = {
+      username: 'prof.kiran',
+      email: 'kiran@sasi.ac.in',
+      password: 'Password123!',
+      role: 'TEACHER' as const,
+    };
+    client.post.mockResolvedValue({
+      data: { id: 'admin-99', username: payload.username, email: payload.email, role: 'TEACHER' },
+    });
+
+    await rolesApi.createAdmin(payload);
+
+    expect(client.post).toHaveBeenCalledWith('/admin/api/portal/admins', payload);
   });
 });

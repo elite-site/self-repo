@@ -1,12 +1,13 @@
 import { Router } from 'express';
 import { requireAdminAuth } from '../../middleware/auth';
+import { requireFullAdmin } from '../../middleware/adminRoleGuard';
 import { requireStudentAuth } from '../../middleware/studentAuth';
 import { asyncHandler } from '../../utils/asyncHandler';
 import * as controller from './voting.controller';
 
 // Admin voting router
 export const adminVotingRouter = Router();
-adminVotingRouter.use(requireAdminAuth);
+adminVotingRouter.use('/voting', requireAdminAuth, requireFullAdmin);
 adminVotingRouter.get('/voting', asyncHandler(controller.listAdminCampaigns));
 adminVotingRouter.post('/voting', asyncHandler(controller.createAdminCampaign));
 adminVotingRouter.patch('/voting/:id', asyncHandler(controller.updateAdminCampaign));
