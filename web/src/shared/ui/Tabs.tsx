@@ -49,14 +49,14 @@ const TabsConfigContext = createContext<TabsConfig | null>(null);
 const TabsVariantContext = createContext<TabsVariant | null>(null);
 
 const LIST_CLASSES: Record<TabsVariant, string> = {
-  line: 'flex gap-1 overflow-x-auto border-b border-edge',
+  line: 'flex gap-1 overflow-x-auto overflow-y-hidden border-b border-edge',
   pill: 'flex flex-wrap gap-2',
 };
 
 /**
- * `-mb-px` pulls the trigger one pixel over the list's bottom border so the
- * underline sits *on* the rule rather than floating above it, and `relative`
- * anchors the indicator to the trigger rather than to the whole list.
+ * `relative` anchors the active bottom indicator directly to the trigger's
+ * bottom edge so it sits flush on the list's `border-b` without negative
+ * margin clipping inside `overflow-x-auto`.
  */
 const TRIGGER_BASE =
   'relative inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap ' +
@@ -67,8 +67,8 @@ const TRIGGER_BASE =
 /** Active is never colour alone: it is also the heavier weight (§3.4). */
 const TRIGGER_CLASSES: Record<TabsVariant, { active: string; idle: string }> = {
   line: {
-    active: '-mb-px px-4 py-2.5 text-label-lg font-semibold text-ink-brand',
-    idle: '-mb-px px-4 py-2.5 text-label-lg text-ink-secondary hover:text-ink',
+    active: 'px-4 py-2.5 text-label-lg font-semibold text-ink-brand',
+    idle: 'px-4 py-2.5 text-label-lg text-ink-secondary hover:text-ink',
   },
   pill: {
     active: 'rounded-full px-4 py-2 text-label-lg font-semibold text-on-primary',

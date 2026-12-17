@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   DARK_SCHEME_QUERY,
   applyTheme,
@@ -9,6 +10,59 @@ import {
   type ResolvedTheme,
   type Theme,
 } from '../lib/theme';
+
+const THEME_TRANSITION_ATTR = 'data-theme-transitioning';
+
+function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
+ * Switches the document theme in one unified pass so cards, surfaces, text,
+ * and borders cross-fade together instead of converting separately.
+ */
+function runThemeTransition(nextResolved: ResolvedTheme, commit: () => void): void {
+  if (typeof document === 'undefined' || prefersReducedMotion()) {
+    commit();
+    applyTheme(nextResolved);
+    return;
+  }
+
+  const root = document.documentElement;
+  root.setAttribute(THEME_TRANSITION_ATTR, 'true');
+
+  const doc = document as Document & {
+    startViewTransition?: (callback: () => void) => { finished?: Promise<void> };
+  };
+
+  if (typeof doc.startViewTransition === 'function') {
+    try {
+      const transition = doc.startViewTransition(() => {
+        flushSync(commit);
+        applyTheme(nextResolved);
+      });
+      Promise.resolve(transition?.finished).finally(() => {
+        root.removeAttribute(THEME_TRANSITION_ATTR);
+      });
+      return;
+    } catch {
+      // Fall through to a synchronized single-frame swap when view transitions cannot start.
+    }
+  }
+
+  flushSync(commit);
+  applyTheme(nextResolved);
+  if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        root.removeAttribute(THEME_TRANSITION_ATTR);
+      });
+    });
+  } else {
+    root.removeAttribute(THEME_TRANSITION_ATTR);
+  }
+}
 
 export interface ThemeState {
   /** What the user chose. `system` means "follow the OS". */
@@ -69,18 +123,24 @@ export function useTheme(): ThemeState {
     applyTheme(resolvedTheme);
   }, [resolvedTheme]);
 
-  const setTheme = useCallback((next: Theme) => {
-    writeStoredTheme(next);
-    setThemeState(next);
-  }, []);
+  const setTheme = useCallback(
+    (next: Theme) => {
+      writeStoredTheme(next);
+      const nextResolved = resolveTheme(next, prefersDarkScheme());
+      if (nextResolved === resolvedTheme) {
+        setThemeState(next);
+        return;
+      }
+      runThemeTransition(nextResolved, () => setThemeState(next));
+    },
+    [resolvedTheme],
+  );
 
   const toggleTheme = useCallback(() => {
-    setThemeState((current) => {
-      const next = resolveTheme(current, prefersDarkScheme()) === 'dark' ? 'light' : 'dark';
-      writeStoredTheme(next);
-      return next;
-    });
-  }, []);
+    const next: ResolvedTheme = resolvedTheme === 'dark' ? 'light' : 'dark';
+    writeStoredTheme(next);
+    runThemeTransition(next, () => setThemeState(next));
+  }, [resolvedTheme]);
 
   return useMemo(
     () => ({ theme, resolvedTheme, setTheme, toggleTheme }),

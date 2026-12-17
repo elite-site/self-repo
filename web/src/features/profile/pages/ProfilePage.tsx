@@ -55,7 +55,7 @@ export const ProfilePage: React.FC = () => {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 pb-[calc(6.5rem+var(--safe-area-bottom))] text-left md:pb-10" role="main">
+    <div className="mx-auto max-w-6xl space-y-8 text-left" role="main">
       {/* 1. ASYMMETRIC PROFILE HERO */}
       <AsymGrid>
         <AsymFeatured cols="8">

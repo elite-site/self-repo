@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   Bell,
   Briefcase,
@@ -374,15 +374,13 @@ export const NavItem: React.FC<NavItemProps> = ({
                 className="pointer-events-none absolute inset-0.5 rounded-[20px] border border-brand/20 bg-brand-soft"
               />
             ) : (
-              <AnimatePresence initial={false}>
-                <motion.span
-                  key="bottom-tab-active"
-                  layoutId="bottom-tab-active"
-                  aria-hidden="true"
-                  transition={BOTTOM_CAPSULE_TRANSITION}
-                  className="pointer-events-none absolute inset-0.5 rounded-[20px] border border-brand/20 bg-brand-soft"
-                />
-              </AnimatePresence>
+              <motion.span
+                key="bottom-tab-active"
+                layoutId="bottom-tab-active"
+                aria-hidden="true"
+                transition={BOTTOM_CAPSULE_TRANSITION}
+                className="pointer-events-none absolute inset-0.5 rounded-[20px] border border-brand/20 bg-brand-soft"
+              />
             )
           ) : null}
 

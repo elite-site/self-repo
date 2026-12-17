@@ -112,6 +112,7 @@ export const AdminBottomTabBar: React.FC<AdminBottomTabBarProps> = ({
                         }}
                         onMouseEnter={() => prefetchAdminRoute(tab.id)}
                         onFocus={() => prefetchAdminRoute(tab.id)}
+                        onTouchStart={() => prefetchAdminRoute(tab.id)}
                         aria-current={isActive ? 'page' : undefined}
                         aria-label={
                           showQueueBadge

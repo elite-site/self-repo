@@ -65,7 +65,7 @@ export const SettingsPage: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-[calc(6.5rem+var(--safe-area-bottom))] md:pb-10">
+    <div className="mx-auto max-w-5xl space-y-6">
       <header className="space-y-2">
         <KineticHeading as="h1" indexLabel="04" kicker="Preferences" className="text-headline-lg">
           Settings

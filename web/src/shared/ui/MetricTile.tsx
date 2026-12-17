@@ -80,7 +80,7 @@ export const MetricTile: React.FC<MetricTileProps> = ({
   );
 
   const cardClasses = cn(
-    'flex min-h-[44px] flex-col justify-between gap-3 rounded-xl border border-edge bg-surface p-4 sm:p-5 shadow-xs transition-all duration-quick',
+    'flex min-h-[44px] flex-col justify-between gap-3 rounded-xl border border-edge bg-surface p-4 sm:p-5 shadow-xs transition-[transform,border-color,box-shadow] duration-quick',
     interactive &&
       'cursor-pointer hover:border-brand/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
     interactive && !shouldReduce && 'hover:-translate-y-0.5',

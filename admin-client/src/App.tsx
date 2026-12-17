@@ -23,7 +23,7 @@ import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
 import { AdminUser } from '@/shared/types';
 import { authApi, ApiError } from '@/shared/api';
 import { ADMIN_SESSION_QUERY_KEY, clearPersistedQueryCache } from '@/shared/lib/queryClient';
-import { prefetchActiveAdminRoute } from '@/router/routePrefetch';
+import { prefetchActiveAdminRoute, prefetchHotAdminRouteChunks } from '@/router/routePrefetch';
 import { usePortalStats } from '@/features/analytics/hooks/usePortalStats';
 import { useTheme } from './context/ThemeContext';
 
@@ -169,6 +169,20 @@ export const ProtectedLayout: React.FC = () => {
   const portalStats = usePortalStats();
   const location = useLocation();
   const navigate = useNavigate();
+
+  // After sign-in, warm the JS chunks of the busiest tabs while the browser is
+  // idle. Data is prefetched on hover/focus/touch, so this only costs bandwidth
+  // for the small page shells.
+  useEffect(() => {
+    if (!user) return undefined;
+    if (typeof window === 'undefined') return undefined;
+    if (typeof window.requestIdleCallback === 'function') {
+      const idleId = window.requestIdleCallback(prefetchHotAdminRouteChunks, { timeout: 3000 });
+      return () => window.cancelIdleCallback(idleId);
+    }
+    const timeoutId = window.setTimeout(prefetchHotAdminRouteChunks, 1200);
+    return () => window.clearTimeout(timeoutId);
+  }, [user]);
 
   const pathTabs: AdminTab[] = [
     'dashboard', 'submissions', 'students', 'github', 'codechef', 'moderation',

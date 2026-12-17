@@ -56,7 +56,7 @@ export type ButtonProps = LabelledButtonProps | IconOnlyButtonProps;
 
 const BASE =
   'inline-flex items-center justify-center gap-2 rounded-full font-ui font-semibold ' +
-  'transition-all duration-fast ease-standard active:brightness-95 ' +
+  'transition-[background-color,border-color,color,box-shadow,opacity,transform] duration-fast ease-standard active:brightness-95 ' +
   // §4.8 "Focus". `ring-offset-surface` rather than Tailwind's white default,
   // which would be an invisible gap in the dark theme.
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring ' +

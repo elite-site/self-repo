@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { MoreHorizontal } from 'lucide-react';
 import { useKeyboardOpen } from '@/shared/hooks/useKeyboardOpen';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
@@ -34,7 +34,7 @@ export const BottomTabBar: React.FC<{
       <nav
         aria-label="Primary"
         className={cn(
-          'fixed inset-x-3 bottom-[max(0.625rem,var(--safe-area-bottom))] z-sticky rounded-[28px] border border-edge-strong/70 bg-surface/85 px-1.5 backdrop-blur-2xl shadow-drawer transition-all duration-moderate md:hidden print:hidden',
+          'fixed inset-x-3 bottom-[max(0.625rem,var(--safe-area-bottom))] z-sticky rounded-[28px] border border-edge-strong/70 bg-surface/85 px-1.5 backdrop-blur-2xl shadow-drawer transition-[transform,opacity] duration-moderate md:hidden print:hidden',
           'before:pointer-events-none before:absolute before:inset-x-6 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-edge-strong before:to-transparent',
           compact && !sheetOpen ? 'py-1 opacity-95' : 'py-1.5',
           keyboardOpen && 'pointer-events-none translate-y-24 opacity-0',
@@ -76,15 +76,13 @@ export const BottomTabBar: React.FC<{
                     className="pointer-events-none absolute inset-0.5 rounded-[20px] border border-brand/20 bg-brand-soft"
                   />
                 ) : (
-                  <AnimatePresence initial={false}>
-                    <motion.span
-                      key="bottom-tab-active"
-                      layoutId="bottom-tab-active"
-                      aria-hidden="true"
-                      transition={BOTTOM_CAPSULE_SPRING}
-                      className="pointer-events-none absolute inset-0.5 rounded-[20px] border border-brand/20 bg-brand-soft"
-                    />
-                  </AnimatePresence>
+                  <motion.span
+                    key="bottom-tab-active"
+                    layoutId="bottom-tab-active"
+                    aria-hidden="true"
+                    transition={BOTTOM_CAPSULE_SPRING}
+                    className="pointer-events-none absolute inset-0.5 rounded-[20px] border border-brand/20 bg-brand-soft"
+                  />
                 )
               ) : null}
 

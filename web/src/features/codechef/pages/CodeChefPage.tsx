@@ -75,7 +75,7 @@ export const CodeChefPage: React.FC = () => {
 
   if (!status?.connected) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-10 pb-[calc(6.5rem+var(--safe-area-bottom))] md:pb-10">
+      <div className="mx-auto max-w-4xl py-4">
         <CodeChefConnectCard onConnect={connect} connecting={connecting} error={actionError} />
       </div>
     );
@@ -86,7 +86,7 @@ export const CodeChefPage: React.FC = () => {
   const streak = details?.summary?.currentStreak ?? 0;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 pb-[calc(6.5rem+var(--safe-area-bottom))] text-left md:pb-12">
+    <div className="mx-auto max-w-6xl space-y-8 text-left">
       {/* 1. ASYMMETRICAL RATING & BADGES HEADER */}
       <AsymGrid>
         <AsymFeatured cols="8">

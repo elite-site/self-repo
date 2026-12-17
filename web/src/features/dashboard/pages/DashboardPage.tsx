@@ -87,7 +87,7 @@ export const DashboardPage: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-8 pb-[calc(6.5rem+var(--safe-area-bottom))] md:pb-8">
+    <div className="space-y-8">
       {/* 1. EDITORIAL HERO SPLIT — Open canvas with zero bento grid boxes */}
       <section
         aria-label="Student overview"
@@ -340,9 +340,9 @@ export const DashboardPage: React.FC = () => {
             {focusTab === 'overview' && (
               <motion.div
                 key="overview"
-                initial={shouldReduce ? { opacity: 0 } : { opacity: 0, y: 6, filter: 'blur(1.5px)' }}
-                animate={shouldReduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: 'blur(0px)' }}
-                exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -6, filter: 'blur(1px)' }}
+                initial={shouldReduce ? { opacity: 0 } : { opacity: 0, y: 6 }}
+                animate={shouldReduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -6 }}
                 transition={shouldReduce ? { duration: 0 } : CANVAS_TRANSITION}
                 className="space-y-8"
               >
@@ -445,9 +445,9 @@ export const DashboardPage: React.FC = () => {
             {focusTab === 'checklist' && (
               <motion.div
                 key="checklist"
-                initial={shouldReduce ? { opacity: 0 } : { opacity: 0, y: 6, filter: 'blur(1.5px)' }}
-                animate={shouldReduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: 'blur(0px)' }}
-                exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -6, filter: 'blur(1px)' }}
+                initial={shouldReduce ? { opacity: 0 } : { opacity: 0, y: 6 }}
+                animate={shouldReduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -6 }}
                 transition={shouldReduce ? { duration: 0 } : CANVAS_TRANSITION}
               >
                 <DashboardTaskBoard tasks={tasks} />
@@ -457,9 +457,9 @@ export const DashboardPage: React.FC = () => {
             {focusTab === 'activity' && (
               <motion.div
                 key="activity"
-                initial={shouldReduce ? { opacity: 0 } : { opacity: 0, y: 6, filter: 'blur(1.5px)' }}
-                animate={shouldReduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: 'blur(0px)' }}
-                exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -6, filter: 'blur(1px)' }}
+                initial={shouldReduce ? { opacity: 0 } : { opacity: 0, y: 6 }}
+                animate={shouldReduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -6 }}
                 transition={shouldReduce ? { duration: 0 } : CANVAS_TRANSITION}
                 className="flex flex-col gap-8 lg:flex-row lg:items-start lg:gap-10"
               >

@@ -41,7 +41,7 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
         <div className="flex min-h-[100dvh] flex-col bg-surface-canvas text-ink">
           {showNavbar ? <Navbar session={session} onLogout={onLogout} /> : null}
 
-          <div data-scroll-blur className="flex-1 pb-24 md:pb-0 print:pb-0">
+          <div data-scroll-blur className="flex-1 pb-[calc(6rem+var(--safe-area-bottom))] md:pb-0 print:pb-0">
             <PageTransition>{children ?? <Outlet />}</PageTransition>
           </div>
 

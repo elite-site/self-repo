@@ -100,15 +100,16 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
           />
         ) : (
           <motion.div
-            // No `initial`, so the first paint is already at the right width
-            // and only later updates animate smoothly with ease-in-out.
-            animate={{ width: `${percent}%` }}
+            // Scale on the GPU compositor instead of animating layout `width`.
+            initial={false}
+            animate={{ scaleX: percent / 100 }}
+            style={{ transformOrigin: 'left center' }}
             transition={
               shouldReduce
                 ? transitionReduced
                 : { duration: 0.45, ease: [0.4, 0, 0.2, 1] }
             }
-            className={cn('h-full rounded-full bg-brand', barClassName)}
+            className={cn('h-full w-full rounded-full bg-brand will-change-transform', barClassName)}
           />
         )}
       </Progress.Root>

@@ -1,4 +1,22 @@
+import { queryClient, ADMIN_SESSION_QUERY_KEY } from '@/shared/lib/queryClient';
+import { ACTIVE_EVENT_ID } from '@/shared/lib/activeEvent';
+import { analyticsApi } from '@/features/analytics/api';
+import { studentsApi } from '@/features/students/api';
+import { moderationApi } from '@/features/moderation/api';
+import { githubApi } from '@/features/github/api';
+import { eventsApi } from '@/features/events/api';
+import { announcementsApi } from '@/features/announcements/api';
+import { adminResourcesApi } from '@/features/resources/api';
+import { settingsApi } from '@/features/settings/api';
+import { storageApi } from '@/features/storage/api';
+import { rolesApi } from '@/features/roles/api';
+import { emailAutomationApi } from '@/features/email-automation/api';
+import { registrationsApi } from '@/features/registrations/api';
+import { adminCodeChefApi } from '@/features/codechef/api';
+import { adminResumesApi } from '@/features/resumes/api';
+
 type AdminRouteLoader = () => Promise<unknown>;
+type AdminDataLoader = () => Promise<void>;
 
 const ADMIN_ROUTE_LOADERS: Record<string, AdminRouteLoader> = {
   dashboard: () => import('@/features/analytics/pages/DashboardPage'),
@@ -26,7 +44,150 @@ const ADMIN_ROUTE_LOADERS: Record<string, AdminRouteLoader> = {
   settings: () => import('@/features/settings/pages/SettingsPage'),
 };
 
-const prefetched = new Set<string>();
+/**
+ * Query keys and fetchers used by each page's hooks. Prefetching with the
+ * exact same key means the page mounts with its data already in the cache, so
+ * `isPending` is false and the skeleton is skipped. Keep these keys in sync
+ * with the feature hooks that read them.
+ */
+const ADMIN_DATA_LOADERS: Record<string, AdminDataLoader> = {
+  dashboard: () =>
+    queryClient.prefetchQuery({
+      queryKey: ['admin', 'stats', ACTIVE_EVENT_ID],
+      queryFn: () => analyticsApi.getStats(ACTIVE_EVENT_ID),
+    }),
+  students: () =>
+    queryClient.prefetchQuery({
+      queryKey: ['admin', 'students', 'index', ACTIVE_EVENT_ID],
+      queryFn: ({ signal }) => studentsApi.getStudentIndex(ACTIVE_EVENT_ID, signal),
+    }),
+  moderation: async () => {
+    await Promise.all([
+      queryClient.prefetchQuery({
+        queryKey: ['admin', 'moderation', 'items'],
+        queryFn: async () => (await moderationApi.getModerationItems('all', 'ALL')).items ?? [],
+      }),
+      queryClient.prefetchQuery({
+        queryKey: ['admin', 'moderation', 'github-projects'],
+        queryFn: async () => (await githubApi.getGithubShowcasedProjects()).items ?? [],
+      }),
+    ]);
+  },
+  github: () =>
+    queryClient.prefetchQuery({
+      queryKey: ['admin', 'github', '', 'all'],
+      queryFn: async () => {
+        const [overview, logs] = await Promise.all([
+          githubApi.getGithubOverview({ search: '', limit: 50 }),
+          githubApi.getGithubLogs({}),
+        ]);
+        return {
+          overview: overview || { total: 0, accounts: [] },
+          logs: logs || [],
+        };
+      },
+    }),
+  codechef: async () => {
+    const filters = { page: 1, limit: 20 };
+    await Promise.all([
+      queryClient.prefetchQuery({
+        queryKey: ['admin', 'codechef', 'students', filters],
+        queryFn: () => adminCodeChefApi.getStudents(filters),
+      }),
+      queryClient.prefetchQuery({
+        queryKey: ['admin', 'codechef', 'stats'],
+        queryFn: () => adminCodeChefApi.getStats(),
+      }),
+      queryClient.prefetchQuery({
+        queryKey: ['admin', 'codechef', 'leaderboard', undefined],
+        queryFn: () => adminCodeChefApi.getLeaderboard({ year: undefined, limit: 10 }),
+      }),
+    ]);
+  },
+  resources: () =>
+    queryClient.prefetchQuery({
+      queryKey: ['admin-resources', {}],
+      queryFn: () => adminResourcesApi.getResources({}),
+    }),
+  events: () =>
+    queryClient.prefetchQuery({
+      queryKey: ['admin', 'events'],
+      queryFn: async () => (await eventsApi.getEvents()).events || [],
+    }),
+  'event-registrations': async () => {
+    await Promise.all([
+      queryClient.prefetchQuery({
+        queryKey: ['admin', 'events'],
+        queryFn: async () => (await eventsApi.getEvents()).events || [],
+      }),
+      queryClient.prefetchQuery({
+        queryKey: ['admin', 'registrations', { page: 1, limit: 20 }],
+        queryFn: () => registrationsApi.getRegistrations({ page: 1, limit: 20 }),
+      }),
+    ]);
+  },
+  voting: () =>
+    queryClient.prefetchQuery({
+      queryKey: ['admin', 'voting-campaigns'],
+      queryFn: async () => (await eventsApi.getVotingCampaigns()).campaigns || [],
+    }),
+  communications: () =>
+    queryClient.prefetchQuery({
+      queryKey: ['admin', 'announcements'],
+      queryFn: async () => {
+        const res = await announcementsApi.getAnnouncements();
+        return Array.isArray(res) ? res : (res?.announcements ?? []);
+      },
+    }),
+  'email-automation': () =>
+    queryClient.prefetchQuery({
+      queryKey: ['admin', 'email-automation'],
+      queryFn: async () => {
+        const [autoRes, tempRes] = await Promise.all([
+          emailAutomationApi.getEmailAutomations(),
+          emailAutomationApi.getEmailTemplates(),
+        ]);
+        return {
+          automations: autoRes.automations || [],
+          templates: tempRes.templates || [],
+        };
+      },
+    }),
+  'email-history': () =>
+    queryClient.prefetchQuery({
+      queryKey: ['admin', 'email-history'],
+      queryFn: () => emailAutomationApi.getEmailHistory(),
+    }),
+  analytics: () =>
+    queryClient.prefetchQuery({
+      queryKey: ['admin', 'analytics'],
+      queryFn: () => analyticsApi.getAnalytics(),
+    }),
+  storage: () =>
+    queryClient.prefetchQuery({
+      queryKey: ['admin', 'storage'],
+      queryFn: () => storageApi.getStorageStats(),
+    }),
+  roles: () =>
+    queryClient.prefetchQuery({
+      queryKey: ['admin', 'roles'],
+      queryFn: () => rolesApi.getRoles(),
+    }),
+  'resume-jobs': () =>
+    queryClient.prefetchQuery({
+      queryKey: ['admin', 'resume-jobs'],
+      queryFn: () => adminResumesApi.listJobs(),
+    }),
+  settings: () =>
+    queryClient.prefetchQuery({
+      queryKey: ['admin', 'settings'],
+      queryFn: () => settingsApi.getSettings(),
+    }),
+};
+
+const prefetchedChunks = new Set<string>();
+
+const HOT_ADMIN_TABS = ['students', 'moderation', 'events', 'communications', 'analytics'] as const;
 
 function normalizeTab(tabOrPath: string): string {
   const clean = tabOrPath.split('?')[0].split('#')[0].replace(/^\/admin\/?/, '').replace(/^\//, '');
@@ -34,15 +195,42 @@ function normalizeTab(tabOrPath: string): string {
   return firstSegment || 'dashboard';
 }
 
-export function prefetchAdminRoute(tabOrPath: string): void {
+/** Downloads only the page's JS chunk. Cheap, so it is safe to call at idle. */
+export function prefetchAdminRouteChunk(tabOrPath: string): void {
   const tab = normalizeTab(tabOrPath);
-  if (prefetched.has(tab)) return;
-  prefetched.add(tab);
+  if (prefetchedChunks.has(tab)) return;
+  prefetchedChunks.add(tab);
   void ADMIN_ROUTE_LOADERS[tab]?.();
+}
+
+/**
+ * Starts fetching the page's data before the user clicks. Only runs for a
+ * signed-in admin: a 401 from an anonymous prefetch would clear the session.
+ */
+export function prefetchAdminRouteData(tabOrPath: string): void {
+  if (typeof window === 'undefined') return;
+  if (!queryClient.getQueryData(ADMIN_SESSION_QUERY_KEY)) return;
+  const tab = normalizeTab(tabOrPath);
+  const load = ADMIN_DATA_LOADERS[tab];
+  if (!load) return;
+  void load();
+}
+
+/** Prefetches both the chunk and the data for a route. */
+export function prefetchAdminRoute(tabOrPath: string): void {
+  prefetchAdminRouteChunk(tabOrPath);
+  prefetchAdminRouteData(tabOrPath);
 }
 
 export function prefetchActiveAdminRoute(): void {
   if (typeof window === 'undefined') return;
   if (!window.location.pathname.startsWith('/admin')) return;
-  prefetchAdminRoute(window.location.pathname);
+  prefetchAdminRouteChunk(window.location.pathname);
+}
+
+/** Warms the JS chunks of the most-visited tabs after login, when the browser is idle. */
+export function prefetchHotAdminRouteChunks(): void {
+  for (const tab of HOT_ADMIN_TABS) {
+    prefetchAdminRouteChunk(tab);
+  }
 }

@@ -113,9 +113,9 @@ export const transitionReduced: Transition = {
 // ─── Page Transitions ────────────────────────────────────────────────────────
 
 export const pageVariants: Variants = {
-  initial: { opacity: 0, x: 20, filter: 'blur(1.5px)' },
-  animate: { opacity: 1, x: 0, filter: 'blur(0px)' },
-  exit: { opacity: 0, x: -20, filter: 'blur(1px)' },
+  initial: { opacity: 0, x: 20 },
+  animate: { opacity: 1, x: 0 },
+  exit: { opacity: 0, x: -20 },
 };
 export const reducedPageVariants: Variants = {
   initial: { opacity: 0 },
@@ -124,18 +124,18 @@ export const reducedPageVariants: Variants = {
 };
 
 export const pageVariantsBack: Variants = {
-  initial: { opacity: 0, x: -20, filter: 'blur(1.5px)' },
-  animate: { opacity: 1, x: 0, filter: 'blur(0px)' },
-  exit: { opacity: 0, x: 20, filter: 'blur(1px)' },
+  initial: { opacity: 0, x: -20 },
+  animate: { opacity: 1, x: 0 },
+  exit: { opacity: 0, x: 20 },
 };
 /** Direction does not change the reduced-motion page transition — it is a fade. */
 export const reducedPageVariantsBack: Variants = reducedPageVariants;
 
 /** Tab switches fade rather than slide, so the reduced form is the same fade. */
 export const pageFadeVariants: Variants = {
-  initial: { opacity: 0, filter: 'blur(1.5px)' },
-  animate: { opacity: 1, filter: 'blur(0px)', transition: transitionQuick },
-  exit: { opacity: 0, filter: 'blur(1px)', transition: transitionFast },
+  initial: { opacity: 0 },
+  animate: { opacity: 1, transition: transitionQuick },
+  exit: { opacity: 0, transition: transitionFast },
 };
 export const reducedPageFadeVariants: Variants = pageFadeVariants;
 

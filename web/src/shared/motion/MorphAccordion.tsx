@@ -57,9 +57,7 @@ export const MorphAccordionItem: React.FC<MorphAccordionItemProps> = ({
   };
 
   return (
-    <motion.div
-      layout={!shouldReduce}
-      transition={shouldReduce ? transitionReduced : ACCORDION_TRANSITION}
+    <div
       className={cn(
         'overflow-hidden border transition-colors duration-quick',
         open
@@ -118,7 +116,7 @@ export const MorphAccordionItem: React.FC<MorphAccordionItemProps> = ({
           </motion.div>
         ) : null}
       </AnimatePresence>
-    </motion.div>
+    </div>
   );
 };
 

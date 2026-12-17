@@ -82,7 +82,7 @@ export const StepIndicator: React.FC<StepIndicatorProps> = ({
             <span
               aria-hidden="true"
               className={cn(
-                'absolute left-1/2 top-4 hidden h-0.5 w-full sm:block',
+                'absolute left-1/2 top-[15px] hidden h-0.5 w-full sm:block',
                 done ? 'bg-brand' : 'bg-edge',
               )}
             />

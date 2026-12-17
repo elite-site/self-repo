@@ -48,23 +48,12 @@ export function useSmoothScroll(): void {
     const maxScroll = () =>
       Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
 
-    const setScrollBlur = (px: number) => {
-      const targets = document.querySelectorAll<HTMLElement>('[data-scroll-blur]');
-      const value = px > 0.08 ? `blur(${px.toFixed(2)}px)` : '';
-      targets.forEach((el) => {
-        if (el.style.filter !== value) {
-          el.style.filter = value;
-        }
-      });
-    };
-
     const stop = () => {
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
         rafId = null;
       }
       lastTime = 0;
-      setScrollBlur(0);
     };
 
     const tick = (now: number) => {
@@ -78,10 +67,6 @@ export function useSmoothScroll(): void {
         stop();
         return;
       }
-
-      // Subtle velocity-proportional motion blur (max 0.7px) while scrolling
-      const blurPx = Math.min(Math.abs(diff) * 0.003, 0.7);
-      setScrollBlur(blurPx);
 
       // Frame-rate-independent smooth damping
       const factor = 1 - Math.pow(1 - 0.14, dt);

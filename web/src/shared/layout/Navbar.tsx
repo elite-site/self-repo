@@ -105,13 +105,14 @@ export const Navbar: React.FC<NavbarProps> = ({ session, onLogout }) => {
   return (
     <header
       className={cn(
-        'sticky top-0 z-sticky w-full safe-area-pt transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+        'sticky top-0 w-full safe-area-pt transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+        mobileMenuOpen ? 'z-modal' : 'z-sticky',
         scrolled ? 'md:px-4 md:pt-2.5' : 'md:px-0 md:pt-0',
       )}
     >
       <div
         className={cn(
-          'mx-auto w-full border bg-surface/90 backdrop-blur-xl transition-[max-width,border-radius,border-color,background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+          'relative z-10 mx-auto w-full border bg-surface/90 backdrop-blur-xl transition-[max-width,border-radius,border-color,background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
           scrolled
             ? 'max-w-[1240px] border-transparent border-b-edge md:rounded-full md:border-edge-strong/70 md:bg-surface/85 md:shadow-raised'
             : 'max-w-none rounded-none border-transparent border-b-edge',
@@ -119,8 +120,8 @@ export const Navbar: React.FC<NavbarProps> = ({ session, onLogout }) => {
       >
         <div
           className={cn(
-            'mx-auto flex items-center gap-3 px-4 transition-[height,padding,max-width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-6',
-            scrolled ? 'h-16 max-w-[1240px] md:h-14 md:px-5' : 'h-16 max-w-canvas sm:px-8',
+            'mx-auto flex items-center gap-3 transition-[height,padding,max-width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+            scrolled ? 'h-16 max-w-[1240px] px-4 sm:px-6 md:h-14 md:px-5' : 'h-16 max-w-canvas px-6 sm:px-10',
           )}
         >
         <Link
@@ -355,15 +356,35 @@ export const Navbar: React.FC<NavbarProps> = ({ session, onLogout }) => {
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
-            initial={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -6 }}
+            key="navbar-mobile-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             transition={
               shouldReduce
                 ? transitionReduced
-                : { duration: 0.18, ease: MOTION_EASINGS.snappy }
+                : { duration: 0.2, ease: MOTION_EASINGS.out }
             }
-            className="space-y-1 border-t border-edge bg-surface px-4 py-4 shadow-raised md:hidden"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-hidden="true"
+            className="fixed inset-0 z-0 bg-scrim md:hidden"
+          />
+        )}
+        {mobileMenuOpen && (
+          <motion.div
+            key="navbar-mobile-menu"
+            initial={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -10 }}
+            animate={
+              shouldReduce
+                ? { opacity: 1, transition: transitionReduced }
+                : { opacity: 1, y: 0, transition: { duration: 0.22, ease: MOTION_EASINGS.snappy } }
+            }
+            exit={
+              shouldReduce
+                ? { opacity: 0, transition: transitionReduced }
+                : { opacity: 0, y: -8, transition: { duration: 0.16, ease: MOTION_EASINGS.in } }
+            }
+            className="absolute inset-x-0 top-full z-10 space-y-1 border-t border-edge bg-surface px-4 py-4 shadow-raised will-change-transform md:hidden"
           >
             {session && (
               <div className="mb-3 flex items-center gap-3 border-b border-edge pb-3">

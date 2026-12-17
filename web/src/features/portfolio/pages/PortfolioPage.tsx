@@ -7,7 +7,7 @@ import { ProjectsTab, AchievementsTab, CertificatesTab } from '../components';
 
 export const PortfolioPage: React.FC = () => {
   return (
-    <div className="mx-auto max-w-6xl space-y-8 pb-[calc(6.5rem+var(--safe-area-bottom))] text-left md:pb-10">
+    <div className="mx-auto max-w-6xl space-y-8 text-left">
       {/* 1. ASYMMETRICAL PORTFOLIO SUMMARY HEADER */}
       <AsymGrid>
         <AsymFeatured cols="8">

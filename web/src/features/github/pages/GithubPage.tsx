@@ -117,7 +117,7 @@ export const GithubPage: React.FC = () => {
   const account = statusData?.account;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 pb-[calc(6.5rem+var(--safe-area-bottom))] text-left md:pb-12">
+    <div className="mx-auto max-w-6xl space-y-8 text-left">
       {/* 1. ASYMMETRICAL STATS HEADER */}
       <AsymGrid>
         <AsymFeatured cols="8">

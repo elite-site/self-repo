@@ -120,7 +120,7 @@ export const CategorySubNav: React.FC<{ unreadCount?: number }> = ({ unreadCount
   return (
     <nav
       aria-label={`${group.label} sections`}
-      className="mb-6 flex items-center gap-3 overflow-x-auto border-b border-edge/70 pb-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="mb-6 flex items-center gap-3 overflow-x-auto border-b border-edge/70 pt-0.5 pb-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       <span className="hidden shrink-0 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted sm:inline">
         {group.label}

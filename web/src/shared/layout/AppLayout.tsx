@@ -47,7 +47,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ session, unreadCount, onLo
       <main
         id="portal-main"
         data-scroll-blur
-        className="flex-1 px-4 pt-6 pb-24 sm:px-6 sm:pt-8 md:px-8 md:pt-8 md:pb-12"
+        className="flex-1 px-4 pt-6 pb-[calc(6rem+var(--safe-area-bottom))] sm:px-6 sm:pt-8 md:px-8 md:pt-8 md:pb-12"
       >
         <div className="mx-auto w-full max-w-canvas">
           <CategorySubNav unreadCount={unreadCount} />

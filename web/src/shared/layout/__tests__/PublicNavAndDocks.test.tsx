@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { PublicBottomTabBar } from '../PublicBottomTabBar';
 import { BottomTabBar } from '../BottomTabBar';
 import { PublicSparkCompanion } from '@/shared/mascot/PublicSparkCompanion';
+import { PublicProfileNavbar } from '@/features/public-profile/components/PublicProfileNavbar';
 
 vi.mock('@/context/ThemeContext', () => ({
   useThemeState: () => ({
@@ -91,5 +92,47 @@ describe('Public & Student mobile iPhone docks and Spark companion', () => {
       screen.queryByRole('button', { name: 'Spark assistant: explore ELITE' }),
     ).not.toBeInTheDocument();
     expect(window.sessionStorage.getItem('elite_public_spark_dismissed')).toBe('1');
+  });
+
+  it('PublicProfileNavbar opens mobile overlay menu without layout height jump', () => {
+    const setMobileMenuOpen = vi.fn();
+    const { rerender } = render(
+      <MemoryRouter>
+        <PublicProfileNavbar
+          name="Aarav Sharma"
+          initials="AS"
+          activeSection="home"
+          hasResume={false}
+          resumeDownloadHref={null}
+          mobileMenuOpen={false}
+          setMobileMenuOpen={setMobileMenuOpen}
+          onShare={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    const toggle = screen.getByRole('button', { name: 'Toggle navigation menu' });
+    fireEvent.click(toggle);
+    expect(setMobileMenuOpen).toHaveBeenCalledWith(true);
+
+    rerender(
+      <MemoryRouter>
+        <PublicProfileNavbar
+          name="Aarav Sharma"
+          initials="AS"
+          activeSection="home"
+          hasResume={false}
+          resumeDownloadHref={null}
+          mobileMenuOpen
+          setMobileMenuOpen={setMobileMenuOpen}
+          onShare={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    const menu = document.getElementById('mobile-nav-menu');
+    expect(menu).toBeInTheDocument();
+    expect(menu?.className).toContain('absolute');
+    expect(menu?.className).toContain('top-full');
   });
 });

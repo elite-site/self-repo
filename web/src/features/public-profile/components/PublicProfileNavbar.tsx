@@ -5,7 +5,7 @@ import { ArrowLeft, Printer, Share2, FileText, Menu, X } from 'lucide-react';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { useScrollCompact } from '@/shared/hooks/useScrollCompact';
 import { cn } from '@/shared/lib/cn';
-import { transitionFast, transitionReduced } from '@/shared/lib/motion';
+import { MOTION_EASINGS, transitionReduced } from '@/shared/lib/motion';
 
 export interface NavLinkItem {
   id: string;
@@ -50,14 +50,33 @@ export const PublicProfileNavbar: React.FC<PublicProfileNavbarProps> = ({
   return (
     <header
       className={cn(
-        'sticky top-0 z-50 w-full safe-area-pt transition-all duration-moderate print:hidden',
+        'sticky top-0 z-50 w-full safe-area-pt transition-[padding] duration-moderate print:hidden',
         scrolled ? 'px-3 pt-2 sm:px-6' : '',
       )}
     >
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            key="profile-mobile-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={
+              shouldReduce
+                ? transitionReduced
+                : { duration: 0.2, ease: MOTION_EASINGS.out }
+            }
+            onClick={() => setMobileMenuOpen(false)}
+            aria-hidden="true"
+            className="fixed inset-0 z-0 bg-scrim lg:hidden"
+          />
+        )}
+      </AnimatePresence>
+
       <nav
         aria-label="Profile navigation"
         className={cn(
-          'mx-auto transition-all duration-moderate',
+          'relative z-10 mx-auto transition-[max-width,border-radius,border-color,background-color,box-shadow] duration-moderate',
           scrolled
             ? 'max-w-[1160px] rounded-2xl border border-edge-strong/70 bg-surface/90 shadow-raised backdrop-blur-2xl'
             : 'max-w-full border-b border-edge bg-surface-canvas/90 backdrop-blur-xl',
@@ -65,7 +84,7 @@ export const PublicProfileNavbar: React.FC<PublicProfileNavbarProps> = ({
       >
         <div
           className={cn(
-            'mx-auto flex max-w-[1200px] items-center justify-between px-4 transition-all duration-moderate sm:px-6 lg:px-8',
+            'relative z-10 mx-auto flex max-w-[1200px] items-center justify-between px-4 transition-[height] duration-moderate sm:px-6 lg:px-8',
             scrolled ? 'h-14' : 'h-16',
           )}
         >
@@ -186,12 +205,25 @@ export const PublicProfileNavbar: React.FC<PublicProfileNavbarProps> = ({
         <AnimatePresence>
           {mobileMenuOpen && (
             <motion.div
+              key="profile-mobile-menu"
               id="mobile-nav-menu"
-              initial={shouldReduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-              animate={shouldReduce ? { opacity: 1 } : { opacity: 1, height: 'auto' }}
-              exit={shouldReduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-              transition={shouldReduce ? transitionReduced : transitionFast}
-              className="overflow-hidden border-t border-edge bg-surface px-4 py-4 lg:hidden"
+              initial={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -10 }}
+              animate={
+                shouldReduce
+                  ? { opacity: 1, transition: transitionReduced }
+                  : { opacity: 1, y: 0, transition: { duration: 0.22, ease: MOTION_EASINGS.snappy } }
+              }
+              exit={
+                shouldReduce
+                  ? { opacity: 0, transition: transitionReduced }
+                  : { opacity: 0, y: -8, transition: { duration: 0.16, ease: MOTION_EASINGS.in } }
+              }
+              className={cn(
+                'absolute inset-x-0 top-full z-10 bg-surface px-4 py-4 will-change-transform lg:hidden',
+                scrolled
+                  ? 'mt-2 rounded-2xl border border-edge shadow-modal'
+                  : 'border-t border-edge shadow-raised',
+              )}
             >
               <div className="space-y-1">
                 {NAV_LINKS.map((item) => (

@@ -4,7 +4,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { AnimatePresence, motion, useDragControls, type PanInfo } from 'framer-motion';
 import { LogOut, X } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
-import { MOTION_SPRINGS, transitionFast, transitionReduced } from '@/shared/lib/motion';
+import { MOTION_EASINGS, transitionFast, transitionReduced } from '@/shared/lib/motion';
 import { prefetchRoute } from '@/shared/utils/prefetch';
 import { formatCount, MORE_SHEET_NAV } from './NavItem';
 import { ThemeToggle } from './ThemeToggle';
@@ -72,7 +72,7 @@ export const DoorsMenu: React.FC<DoorsMenuProps> = ({
                 exit={{ opacity: 0 }}
                 transition={shouldReduce ? transitionReduced : transitionFast}
                 onClick={onClose}
-                className="fixed inset-0 z-modal bg-scrim backdrop-blur-sm md:hidden"
+                className="fixed inset-0 z-modal bg-scrim md:hidden"
               />
             </DialogPrimitive.Overlay>
 
@@ -88,17 +88,30 @@ export const DoorsMenu: React.FC<DoorsMenuProps> = ({
               <DialogPrimitive.Title className="sr-only">More portal destinations</DialogPrimitive.Title>
 
               <motion.div
-                initial={shouldReduce ? { opacity: 0 } : { y: '100%', opacity: 0.9 }}
-                animate={shouldReduce ? { opacity: 1 } : { y: 0, opacity: 1 }}
-                exit={shouldReduce ? { opacity: 0 } : { y: '100%', opacity: 0.9 }}
-                transition={shouldReduce ? transitionReduced : MOTION_SPRINGS.spring}
+                initial={shouldReduce ? { opacity: 0 } : { y: '100%' }}
+                animate={
+                  shouldReduce
+                    ? { opacity: 1, transition: transitionReduced }
+                    : {
+                        y: 0,
+                        transition: { duration: 0.3, ease: MOTION_EASINGS.snappy },
+                      }
+                }
+                exit={
+                  shouldReduce
+                    ? { opacity: 0, transition: transitionReduced }
+                    : {
+                        y: '100%',
+                        transition: { duration: 0.2, ease: MOTION_EASINGS.in },
+                      }
+                }
                 drag={shouldReduce ? false : 'y'}
                 dragControls={dragControls}
                 dragListener={false}
                 dragConstraints={{ top: 0, bottom: 0 }}
                 dragElastic={{ top: 0.04, bottom: 0.45 }}
                 onDragEnd={handleDragEnd}
-                className="flex max-h-[85dvh] flex-col rounded-t-[28px] border-t border-edge-strong/70 bg-surface/95 shadow-drawer backdrop-blur-2xl safe-area-pb"
+                className="flex max-h-[85dvh] flex-col rounded-t-[28px] border-t border-edge-strong/70 bg-surface shadow-drawer will-change-transform safe-area-pb"
               >
                 {/* Grab pill + Header (drag handle) */}
                 <div

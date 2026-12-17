@@ -108,7 +108,7 @@ export const AsymAccent = React.forwardRef<HTMLDivElement, AsymAccentProps>(
         ref={ref}
         className={cn(
           'asym-accent rounded-2xl p-6 bg-brand-soft border border-brand/25 text-ink shadow-xs',
-          'transition-all duration-quick hover:shadow-md hover:-translate-y-0.5',
+          'transition-[transform,box-shadow] duration-quick hover:shadow-md hover:-translate-y-0.5',
           className
         )}
         {...props}

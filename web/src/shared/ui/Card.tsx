@@ -43,7 +43,7 @@ const VARIANT: Record<CardVariant, string> = {
   // §4.8 subtle-brand fill; the preset spells that token `brand-soft`.
   brand: 'border border-brand bg-brand-soft',
   interactive:
-    'border border-edge bg-surface shadow-sm transition-all duration-quick hover:border-edge-strong hover:shadow-md',
+    'border border-edge bg-surface shadow-sm transition-[border-color,box-shadow] duration-quick hover:border-edge-strong hover:shadow-md',
 };
 
 interface HoverProps {

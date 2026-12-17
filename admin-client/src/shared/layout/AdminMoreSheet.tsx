@@ -214,6 +214,7 @@ export const AdminMoreSheet: React.FC<AdminMoreSheetProps> = ({
                       }}
                       onMouseEnter={() => prefetchAdminRoute(item.id)}
                       onFocus={() => prefetchAdminRoute(item.id)}
+                      onTouchStart={() => prefetchAdminRoute(item.id)}
                       aria-current={isActive ? 'page' : undefined}
                       className={`flex min-h-[56px] flex-col items-start justify-between rounded-2xl border p-3 text-left transition-colors cursor-pointer ${
                         isActive

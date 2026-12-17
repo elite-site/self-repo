@@ -1,6 +1,7 @@
 import React, { useId, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { prefetchAdminRoute } from '@/router/routePrefetch';
+import { ACTIVE_EVENT_ID } from '@/shared/lib/activeEvent';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import {
   MOTION_DURATIONS,
@@ -38,14 +39,7 @@ import {
   FileCheck,
 } from 'lucide-react';
 
-/**
- * The internal self-introduction submission event. This is deliberately a local
- * copy rather than an import: `admin-client` and `backend` are installed as
- * separate npm projects (see the root package.json scripts), so they cannot share
- * a module. The source of truth is `INTERNAL_EVENT_ID` in
- * `backend/src/config/constants.ts` — keep the two in sync.
- */
-export const ACTIVE_EVENT_ID = 'self-introduction-2026';
+export { ACTIVE_EVENT_ID };
 
 const isCodeChefEnabled = import.meta.env.VITE_FEATURE_CODECHEF !== 'false';
 
@@ -173,6 +167,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab, onLogo
         onClick={() => onSelectTab(item.id)}
         onMouseEnter={() => prefetchAdminRoute(item.id)}
         onFocus={() => prefetchAdminRoute(item.id)}
+        onTouchStart={() => prefetchAdminRoute(item.id)}
         title={railCollapsed ? item.label : undefined}
         aria-label={item.label}
         aria-current={isActive ? 'page' : undefined}

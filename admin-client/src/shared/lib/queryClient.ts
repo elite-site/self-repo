@@ -125,8 +125,11 @@ export function createQueryClient(options: { persist?: boolean } = {}): QueryCli
     }),
     defaultOptions: {
       queries: {
-        staleTime: 60_000,
-        gcTime: 15 * 60_000,
+        // Kept long so switching tabs and returning shows cached data at once
+        // instead of re-fetching on every mount. Mutations invalidate the keys
+        // they change, so the admin still sees fresh data after edits.
+        staleTime: 5 * 60_000,
+        gcTime: 30 * 60_000,
         refetchOnWindowFocus: false,
         retry: (failureCount, error) => {
           // Never retry on 4xx client errors

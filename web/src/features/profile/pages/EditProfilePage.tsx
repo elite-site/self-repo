@@ -71,7 +71,7 @@ export const EditProfilePage: React.FC = () => {
 
   return (
     <div
-      className="mx-auto max-w-5xl space-y-6 pb-[calc(6.5rem+var(--safe-area-bottom))] text-left md:pb-10"
+      className="mx-auto max-w-5xl space-y-6 text-left"
       role="main"
     >
       {/* 1. ASYMMETRICAL TOP BAR WITH VIEW <-> EDIT MORPH */}
