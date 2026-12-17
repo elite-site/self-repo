@@ -27,13 +27,17 @@ vi.mock('../src/infrastructure/prisma', () => ({
 }));
 
 // Mock requireStudentAuth / auth middleware for student routes
-vi.mock('../src/middleware/studentAuth', () => ({
-  requireStudentAuth: (req: any, _res: any, next: any) => {
+vi.mock('../src/middleware/studentAuth', () => {
+  const mockAuth = (req: any, _res: any, next: any) => {
     req.student = { studentId: 'student_123', rollNo: '23A91A1201' };
     req.studentId = 'student_123';
     next();
-  },
-}));
+  };
+  return {
+    requireStudentAuth: mockAuth,
+    requireStudentVideoAccess: mockAuth,
+  };
+});
 
 vi.mock('../src/modules/media/drive', () => ({
   driveService: {

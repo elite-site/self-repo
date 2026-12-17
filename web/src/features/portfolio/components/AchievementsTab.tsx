@@ -11,6 +11,7 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryLayout';
 import { FileField } from '@/shared/ui/FileField';
+import { safeUrl } from '@/shared/utils/safeUrl';
 import {
   BentoCard,
   CountUpNumber,
@@ -134,6 +135,12 @@ export const AchievementsTab: React.FC = () => {
     e.preventDefault();
     if (!title.trim()) {
       setTitleError('Give this achievement a title.');
+      return;
+    }
+
+    const trimmedProof = proofUrl.trim();
+    if (!removedExistingProof && trimmedProof && !safeUrl(trimmedProof, { allowRelative: false, allowMailto: false })) {
+      setModalError('Proof link must start with http:// or https://.');
       return;
     }
 
@@ -314,7 +321,7 @@ export const AchievementsTab: React.FC = () => {
       ) : (
         <MasonryGrid cols={2}>
           {filteredAchievements.map((a) => {
-            const proofLink = a.viewUrl || a.proofUrl;
+            const proofLink = safeUrl(a.viewUrl || a.proofUrl);
             return (
               <MasonryItem key={a.id}>
                 <BentoCard interactive spotlight className="p-5">
@@ -411,17 +418,20 @@ export const AchievementsTab: React.FC = () => {
               >
                 Close
               </button>
-              {(previewItem.viewUrl || previewItem.proofUrl) && (
-                <a
-                  href={previewItem.viewUrl || previewItem.proofUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-primary inline-flex min-h-[44px] items-center gap-1.5"
-                >
-                  <span>Open Proof</span>
-                  <ExternalLink size={14} aria-hidden="true" />
-                </a>
-              )}
+              {(() => {
+                const safePreviewProof = safeUrl(previewItem.viewUrl || previewItem.proofUrl);
+                return safePreviewProof ? (
+                  <a
+                    href={safePreviewProof}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-primary inline-flex min-h-[44px] items-center gap-1.5"
+                  >
+                    <span>Open Proof</span>
+                    <ExternalLink size={14} aria-hidden="true" />
+                  </a>
+                ) : null;
+              })()}
             </>
           ) : null
         }

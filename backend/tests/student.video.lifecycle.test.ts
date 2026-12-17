@@ -295,4 +295,40 @@ describe('Student Video Upload & Playback Lifecycle Flow', () => {
     expect(playAgainRes.status).toBe(200);
     expect(playAgainRes.headers['etag']).toBe('"drive_video_permanent_id_123"');
   });
+
+  it('issues a short-lived video playback ticket that works ONLY on the video stream endpoint', async () => {
+    const ticketRes = await request(app)
+      .post('/api/student/submission/media/video-ticket')
+      .set('Cookie', `pc_student_session=${token}`);
+
+    expect(ticketRes.status).toBe(200);
+    expect(typeof ticketRes.body.ticket).toBe('string');
+    expect(ticketRes.body.expiresIn).toBe(60);
+
+    const { ticket } = ticketRes.body;
+
+    // Ticket is rejected on general student endpoints
+    const meWithTicket = await request(app).get(`/api/student/me?ticket=${encodeURIComponent(ticket)}`);
+    expect(meWithTicket.status).toBe(401);
+
+    // Ticket works on GET /submission/media/video
+    (prisma.submission.findFirst as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      id: 'sub_permanent_1',
+      rollNo: studentPayload.rollNo,
+      videoDriveId: 'drive_video_permanent_id_123',
+      status: 'SUBMITTED',
+      submittedAt: new Date('2026-09-25T10:00:00Z'),
+    });
+    const mockData = Buffer.alloc(1024, 'c');
+    (driveService.streamDriveFile as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      stream: Readable.from([mockData]),
+      mimeType: 'video/mp4',
+      size: mockData.length,
+    });
+
+    const streamWithTicket = await request(app).get(
+      `/api/student/submission/media/video?ticket=${encodeURIComponent(ticket)}`,
+    );
+    expect(streamWithTicket.status).toBe(200);
+  });
 });

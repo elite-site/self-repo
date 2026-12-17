@@ -56,6 +56,7 @@ export type AdminTab =
   | 'learning'
   | 'events'
   | 'event-registrations'
+  | 'teams'
   | 'voting'
   | 'voting-results'
   | 'communications'
@@ -117,6 +118,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'events', label: 'All events', icon: CalendarDays },
       { id: 'event-registrations', label: 'Registrations', icon: Layers },
+      { id: 'teams', label: 'Teams', icon: Users },
     ],
   },
   {

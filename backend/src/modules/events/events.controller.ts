@@ -15,6 +15,15 @@ export async function getStudentEventById(req: Request, res: Response): Promise<
   res.json(event);
 }
 
+export async function registerForStudentEvent(req: Request, res: Response): Promise<Response | void> {
+  const studentId = req.student?.studentId || req.studentId;
+  if (!studentId) {
+    throw new AppError('UNAUTHORIZED', 'Authentication required', 401);
+  }
+  const registration = await service.registerStudentForEvent(req.params.id, studentId, req.body);
+  res.status(201).json(registration);
+}
+
 // Admin API controllers
 export async function getAdminEvents(_req: Request, res: Response): Promise<Response | void> {
   const events = await service.getAdminEventsList();
@@ -87,6 +96,16 @@ export async function getTeams(req: Request, res: Response): Promise<Response | 
 
   const teams = await service.getTeamsList({ eventId, status, search });
   res.json({ teams });
+}
+
+export async function getTeamById(req: Request, res: Response): Promise<Response | void> {
+  const team = await service.getTeamDetailByAdmin(req.params.id);
+  res.json(team);
+}
+
+export async function deleteTeam(req: Request, res: Response): Promise<Response | void> {
+  await service.deleteTeamByAdmin(req.params.id);
+  res.json({ success: true, message: 'Team deleted successfully' });
 }
 
 export async function updateTeamStatus(req: Request, res: Response): Promise<Response | void> {

@@ -161,7 +161,12 @@ async function clearStudentGithubArtifacts(
   studentId: string,
 ): Promise<void> {
   await db.project.updateMany({
-    where: { studentId, githubRepoId: { not: null } },
+    where: {
+      OR: [
+        { studentId, githubRepoId: { not: null } },
+        { githubRepo: { studentId } },
+      ],
+    },
     data: { githubRepoId: null },
   });
 

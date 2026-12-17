@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { profileApi } from '../api';
 import { profileKeys } from './useProfile';
@@ -47,6 +47,17 @@ export function useEditProfile(onPhotoChangeProp?: (newUrl: string | null) => vo
   const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
   const objectUrlRef = useRef<string | null>(null);
   const hydratedFormRef = useRef(false);
+  const [savedSnapshot, setSavedSnapshot] = useState({
+    bio: '',
+    specialQualities: '',
+    githubUrl: '',
+    linkedinUrl: '',
+    leetcodeUrl: '',
+    codechefUrl: '',
+    hackerrankUrl: '',
+    codeforcesUrl: '',
+    portfolioUrl: '',
+  });
 
   useEffect(() => {
     return () => {
@@ -59,7 +70,7 @@ export function useEditProfile(onPhotoChangeProp?: (newUrl: string | null) => vo
 
   const editProfileKey = [...profileKeys.all, 'edit'] as const;
 
-  const { data: profile = null, isPending, isError } = useQuery<StudentProfile>({
+  const { data: profile = null, isPending, isError, refetch } = useQuery<StudentProfile>({
     queryKey: editProfileKey,
     queryFn: () => profileApi.getProfile(),
     staleTime: 2 * 60_000,
@@ -68,16 +79,64 @@ export function useEditProfile(onPhotoChangeProp?: (newUrl: string | null) => vo
   useEffect(() => {
     if (!profile || hydratedFormRef.current) return;
     hydratedFormRef.current = true;
-    setBio(profile.bio || '');
-    setSpecialQualities(profile.specialQualities || '');
-    setGithubUrlState(profile.githubUrl || '');
-    setLinkedinUrlState(profile.linkedinUrl || '');
-    setLeetcodeUrlState(profile.leetcodeUrl || '');
-    setCodechefUrlState(profile.codechefUrl || '');
-    setHackerrankUrlState(profile.hackerrankUrl || '');
-    setCodeforcesUrlState(profile.codeforcesUrl || '');
-    setPortfolioUrlState(profile.portfolioUrl || '');
+    const initialSnapshot = {
+      bio: profile.bio || '',
+      specialQualities: profile.specialQualities || '',
+      githubUrl: profile.githubUrl || '',
+      linkedinUrl: profile.linkedinUrl || '',
+      leetcodeUrl: profile.leetcodeUrl || '',
+      codechefUrl: profile.codechefUrl || '',
+      hackerrankUrl: profile.hackerrankUrl || '',
+      codeforcesUrl: profile.codeforcesUrl || '',
+      portfolioUrl: profile.portfolioUrl || '',
+    };
+    setBio(initialSnapshot.bio);
+    setSpecialQualities(initialSnapshot.specialQualities);
+    setGithubUrlState(initialSnapshot.githubUrl);
+    setLinkedinUrlState(initialSnapshot.linkedinUrl);
+    setLeetcodeUrlState(initialSnapshot.leetcodeUrl);
+    setCodechefUrlState(initialSnapshot.codechefUrl);
+    setHackerrankUrlState(initialSnapshot.hackerrankUrl);
+    setCodeforcesUrlState(initialSnapshot.codeforcesUrl);
+    setPortfolioUrlState(initialSnapshot.portfolioUrl);
+    setSavedSnapshot(initialSnapshot);
   }, [profile]);
+
+  const isDirty = useMemo(() => {
+    if (!hydratedFormRef.current) return false;
+    return (
+      bio !== savedSnapshot.bio ||
+      specialQualities !== savedSnapshot.specialQualities ||
+      githubUrl !== savedSnapshot.githubUrl ||
+      linkedinUrl !== savedSnapshot.linkedinUrl ||
+      leetcodeUrl !== savedSnapshot.leetcodeUrl ||
+      codechefUrl !== savedSnapshot.codechefUrl ||
+      hackerrankUrl !== savedSnapshot.hackerrankUrl ||
+      codeforcesUrl !== savedSnapshot.codeforcesUrl ||
+      portfolioUrl !== savedSnapshot.portfolioUrl
+    );
+  }, [
+    bio,
+    specialQualities,
+    githubUrl,
+    linkedinUrl,
+    leetcodeUrl,
+    codechefUrl,
+    hackerrankUrl,
+    codeforcesUrl,
+    portfolioUrl,
+    savedSnapshot,
+  ]);
+
+  useEffect(() => {
+    if (!isDirty || saving) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isDirty, saving]);
 
   const clearLinkError = (kind: SocialLinkKind) => {
     setLinkErrors((prev) => {
@@ -149,18 +208,40 @@ export function useEditProfile(onPhotoChangeProp?: (newUrl: string | null) => vo
     setSaving(true);
 
     try {
-      const updated = await profileApi.updateProfile({
+      const payload = {
         bio,
         specialQualities,
-        githubUrl: normalized.github.value || undefined,
-        linkedinUrl: normalized.linkedin.value || undefined,
-        leetcodeUrl: normalized.leetcode.value || undefined,
-        codechefUrl: normalized.codechef.value || undefined,
-        hackerrankUrl: normalized.hackerrank.value || undefined,
-        codeforcesUrl: normalized.codeforces.value || undefined,
-        portfolioUrl: normalized.portfolio.value || undefined,
-      });
+        githubUrl: normalized.github.value,
+        linkedinUrl: normalized.linkedin.value,
+        leetcodeUrl: normalized.leetcode.value,
+        codechefUrl: normalized.codechef.value,
+        hackerrankUrl: normalized.hackerrank.value,
+        codeforcesUrl: normalized.codeforces.value,
+        portfolioUrl: normalized.portfolio.value,
+      };
+      const updated = await profileApi.updateProfile(payload);
       queryClient.setQueryData<StudentProfile>(editProfileKey, updated);
+      const nextSnapshot = {
+        bio: updated.bio ?? bio,
+        specialQualities: updated.specialQualities ?? specialQualities,
+        githubUrl: updated.githubUrl ?? normalized.github.value,
+        linkedinUrl: updated.linkedinUrl ?? normalized.linkedin.value,
+        leetcodeUrl: updated.leetcodeUrl ?? normalized.leetcode.value,
+        codechefUrl: updated.codechefUrl ?? normalized.codechef.value,
+        hackerrankUrl: updated.hackerrankUrl ?? normalized.hackerrank.value,
+        codeforcesUrl: updated.codeforcesUrl ?? normalized.codeforces.value,
+        portfolioUrl: updated.portfolioUrl ?? normalized.portfolio.value,
+      };
+      setBio(nextSnapshot.bio);
+      setSpecialQualities(nextSnapshot.specialQualities);
+      setGithubUrlState(nextSnapshot.githubUrl);
+      setLinkedinUrlState(nextSnapshot.linkedinUrl);
+      setLeetcodeUrlState(nextSnapshot.leetcodeUrl);
+      setCodechefUrlState(nextSnapshot.codechefUrl);
+      setHackerrankUrlState(nextSnapshot.hackerrankUrl);
+      setCodeforcesUrlState(nextSnapshot.codeforcesUrl);
+      setPortfolioUrlState(nextSnapshot.portfolioUrl);
+      setSavedSnapshot(nextSnapshot);
       setSuccess(true);
       showToast('Profile updated successfully!');
       invalidateApiCache();
@@ -205,7 +286,11 @@ export function useEditProfile(onPhotoChangeProp?: (newUrl: string | null) => vo
     setPhotoError(null);
 
     try {
-      const webpBlob = await compressImageToWebP(croppedBlob);
+      const MAX_DIRECT_WEBP_BYTES = 2 * 1024 * 1024;
+      const webpBlob =
+        croppedBlob.type === 'image/webp' && croppedBlob.size <= MAX_DIRECT_WEBP_BYTES
+          ? croppedBlob
+          : await compressImageToWebP(croppedBlob);
       const formData = new FormData();
       formData.append('photo', webpBlob, 'profile.webp');
 
@@ -263,6 +348,9 @@ export function useEditProfile(onPhotoChangeProp?: (newUrl: string | null) => vo
   return {
     profile,
     loading: isPending && !profile,
+    loadError: Boolean(isError && !profile),
+    refetch,
+    isDirty,
     saving,
     uploadingPhoto,
     removingPhoto,

@@ -105,6 +105,21 @@ export async function findProjects(whereClause: any, take: number = 200) {
       reviewNote: true,
       createdAt: true,
       student: { select: studentSelect },
+      team: {
+        select: {
+          id: true,
+          name: true,
+          status: true,
+          leaderId: true,
+          event: { select: { id: true, name: true } },
+          members: {
+            select: {
+              studentId: true,
+              student: { select: studentSelect },
+            },
+          },
+        },
+      },
     },
     take,
     orderBy: { createdAt: 'desc' },
@@ -204,7 +219,21 @@ export async function findCertificateById(id: string) {
 export async function findProjectById(id: string) {
   return prisma.project.findUnique({
     where: { id },
-    select: { id: true, status: true, isPublic: true },
+    select: {
+      id: true,
+      title: true,
+      studentId: true,
+      teamId: true,
+      status: true,
+      isPublic: true,
+      team: {
+        select: {
+          id: true,
+          name: true,
+          members: { select: { studentId: true } },
+        },
+      },
+    },
   });
 }
 

@@ -3,7 +3,6 @@ import { LayoutGroup } from 'framer-motion';
 import { Users, Plus, Check, AlertCircle, Sparkles } from 'lucide-react';
 import { SkeletonListPage } from '@/shared/ui/Skeleton';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
-import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryLayout';
 import {
   CountUpNumber,
   KineticHeading,
@@ -16,7 +15,7 @@ import {
 import { useTeams } from '../hooks/useTeams';
 import { TeamCard, TeamInvitationsList, CreateTeamModal, InviteMemberModal } from '../components';
 
-type TeamFilter = 'all' | 'leading' | 'member';
+type TeamFilter = 'all' | 'standalone' | 'event' | 'leading' | 'member';
 
 export const TeamsPage: React.FC = () => {
   const [roleFilter, setRoleFilter] = useState<TeamFilter>('all');
@@ -34,6 +33,8 @@ export const TeamsPage: React.FC = () => {
     setCreateModalOpen,
     teamName,
     setTeamName,
+    teamDescription,
+    setTeamDescription,
     selectedEventId,
     setSelectedEventId,
     creating,
@@ -47,6 +48,8 @@ export const TeamsPage: React.FC = () => {
     inviteSuccess,
     loadTeamsData,
     handleRemoveTeam,
+    handleLeaveTeam,
+    handleRemoveMember,
     handleCreateTeam,
     handleInvite,
     handleAcceptInvite,
@@ -56,6 +59,8 @@ export const TeamsPage: React.FC = () => {
   } = useTeams();
 
   const filteredTeams = useMemo(() => {
+    if (roleFilter === 'standalone') return teams.filter((t) => !t.eventId && !t.event);
+    if (roleFilter === 'event') return teams.filter((t) => Boolean(t.eventId || t.event));
     if (roleFilter === 'leading') return teams.filter((t) => Boolean(t.isLeader));
     if (roleFilter === 'member') return teams.filter((t) => !t.isLeader);
     return teams;
@@ -65,14 +70,19 @@ export const TeamsPage: React.FC = () => {
     return <SkeletonListPage label="Loading teams and invitations" rows={4} />;
   }
 
+  const standaloneCount = teams.filter((t) => !t.eventId && !t.event).length;
+  const eventTeamCount = teams.length - standaloneCount;
+
   const filterItems: MorphFilterItem<TeamFilter>[] = [
     { value: 'all', label: 'All Squads', count: teams.length },
+    { value: 'standalone', label: 'Project Teams', count: standaloneCount },
+    { value: 'event', label: 'Event Teams', count: eventTeamCount },
     { value: 'leading', label: 'Leading', count: teams.filter((t) => Boolean(t.isLeader)).length },
     { value: 'member', label: 'Member', count: teams.filter((t) => !t.isLeader).length },
   ];
 
   return (
-    <div className="space-y-8 text-left max-w-6xl mx-auto pb-12" role="main">
+    <div className="space-y-8 text-left max-w-6xl mx-auto pb-12">
       {/* 1. ASYMMETRICAL TEAM HEADER */}
       <AsymGrid>
         <AsymFeatured cols="8">
@@ -85,10 +95,10 @@ export const TeamsPage: React.FC = () => {
                   kicker="Collaborative Squads"
                   className="text-2xl sm:text-4xl font-bold text-ink"
                 >
-                  Hackathon & Project Teams
+                  Project & Event Teams
                 </KineticHeading>
                 <p className="text-body-sm text-ink-muted">
-                  Form collaborative squads with peers across sections for department hackathons and challenges.
+                  Build project squads (2–6 members) independently, link them to portfolio projects, and reuse them for department events.
                 </p>
               </div>
 
@@ -96,8 +106,6 @@ export const TeamsPage: React.FC = () => {
                 <MorphActionButton
                   status="idle"
                   onClick={openCreateModal}
-                  disabled={events.length === 0}
-                  title={events.length === 0 ? 'No active event available to create a team for.' : undefined}
                   label="Create team"
                   icon={<Plus className="w-4 h-4" aria-hidden="true" />}
                   className="shrink-0"
@@ -138,12 +146,12 @@ export const TeamsPage: React.FC = () => {
                   <Sparkles size={16} className="text-brand shrink-0" aria-hidden="true" />
                   <span>Teamwork Spotlight</span>
                 </h2>
-                <span className="badge badge-brand text-[11px] tabular-nums">
+                <span className="badge badge-brand text-label-xs tabular-nums">
                   <CountUpNumber value={teams.length} duration={0.45} suffix=" Squads" />
                 </span>
               </div>
               <p className="text-body-xs text-ink-secondary leading-relaxed">
-                Connect and collaborate across academic sections. Team captains can invite members via student roll number.
+                Form squads without waiting for an event. Link projects directly to your team and attach your squad during event registration.
               </p>
               <div className="space-y-1.5 pt-1 text-label-xs font-mono text-ink-secondary tabular-nums">
                 <div>Active Teams: <CountUpNumber value={teams.length} duration={0.45} className="font-bold text-ink" /></div>
@@ -151,7 +159,7 @@ export const TeamsPage: React.FC = () => {
               </div>
             </div>
 
-            {events.length > 0 && teams.length === 0 && (
+            {teams.length === 0 && (
               <div className="mt-4 pt-3 border-t border-brand/20">
                 <MorphActionButton
                   status="idle"
@@ -165,16 +173,6 @@ export const TeamsPage: React.FC = () => {
           </AsymAccent>
         </AsymSide>
       </AsymGrid>
-
-      {events.length === 0 && !loading && (
-        <div className="p-4 bg-status-bg-pending border border-edge-strong rounded-2xl text-status-pending text-body-sm flex items-center gap-2.5" role="status">
-          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <div>
-            <span className="font-bold block">Team creation disabled</span>
-            <span>No active event available to create a team for. Team creation will become available when an event opens.</span>
-          </div>
-        </div>
-      )}
 
       {error && (
         <div className="p-4 bg-status-bg-rejected border border-edge-strong rounded-2xl text-status-rejected text-body-sm flex items-center justify-between gap-3" role="alert">
@@ -209,12 +207,11 @@ export const TeamsPage: React.FC = () => {
             <Users className="w-12 h-12 text-ink-muted mx-auto mb-3" aria-hidden="true" />
             <h3 className="text-body-md font-bold text-ink font-heading">No teams formed yet</h3>
             <p className="text-body-sm text-ink-muted mt-1 max-w-sm mx-auto mb-4">
-              Create a team or join a classmate's team to participate in hackathons and multi-student challenges.
+              Create a standalone project team or join a classmate's squad to collaborate on projects and hackathons.
             </p>
             <button
               type="button"
               onClick={openCreateModal}
-              disabled={events.length === 0}
               className="btn btn-primary inline-flex items-center gap-1.5 min-h-[44px] px-5"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
@@ -236,24 +233,27 @@ export const TeamsPage: React.FC = () => {
                     removing={removingTeamId === t.id}
                     onInvite={openInviteModal}
                     onRemove={handleRemoveTeam}
+                    onLeave={handleLeaveTeam}
+                    onRemoveMember={handleRemoveMember}
                     layoutMode="list"
                   />
                 ))}
               </div>
             ) : (
-              <MasonryGrid cols={3} role="list" aria-label="Teams grid">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" role="list" aria-label="Teams grid">
                 {filteredTeams.map((t) => (
-                  <MasonryItem key={t.id}>
-                    <TeamCard
-                      team={t}
-                      removing={removingTeamId === t.id}
-                      onInvite={openInviteModal}
-                      onRemove={handleRemoveTeam}
-                      layoutMode="grid"
-                    />
-                  </MasonryItem>
+                  <TeamCard
+                    key={t.id}
+                    team={t}
+                    removing={removingTeamId === t.id}
+                    onInvite={openInviteModal}
+                    onRemove={handleRemoveTeam}
+                    onLeave={handleLeaveTeam}
+                    onRemoveMember={handleRemoveMember}
+                    layoutMode="grid"
+                  />
                 ))}
-              </MasonryGrid>
+              </div>
             )}
           </LayoutGroup>
         )}
@@ -264,10 +264,12 @@ export const TeamsPage: React.FC = () => {
         events={events}
         selectedEventId={selectedEventId}
         teamName={teamName}
+        teamDescription={teamDescription}
         creating={creating}
         createError={createError}
         onEventChange={setSelectedEventId}
         onTeamNameChange={setTeamName}
+        onTeamDescriptionChange={setTeamDescription}
         onClose={() => setCreateModalOpen(false)}
         onSubmit={handleCreateTeam}
       />

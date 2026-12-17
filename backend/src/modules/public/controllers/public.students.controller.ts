@@ -298,13 +298,51 @@ export async function getPublicStudentByRollNo(req: Request, res: Response): Pro
         thumbnailUrl,
       };
     }),
-    projects: (student.projects || [])
-      .filter((p: any) => p.status === 'APPROVED' && p.isPublic === true)
-      .map((p: any) => ({
-        ...p,
-        techStack: p.technologies || [],
-        videoUrl: p.driveVideoUrl || null,
-      })),
+    projects: (() => {
+      const seen = new Set<string>();
+      const collected: any[] = [];
+      const mapPublicTeam = (team: any) =>
+        team
+          ? {
+              id: team.id,
+              name: team.name,
+              members: (team.members || [])
+                .map((m: any) => m.student)
+                .filter((st: any) => Boolean(st?.rollNo && st?.name)),
+            }
+          : null;
+
+      for (const p of student.projects || []) {
+        if (p.status === 'APPROVED' && p.isPublic === true && !seen.has(p.id)) {
+          seen.add(p.id);
+          collected.push({
+            ...p,
+            techStack: p.technologies || [],
+            videoUrl: p.driveVideoUrl || null,
+            team: mapPublicTeam(p.team),
+          });
+        }
+      }
+
+      for (const membership of (student as any).teamMemberships || []) {
+        const team = membership?.team;
+        if (!team) continue;
+        for (const p of team.projects || []) {
+          if (p.status === 'APPROVED' && p.isPublic === true && !seen.has(p.id)) {
+            seen.add(p.id);
+            collected.push({
+              ...p,
+              techStack: p.technologies || [],
+              videoUrl: p.driveVideoUrl || null,
+              team: mapPublicTeam(team),
+            });
+          }
+        }
+      }
+
+      return collected;
+    })(),
+    teamMemberships: undefined,
     githubAccount: student.githubAccount || null,
     githubProjects: (student.githubRepos || []).map((r: any) => ({
       id: r.id,

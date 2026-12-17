@@ -549,7 +549,9 @@ model Project {
 
   source        String      @default("MANUAL")
   githubRepoId  String?
-  githubRepo    GithubRepo? @relation(fields: [githubRepoId], references: [id])
+  githubRepo    GithubRepo? @relation(fields: [githubRepoId], references: [id], onDelete: SetNull)
+  teamId        String?
+  team          Team?       @relation(fields: [teamId], references: [id], onDelete: SetNull)
 
   status     ContentStatus @default(PENDING)
   reviewNote String?
@@ -563,6 +565,7 @@ model Project {
   @@index([studentId, displayOrder])
   @@index([status])
   @@index([githubRepoId])
+  @@index([teamId])
 }
 
 // ── Achievements ────────────────────────────────────────────
@@ -744,7 +747,7 @@ model EventRegistration {
 
   status RegistrationStatus @default(PENDING)
   teamId String?
-  team   Team?              @relation(fields: [teamId], references: [id])
+  team   Team?              @relation(fields: [teamId], references: [id], onDelete: SetNull)
 
   answers RegistrationAnswer[]
 
@@ -772,23 +775,28 @@ model RegistrationAnswer {
 // ── Teams ────────────────────────────────────────────────────
 
 model Team {
-  id      String @id @default(cuid())
-  eventId String
-  event   Event  @relation(fields: [eventId], references: [id])
+  id      String  @id @default(cuid())
+  eventId String?
+  event   Event?  @relation(fields: [eventId], references: [id], onDelete: SetNull)
 
-  name     String
-  leaderId String // studentId of team leader
-  status   TeamStatus @default(FORMING)
+  name        String
+  description String?    @db.Text
+  leaderId    String // studentId of team leader
+  status      TeamStatus @default(FORMING)
+  minMembers  Int        @default(2)
+  maxMembers  Int        @default(6)
 
   members       TeamMember[]
   invitations   TeamInvitation[]
   registrations EventRegistration[]
+  projects      Project[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([eventId])
   @@index([leaderId])
+  @@index([status])
 }
 
 model TeamMember {

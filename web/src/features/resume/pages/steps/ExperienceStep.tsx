@@ -56,7 +56,7 @@ export default function ExperienceStep({
   return (
     <div className="space-y-5">
       <h2 className="font-heading text-body-md font-bold text-ink flex items-center gap-2">
-        <span className="w-6 h-6 rounded-full bg-brand/10 text-brand flex items-center justify-center text-[11px] font-bold">6</span>
+        <span className="w-6 h-6 rounded-full bg-brand/10 text-brand flex items-center justify-center text-label-xs font-bold tabular-nums">6</span>
         Experience
       </h2>
       <p className="text-xs text-ink-secondary">
@@ -131,7 +131,7 @@ export default function ExperienceStep({
       >
         + Add experience
       </button>
-      <p className="text-[10px] text-ink-muted">
+      <p className="text-label-xs text-ink-muted">
         Optional — skip if you have none yet.
       </p>
     </div>

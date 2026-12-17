@@ -113,7 +113,8 @@ export function normalizeSocialLink(kind: SocialLinkKind, input: string | null |
     return bad('Only http:// and https:// links are supported.');
   }
 
-  const first = slash === -1 ? rest : rest.slice(0, slash);
+  const firstRaw = slash === -1 ? rest : rest.slice(0, slash);
+  const first = firstRaw.split(/[?#]/)[0];
   const host = first.toLowerCase();
   const rawPath = slash === -1 ? '' : rest.slice(slash + 1);
   const isPlatformField = kind !== 'portfolio';
@@ -143,8 +144,10 @@ export function normalizeSocialLink(kind: SocialLinkKind, input: string | null |
     return bad('Enter a valid web address.');
   }
 
-  // Collapse duplicate slashes and drop a trailing one.
-  const path = rawPath.replace(/\/{2,}/g, '/').replace(/\/+$/, '');
+  // Strip query strings and hash fragments on platform URLs before extracting the handle,
+  // and collapse duplicate slashes / drop trailing slashes.
+  const cleanRawPath = isPlatformField ? rawPath.split(/[?#]/)[0] : rawPath;
+  const path = cleanRawPath.replace(/\/{2,}/g, '/').replace(/\/+$/, '');
 
   // On the platform's own domain the username is the meaningful part, so it is
   // validated as one. `linkedin.com/in/jane`, `leetcode.com/u/jane`, `codechef.com/users/jane`

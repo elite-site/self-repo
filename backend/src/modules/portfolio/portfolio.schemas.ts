@@ -12,17 +12,25 @@ export function assertSafeLink(field: string, value: unknown): string {
 }
 
 export function validateCreateProjectInput(body: any) {
-  const { title, description, techStack, technologies, githubUrl, videoUrl, driveVideoUrl } = body || {};
+  const { title, description, techStack, technologies, githubUrl, videoUrl, driveVideoUrl, teamId, githubRepoId } = body || {};
+  const trimmedTitle = typeof title === 'string' ? title.trim() : '';
+  if (!trimmedTitle) {
+    throw new AppError('INVALID_INPUT', 'Project title is required', 400, 'portfolio.schema:validateCreateProjectInput');
+  }
   const validatedGithubUrl = githubUrl ? assertSafeLink('githubUrl', githubUrl) : '';
   const finalVideoUrl = videoUrl || driveVideoUrl;
   const validatedVideoUrl = finalVideoUrl ? assertSafeLink('videoUrl', finalVideoUrl) : null;
+  const normalizedTeamId = typeof teamId === 'string' && teamId.trim() ? teamId.trim() : null;
+  const normalizedRepoId = typeof githubRepoId === 'string' && githubRepoId.trim() ? githubRepoId.trim() : null;
 
   return {
-    title,
-    description,
-    technologies: techStack || technologies || [],
+    title: trimmedTitle,
+    description: typeof description === 'string' ? description.trim() || null : null,
+    technologies: Array.isArray(techStack || technologies) ? (techStack || technologies) : [],
     githubUrl: validatedGithubUrl || null,
     driveVideoUrl: validatedVideoUrl || null,
+    teamId: normalizedTeamId,
+    githubRepoId: normalizedRepoId,
   };
 }
 
@@ -35,15 +43,28 @@ export function validateReorderProjectsInput(body: any): string[] {
 }
 
 export function validateUpdateProjectInput(body: any) {
-  const { title, description, techStack, technologies, githubUrl, videoUrl, driveVideoUrl } = body || {};
+  const { title, description, techStack, technologies, githubUrl, videoUrl, driveVideoUrl, teamId } = body || {};
   const updateData: any = {
-    title,
-    description,
-    technologies: techStack || technologies || undefined,
     status: 'PENDING',
     isPublic: false,
     reviewNote: null,
   };
+
+  if (title !== undefined) {
+    const trimmed = typeof title === 'string' ? title.trim() : '';
+    if (!trimmed) {
+      throw new AppError('INVALID_INPUT', 'Project title cannot be empty', 400, 'portfolio.schema:validateUpdateProjectInput');
+    }
+    updateData.title = trimmed;
+  }
+
+  if (description !== undefined) {
+    updateData.description = typeof description === 'string' ? description.trim() || null : null;
+  }
+
+  if (techStack !== undefined || technologies !== undefined) {
+    updateData.technologies = Array.isArray(techStack || technologies) ? (techStack || technologies) : [];
+  }
 
   if (githubUrl !== undefined) {
     updateData.githubUrl = githubUrl ? assertSafeLink('githubUrl', githubUrl) : null;
@@ -52,6 +73,10 @@ export function validateUpdateProjectInput(body: any) {
   const finalVideoUrl = videoUrl || driveVideoUrl;
   if (finalVideoUrl !== undefined) {
     updateData.driveVideoUrl = finalVideoUrl ? assertSafeLink('videoUrl', finalVideoUrl) : null;
+  }
+
+  if (teamId !== undefined) {
+    updateData.teamId = typeof teamId === 'string' && teamId.trim() ? teamId.trim() : null;
   }
 
   return updateData;

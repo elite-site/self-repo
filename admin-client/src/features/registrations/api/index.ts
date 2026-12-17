@@ -67,6 +67,11 @@ export const registrationsApi = {
     return res.data;
   },
 
+  async getTeam(id: string): Promise<RegistrationTeam> {
+    const res = await apiClient.get(`/admin/api/teams/${encodeURIComponent(id)}`);
+    return res.data;
+  },
+
   async updateTeamStatus(
     id: string,
     status: string
@@ -81,6 +86,11 @@ export const registrationsApi = {
     reason?: string
   ): Promise<{ success: boolean; message: string }> {
     const res = await apiClient.post(`/admin/api/teams/${encodeURIComponent(teamId)}/members/remove`, { studentId, reason });
+    return res.data;
+  },
+
+  async deleteTeam(id: string): Promise<{ success: boolean; message: string }> {
+    const res = await apiClient.delete(`/admin/api/teams/${encodeURIComponent(id)}`);
     return res.data;
   },
 

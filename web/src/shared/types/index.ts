@@ -93,14 +93,48 @@ export interface StudentSession {
   student: StudentProfile;
 }
 
+export interface ProjectTeamMemberSummary {
+  studentId?: string;
+  student?: {
+    id?: string;
+    name?: string;
+    rollNo?: string;
+    year?: number;
+    section?: string;
+  };
+}
+
+export interface ProjectTeamSummary {
+  id: string;
+  name: string;
+  leaderId?: string;
+  eventId?: string | null;
+  status?: string;
+  event?: { id: string; name: string } | null;
+  members?: ProjectTeamMemberSummary[];
+}
+
 export interface Project {
   id: string;
+  studentId?: string;
   title: string;
-  description: string;
+  description: string | null;
   techStack: string[];
-  githubUrl?: string;
-  videoUrl?: string;
-  status: 'APPROVED' | 'PENDING' | 'REJECTED';
+  technologies?: string[];
+  githubUrl?: string | null;
+  videoUrl?: string | null;
+  driveVideoUrl?: string | null;
+  source?: 'MANUAL' | 'GITHUB' | string;
+  githubRepoId?: string | null;
+  teamId?: string | null;
+  team?: ProjectTeamSummary | null;
+  student?: { id: string; name: string; rollNo: string } | null;
+  status: 'DRAFT' | 'APPROVED' | 'PENDING' | 'REJECTED' | 'CHANGES_REQUESTED' | 'HIDDEN' | 'ARCHIVED';
+  isPublic?: boolean;
+  reviewNote?: string | null;
+  isOwner?: boolean;
+  canManage?: boolean;
+  createdAt?: string;
 }
 
 export interface Achievement {
@@ -184,15 +218,25 @@ export const isActiveRegistration = (status: RegistrationStatus | string | undef
 export interface Team {
   id: string;
   name: string;
-  members: string[]; // roll numbers or names
+  description?: string | null;
+  isLeader?: boolean;
+  isStandalone?: boolean;
+  minMembers?: number;
+  maxMembers?: number;
+  eventId?: string | null;
+  event?: { id: string; name?: string; title?: string } | null;
+  members?: Array<{ student?: { id?: string; name?: string; rollNo?: string } }>;
 }
 
 export interface TeamInvitation {
   id: string;
   teamId: string;
-  teamName: string;
-  fromName: string;
-  status: 'PENDING' | 'ACCEPTED' | 'DECLINED';
+  status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED';
+  team?: {
+    id: string;
+    name: string;
+    event?: { id: string; name?: string; title?: string } | null;
+  };
 }
 
 export interface VotingCampaign {

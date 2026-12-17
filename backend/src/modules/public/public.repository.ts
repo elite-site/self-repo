@@ -283,8 +283,53 @@ export async function loadPublicProfile(rollNo: string) {
           driveVideoUrl: true,
           displayOrder: true,
           status: true,
+          isPublic: true,
           createdAt: true,
           updatedAt: true,
+          team: {
+            select: {
+              id: true,
+              name: true,
+              members: {
+                select: {
+                  student: { select: { rollNo: true, name: true } },
+                },
+              },
+            },
+          },
+        },
+      },
+      teamMemberships: {
+        select: {
+          team: {
+            select: {
+              id: true,
+              name: true,
+              members: {
+                select: {
+                  student: { select: { rollNo: true, name: true } },
+                },
+              },
+              projects: {
+                where: { status: 'APPROVED', isPublic: true },
+                orderBy: { displayOrder: 'asc' },
+                take: 50,
+                select: {
+                  id: true,
+                  title: true,
+                  description: true,
+                  technologies: true,
+                  githubUrl: true,
+                  driveVideoUrl: true,
+                  displayOrder: true,
+                  status: true,
+                  isPublic: true,
+                  createdAt: true,
+                  updatedAt: true,
+                },
+              },
+            },
+          },
         },
       },
       achievements: {

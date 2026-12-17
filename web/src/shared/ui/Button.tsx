@@ -67,7 +67,7 @@ const BASE =
   'disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none';
 
 const SIZE: Record<ButtonSize, string> = {
-  sm: 'h-9 px-3.5 text-sm',
+  sm: 'min-h-[44px] sm:min-h-[36px] sm:h-9 px-3.5 text-sm',
   md: 'h-11 px-4 text-sm',
   lg: 'h-12 px-5 text-base',
 };
@@ -76,7 +76,7 @@ const SIZE: Record<ButtonSize, string> = {
 const ICON_SIZE: Record<ButtonSize, number> = { sm: 16, md: 18, lg: 20 };
 
 /** Square, because the icon is the whole content. */
-const ICON_ONLY_SIZE: Record<ButtonSize, string> = { sm: 'size-9', md: 'size-11', lg: 'size-12' };
+const ICON_ONLY_SIZE: Record<ButtonSize, string> = { sm: 'size-11 sm:size-9', md: 'size-11', lg: 'size-12' };
 
 const VARIANT: Record<Exclude<ButtonVariant, 'icon-only'>, string> = {
   primary: 'bg-brand text-on-brand enabled:hover:bg-brand-hover enabled:hover:shadow-brand',

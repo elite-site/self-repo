@@ -94,7 +94,8 @@ export async function requestItemChange(
     });
   } else if (normalizedType === 'project' || normalizedType === 'projects') {
     const item = await adminRepo.findProjectById(itemId);
-    if (!item || item.studentId !== student.id) {
+    const isTeamMember = Boolean(item?.team?.members?.some((m: any) => m.studentId === student.id));
+    if (!item || (item.studentId !== student.id && !isTeamMember)) {
       throw new AppError('NOT_FOUND', 'Project not found.', 404);
     }
     await adminRepo.updateProject(itemId, {
@@ -104,12 +105,16 @@ export async function requestItemChange(
       reviewedBy: reviewerName,
       reviewedAt: new Date(),
     });
-    await notifyStudent({
-      studentId: student.id,
-      title: 'Project Revision Requested',
-      message: `Admin requested changes on your project "${item.title}": "${reasonText}".`,
-      actionUrl: '/portfolio/projects',
-    });
+    const recipients = new Set<string>([item.studentId]);
+    for (const m of item.team?.members || []) recipients.add(m.studentId);
+    for (const recipientId of recipients) {
+      await notifyStudent({
+        studentId: recipientId,
+        title: 'Project Revision Requested',
+        message: `Admin requested changes on your project "${item.title}": "${reasonText}".`,
+        actionUrl: '/portfolio/projects',
+      });
+    }
   } else {
     throw new AppError('BAD_REQUEST', `Unknown item type: ${type}`, 400);
   }
@@ -286,18 +291,23 @@ export async function deleteStudentItem(
     });
   } else if (normalizedType === 'project' || normalizedType === 'projects') {
     const item = await adminRepo.findProjectById(itemId);
-    if (!item || item.studentId !== student.id) {
+    const isTeamMember = Boolean(item?.team?.members?.some((m: any) => m.studentId === student.id));
+    if (!item || (item.studentId !== student.id && !isTeamMember)) {
       throw new AppError('NOT_FOUND', 'Project not found.', 404);
     }
     await adminRepo.deleteProject(itemId);
-    await notifyStudent({
-      studentId: student.id,
-      title: 'Project Deleted',
-      message: reasonText
-        ? `Your project "${item.title}" was removed by administrator. Reason: "${reasonText}".`
-        : `Your project "${item.title}" was removed by administrator.`,
-      actionUrl: '/portfolio/projects',
-    });
+    const recipients = new Set<string>([item.studentId]);
+    for (const m of item.team?.members || []) recipients.add(m.studentId);
+    for (const recipientId of recipients) {
+      await notifyStudent({
+        studentId: recipientId,
+        title: 'Project Deleted',
+        message: reasonText
+          ? `Your project "${item.title}" was removed by administrator. Reason: "${reasonText}".`
+          : `Your project "${item.title}" was removed by administrator.`,
+        actionUrl: '/portfolio/projects',
+      });
+    }
   } else {
     throw new AppError('BAD_REQUEST', `Unknown item type: ${type}`, 400);
   }

@@ -380,7 +380,7 @@ export const CertificatesTab: React.FC = () => {
                         : 'Requires faculty approval to display publicly'
                     }
                     aria-pressed={c.isPublic}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-base ease-standard disabled:cursor-not-allowed disabled:opacity-40 ${
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-base ease-standard disabled:cursor-not-allowed disabled:opacity-40 before:absolute before:-inset-2.5 before:content-[''] ${
                       c.isPublic ? 'bg-status-approved' : 'bg-edge'
                     }`}
                   >

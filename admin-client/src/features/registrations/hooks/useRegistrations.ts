@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useConfirm } from '@/shared/ui';
 import { registrationsApi } from '../api/index';
@@ -28,11 +29,13 @@ const EMPTY_STATS: RegistrationStats = {
 export const useRegistrations = () => {
   const confirm = useConfirm();
   const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
+  const initialEventId = searchParams.get('eventId') || 'all';
 
   const [activeView, setActiveView] = useState<'table' | 'teams'>('table');
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const [selectedEventId, setSelectedEventId] = useState<string>('all');
+  const [selectedEventId, setSelectedEventId] = useState<string>(initialEventId);
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
   const [selectedYear, setSelectedYear] = useState<string>('ALL');
   const [selectedSection, setSelectedSection] = useState<string>('ALL');

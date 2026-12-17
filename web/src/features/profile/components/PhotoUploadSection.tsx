@@ -72,12 +72,18 @@ export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
             ref={fileInputRef}
             onChange={onPhotoSelect}
             accept="image/*"
+            disabled={uploadingPhoto || removingPhoto}
             className="hidden"
             id="photo-file-input"
           />
           <label
             htmlFor="photo-file-input"
-            className="btn btn-secondary inline-flex min-h-[44px] cursor-pointer items-center gap-1.5"
+            aria-disabled={uploadingPhoto || removingPhoto}
+            className={`btn btn-secondary inline-flex min-h-[44px] items-center gap-1.5 ${
+              uploadingPhoto || removingPhoto
+                ? 'pointer-events-none opacity-50 cursor-not-allowed'
+                : 'cursor-pointer'
+            }`}
           >
             <Camera className="w-4 h-4" />
             <span>Upload New Photo</span>
@@ -87,7 +93,7 @@ export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
             <button
               type="button"
               onClick={onRemovePhoto}
-              disabled={removingPhoto}
+              disabled={removingPhoto || uploadingPhoto}
               className="btn btn-ghost inline-flex min-h-[44px] items-center gap-1.5 text-status-rejected hover:bg-status-bg-rejected"
             >
               {removingPhoto ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}

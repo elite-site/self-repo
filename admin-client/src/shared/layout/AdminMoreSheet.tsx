@@ -20,6 +20,7 @@ import {
   Settings,
   Sun,
   Terminal,
+  Users,
   Vote,
   X,
 } from 'lucide-react';
@@ -46,6 +47,7 @@ export const ADMIN_MORE_ITEMS: AdminMoreItem[] = [
   { id: 'github', label: 'GitHub', icon: HardDrive },
   ...(isCodeChefEnabled ? [{ id: 'codechef' as AdminTab, label: 'CodeChef', icon: Terminal }] : []),
   { id: 'event-registrations', label: 'Registrations', icon: Layers },
+  { id: 'teams', label: 'Teams', icon: Users },
   { id: 'voting', label: 'Voting', icon: Vote },
   { id: 'voting-results', label: 'Vote Results', icon: BarChart3 },
   { id: 'communications', label: 'Communications', icon: Megaphone },

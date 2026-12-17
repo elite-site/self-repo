@@ -408,7 +408,14 @@ export const PortfolioTab: React.FC<PortfolioTabProps> = ({
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <h4 className="font-bold text-xs sm:text-sm text-ink">{p.title}</h4>
+                    <div className="min-w-0 flex flex-wrap items-center gap-1.5">
+                      <h4 className="font-bold text-xs sm:text-sm text-ink truncate">{p.title}</h4>
+                      {p.team && (
+                        <span className="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-brand-soft text-brand-soft-text">
+                          Team: {p.team.name}
+                        </span>
+                      )}
+                    </div>
                     <ItemStatusBadge status={p.status || 'APPROVED'} />
                   </div>
                   {p.description && (

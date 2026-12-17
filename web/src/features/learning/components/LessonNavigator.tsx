@@ -63,7 +63,7 @@ export const LessonNavigator: React.FC<LessonNavigatorProps> = ({
       {/* ── Lesson identity ─────────────────────────────────────────────── */}
       <div className="mb-4">
         <div className="mb-1 flex flex-wrap items-center gap-2">
-          <span className="text-label-md font-semibold text-brand">
+          <span className="font-mono text-label-md font-semibold tabular-nums text-brand">
             Lesson {lesson.order} of {totalLessons}
           </span>
 
@@ -80,7 +80,7 @@ export const LessonNavigator: React.FC<LessonNavigatorProps> = ({
         </h2>
 
         {durationStr && (
-          <span className="mt-1 inline-flex items-center gap-1 text-label-sm text-ink-muted">
+          <span className="mt-1 inline-flex items-center gap-1 font-mono text-label-sm tabular-nums text-ink-muted">
             <Clock className="size-3.5" aria-hidden="true" />
             {durationStr}
           </span>

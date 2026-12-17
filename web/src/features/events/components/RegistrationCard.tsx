@@ -44,7 +44,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
     <motion.div
       layout={!shouldReduce}
       transition={shouldReduce ? transitionReduced : MOTION_SPRINGS.spring}
-      style={{ viewTransitionName: `event-card-${r.eventId}` }}
+      style={{ viewTransitionName: `registration-card-${r.id}` }}
       className={cn(
         'surface rounded-2xl border border-edge overflow-hidden hover:border-brand-hover hover:shadow-card-hover transition-colors flex',
         isList ? 'flex-col sm:flex-row sm:items-center justify-between' : 'flex-col justify-between',
@@ -71,7 +71,9 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
           {r.team && (
             <div>
               <span className="text-ink-muted font-sans">Team:</span>{' '}
-              <span className="font-medium text-ink font-sans">{r.team.name}</span>
+              <Link to="/teams" className="font-medium text-ink-brand font-sans hover:underline">
+                {r.team.name}
+              </Link>
             </div>
           )}
           <div>

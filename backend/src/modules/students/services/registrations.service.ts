@@ -42,6 +42,66 @@ export async function getRegistrationById(id: string, studentId: string) {
   }
 }
 
+export async function attachTeamToRegistration(
+  id: string,
+  studentId: string,
+  teamId: string | null
+) {
+  try {
+    const reg = await repo.findRegistrationById(id);
+    if (!reg || reg.studentId !== studentId) {
+      throw new AppError('NOT_FOUND', 'Registration not found', 404);
+    }
+    if (reg.status === 'CANCELLED' || reg.status === 'REJECTED') {
+      throw new AppError('INVALID_STATE', 'Cannot change team on an inactive registration.', 409);
+    }
+
+    if (teamId === null) {
+      const updated = await repo.updateRegistrationTeam(reg.id, null);
+      return {
+        ...updated,
+        eventTitle: updated.event?.name || '',
+      };
+    }
+
+    if (!reg.event?.teamEnabled) {
+      throw new AppError('TEAM_NOT_ENABLED', 'Team registration is not enabled for this event.', 400);
+    }
+
+    const team = await repo.findTeamWithDetails(teamId);
+    if (!team) {
+      throw new AppError('NOT_FOUND', 'Team not found', 404);
+    }
+    const isMember = team.leaderId === studentId || team.members.some((m) => m.studentId === studentId);
+    if (!isMember) {
+      throw new AppError('FORBIDDEN', 'You must be a member of the team to attach it.', 403);
+    }
+    if (team.status === 'REJECTED') {
+      throw new AppError('TEAM_REJECTED', 'Rejected teams cannot be used for event registrations.', 400);
+    }
+    if (team.eventId && team.eventId !== reg.eventId) {
+      throw new AppError('TEAM_EVENT_MISMATCH', 'This team is scoped to a different event.', 409);
+    }
+    if (team.members.length > reg.event.teamMax) {
+      throw new AppError(
+        'TEAM_TOO_LARGE',
+        `Team size (${team.members.length}) exceeds the maximum of ${reg.event.teamMax} for this event.`,
+        400
+      );
+    }
+
+    const updated = await repo.updateRegistrationTeam(reg.id, team.id);
+    return {
+      ...updated,
+      eventTitle: updated.event?.name || '',
+    };
+  } catch (err: any) {
+    if (err instanceof AppError) throw err;
+    logger.error(`[registrations.service:attachTeamToRegistration] id=${id} studentId=${studentId}:`, { error: err });
+    throw new AppError('SERVER_ERROR', 'An unexpected error occurred. Please try again later.', 500);
+  }
+}
+
 export async function cancelRegistration(id: string, studentId: string) {
   try {
     const existing = await repo.findRegistrationForCancel(id, studentId);

@@ -42,6 +42,8 @@ export interface ModalProps {
   initialFocusRef?: React.RefObject<HTMLElement>;
   /** Action row below the body — §4.8's footer. */
   footer?: React.ReactNode;
+  /** Prevents Escape, overlay click, and close button dismissal while a mutation is in-flight. */
+  disableClose?: boolean;
   /** Optional Framer Motion variants overriding the default panel entrance/exit. */
   panelVariants?: Variants;
   className?: string;
@@ -61,6 +63,7 @@ export const Modal: React.FC<ModalProps> = ({
   size = 'md',
   initialFocusRef,
   footer,
+  disableClose = false,
   panelVariants,
   className,
   children,
@@ -80,7 +83,7 @@ export const Modal: React.FC<ModalProps> = ({
   }, [open]);
 
   const handleOpenChange = (next: boolean) => {
-    if (!next) onClose();
+    if (!next && !disableClose) onClose();
   };
 
   /**
@@ -113,6 +116,12 @@ export const Modal: React.FC<ModalProps> = ({
             </DialogPrimitive.Overlay>
 
             <DialogPrimitive.Content
+              onEscapeKeyDown={(event) => {
+                if (disableClose) event.preventDefault();
+              }}
+              onInteractOutside={(event) => {
+                if (disableClose) event.preventDefault();
+              }}
               onOpenAutoFocus={(event) => {
                 const target = initialFocusRef?.current ?? panelRef.current;
                 if (!target) return;
@@ -129,13 +138,15 @@ export const Modal: React.FC<ModalProps> = ({
             >
               <motion.div
                 ref={panelRef}
+                tabIndex={-1}
                 variants={panelVariants ?? selectPanelVariants(shouldReduce)}
                 initial="hidden"
                 animate="visible"
                 exit="exit"
                 className={cn(
-                  'fixed inset-0 m-auto z-modal flex w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] h-fit flex-col',
-                  'rounded-xl border border-edge bg-surface shadow-modal text-ink',
+                  'fixed inset-0 m-auto z-modal flex w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] h-fit flex-col outline-none',
+                  'max-sm:top-auto max-sm:bottom-0 max-sm:inset-x-0 max-sm:m-0 max-sm:w-full max-sm:max-h-[90dvh] max-sm:rounded-b-none max-sm:rounded-t-[28px] max-sm:pb-[env(safe-area-inset-bottom,0px)]',
+                  'rounded-2xl border border-edge bg-surface shadow-modal text-ink',
                   PANEL_SIZES[size],
                   className,
                 )}
@@ -154,10 +165,11 @@ export const Modal: React.FC<ModalProps> = ({
                   <button
                     type="button"
                     onClick={onClose}
+                    disabled={disableClose}
                     aria-label="Close dialog"
                     // 44×44 is the §8.3 touch minimum; the negative margins keep
                     // the icon on the same line as the header text.
-                    className="-mr-1.5 -mt-2 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+                    className="-mr-1.5 -mt-2 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <X size={18} strokeWidth={1.75} aria-hidden="true" />
                   </button>

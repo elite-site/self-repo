@@ -22,6 +22,7 @@ import { prisma } from '../../infrastructure/prisma';
 import { adoptStudentResumeBuffer } from '../students';
 import type { ResumeJobDTO } from './types';
 import { RESUME_STEP_LABELS } from './types';
+import { buildResumePrefill } from './prefill';
 
 /** Save (autosave) a single resume draft step. Never blocks on content quality. */
 export async function saveResumeDraft(studentId: string, step: number, data: unknown) {
@@ -63,6 +64,15 @@ export async function listResumeDrafts(studentId: string) {
     data: d.data,
     updatedAt: d.updatedAt,
   }));
+}
+
+/** Auto-grab student info, links, skills, projects, achievements and certificates. */
+export async function getResumePrefill(studentId: string) {
+  const sources = await repo.findResumePrefillSources(studentId);
+  if (!sources) {
+    throw new NotFoundError('Student account not found.', 'STUDENT_NOT_FOUND');
+  }
+  return buildResumePrefill(sources);
 }
 
 /** Queue a PDF build job. Returns immediately (202). */

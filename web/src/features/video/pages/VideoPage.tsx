@@ -81,7 +81,7 @@ export const VideoPage: React.FC = () => {
   const statusLabel = video?.status || 'Draft';
 
   return (
-    <div className="space-y-8 text-left max-w-6xl mx-auto pb-12" role="main">
+    <div className="space-y-8 text-left max-w-6xl mx-auto pb-12">
       {/* Header */}
       <div className="space-y-4">
         <KineticHeading

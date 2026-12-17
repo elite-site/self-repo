@@ -9,6 +9,7 @@ import { MOTION_SPRINGS, transitionReduced } from '@/shared/lib/motion';
 import { useResume } from '../hooks/useResume';
 import { ResumeUploadCard, ResumeStatusCard } from '../components';
 import { resolveMediaUrl } from '@/shared/api';
+import { safeUrl } from '@/shared/utils/safeUrl';
 
 const ATS_CHECKLIST = [
   {
@@ -47,7 +48,9 @@ export const ResumeUploadSection: React.FC = () => {
     return <SkeletonPage label="Loading resume details" cards={2} rows={3} />;
   }
 
-  const downloadUrl = resumeData?.fileUrl ? resolveMediaUrl(resumeData.fileUrl) : null;
+  const downloadUrl = resumeData?.fileUrl
+    ? safeUrl(resolveMediaUrl(resumeData.fileUrl), { allowRelative: true })
+    : undefined;
   const atsStatus = resumeData?.status === 'APPROVED' ? 'Verified' : resumeData ? 'Under Review' : 'Missing';
 
   return (
@@ -115,7 +118,7 @@ export const ResumeUploadSection: React.FC = () => {
                     animate={{ opacity: 1, scale: 1 }}
                     exit={shouldReduce ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
                     transition={shouldReduce ? transitionReduced : MOTION_SPRINGS.spring}
-                    className={`badge ${resumeData?.status === 'APPROVED' ? 'badge-approved' : 'badge-pending'} text-[11px]`}
+                    className={`badge ${resumeData?.status === 'APPROVED' ? 'badge-approved' : 'badge-pending'} text-label-xs`}
                   >
                     {atsStatus}
                   </motion.span>

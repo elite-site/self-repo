@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Github,
   ExternalLink,
@@ -10,13 +10,23 @@ import {
   ChevronRight,
   RefreshCw,
   Eye,
+  Plus,
+  Users,
+  Pencil,
+  Trash2,
+  Globe,
+  Lock,
 } from 'lucide-react';
 import { portfolioApi } from '../api';
-import { GithubRepoItem, StudentPortfolioResponse } from '@/shared/types';
+import { teamsApi } from '@/features/teams/api';
+import { Team } from '@/features/teams/types';
+import { GithubRepoItem, Project, StudentPortfolioResponse } from '@/shared/types';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { ReadmeExcerptView } from '@/shared/ui/ReadmeExcerptView';
-import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryLayout';
+import { useToast } from '@/shared/ui/Toast';
+import { useConfirm } from '@/shared/ui/ConfirmDialog';
+import { safeUrl } from '@/shared/utils/safeUrl';
 import {
   BentoCard,
   CountUpNumber,
@@ -27,6 +37,7 @@ import {
 } from '@/shared/motion';
 import { cn } from '@/shared/lib/cn';
 import { PortfolioPreviewModal } from './PortfolioPreviewModal';
+import { ProjectFormModal } from './ProjectFormModal';
 
 const LANG_COLORS: Record<string, string> = {
   TypeScript: 'bg-blue-500',
@@ -67,12 +78,25 @@ function formatRelativeTime(dateStr?: string | null): string {
 type RepoFilter = 'all' | 'original' | 'forked';
 
 export const ProjectsTab: React.FC = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { showToast } = useToast();
+  const confirm = useConfirm();
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [portfolioData, setPortfolioData] = useState<StudentPortfolioResponse | null>(null);
+  const [teams, setTeams] = useState<Team[]>([]);
   const [filter, setFilter] = useState<RepoFilter>('all');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [previewRepo, setPreviewRepo] = useState<GithubRepoItem | null>(null);
+
+  // Project create/edit modal
+  const [projectModalOpen, setProjectModalOpen] = useState(false);
+  const [editingProject, setEditingProject] = useState<Project | null>(null);
+  const [defaultTeamId, setDefaultTeamId] = useState('');
+  const [savingProject, setSavingProject] = useState(false);
+  const [projectFormError, setProjectFormError] = useState<string | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const pollAttemptsRef = useRef(0);
 
@@ -82,8 +106,12 @@ export const ProjectsTab: React.FC = () => {
     }
     setError(null);
     try {
-      const data = await portfolioApi.getStudentPortfolio();
+      const [data, myTeams] = await Promise.all([
+        portfolioApi.getStudentPortfolio(),
+        teamsApi.getMyTeams().catch(() => []),
+      ]);
       setPortfolioData(data);
+      setTeams(Array.isArray(myTeams) ? myTeams : []);
     } catch {
       if (!opts?.silent) {
         setError('We could not load your portfolio. Check your connection and try again.');
@@ -99,9 +127,26 @@ export const ProjectsTab: React.FC = () => {
     void loadData();
   }, [loadData]);
 
+  // If navigated from TeamCard (?teamId=...), open Add Project modal pre-linked to that team
+  useEffect(() => {
+    const queryTeamId = searchParams.get('teamId');
+    if (queryTeamId && !loading) {
+      setEditingProject(null);
+      setDefaultTeamId(queryTeamId);
+      setProjectFormError(null);
+      setProjectModalOpen(true);
+      searchParams.delete('teamId');
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, [searchParams, setSearchParams, loading]);
+
   const isGithubConnected = Boolean(portfolioData?.connected);
   const showcasedRepos = useMemo(
     () => portfolioData?.showcasedRepos || portfolioData?.showcased || [],
+    [portfolioData],
+  );
+  const customProjects = useMemo(
+    () => portfolioData?.projects || [],
     [portfolioData],
   );
   const hasShowcasedRepos = isGithubConnected && showcasedRepos.length > 0;
@@ -143,6 +188,78 @@ export const ProjectsTab: React.FC = () => {
     return showcasedRepos;
   }, [showcasedRepos, filter]);
 
+  const openCreateModal = () => {
+    setEditingProject(null);
+    setDefaultTeamId('');
+    setProjectFormError(null);
+    setProjectModalOpen(true);
+  };
+
+  const openEditModal = (project: Project) => {
+    setEditingProject(project);
+    setDefaultTeamId('');
+    setProjectFormError(null);
+    setProjectModalOpen(true);
+  };
+
+  const handleSaveProject = async (payload: {
+    title: string;
+    description: string;
+    technologies: string[];
+    githubUrl: string;
+    videoUrl: string;
+    teamId: string | null;
+    githubRepoId?: string | null;
+  }) => {
+    setSavingProject(true);
+    setProjectFormError(null);
+    try {
+      if (editingProject) {
+        await portfolioApi.updateProject(editingProject.id, payload);
+        showToast('Project updated and submitted for review.');
+      } else {
+        await portfolioApi.createProject(payload);
+        showToast('Project created and submitted for review.');
+      }
+      setProjectModalOpen(false);
+      await loadData({ silent: true });
+    } catch (err: any) {
+      setProjectFormError(err?.response?.data?.message || 'Failed to save project.');
+    } finally {
+      setSavingProject(false);
+    }
+  };
+
+  const handleDeleteProject = async (project: Project) => {
+    const confirmed = await confirm({
+      title: `Delete "${project.title}"?`,
+      description: 'This will remove the project from your portfolio.',
+      confirmLabel: 'Delete project',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+    try {
+      await portfolioApi.deleteProject(project.id);
+      showToast('Project deleted.');
+      await loadData({ silent: true });
+    } catch (err: any) {
+      showToast(err?.response?.data?.message || 'Failed to delete project.', 'error');
+    }
+  };
+
+  const handleToggleVisibility = async (project: Project) => {
+    setTogglingId(project.id);
+    try {
+      const res = await portfolioApi.setPortfolioPublic('projects', project.id, !project.isPublic);
+      showToast(res.message || 'Visibility updated.');
+      await loadData({ silent: true });
+    } catch (err: any) {
+      showToast(err?.response?.data?.message || 'Could not update project visibility.', 'error');
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex h-64 items-center justify-center" role="status" aria-label="Loading portfolio projects">
@@ -160,6 +277,19 @@ export const ProjectsTab: React.FC = () => {
     { value: 'original' as const, label: 'Original', count: originalCount },
     ...(forkCount > 0 ? [{ value: 'forked' as const, label: 'Forked', count: forkCount }] : []),
   ];
+
+  const getStatusBadgeClass = (status: string) => {
+    switch (status) {
+      case 'APPROVED':
+        return 'badge badge-approved';
+      case 'REJECTED':
+        return 'badge badge-rejected';
+      case 'CHANGES_REQUESTED':
+        return 'badge badge-review';
+      default:
+        return 'badge badge-pending';
+    }
+  };
 
   const renderRepoCard = (repo: GithubRepoItem, idx: number) => {
     const languages = repo.languages || {};
@@ -198,15 +328,24 @@ export const ProjectsTab: React.FC = () => {
 
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <a
-                    href={repo.htmlUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="group inline-flex items-center gap-1.5 font-heading text-headline-xs font-bold text-ink transition-colors hover:text-ink-brand sm:text-headline-sm"
-                  >
-                    <span className="truncate">{repo.name}</span>
-                    <ExternalLink size={14} className="shrink-0 text-ink-muted group-hover:text-ink-brand" />
-                  </a>
+                  {(() => {
+                    const safeRepoHref = safeUrl(repo.htmlUrl, { allowRelative: false, allowMailto: false });
+                    return safeRepoHref ? (
+                      <a
+                        href={safeRepoHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group inline-flex items-center gap-1.5 font-heading text-headline-xs font-bold text-ink transition-colors hover:text-ink-brand sm:text-headline-sm"
+                      >
+                        <span className="truncate">{repo.name}</span>
+                        <ExternalLink size={14} className="shrink-0 text-ink-muted group-hover:text-ink-brand" />
+                      </a>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 font-heading text-headline-xs font-bold text-ink sm:text-headline-sm truncate">
+                        {repo.name}
+                      </span>
+                    );
+                  })()}
 
                   {repo.isFork && (
                     <span className="badge badge-draft inline-flex items-center gap-1 px-1.5 py-0 text-xs">
@@ -296,7 +435,184 @@ export const ProjectsTab: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
+      {/* 1. TEAM & CUSTOM PROJECTS */}
+      <section className="space-y-5" aria-label="Team and portfolio projects">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-edge pb-4">
+          <div className="space-y-1">
+            <KineticHeading as="h2" kicker="Portfolio & Squad Builds" className="font-heading text-headline-sm text-ink">
+              Projects & Team Builds
+            </KineticHeading>
+            <p className="text-body-xs text-ink-secondary">
+              Add custom or team-linked projects for faculty review and public showcase.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="btn btn-primary inline-flex min-h-[44px] items-center gap-1.5 shrink-0"
+          >
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            <span>Add Project</span>
+          </button>
+        </div>
+
+        {customProjects.length === 0 ? (
+          <div className="surface rounded-2xl border border-dashed border-edge p-8 text-center space-y-3">
+            <FolderGit2 className="w-10 h-10 text-ink-muted mx-auto" aria-hidden="true" />
+            <div>
+              <h3 className="text-body-sm font-bold text-ink">No custom or team projects yet</h3>
+              <p className="text-body-xs text-ink-muted max-w-md mx-auto mt-1">
+                Create a project and optionally link it to one of your squads so all teammates share credit on their portfolios.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="btn btn-secondary inline-flex items-center gap-1.5 min-h-[44px]"
+            >
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Create First Project</span>
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {customProjects.map((p) => {
+              const stack = p.techStack || p.technologies || [];
+              const canManage = p.canManage !== false;
+              const safeGit = safeUrl(p.githubUrl || undefined);
+              const safeDemo = safeUrl(p.videoUrl || p.driveVideoUrl || undefined);
+
+              return (
+                <div key={p.id}>
+                  <BentoCard interactive className="flex h-full flex-col justify-between gap-4 p-5 border-edge">
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className={getStatusBadgeClass(p.status)}>{p.status}</span>
+                          {p.team && (
+                            <Link
+                              to="/teams"
+                              className="badge badge-brand inline-flex items-center gap-1 hover:underline"
+                            >
+                              <Users className="w-3 h-3" aria-hidden="true" />
+                              <span>{p.team.name}</span>
+                            </Link>
+                          )}
+                          {p.isPublic && (
+                            <span className="badge badge-approved inline-flex items-center gap-1">
+                              <Globe className="w-3 h-3" aria-hidden="true" /> Public
+                            </span>
+                          )}
+                        </div>
+
+                        {canManage && (
+                          <div className="flex items-center gap-1 shrink-0">
+                            {p.status === 'APPROVED' && (
+                              <button
+                                type="button"
+                                onClick={() => void handleToggleVisibility(p)}
+                                disabled={togglingId === p.id}
+                                title={p.isPublic ? 'Hide from public profile' : 'Show on public profile'}
+                                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border border-edge bg-surface-sunken text-ink-secondary hover:text-ink-brand cursor-pointer transition-colors"
+                                aria-label={p.isPublic ? `Hide ${p.title}` : `Publish ${p.title}`}
+                              >
+                                {p.isPublic ? <Globe className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(p)}
+                              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border border-edge bg-surface-sunken text-ink-secondary hover:text-ink-brand cursor-pointer transition-colors"
+                              aria-label={`Edit ${p.title}`}
+                            >
+                              <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteProject(p)}
+                              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border border-edge bg-surface-sunken text-ink-muted hover:text-status-rejected cursor-pointer transition-colors"
+                              aria-label={`Delete ${p.title}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      <div>
+                        <h3 className="font-heading text-headline-xs font-bold text-ink">{p.title}</h3>
+                        {p.description && (
+                          <p className="mt-1 text-body-sm text-ink-secondary line-clamp-3">{p.description}</p>
+                        )}
+                      </div>
+
+                      {p.reviewNote && (
+                        <div className="p-2.5 rounded-lg bg-status-bg-review border border-edge text-label-xs text-ink">
+                          <span className="font-bold">Review note:</span> {p.reviewNote}
+                        </div>
+                      )}
+
+                      {stack.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {stack.map((tech) => (
+                            <span
+                              key={tech}
+                              className="rounded-md border border-edge bg-surface-sunken px-2 py-0.5 font-mono text-label-xs text-ink-secondary"
+                            >
+                              {tech}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      {p.team?.members && p.team.members.length > 0 && (
+                        <div className="pt-1 flex flex-wrap items-center gap-1.5 text-label-xs text-ink-muted">
+                          <span className="font-semibold">Team:</span>
+                          {p.team.members.map((m, i) => (
+                            <span key={m.student?.id || i} className="rounded-full bg-surface-sunken border border-edge px-2 py-0.5">
+                              {m.student?.name} ({m.student?.rollNo})
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {(safeGit || safeDemo) && (
+                      <div className="flex items-center gap-4 border-t border-edge pt-3 text-label-xs font-semibold">
+                        {safeGit && (
+                          <a
+                            href={safeGit}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 text-ink-secondary hover:text-ink"
+                          >
+                            <Github className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Source</span>
+                          </a>
+                        )}
+                        {safeDemo && (
+                          <a
+                            href={safeDemo}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 text-ink-brand hover:underline"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Live Demo</span>
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </BentoCard>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* 2. GITHUB SHOWCASED REPOSITORIES */}
       {hasShowcasedRepos ? (
         <div className="space-y-6">
           {/* Header Bar + Telemetry */}
@@ -351,11 +667,11 @@ export const ProjectsTab: React.FC = () => {
           </div>
 
           {viewMode === 'grid' ? (
-            <MasonryGrid cols={2}>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {filteredRepos.map((repo, idx) => (
-                <MasonryItem key={repo.id}>{renderRepoCard(repo, idx)}</MasonryItem>
+                <div key={repo.id}>{renderRepoCard(repo, idx)}</div>
               ))}
-            </MasonryGrid>
+            </div>
           ) : (
             <div className="space-y-4">
               {filteredRepos.map((repo, idx) => (
@@ -421,6 +737,18 @@ export const ProjectsTab: React.FC = () => {
         </div>
       )}
 
+      <ProjectFormModal
+        isOpen={projectModalOpen}
+        editingProject={editingProject}
+        teams={teams}
+        githubRepos={showcasedRepos}
+        defaultTeamId={defaultTeamId}
+        submitting={savingProject}
+        error={projectFormError}
+        onClose={() => setProjectModalOpen(false)}
+        onSubmit={handleSaveProject}
+      />
+
       <PortfolioPreviewModal
         open={Boolean(previewRepo)}
         onClose={() => setPreviewRepo(null)}
@@ -444,15 +772,20 @@ export const ProjectsTab: React.FC = () => {
               >
                 Close
               </button>
-              <a
-                href={previewRepo.htmlUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="btn btn-primary inline-flex min-h-[44px] items-center gap-1.5"
-              >
-                <span>Open on GitHub</span>
-                <ExternalLink size={14} aria-hidden="true" />
-              </a>
+              {(() => {
+                const safePreviewRepoHref = safeUrl(previewRepo.htmlUrl, { allowRelative: false, allowMailto: false });
+                return safePreviewRepoHref ? (
+                  <a
+                    href={safePreviewRepoHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-primary inline-flex min-h-[44px] items-center gap-1.5"
+                  >
+                    <span>Open on GitHub</span>
+                    <ExternalLink size={14} aria-hidden="true" />
+                  </a>
+                ) : null;
+              })()}
             </>
           ) : null
         }

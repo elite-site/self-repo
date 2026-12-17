@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useConfirm } from '@/shared/ui';
 import { registrationsApi } from '../api/index';
 import { RegistrationTeam, TeamStatus, MemberToRemove } from '../types';
 
@@ -12,9 +13,11 @@ export const useTeams = (
   activeView: 'table' | 'teams',
   onMemberRemoved?: () => void,
 ) => {
+  const confirm = useConfirm();
   const [memberToRemove, setMemberToRemove] = useState<MemberToRemove | null>(null);
   const [removeReason, setRemoveReason] = useState('');
   const [removingMember, setRemovingMember] = useState(false);
+  const [deletingTeamId, setDeletingTeamId] = useState<string | null>(null);
   const [teamsError, setTeamsError] = useState<string | null>(null);
 
   const params = {
@@ -77,6 +80,28 @@ export const useTeams = (
     }
   };
 
+  const handleDeleteTeam = async (team: RegistrationTeam) => {
+    const confirmed = await confirm({
+      title: `Delete team "${team.name}"?`,
+      description: 'All memberships and pending invitations will be removed. Linked projects and registrations will remain intact.',
+      confirmLabel: 'Delete team',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+
+    setDeletingTeamId(team.id);
+    setTeamsError(null);
+    try {
+      await registrationsApi.deleteTeam(team.id);
+      void query.refetch();
+      if (onMemberRemoved) onMemberRemoved();
+    } catch (err: any) {
+      setTeamsError(err?.response?.data?.message || 'Failed to delete team.');
+    } finally {
+      setDeletingTeamId(null);
+    }
+  };
+
   return {
     teams: query.data ?? [],
     teamsLoading: activeView === 'teams' && query.isPending,
@@ -86,8 +111,10 @@ export const useTeams = (
     removeReason,
     setRemoveReason,
     removingMember,
+    deletingTeamId,
     fetchTeams,
     handleUpdateTeamStatus,
     handleConfirmRemoveMember,
+    handleDeleteTeam,
   };
 };

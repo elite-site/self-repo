@@ -72,6 +72,7 @@ export const eliteTokens = {
       sunken: token('surface-sunken'),
       inset: token('surface-inset'),
       inverse: token('surface-inverse'),
+      media: token('surface-media'),
     },
     edge: {
       DEFAULT: token('border'),

@@ -25,11 +25,15 @@ router.get('/announcements/:id', asyncHandler(controller.getAnnouncementById));
 // Registrations
 router.get(['/registrations', '/registrations/all'], asyncHandler(controller.getRegistrations));
 router.get('/registrations/:id', asyncHandler(controller.getRegistrationById));
+router.patch('/registrations/:id/team', asyncHandler(controller.attachTeamToRegistration));
 router.post('/registrations/:id/cancel', asyncHandler(controller.cancelRegistration));
 
 // Teams
 router.get('/teams', asyncHandler(controller.getTeams));
 router.post('/teams', asyncHandler(controller.createTeam));
+router.patch('/teams/:id', asyncHandler(controller.updateTeam));
+router.post('/teams/:id/leave', asyncHandler(controller.leaveTeam));
+router.delete('/teams/:id/members/:studentId', asyncHandler(controller.removeTeamMemberByLeader));
 router.delete('/teams/:id', asyncHandler(controller.deleteTeam));
 router.post('/teams/:id/invite', asyncHandler(controller.inviteTeamMember));
 router.get('/team-invitations', asyncHandler(controller.getTeamInvitations));

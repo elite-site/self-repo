@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { profileApi } from '../api';
 import { StudentProfile } from '../types';
@@ -68,6 +68,16 @@ export function useProfile() {
   const [submittingReq, setSubmittingReq] = useState(false);
   const [reqSuccess, setReqSuccess] = useState(false);
   const [reqError, setReqError] = useState<string | null>(null);
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current) {
+        clearTimeout(resetTimerRef.current);
+        resetTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const fetchProfileData = useCallback(async () => {
     await refetch();
@@ -87,7 +97,11 @@ export function useProfile() {
       });
       setReqSuccess(true);
       showToast('Change request submitted for faculty review.');
-      setTimeout(() => {
+      if (resetTimerRef.current) {
+        clearTimeout(resetTimerRef.current);
+      }
+      resetTimerRef.current = setTimeout(() => {
+        resetTimerRef.current = null;
         setModalOpen(false);
         setRequestedValue('');
         setReason('');

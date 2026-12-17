@@ -67,6 +67,8 @@ onPrismaModelMutation(
     'Resume',
     'Event',
     'EventRegistration',
+    'Team',
+    'TeamMember',
     'VotingCampaign',
     'Vote',
   ],

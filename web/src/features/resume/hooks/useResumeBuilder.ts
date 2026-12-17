@@ -1,72 +1,47 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { invalidateApiCache } from '@/shared/api';
 import { ONBOARDING_QUERY_KEY } from '@/shared/lib/queryClient';
 import { useToast } from '@/shared/ui/Toast';
 import { resumeBuilderApi } from '../api';
 import type { ResumeJobDTO } from '../api';
+import type {
+  ResumeFormData,
+  ResumePrefillDTO,
+  ResumeSyncScope,
+} from '../types';
+import {
+  countNewPrefillItems,
+  hydrateDraftsToFormData,
+  mergePrefillOnLoad,
+  syncFromPrefill,
+  type NewPrefillSummary,
+} from '../utils/mergePrefill';
 
-export interface ResumeFormData {
-  personal: {
-    fullName: string;
-    rollNumber: string;
-    collegeEmail: string;
-    phone: string;
-    city: string;
-    linkedin: string;
-    github: string;
-    portfolioUrl: string;
-  };
-  summary: { careerObjective: string };
-  education: {
-    degree: string;
-    specialization: string;
-    college: string;
-    startYear: string;
-    endYear: string;
-    cgpas: Array<{ value: string; max: string }>;
-    currentSemester: string;
-  };
-  skills: {
-    languages: string[];
-    web: string[];
-    databases: string[];
-    tools: string[];
-    ai: string[];
-    other: string[];
-  };
-  projects: Array<{
-    title: string;
-    techStack: string[];
-    bullets: string[];
-    link: string;
-    startDate: string;
-    endDate: string;
-  }>;
-  experience: Array<{
-    role: string;
-    company: string;
-    dates: string;
-    bullets: string[];
-  }>;
-  achievements: Array<{
-    title: string;
-    type: 'certification' | 'competition' | 'leadership' | 'event' | 'coursework';
-    organization: string;
-    date: string;
-    detail: string;
-  }>;
-  template: string;
-}
+export type { ResumeFormData, ResumePrefillDTO, ResumeSyncScope };
 
 export const EMPTY_FORM_DATA: ResumeFormData = {
   personal: {
-    fullName: '', rollNumber: '', collegeEmail: '', phone: '', city: '',
-    linkedin: '', github: '', portfolioUrl: '',
+    fullName: '',
+    rollNumber: '',
+    collegeEmail: '',
+    phone: '',
+    city: '',
+    linkedin: '',
+    github: '',
+    portfolioUrl: '',
+    leetcode: '',
+    codechef: '',
+    hackerrank: '',
+    codeforces: '',
   },
   summary: { careerObjective: '' },
   education: {
-    degree: '', specialization: '', college: '', startYear: '', endYear: '',
+    degree: '',
+    specialization: '',
+    college: '',
+    startYear: '',
+    endYear: '',
     cgpas: [{ value: '', max: '' }],
     currentSemester: '',
   },
@@ -78,15 +53,48 @@ export const EMPTY_FORM_DATA: ResumeFormData = {
 };
 
 export const STEP_LABELS: Record<number, string> = {
-  1: 'Personal', 2: 'Summary', 3: 'Education', 4: 'Skills',
-  5: 'Projects', 6: 'Experience', 7: 'Achievements', 8: 'Review & template',
+  1: 'Personal',
+  2: 'Summary',
+  3: 'Education',
+  4: 'Skills',
+  5: 'Projects',
+  6: 'Experience',
+  7: 'Achievements',
+  8: 'Review & template',
 };
+
+export function extractStepPayload(step: number, formData: ResumeFormData): unknown {
+  switch (step) {
+    case 1:
+      return formData.personal;
+    case 2:
+      return formData.summary;
+    case 3:
+      return formData.education;
+    case 4:
+      return formData.skills;
+    case 5:
+      return { projects: formData.projects };
+    case 6:
+      return formData.experience;
+    case 7:
+      return formData.achievements;
+    case 8:
+      return { template: formData.template };
+    default:
+      return formData;
+  }
+}
 
 export interface UseResumeBuilderReturn {
   step: number;
   data: ResumeFormData;
   setData: (next: ResumeFormData) => void;
   drafts: Map<number, { data: unknown; updatedAt: string }>;
+  prefill: ResumePrefillDTO | null;
+  newItemsSummary: NewPrefillSummary;
+  justSynced: boolean;
+  syncing: boolean;
   loading: boolean;
   saving: boolean;
   job: ResumeJobDTO | null;
@@ -98,6 +106,7 @@ export interface UseResumeBuilderReturn {
   next: () => void;
   prev: () => void;
   saveCurrent: () => Promise<void>;
+  syncFromProfile: (scopes?: ResumeSyncScope[]) => void;
   generatePDF: () => Promise<void>;
   adoptGenerated: () => Promise<void>;
   discardGenerated: () => Promise<void>;
@@ -111,6 +120,9 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
   const [step, setStep] = useState(1);
   const [data, setDataState] = useState<ResumeFormData>(EMPTY_FORM_DATA);
   const [drafts, setDrafts] = useState<Map<number, { data: unknown; updatedAt: string }>>(new Map());
+  const [prefill, setPrefill] = useState<ResumePrefillDTO | null>(null);
+  const [justSynced, setJustSynced] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [job, setJob] = useState<ResumeJobDTO | null>(null);
@@ -121,12 +133,21 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
 
   const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const syncedNoticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const dirtyRef = useRef(false);
   const dataRef = useRef(data);
   const stepRef = useRef(step);
   dataRef.current = data;
   stepRef.current = step;
+
+  const markJustSynced = useCallback(() => {
+    setJustSynced(true);
+    if (syncedNoticeTimer.current) clearTimeout(syncedNoticeTimer.current);
+    syncedNoticeTimer.current = setTimeout(() => {
+      setJustSynced(false);
+    }, 3500);
+  }, []);
 
   const saveCurrent = useCallback(async (): Promise<void> => {
     if (autosaveTimer.current) {
@@ -135,11 +156,16 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
     }
     setSaving(true);
     try {
-      await resumeBuilderApi.saveDraft(stepRef.current, dataRef.current);
+      const payload = extractStepPayload(stepRef.current, dataRef.current);
+      await resumeBuilderApi.saveDraft(stepRef.current, payload);
       dirtyRef.current = false;
-    } catch {
-      // Autosave is non-fatal (ERR-9): keep local changes and inform the user.
-      showToast('Draft could not be saved automatically. Changes are kept in this tab.', 'error');
+    } catch (err: unknown) {
+      const status = (err as { status?: number; response?: { status?: number } })?.status
+        ?? (err as { response?: { status?: number } })?.response?.status;
+      // 400 validation errors happen naturally while a student is partway through required fields.
+      if (status !== 400) {
+        showToast('Draft could not be saved automatically. Changes are kept in this tab.', 'error');
+      }
     } finally {
       setSaving(false);
     }
@@ -168,33 +194,85 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
     setLoading(true);
     setError(null);
     try {
-      const res = await resumeBuilderApi.listDrafts();
+      const [draftsResult, prefillResult] = await Promise.allSettled([
+        resumeBuilderApi.listDrafts(),
+        resumeBuilderApi.getPrefill(),
+      ]);
+
+      const fetchedDrafts = draftsResult.status === 'fulfilled' ? draftsResult.value.drafts : [];
+      const fetchedPrefill = prefillResult.status === 'fulfilled' ? prefillResult.value.prefill : null;
+      setPrefill(fetchedPrefill);
+
       const map = new Map<number, { data: unknown; updatedAt: string }>();
-      for (const d of res.drafts) {
+      for (const d of fetchedDrafts) {
         map.set(d.step, { data: d.data, updatedAt: d.updatedAt });
       }
       setDrafts(map);
-      // Hydrate from the "latest" draft (highest step with data) so the user resumes.
-      const entries = [...map.entries()].sort((a, b) => b[0] - a[0]);
-      const latest = entries.find(([, v]) => v.data && typeof v.data === 'object');
-      if (latest) {
-        const [latestStep, value] = latest;
-        setStep(latestStep);
-        setDataState({ ...EMPTY_FORM_DATA, ...(value.data as object) } as ResumeFormData);
+
+      const { formData: hydrated, savedSteps } = hydrateDraftsToFormData(fetchedDrafts, EMPTY_FORM_DATA);
+      const { formData: merged, autoGrabbedCount } = mergePrefillOnLoad(
+        hydrated,
+        savedSteps,
+        fetchedPrefill,
+      );
+
+      if (fetchedDrafts.length > 0) {
+        const highestStep = Math.max(...fetchedDrafts.map((d) => d.step));
+        setStep(Math.min(8, Math.max(1, highestStep)));
+      }
+      setDataState(merged);
+      if (autoGrabbedCount > 0) {
+        markJustSynced();
+      }
+
+      if (draftsResult.status === 'rejected') {
+        setError('Could not load your drafts. You can still fill in the form.');
       }
     } catch {
       setError('Could not load your drafts. You can still fill in the form.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [markJustSynced]);
 
   useEffect(() => {
     void loadDrafts();
   }, [loadDrafts]);
 
-  const goTo = useCallback((next: number) => {
-    setStep(Math.min(8, Math.max(1, next)));
+  const syncFromProfile = useCallback((scopes?: ResumeSyncScope[]) => {
+    if (!prefill) {
+      showToast('No profile or portfolio data available to sync yet.', 'info');
+      return;
+    }
+    setSyncing(true);
+    try {
+      const { next, added } = syncFromPrefill(dataRef.current, prefill, scopes);
+      if (added.total === 0) {
+        showToast('Everything from your profile & portfolio is already in your resume.', 'info');
+        return;
+      }
+      setData(next);
+      markJustSynced();
+      const parts: string[] = [];
+      if (added.links > 0) parts.push(`${added.links} link${added.links > 1 ? 's' : ''}`);
+      if (added.skills > 0) parts.push(`${added.skills} skill${added.skills > 1 ? 's' : ''}`);
+      if (added.projects > 0) parts.push(`${added.projects} project${added.projects > 1 ? 's' : ''}`);
+      if (added.achievements > 0) {
+        parts.push(`${added.achievements} achievement${added.achievements > 1 ? 's' : ''}/certificate${added.achievements > 1 ? 's' : ''}`);
+      }
+      showToast(`Grabbed ${parts.join(', ')} from your profile & portfolio.`);
+    } finally {
+      setSyncing(false);
+    }
+  }, [prefill, setData, markJustSynced, showToast]);
+
+  const newItemsSummary = useMemo(
+    () => countNewPrefillItems(data, prefill),
+    [data, prefill],
+  );
+
+  const goTo = useCallback((nextStep: number) => {
+    setStep(Math.min(8, Math.max(1, nextStep)));
   }, []);
 
   const next = useCallback(() => setStep((s) => Math.min(8, s + 1)), []);
@@ -206,20 +284,20 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
   ] as const;
 
   const computeMissing = (d: ResumeFormData): string[] => {
-    const missing: string[] = [];
+    const missingFields: string[] = [];
     for (const f of requiredPersonal) {
       if (!d.personal[f as keyof ResumeFormData['personal']]?.toString().trim()) {
-        missing.push(f);
+        missingFields.push(f);
       }
     }
     if (d.skills.languages.length + d.skills.web.length + d.skills.databases.length +
       d.skills.tools.length + d.skills.ai.length + d.skills.other.length < 3) {
-      missing.push('skills');
+      missingFields.push('skills');
     }
     if (d.projects.length === 0 && d.experience.length === 0 && d.achievements.length === 0) {
-      missing.push('projects');
+      missingFields.push('projects');
     }
-    return missing;
+    return missingFields;
   };
 
   const isComplete = computeMissing(data).length === 0;
@@ -296,6 +374,7 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
     return () => {
       if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
       if (pollTimer.current) clearTimeout(pollTimer.current);
+      if (syncedNoticeTimer.current) clearTimeout(syncedNoticeTimer.current);
     };
   }, []);
 
@@ -313,7 +392,7 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
     try {
       await resumeBuilderApi.adoptJob(job.id);
       showToast('Saved as your official showcase resume.');
-      setJob((prev) => prev ? { ...prev, status: 'DONE', adoptedAt: new Date().toISOString() } : prev);
+      setJob((prevJob) => prevJob ? { ...prevJob, status: 'DONE', adoptedAt: new Date().toISOString() } : prevJob);
       invalidateShowcaseResumeCaches();
     } catch {
       showToast('Could not save this resume as your showcase resume.', 'error');
@@ -338,8 +417,29 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
   }, [job?.id, showToast, invalidateShowcaseResumeCaches]);
 
   return {
-    step, data, setData, drafts, loading, saving, job, jobLoading,
-    error, isComplete, missing, goTo, next, prev, saveCurrent, generatePDF,
-    adoptGenerated, discardGenerated, loadDrafts,
+    step,
+    data,
+    setData,
+    drafts,
+    prefill,
+    newItemsSummary,
+    justSynced,
+    syncing,
+    loading,
+    saving,
+    job,
+    jobLoading,
+    error,
+    isComplete,
+    missing,
+    goTo,
+    next,
+    prev,
+    saveCurrent,
+    syncFromProfile,
+    generatePDF,
+    adoptGenerated,
+    discardGenerated,
+    loadDrafts,
   };
 }

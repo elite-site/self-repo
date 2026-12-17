@@ -98,7 +98,7 @@ export const PhotoCropModal: React.FC<PhotoCropModalProps> = ({
       // Use the cached pixel area if we have it; otherwise fall back to the crop state.
       const pixelCrop = croppedArea ?? { x: crop.x, y: crop.y, width: 0, height: 0 };
       if (onCropSave && pixelCrop) {
-        const croppedBlob = await getCroppedImg(imageSrc, pixelCrop, 'image/webp', 0.85);
+        const croppedBlob = await getCroppedImg(imageSrc, pixelCrop, 'image/png', 0.95);
         await onCropSave(croppedBlob);
       } else if (onSavePosition && pixelCrop) {
         const photoOffsetX = Number((pixelCrop.x + pixelCrop.width / 2).toFixed(1));
@@ -168,7 +168,7 @@ export const PhotoCropModal: React.FC<PhotoCropModalProps> = ({
         )}
 
         {/* Crop Area (1:1 aspect ratio) */}
-        <div className="relative w-full h-[40dvh] min-h-[14rem] sm:h-80 bg-surface-inverse rounded-lg overflow-hidden shadow-inner border border-edge-strong select-none">
+        <div className="relative w-full h-[40dvh] min-h-[14rem] sm:h-80 bg-surface-media rounded-lg overflow-hidden shadow-inner border border-edge-strong select-none">
           <ImageCropper
             image={imageSrc}
             crop={crop}
@@ -192,7 +192,7 @@ export const PhotoCropModal: React.FC<PhotoCropModalProps> = ({
           <div className="flex items-center justify-between text-label-sm text-ink-secondary font-medium">
             <span>Zoom & Position</span>
             <div className="flex items-center gap-2">
-              <span className="font-mono text-ink-muted text-xs">
+              <span className="font-mono text-ink-muted text-xs tabular-nums">
                 {Math.round(zoom * 100)}%
               </span>
               <button

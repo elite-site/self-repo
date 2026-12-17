@@ -1,5 +1,6 @@
 import React from 'react';
-import { Github, FolderGit2, GitFork, Star, ExternalLink } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Github, FolderGit2, GitFork, Star, ExternalLink, Users } from 'lucide-react';
 import { safeUrl } from '@/shared/utils/safeUrl';
 import { ReadmeExcerptView } from '@/shared/ui/ReadmeExcerptView';
 import { BentoCard, KineticHeading } from '@/shared/motion';
@@ -88,6 +89,28 @@ export const PublicProfileProjects: React.FC<PublicProfileProjectsProps> = ({ pr
                     <span className="rounded-md border border-edge bg-surface-sunken px-2 py-0.5 text-xs font-semibold text-ink-secondary">
                       {project.primaryLanguage}
                     </span>
+                  </div>
+                )}
+
+                {project.team && (
+                  <div className="rounded-lg border border-edge bg-surface-sunken/70 p-2.5 space-y-1.5">
+                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-ink">
+                      <Users size={12} className="text-brand shrink-0" aria-hidden="true" />
+                      <span>Team: {project.team.name}</span>
+                    </div>
+                    {project.team.members && project.team.members.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {project.team.members.map((m) => (
+                          <Link
+                            key={m.rollNo}
+                            to={`/students/${encodeURIComponent(m.rollNo)}`}
+                            className="rounded-full border border-edge bg-surface px-2 py-0.5 text-[10px] font-medium text-ink-secondary hover:text-ink-brand hover:border-brand-ring transition-colors"
+                          >
+                            {m.name}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

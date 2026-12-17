@@ -37,6 +37,8 @@ onPrismaModelMutation(
     'StudentSkill',
     'IntroVideo',
     'Project',
+    'Team',
+    'TeamMember',
     'Achievement',
     'Certificate',
     'Resume',

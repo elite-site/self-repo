@@ -1,6 +1,7 @@
 import React from 'react';
 import { ExternalLink, Download, FileText, Presentation, HelpCircle, BookMarked, Sparkles } from 'lucide-react';
 import { Badge, type BadgeVariant } from '@/shared/ui/Badge';
+import { safeUrl } from '@/shared/utils/safeUrl';
 import type { StudyResource, ResourceType } from '@/shared/types';
 
 interface ResourceItemProps {
@@ -22,15 +23,19 @@ const TYPE_CONFIG: Record<
 export const ResourceItem: React.FC<ResourceItemProps> = ({ resource }) => {
   const config = TYPE_CONFIG[resource.type] || TYPE_CONFIG.OTHER;
   const TypeIcon = config.icon;
+  const previewHref = safeUrl(resource.previewUrl || resource.driveLink);
+  const downloadHref = safeUrl(resource.downloadUrl || resource.driveLink);
 
   const handlePreview = (e: React.MouseEvent) => {
     e.stopPropagation();
-    window.open(resource.previewUrl || resource.driveLink, '_blank', 'noopener,noreferrer');
+    if (!previewHref) return;
+    window.open(previewHref, '_blank', 'noopener,noreferrer');
   };
 
   const handleDownload = (e: React.MouseEvent) => {
     e.stopPropagation();
-    window.open(resource.downloadUrl || resource.driveLink, '_blank', 'noopener,noreferrer');
+    if (!downloadHref) return;
+    window.open(downloadHref, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -45,7 +50,7 @@ export const ResourceItem: React.FC<ResourceItemProps> = ({ resource }) => {
               {resource.title}
             </h4>
             {resource.isNew && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-brand-soft text-brand">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-label-xs font-bold bg-brand-soft text-brand">
                 <Sparkles className="size-3" aria-hidden="true" />
                 New
               </span>
@@ -64,7 +69,8 @@ export const ResourceItem: React.FC<ResourceItemProps> = ({ resource }) => {
         <button
           type="button"
           onClick={handlePreview}
-          className="btn btn-secondary text-xs sm:text-sm py-1.5 px-3 inline-flex items-center gap-1.5 cursor-pointer"
+          disabled={!previewHref}
+          className="btn btn-secondary min-h-[44px] text-xs sm:text-sm py-2 px-3 inline-flex items-center gap-1.5 cursor-pointer"
           aria-label={`Preview ${resource.title}`}
         >
           <ExternalLink className="size-3.5" />
@@ -73,7 +79,8 @@ export const ResourceItem: React.FC<ResourceItemProps> = ({ resource }) => {
         <button
           type="button"
           onClick={handleDownload}
-          className="btn btn-primary text-xs sm:text-sm py-1.5 px-3 inline-flex items-center gap-1.5 cursor-pointer"
+          disabled={!downloadHref}
+          className="btn btn-primary min-h-[44px] text-xs sm:text-sm py-2 px-3 inline-flex items-center gap-1.5 cursor-pointer"
           aria-label={`Download ${resource.title}`}
         >
           <Download className="size-3.5" />

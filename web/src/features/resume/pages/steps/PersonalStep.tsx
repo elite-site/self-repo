@@ -1,24 +1,43 @@
+import { RefreshCw } from 'lucide-react';
 import { Input } from '@/shared/ui/Input';
-import type { ResumeFormData } from '../../hooks/useResumeBuilder';
+import type { ResumeFormData, ResumeSyncScope } from '../../types';
 
 interface PersonalStepProps {
   value: ResumeFormData;
   onChange: (patch: Partial<ResumeFormData>) => void;
+  onSync?: (scopes?: ResumeSyncScope[]) => void;
+  newLinksCount?: number;
 }
 
 export default function PersonalStep({
   value,
   onChange,
+  onSync,
+  newLinksCount = 0,
 }: PersonalStepProps) {
   const p = value.personal;
   return (
     <div className="space-y-5">
-      <h2 className="font-heading text-body-md font-bold text-ink flex items-center gap-2">
-        <span className="w-6 h-6 rounded-full bg-brand/10 text-brand flex items-center justify-center text-[11px] font-bold">1</span>
-        Personal details
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-heading text-body-md font-bold text-ink flex items-center gap-2">
+          <span className="w-6 h-6 rounded-full bg-brand/10 text-brand flex items-center justify-center text-label-xs font-bold tabular-nums">1</span>
+          Personal details
+        </h2>
+        {onSync && (
+          <button
+            type="button"
+            onClick={() => onSync(['personal'])}
+            className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-surface-sunken px-3 py-1.5 text-xs font-ui font-semibold text-ink hover:border-brand hover:text-brand transition-colors"
+          >
+            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>
+              {newLinksCount > 0 ? `Grab ${newLinksCount} saved link${newLinksCount > 1 ? 's' : ''}` : 'Sync from Profile'}
+            </span>
+          </button>
+        )}
+      </div>
       <p className="text-xs text-ink-secondary">
-        Name, roll number and email are pre-filled from your SSO profile — verify them.
+        Name, roll number, email, and saved profile links are automatically grabbed from your profile — verify them and add phone & city.
       </p>
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -68,11 +87,11 @@ export default function PersonalStep({
             onChange={(e) => onChange({ personal: { ...p, city: e.target.value } })}
           />
         </div>
-        <div className="space-y-2 md:col-span-2">
+        <div className="space-y-2">
           <Input
             label="LinkedIn"
             value={p.linkedin}
-            placeholder="linkedin.com/in/yourname"
+            placeholder="https://www.linkedin.com/in/yourname"
             onChange={(e) => onChange({ personal: { ...p, linkedin: e.target.value } })}
           />
         </div>
@@ -80,8 +99,40 @@ export default function PersonalStep({
           <Input
             label="GitHub"
             value={p.github}
-            placeholder="github.com/yourname"
+            placeholder="https://github.com/yourname"
             onChange={(e) => onChange({ personal: { ...p, github: e.target.value } })}
+          />
+        </div>
+        <div className="space-y-2">
+          <Input
+            label="LeetCode"
+            value={p.leetcode ?? ''}
+            placeholder="https://leetcode.com/u/yourname"
+            onChange={(e) => onChange({ personal: { ...p, leetcode: e.target.value } })}
+          />
+        </div>
+        <div className="space-y-2">
+          <Input
+            label="CodeChef"
+            value={p.codechef ?? ''}
+            placeholder="https://www.codechef.com/users/yourname"
+            onChange={(e) => onChange({ personal: { ...p, codechef: e.target.value } })}
+          />
+        </div>
+        <div className="space-y-2">
+          <Input
+            label="HackerRank"
+            value={p.hackerrank ?? ''}
+            placeholder="https://www.hackerrank.com/profile/yourname"
+            onChange={(e) => onChange({ personal: { ...p, hackerrank: e.target.value } })}
+          />
+        </div>
+        <div className="space-y-2">
+          <Input
+            label="Codeforces"
+            value={p.codeforces ?? ''}
+            placeholder="https://codeforces.com/profile/yourname"
+            onChange={(e) => onChange({ personal: { ...p, codeforces: e.target.value } })}
           />
         </div>
         <div className="space-y-2 md:col-span-2">

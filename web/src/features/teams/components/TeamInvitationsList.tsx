@@ -37,7 +37,9 @@ export const TeamInvitationsList: React.FC<TeamInvitationsListProps> = ({
                 {inv.team?.name || 'Hackathon Squad'}
               </h3>
               <p className="text-body-sm text-ink-secondary mt-0.5">
-                {inv.event?.name ? `For ${inv.event.name}` : 'General Project Team'}
+                {inv.team?.event?.name || inv.team?.event?.title || inv.event?.name || inv.event?.title
+                  ? `For ${inv.team?.event?.name || inv.team?.event?.title || inv.event?.name || inv.event?.title}`
+                  : 'Standalone Project Team'}
               </p>
             </div>
             <div className="flex gap-2 pt-3 border-t border-edge">

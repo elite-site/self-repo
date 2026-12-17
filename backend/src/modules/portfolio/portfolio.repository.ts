@@ -66,11 +66,38 @@ export async function promoteReposToShowcase(orderedRepoIds: string[]) {
   );
 }
 
-// Student portfolio shell (used when GitHub is not connected)
+const projectInclude = {
+  student: { select: { id: true, rollNo: true, name: true } },
+  team: {
+    select: {
+      id: true,
+      name: true,
+      leaderId: true,
+      eventId: true,
+      status: true,
+      event: { select: { id: true, name: true } },
+      members: {
+        select: {
+          studentId: true,
+          student: { select: { id: true, rollNo: true, name: true, year: true, section: true } },
+        },
+      },
+    },
+  },
+} satisfies Prisma.ProjectInclude;
+
+// Student portfolio shell (used alongside GitHub showcase or standalone)
 export async function findProjectsByStudent(studentId: string) {
+  if (typeof (prisma as any).project?.findMany !== 'function') return [];
   return prisma.project.findMany({
-    where: { studentId },
-    orderBy: { displayOrder: 'asc' },
+    where: {
+      OR: [
+        { studentId },
+        { team: { members: { some: { studentId } } } },
+      ],
+    },
+    include: projectInclude,
+    orderBy: [{ displayOrder: 'asc' }, { createdAt: 'desc' }],
     take: 100,
   });
 }
@@ -103,7 +130,34 @@ export async function findHighestDisplayOrderProject(studentId: string) {
 }
 
 export async function createProjectRecord(data: Prisma.ProjectUncheckedCreateInput) {
-  return prisma.project.create({ data });
+  return prisma.project.create({ data, include: projectInclude });
+}
+
+export async function findTeamMembershipForProject(teamId: string, studentId: string) {
+  return prisma.team.findUnique({
+    where: { id: teamId },
+    select: {
+      id: true,
+      name: true,
+      leaderId: true,
+      status: true,
+      members: { where: { studentId }, select: { id: true } },
+    },
+  });
+}
+
+export async function findGithubRepoForStudent(githubRepoId: string, studentId: string) {
+  return prisma.githubRepo.findFirst({
+    where: { id: githubRepoId, studentId, removedFromGithub: false },
+    select: { id: true, name: true, description: true, htmlUrl: true, primaryLanguage: true, topics: true },
+  });
+}
+
+export async function findProjectByIdWithTeam(id: string) {
+  return prisma.project.findUnique({
+    where: { id },
+    include: projectInclude,
+  });
 }
 
 export async function reorderStudentProjects(studentId: string, orderedIds: string[]) {
@@ -117,16 +171,12 @@ export async function reorderStudentProjects(studentId: string, orderedIds: stri
   );
 }
 
-export async function updateStudentProject(
-  studentId: string,
-  id: string,
-  data: Prisma.ProjectUpdateManyMutationInput
-) {
-  return prisma.project.updateMany({ where: { id, studentId }, data });
+export async function updateProjectById(id: string, data: Prisma.ProjectUncheckedUpdateInput) {
+  return prisma.project.update({ where: { id }, data, include: projectInclude });
 }
 
-export async function deleteStudentProject(studentId: string, id: string) {
-  return prisma.project.deleteMany({ where: { id, studentId } });
+export async function deleteProjectById(id: string) {
+  return prisma.project.delete({ where: { id } });
 }
 
 // Achievements
@@ -201,14 +251,22 @@ export async function deleteCertificateRecord(id: string) {
 
 // Universal visibility toggle across the three portfolio models
 export async function findPortfolioItem(model: PortfolioModel, id: string, studentId: string) {
-  const where = { id, studentId };
   switch (model) {
     case 'achievement':
-      return prisma.achievement.findFirst({ where });
+      return prisma.achievement.findFirst({ where: { id, studentId } });
     case 'project':
-      return prisma.project.findFirst({ where });
+      return prisma.project.findFirst({
+        where: {
+          id,
+          OR: [
+            { studentId },
+            { team: { leaderId: studentId } },
+          ],
+        },
+        include: { team: { select: { leaderId: true } } },
+      });
     case 'certificate':
-      return prisma.certificate.findFirst({ where });
+      return prisma.certificate.findFirst({ where: { id, studentId } });
   }
 }
 

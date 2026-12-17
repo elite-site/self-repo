@@ -234,6 +234,7 @@ const lightTheme = {
   'surface-sunken': slate[100], // --color-bg-subtle
   'surface-inset': slate[200], // --color-bg-inset
   'surface-inverse': slate[900],
+  'surface-media': '#0B1120',
 
   border: slate[200],
   'border-strong': slate[300],
@@ -313,6 +314,7 @@ const darkTheme = {
   'surface-sunken': slate[950], // --color-bg-subtle; darker than `surface`
   'surface-inset': slate[700], // --color-bg-inset
   'surface-inverse': '#FFFFFF',
+  'surface-media': '#0B1120',
 
   border: slate[800],
   'border-strong': slate[700],

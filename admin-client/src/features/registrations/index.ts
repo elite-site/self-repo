@@ -1,5 +1,6 @@
 // Pages
 export * from './pages/EventRegistrationsPage';
+export * from './pages/AdminTeamsPage';
 export * from './pages/ExportsPage';
 
 // Components

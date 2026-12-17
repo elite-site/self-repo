@@ -2,6 +2,7 @@ import React from 'react';
 import { Star, GitFork, ExternalLink, Check, Plus, ArrowUp, ArrowDown } from 'lucide-react';
 import { BentoCard } from '@/shared/motion';
 import { cn } from '@/shared/lib/cn';
+import { safeUrl } from '@/shared/utils/safeUrl';
 import { GithubRepoItem } from '../types';
 
 interface GithubRepoRowProps {
@@ -44,15 +45,24 @@ export const GithubRepoRow: React.FC<GithubRepoRowProps> = ({
                 #{showcaseRank + 1}
               </span>
             )}
-            <a
-              href={r.htmlUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 font-heading text-body-md font-bold text-ink transition-colors hover:text-ink-brand"
-            >
-              <span>{r.name}</span>
-              <ExternalLink size={13} className="text-ink-muted" aria-hidden="true" />
-            </a>
+            {(() => {
+              const safeRepoHref = safeUrl(r.htmlUrl, { allowRelative: false, allowMailto: false });
+              return safeRepoHref ? (
+                <a
+                  href={safeRepoHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-heading text-body-md font-bold text-ink transition-colors hover:text-ink-brand"
+                >
+                  <span>{r.name}</span>
+                  <ExternalLink size={13} className="text-ink-muted" aria-hidden="true" />
+                </a>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 font-heading text-body-md font-bold text-ink">
+                  {r.name}
+                </span>
+              );
+            })()}
             {r.isFork && <span className="badge badge-draft text-xs">Fork</span>}
             {r.language && <span className="badge badge-neutral text-xs">{r.language}</span>}
           </div>

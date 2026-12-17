@@ -201,15 +201,18 @@ export interface RegistrationTeamMember {
 export interface RegistrationTeam {
   id: string;
   name: string;
-  eventId: string;
+  description?: string | null;
+  eventId: string | null;
   leaderId: string;
   status: TeamStatus;
+  minMembers?: number;
+  maxMembers?: number;
   createdAt: string;
   updatedAt?: string;
   event?: {
     id: string;
     name: string;
-  };
+  } | null;
   leader?: {
     id: string;
     rollNo: string;
@@ -227,6 +230,13 @@ export interface RegistrationTeam {
   registrations?: Array<{
     id: string;
     student: { id: string; rollNo: string; name: string };
+  }>;
+  projects?: Array<{
+    id: string;
+    title: string;
+    status: string;
+    isPublic?: boolean;
+    githubUrl?: string | null;
   }>;
 }
 
@@ -521,6 +531,17 @@ export interface ModerationProjectItem extends ModerationBaseItem {
   githubUrl?: string | null;
   driveVideoUrl?: string | null;
   isPublic?: boolean;
+  teamId?: string | null;
+  teamName?: string | null;
+  teamStatus?: string | null;
+  teamEventName?: string | null;
+  teamMembers?: Array<{
+    studentId?: string;
+    name?: string;
+    rollNo?: string;
+    year?: number;
+    section?: string;
+  }>;
 }
 
 export interface UnifiedModerationItem {
@@ -551,6 +572,17 @@ export interface UnifiedModerationItem {
   driveVideoUrl?: string | null;
   organization?: string | null;
   category?: string;
+  teamId?: string | null;
+  teamName?: string | null;
+  teamStatus?: string | null;
+  teamEventName?: string | null;
+  teamMembers?: Array<{
+    studentId?: string;
+    name?: string;
+    rollNo?: string;
+    year?: number;
+    section?: string;
+  }>;
   [key: string]: any;
 }
 

@@ -7,6 +7,7 @@ import {
   Award,
   FolderGit2,
   Trophy,
+  Users,
 } from 'lucide-react';
 import { UnifiedModerationItem } from '../../types';
 import { DocumentOrImagePreview, VideoPreviewPlayer } from '../ModerationPreview';
@@ -170,13 +171,40 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
         {selectedItem.itemType === 'project' && (
           <div className="w-full flex-1 flex flex-col justify-center space-y-4 p-5 surface rounded-xl border border-edge">
             <div className="space-y-2">
-              <h3 className="text-headline-sm font-bold text-ink">{selectedItem.title}</h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-headline-sm font-bold text-ink">{selectedItem.title}</h3>
+                {selectedItem.teamName && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-soft text-brand-soft-text">
+                    <Users className="w-3.5 h-3.5" />
+                    <span>Team: {selectedItem.teamName}</span>
+                  </span>
+                )}
+              </div>
               {selectedItem.description && (
                 <p className="text-body-sm text-ink leading-relaxed whitespace-pre-wrap">
                   {selectedItem.description}
                 </p>
               )}
             </div>
+
+            {selectedItem.teamName && Array.isArray(selectedItem.teamMembers) && selectedItem.teamMembers.length > 0 && (
+              <div className="p-3 rounded-lg bg-surface-sunken border border-edge space-y-1.5">
+                <div className="text-label-xs font-bold text-ink-muted">
+                  Team Members ({selectedItem.teamMembers.length})
+                  {selectedItem.teamEventName ? ` · Event: ${selectedItem.teamEventName}` : ' · Standalone Project Team'}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {selectedItem.teamMembers.map((m: any, idx: number) => (
+                    <span
+                      key={m.studentId || idx}
+                      className="px-2 py-0.5 rounded-full text-xs bg-surface border border-edge text-ink-secondary"
+                    >
+                      {m.name} ({m.rollNo})
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {selectedItem.technologies && selectedItem.technologies.length > 0 && (
               <div className="space-y-1.5">

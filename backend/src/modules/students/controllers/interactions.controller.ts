@@ -5,7 +5,9 @@ import {
   validateVotePayload,
   validateNotificationPagination,
   validateTeamCreatePayload,
+  validateTeamUpdatePayload,
   validateTeamInvitePayload,
+  validateAttachTeamPayload,
 } from '../schemas/interactions.schema';
 import * as votingService from '../../voting';
 import * as notificationsService from '../services/notifications.service';
@@ -102,6 +104,14 @@ export async function getRegistrationById(req: Request, res: Response): Promise<
   res.json(result);
 }
 
+export async function attachTeamToRegistration(req: Request, res: Response): Promise<void> {
+  const studentId = getStudentId(req);
+  const id = validateRequiredId(req.params.id);
+  const { teamId } = validateAttachTeamPayload(req.body);
+  const result = await registrationsService.attachTeamToRegistration(id, studentId, teamId);
+  res.json(result);
+}
+
 export async function cancelRegistration(req: Request, res: Response): Promise<void> {
   const studentId = getStudentId(req);
   const id = validateRequiredId(req.params.id);
@@ -117,9 +127,32 @@ export async function getTeams(req: Request, res: Response): Promise<void> {
 
 export async function createTeam(req: Request, res: Response): Promise<void> {
   const studentId = getStudentId(req);
-  const { name, eventId } = validateTeamCreatePayload(req.body, req.query);
-  const result = await teamsService.createTeam(studentId, name, eventId);
+  const payload = validateTeamCreatePayload(req.body, req.query);
+  const result = await teamsService.createTeam(studentId, payload);
   res.status(201).json(result);
+}
+
+export async function updateTeam(req: Request, res: Response): Promise<void> {
+  const studentId = getStudentId(req);
+  const id = validateRequiredId(req.params.id);
+  const payload = validateTeamUpdatePayload(req.body);
+  const result = await teamsService.updateTeam(id, studentId, payload);
+  res.json(result);
+}
+
+export async function leaveTeam(req: Request, res: Response): Promise<void> {
+  const studentId = getStudentId(req);
+  const id = validateRequiredId(req.params.id);
+  const result = await teamsService.leaveTeam(id, studentId);
+  res.json(result);
+}
+
+export async function removeTeamMemberByLeader(req: Request, res: Response): Promise<void> {
+  const studentId = getStudentId(req);
+  const id = validateRequiredId(req.params.id);
+  const targetStudentId = validateRequiredId(req.params.studentId, 'Student ID');
+  const result = await teamsService.removeMemberByLeader(id, studentId, targetStudentId);
+  res.json(result);
 }
 
 export async function deleteTeam(req: Request, res: Response): Promise<void> {

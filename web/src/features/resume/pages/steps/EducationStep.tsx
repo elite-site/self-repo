@@ -33,7 +33,7 @@ export default function EducationStep({
   return (
     <div className="space-y-5">
       <h2 className="font-heading text-body-md font-bold text-ink flex items-center gap-2">
-        <span className="w-6 h-6 rounded-full bg-brand/10 text-brand flex items-center justify-center text-[11px] font-bold">3</span>
+        <span className="w-6 h-6 rounded-full bg-brand/10 text-brand flex items-center justify-center text-label-xs font-bold tabular-nums">3</span>
         Education
       </h2>
       <p className="text-xs text-ink-secondary">
@@ -130,7 +130,7 @@ export default function EducationStep({
                     onChange({ education: { ...e, cgpas: next } });
                   }}
                 />
-                <span className="text-[10px] text-ink-muted self-center">/</span>
+                <span className="text-label-xs text-ink-muted self-center">/</span>
                 <Input
                   label={`Sem ${i + 1} max`}
                   value={c.max}
@@ -161,7 +161,7 @@ export default function EducationStep({
           >
             + Add semester
           </button>
-          <p className="text-[10px] text-ink-muted">
+          <p className="text-label-xs text-ink-muted">
             Add Sem 1 through your current semester.
           </p>
         </div>

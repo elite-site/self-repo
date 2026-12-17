@@ -35,7 +35,7 @@ export const ThemeToggle: React.FC<{ className?: string }> = ({ className }) => 
       aria-label={`Switch to ${nextLabel} mode`}
       title={`Switch to ${nextLabel} mode`}
       className={cn(
-        'flex size-10 shrink-0 items-center justify-center rounded-full border border-edge bg-surface-sunken/70 text-ink-secondary',
+        'flex size-11 md:size-10 shrink-0 items-center justify-center rounded-full border border-edge bg-surface-sunken/70 text-ink-secondary',
         'transition-colors duration-quick ease-in-out hover:border-edge-strong hover:bg-surface-raised hover:text-ink',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
         'focus-visible:ring-offset-2 focus-visible:ring-offset-surface',

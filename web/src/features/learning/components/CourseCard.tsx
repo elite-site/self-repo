@@ -15,6 +15,7 @@ export interface CourseCardProps {
   course: CourseCardSummary;
   className?: string;
   layoutMode?: 'grid' | 'list';
+  enableViewTransition?: boolean;
   onClick?: () => void;
 }
 
@@ -28,6 +29,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({
   course,
   className,
   layoutMode = 'grid',
+  enableViewTransition = true,
   onClick,
 }) => {
   const [imageError, setImageError] = useState(false);
@@ -57,7 +59,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({
       onMouseEnter={() => prefetchRoute(coursePath)}
     >
       <div
-        style={{ viewTransitionName: `course-cover-${courseKey}` }}
+        style={enableViewTransition ? { viewTransitionName: `course-cover-${courseKey}` } : undefined}
         className={cn(
           'relative overflow-hidden bg-surface-sunken shrink-0',
           isList ? 'aspect-video sm:w-56 sm:aspect-auto' : 'aspect-video w-full',

@@ -241,7 +241,11 @@ export const ActLaunchFinale: React.FC<ActLaunchFinaleProps> = ({
             {recommendedCourses.slice(0, 4).map((course) => (
               <Link
                 key={course.id}
-                to={`/learning/courses/${course.slug}`}
+                to={
+                  import.meta.env.VITE_FEATURE_LEARNINGHUB !== 'false'
+                    ? `/learning/courses/${encodeURIComponent(course.slug)}`
+                    : '/resources'
+                }
                 className="group flex min-h-[44px] flex-col justify-between gap-1 rounded-xl border border-edge bg-surface-sunken/50 p-3.5 no-underline transition-colors hover:border-brand-ring hover:bg-brand-soft/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring"
               >
                 <div className="flex items-start justify-between gap-2">

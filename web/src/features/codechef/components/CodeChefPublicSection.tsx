@@ -46,11 +46,11 @@ export const CodeChefPublicSection: React.FC<CodeChefPublicSectionProps> = ({ da
           <div className="flex items-center justify-center gap-1 text-xs text-foreground-muted mb-1">
             <Star className="w-3.5 h-3.5 text-amber-500" /> CodeChef Rating
           </div>
-          <span className="text-xl font-bold text-foreground">
+          <span className="font-mono text-xl font-bold tabular-nums text-foreground">
             {data.currentRating ? Math.round(data.currentRating) : 'Unrated'}
           </span>
           {data.stars && (
-            <p className="text-[11px] text-amber-500 font-semibold mt-0.5">{data.stars} Star Coder</p>
+            <p className="text-label-xs text-amber-500 font-semibold mt-0.5 tabular-nums">{data.stars} Star Coder</p>
           )}
         </div>
 
@@ -58,30 +58,30 @@ export const CodeChefPublicSection: React.FC<CodeChefPublicSectionProps> = ({ da
           <div className="flex items-center justify-center gap-1 text-xs text-foreground-muted mb-1">
             <CheckCircle className="w-3.5 h-3.5 text-emerald-500" /> Problems Solved
           </div>
-          <span className="text-xl font-bold text-foreground">
+          <span className="font-mono text-xl font-bold tabular-nums text-foreground">
             {data.totalSolved?.toLocaleString() || '0'}
           </span>
-          <p className="text-[11px] text-foreground-muted mt-0.5">Challenges</p>
+          <p className="text-label-xs text-foreground-muted mt-0.5">Challenges</p>
         </div>
 
         <div className="p-3 bg-surface-sunken/50 rounded-xl text-center">
           <div className="flex items-center justify-center gap-1 text-xs text-foreground-muted mb-1">
             <Calendar className="w-3.5 h-3.5 text-sky-500" /> Contests
           </div>
-          <span className="text-xl font-bold text-foreground">
+          <span className="font-mono text-xl font-bold tabular-nums text-foreground">
             {data.totalContests?.toLocaleString() || '0'}
           </span>
-          <p className="text-[11px] text-foreground-muted mt-0.5">Rated Rounds</p>
+          <p className="text-label-xs text-foreground-muted mt-0.5">Rated Rounds</p>
         </div>
 
         <div className="p-3 bg-surface-sunken/50 rounded-xl text-center">
           <div className="flex items-center justify-center gap-1 text-xs text-foreground-muted mb-1">
             <Trophy className="w-3.5 h-3.5 text-primary" /> Global Rank
           </div>
-          <span className="text-xl font-bold text-foreground">
+          <span className="font-mono text-xl font-bold tabular-nums text-foreground">
             {data.globalRank ? `#${data.globalRank.toLocaleString()}` : '—'}
           </span>
-          <p className="text-[11px] text-foreground-muted mt-0.5">Worldwide</p>
+          <p className="text-label-xs text-foreground-muted mt-0.5">Worldwide</p>
         </div>
       </div>
     </Card>

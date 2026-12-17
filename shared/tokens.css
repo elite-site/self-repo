@@ -66,6 +66,7 @@
   --surface-sunken: #F1F5F9;
   --surface-inset: #E2E8F0;
   --surface-inverse: #0F172A;
+  --surface-media: #0B1120;
   --border: #E2E8F0;
   --border-strong: #CBD5E1;
   --border-brand: #E11D48;
@@ -149,6 +150,7 @@
   --surface-sunken: #020617;
   --surface-inset: #334155;
   --surface-inverse: #FFFFFF;
+  --surface-media: #0B1120;
   --border: #1E293B;
   --border-strong: #334155;
   --border-brand: #F43F5E;
@@ -413,6 +415,11 @@
   .btn:active:not(:disabled) {
     transform: scale(0.98);
     transition-duration: 0ms;
+  }
+
+  .btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--brand-ring);
   }
 
   .btn:disabled,

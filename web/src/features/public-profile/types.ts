@@ -29,6 +29,12 @@ export interface PublicProfileFields {
   specialQualities?: string | null;
 }
 
+export interface PublicProjectTeam {
+  id: string;
+  name: string;
+  members?: Array<{ rollNo: string; name: string }>;
+}
+
 export interface PublicProject {
   id: string;
   title: string;
@@ -43,6 +49,7 @@ export interface PublicProject {
   primaryLanguage?: string | null;
   isFork?: boolean | null;
   source?: 'GITHUB' | 'MANUAL';
+  team?: PublicProjectTeam | null;
 }
 
 export interface PublicGithubSkill {

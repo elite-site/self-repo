@@ -65,4 +65,55 @@ describe('useEditProfile cross-feature cache invalidation', () => {
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['codechef'] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['github'] });
   });
+
+  it('persists cleared social links as empty strings and tracks isDirty', async () => {
+    const baseProfile = {
+      id: 'stu-2',
+      name: 'Bob',
+      rollNo: '24XX1A1202',
+      email: 'bob@college.edu',
+      bio: 'Hello',
+      specialQualities: '',
+      githubUrl: 'https://github.com/bob',
+      linkedinUrl: 'https://www.linkedin.com/in/bob',
+      leetcodeUrl: '',
+      codechefUrl: '',
+      hackerrankUrl: '',
+      codeforcesUrl: '',
+      portfolioUrl: '',
+    };
+
+    profileApiMock.getProfile.mockResolvedValue(baseProfile);
+    profileApiMock.updateProfile.mockResolvedValue({
+      ...baseProfile,
+      githubUrl: '',
+    });
+
+    const client = createQueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client }, children);
+
+    const { result } = renderHook(() => useEditProfile(), { wrapper });
+    await waitFor(() => expect(result.current.profile?.id).toBe('stu-2'));
+
+    expect(result.current.isDirty).toBe(false);
+
+    act(() => {
+      result.current.setGithubUrl('');
+    });
+
+    expect(result.current.isDirty).toBe(true);
+
+    await act(async () => {
+      await result.current.handleSave({ preventDefault: vi.fn() } as unknown as FormEvent);
+    });
+
+    expect(profileApiMock.updateProfile).toHaveBeenCalledWith(
+      expect.objectContaining({
+        githubUrl: '',
+        linkedinUrl: 'https://www.linkedin.com/in/bob',
+      }),
+    );
+    expect(result.current.isDirty).toBe(false);
+  });
 });

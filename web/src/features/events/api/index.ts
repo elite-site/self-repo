@@ -27,6 +27,11 @@ export const eventsApi = {
     return res.data;
   },
 
+  async attachTeamToRegistration(id: string, teamId: string | null): Promise<EventRegistration> {
+    const res = await client.patch(`/student/registrations/${id}/team`, { teamId });
+    return res.data;
+  },
+
   async getPublicEvents(): Promise<Event[]> {
     return cachedFetch('events', 30_000, async () => {
       const res = await client.get('/public/events');

@@ -32,6 +32,8 @@ import {
 type FocusTab = 'overview' | 'checklist' | 'activity';
 
 const CANVAS_TRANSITION = { duration: 0.28, ease: [0.4, 0, 0.2, 1] } as const;
+const isLearningHubEnabled = import.meta.env.VITE_FEATURE_LEARNINGHUB !== 'false';
+const isCodeChefEnabled = import.meta.env.VITE_FEATURE_CODECHEF !== 'false';
 
 export const DashboardPage: React.FC = () => {
   const {
@@ -112,9 +114,9 @@ export const DashboardPage: React.FC = () => {
                   <CountUpNumber
                     value={completionPercentage}
                     suffix="%"
-                    className="font-ui text-headline-md sm:text-headline-lg font-bold text-ink leading-none"
+                    className="font-mono text-headline-md sm:text-headline-lg font-bold text-ink leading-none"
                   />
-                  <span className="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                  <span className="mt-0.5 font-mono text-label-xs uppercase tracking-wider text-ink-muted">
                     Profile
                   </span>
                 </div>
@@ -126,7 +128,7 @@ export const DashboardPage: React.FC = () => {
                 as="h1"
                 indexLabel="01"
                 kicker="Student Cockpit"
-                className="font-ui text-headline-lg-mobile sm:text-headline-xl font-bold tracking-tight"
+                className="text-headline-lg-mobile sm:text-headline-xl font-bold tracking-tight"
               >
                 Welcome back, {firstName}
               </KineticHeading>
@@ -162,13 +164,23 @@ export const DashboardPage: React.FC = () => {
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                <Link
-                  to="/learning"
-                  className="btn btn-primary min-h-[44px] rounded-full px-5 py-2.5 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-all duration-normal ease-in-out"
-                >
-                  <span>{courseProgress.value > 0 ? 'Continue Learning' : 'Explore Courses'}</span>
-                  <ArrowRight size={15} aria-hidden="true" />
-                </Link>
+                {isLearningHubEnabled ? (
+                  <Link
+                    to="/learning"
+                    className="btn btn-primary min-h-[44px] rounded-full px-5 py-2.5 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-all duration-normal ease-in-out"
+                  >
+                    <span>{courseProgress.value > 0 ? 'Continue Learning' : 'Explore Courses'}</span>
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </Link>
+                ) : (
+                  <Link
+                    to="/resources"
+                    className="btn btn-primary min-h-[44px] rounded-full px-5 py-2.5 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-all duration-normal ease-in-out"
+                  >
+                    <span>Browse Resources</span>
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </Link>
+                )}
 
                 <Link
                   to="/onboarding"
@@ -187,7 +199,7 @@ export const DashboardPage: React.FC = () => {
 
                 {profile?.rollNo && (
                   <Link
-                    to={`/students/${profile.rollNo}`}
+                    to={`/students/${encodeURIComponent(profile.rollNo)}`}
                     viewTransition
                     className="btn btn-secondary min-h-[44px] rounded-full px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5 transition-all duration-normal ease-in-out"
                   >
@@ -203,10 +215,10 @@ export const DashboardPage: React.FC = () => {
           <div className="flex shrink-0 flex-col lg:w-72 lg:border-l lg:border-edge/70 lg:pl-8">
             <div className="min-w-0 divide-y divide-edge/70">
               <Link
-                to="/learning"
+                to={isLearningHubEnabled ? '/learning' : '/resources'}
                 className="group block pb-3 transition-colors duration-quick ease-in-out"
               >
-                <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                <div className="flex items-center gap-1.5 font-mono text-label-xs font-semibold uppercase tracking-wider text-ink-muted">
                   <Clock size={12} aria-hidden="true" className="text-ink-brand" />
                   <span>Course Progress</span>
                 </div>
@@ -221,20 +233,20 @@ export const DashboardPage: React.FC = () => {
                 )}
               </Link>
 
-              {hasCodeChef && codechefSummary && (
+              {isCodeChefEnabled && hasCodeChef && codechefSummary && (
                 <Link
                   to="/codechef"
                   className="group block pt-3 transition-colors duration-quick ease-in-out"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                    <span className="flex items-center gap-1.5 font-mono text-label-xs font-semibold uppercase tracking-wider text-ink-muted">
                       <Terminal size={12} aria-hidden="true" className="text-status-pending" />
                       <span>CodeChef</span>
                       {codechefSummary.verified && (
                         <ShieldCheck size={12} className="text-status-approved" aria-label="Verified" />
                       )}
                     </span>
-                    <span className="font-mono text-[11px] text-ink-muted">
+                    <span className="font-mono text-label-xs text-ink-muted">
                       @{codechefSummary.handle}
                     </span>
                   </div>
@@ -312,7 +324,7 @@ export const DashboardPage: React.FC = () => {
                   {tab.meta ? (
                     <span
                       className={cn(
-                        'relative z-10 rounded-full px-1.5 py-0.5 font-mono text-[11px] leading-none tabular-nums',
+                        'relative z-10 rounded-full px-1.5 py-0.5 font-mono text-label-xs leading-none tabular-nums',
                         active
                           ? 'bg-surface/20 text-on-primary'
                           : 'bg-surface-inset text-ink-secondary',
@@ -367,7 +379,9 @@ export const DashboardPage: React.FC = () => {
                   <div className="divide-y divide-edge/60">
                     {upcomingEvents.slice(0, 2).map((evt) => {
                       const isRegistered = registrations.some(
-                        (r) => r.eventId === evt.id && r.status !== 'CANCELLED',
+                        (r) =>
+                          r.eventId === evt.id &&
+                          (r.status === 'PENDING' || r.status === 'CONFIRMED' || r.status === 'WAITLISTED'),
                       );
                       return (
                         <Link

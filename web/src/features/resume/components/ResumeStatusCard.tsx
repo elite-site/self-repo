@@ -4,6 +4,7 @@ import { FileText, CheckCircle2, Clock, Trash2, Download, Loader2 } from 'lucide
 import { ResumeData } from '../types';
 import { resolveMediaUrl } from '@/shared/api';
 import { formatSubmittedAt } from '@/shared/utils/formatDate';
+import { safeUrl } from '@/shared/utils/safeUrl';
 import { BentoCard } from '@/shared/motion';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { MOTION_SPRINGS, transitionReduced } from '@/shared/lib/motion';
@@ -21,7 +22,7 @@ export const ResumeStatusCard: React.FC<ResumeStatusCardProps> = ({
 }) => {
   const shouldReduce = useReducedMotion();
   const isApproved = resume.status === 'APPROVED';
-  const url = resume.fileUrl ? resolveMediaUrl(resume.fileUrl) : null;
+  const url = resume.fileUrl ? safeUrl(resolveMediaUrl(resume.fileUrl), { allowRelative: true }) : undefined;
   const statusKey = isApproved ? 'approved' : 'pending';
 
   return (
@@ -35,7 +36,7 @@ export const ResumeStatusCard: React.FC<ResumeStatusCardProps> = ({
             <h3 className="font-heading text-body-md font-bold text-ink truncate">
               {resume.filename || 'Curriculum Vitae'}
             </h3>
-            <p className="text-label-xs text-ink-muted">
+            <p className="font-mono text-label-xs tabular-nums text-ink-muted">
               Uploaded on {formatSubmittedAt(resume.submittedAt || resume.createdAt)}
             </p>
           </div>

@@ -1,6 +1,7 @@
 import { prisma } from '../../infrastructure/prisma';
 import { env } from '../../config/env';
 import type { ResumeJobStatus, Prisma } from '@prisma/client';
+import type { ResumePrefillSources } from './prefill';
 
 export interface ResumeJobRow {
   id: string;
@@ -154,4 +155,145 @@ export function resumeRetryBackoffSec(): number[] {
     .split(',')
     .map((s) => parseInt(s.trim(), 10))
     .filter((n) => Number.isFinite(n));
+}
+
+// --- Prefill Sources --------------------------------------------------------
+
+export async function findResumePrefillSources(
+  studentId: string,
+): Promise<ResumePrefillSources | null> {
+  const [
+    student,
+    achievements,
+    certificates,
+    projects,
+    githubRepos,
+    githubSkills,
+    institutionSetting,
+  ] = await Promise.all([
+    prisma.student.findUnique({
+      where: { id: studentId },
+      select: {
+        id: true,
+        rollNo: true,
+        email: true,
+        name: true,
+        year: true,
+        semester: true,
+        branch: true,
+        profile: {
+          select: {
+            biography: true,
+            githubUrl: true,
+            linkedinUrl: true,
+            leetcodeUrl: true,
+            codechefUrl: true,
+            hackerrankUrl: true,
+            codeforcesUrl: true,
+            portfolioUrl: true,
+            skills: {
+              select: {
+                skill: { select: { name: true, category: true } },
+              },
+            },
+          },
+        },
+        githubAccount: { select: { login: true } },
+        codechefAccount: {
+          select: {
+            handle: true,
+            verified: true,
+            currentRating: true,
+            stars: true,
+          },
+        },
+      },
+    }),
+    prisma.achievement.findMany({
+      where: { studentId },
+      orderBy: [{ achievedAt: 'desc' }, { createdAt: 'desc' }],
+      take: 100,
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        organization: true,
+        achievedAt: true,
+        createdAt: true,
+        proofUrl: true,
+        status: true,
+        category: { select: { name: true } },
+      },
+    }),
+    prisma.certificate.findMany({
+      where: { studentId },
+      orderBy: [{ issuedAt: 'desc' }, { createdAt: 'desc' }],
+      take: 100,
+      select: {
+        id: true,
+        title: true,
+        issuer: true,
+        issuedAt: true,
+        createdAt: true,
+        status: true,
+      },
+    }),
+    prisma.project.findMany({
+      where: {
+        OR: [
+          { studentId },
+          { team: { members: { some: { studentId } } } },
+        ],
+      },
+      orderBy: { displayOrder: 'asc' },
+      take: 50,
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        technologies: true,
+        githubUrl: true,
+        createdAt: true,
+        team: { select: { name: true } },
+      },
+    }),
+    prisma.githubRepo.findMany({
+      where: { studentId, isShowcased: true, removedFromGithub: false },
+      orderBy: { showcaseRank: 'asc' },
+      take: 20,
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        readmeExcerpt: true,
+        htmlUrl: true,
+        primaryLanguage: true,
+        topics: true,
+        githubCreatedAt: true,
+        pushedAt: true,
+      },
+    }),
+    prisma.githubStudentSkill.findMany({
+      where: { studentId },
+      include: { skill: { select: { name: true, category: true } } },
+      orderBy: [{ repoCount: 'desc' }, { totalBytes: 'desc' }],
+      take: 50,
+    }),
+    prisma.portalSettings.findUnique({
+      where: { key: 'institution_name' },
+      select: { value: true },
+    }),
+  ]);
+
+  if (!student) return null;
+
+  return {
+    student,
+    achievements,
+    certificates,
+    projects,
+    githubRepos,
+    githubSkills,
+    institutionName: institutionSetting?.value ?? null,
+  };
 }

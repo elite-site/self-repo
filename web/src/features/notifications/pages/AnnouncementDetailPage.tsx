@@ -44,9 +44,9 @@ export const AnnouncementDetailPage: React.FC = () => {
 
       <article>
         <BentoCard className="p-0 overflow-hidden">
-          <div className="bg-surface-inverse px-6 sm:px-8 py-8 text-on-primary space-y-4">
+          <div className="bg-surface-inverse px-6 sm:px-8 py-8 text-ink-inverse space-y-4">
             <div className="flex flex-wrap items-center gap-4 font-mono text-xs text-ink-inverse/80 tabular-nums">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-brand-soft">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-ink-inverse">
                 <Megaphone className="w-3.5 h-3.5" aria-hidden="true" />
                 Department announcement
               </span>
@@ -60,7 +60,7 @@ export const AnnouncementDetailPage: React.FC = () => {
 
             <KineticHeading
               as="h1"
-              className="font-display text-2xl sm:text-4xl font-extrabold tracking-[-0.03em] text-on-primary leading-tight"
+              className="font-display text-2xl sm:text-4xl font-extrabold tracking-[-0.03em] text-ink-inverse leading-tight"
             >
               {announcement.title}
             </KineticHeading>

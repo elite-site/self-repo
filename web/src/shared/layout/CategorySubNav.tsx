@@ -42,23 +42,28 @@ interface SubNavGroup {
   items: SubNavItem[];
 }
 
+const isLearningHubEnabled = import.meta.env.VITE_FEATURE_LEARNINGHUB !== 'false';
 const isCodeChefEnabled = import.meta.env.VITE_FEATURE_CODECHEF !== 'false';
 const EASE_IN_OUT = { duration: 0.24, ease: [0.4, 0, 0.2, 1] } as const;
 
 const CATEGORY_GROUPS: SubNavGroup[] = [
-  {
-    id: 'learn',
-    label: 'Learn',
-    match: (p) =>
-      (p.startsWith('/learning') && !p.startsWith('/learning/lessons/')) ||
-      p.startsWith('/resources'),
-    items: [
-      { label: 'LearningHub', path: '/learning', icon: GraduationCap, end: true },
-      { label: 'All Courses', path: '/learning/courses', icon: BookOpen, matchPrefixes: ['/learning/courses'] },
-      { label: 'My Learning', path: '/learning/my-learning', icon: Sparkles },
-      { label: 'Resources', path: '/resources', icon: LibraryBig },
-    ],
-  },
+  ...(isLearningHubEnabled
+    ? [
+        {
+          id: 'learn',
+          label: 'Learn',
+          match: (p: string) =>
+            (p.startsWith('/learning') && !p.startsWith('/learning/lessons/')) ||
+            p.startsWith('/resources'),
+          items: [
+            { label: 'LearningHub', path: '/learning', icon: GraduationCap, end: true },
+            { label: 'All Courses', path: '/learning/courses', icon: BookOpen, matchPrefixes: ['/learning/courses'] },
+            { label: 'My Learning', path: '/learning/my-learning', icon: Sparkles },
+            { label: 'Resources', path: '/resources', icon: LibraryBig },
+          ],
+        },
+      ]
+    : []),
   {
     id: 'portfolio',
     label: 'Portfolio',
@@ -122,7 +127,7 @@ export const CategorySubNav: React.FC<{ unreadCount?: number }> = ({ unreadCount
       aria-label={`${group.label} sections`}
       className="mb-6 flex items-center gap-3 overflow-x-auto border-b border-edge/70 pt-0.5 pb-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
-      <span className="hidden shrink-0 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted sm:inline">
+      <span className="hidden shrink-0 font-mono text-label-xs font-semibold uppercase tracking-[0.14em] text-ink-muted sm:inline">
         {group.label}
       </span>
       <span className="hidden h-4 w-px shrink-0 bg-edge sm:inline-block" aria-hidden="true" />
@@ -143,7 +148,7 @@ export const CategorySubNav: React.FC<{ unreadCount?: number }> = ({ unreadCount
               className={({ isActive }) => {
                 const active = Boolean(isPrefixActive || isActive);
                 return cn(
-                  'relative inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 font-ui text-label-sm font-medium transition-colors duration-quick ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring',
+                  'relative inline-flex min-h-11 md:min-h-9 shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 font-ui text-label-sm font-medium transition-colors duration-quick ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring',
                   active ? 'font-semibold text-brand-soft-text' : 'text-ink-secondary hover:text-ink',
                 );
               }}

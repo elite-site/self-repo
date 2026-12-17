@@ -66,7 +66,7 @@ export const EventCard: React.FC<EventCardProps> = ({
 
           {parts && !isList && (
             <div className="flex flex-col items-center rounded-xl border border-edge bg-surface-sunken px-2.5 py-1 text-center shrink-0">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-ink-muted">
+              <span className="text-label-xs font-mono font-bold uppercase tracking-wider text-ink-muted">
                 {parts.month}
               </span>
               <span className="font-mono text-lg font-extrabold text-ink leading-tight tabular-nums">

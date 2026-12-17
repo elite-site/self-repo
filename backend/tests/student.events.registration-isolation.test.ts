@@ -184,7 +184,7 @@ describe('Internal self-introduction event isolation', () => {
   });
 
   describe('GET /api/student/teams', () => {
-    it('excludes internal-event teams from the query', async () => {
+    it('excludes internal-event teams while keeping standalone teams (eventId = null)', async () => {
       asMock(prisma.team.findMany).mockResolvedValue([]);
 
       const res = await request(app).get('/api/student/teams').set(auth);
@@ -193,7 +193,11 @@ describe('Internal self-introduction event isolation', () => {
       expect(prisma.team.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            eventId: { not: INTERNAL_EVENT_ID },
+            AND: expect.arrayContaining([
+              expect.objectContaining({
+                OR: [{ eventId: null }, { eventId: { not: INTERNAL_EVENT_ID } }],
+              }),
+            ]),
           }),
         })
       );
@@ -221,26 +225,36 @@ describe('Internal self-introduction event isolation', () => {
       expect(prisma.team.create).not.toHaveBeenCalled();
     });
 
-    it('never auto-picks the internal event when eventId is omitted', async () => {
-      asMock(prisma.event.findFirst).mockResolvedValue(null);
+    it('creates a standalone team (eventId = null) without touching the internal event when eventId is omitted', async () => {
+      asMock(prisma.team.create).mockResolvedValue({
+        id: 'team_standalone',
+        name: 'Alpha Squad',
+        eventId: null,
+        leaderId: studentPayload.studentId,
+        status: 'FORMING',
+        minMembers: 2,
+        maxMembers: 6,
+        event: null,
+        members: [],
+        projects: [],
+      });
 
       const res = await request(app)
         .post('/api/student/teams')
         .set(auth)
         .send({ name: 'Alpha Squad' });
 
-      expect(res.status).toBe(400);
-      // The internal event is seeded as OPEN, so an unfiltered "most recent open
-      // event" lookup would attach the team to it.
-      expect(prisma.event.findFirst).toHaveBeenCalledWith(
+      expect(res.status).toBe(201);
+      expect(res.body.eventId).toBeNull();
+      expect(prisma.event.findFirst).not.toHaveBeenCalled();
+      expect(prisma.team.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({
-            status: 'OPEN',
-            id: { not: INTERNAL_EVENT_ID },
+          data: expect.objectContaining({
+            name: 'Alpha Squad',
+            eventId: null,
           }),
         })
       );
-      expect(prisma.team.create).not.toHaveBeenCalled();
     });
   });
 

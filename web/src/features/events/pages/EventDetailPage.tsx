@@ -28,17 +28,28 @@ export const EventDetailPage: React.FC = () => {
   const {
     event,
     registration,
+    eligibleTeams,
     loading,
     error,
     modalOpen,
     setModalOpen,
     answers,
     setAnswers,
+    regTeamMode,
+    setRegTeamMode,
+    regTeamId,
+    setRegTeamId,
+    regNewTeamName,
+    setRegNewTeamName,
     submitting,
     regError,
     cancelling,
     teamModalOpen,
     setTeamModalOpen,
+    teamActionMode,
+    setTeamActionMode,
+    attachTeamId,
+    setAttachTeamId,
     teamName,
     setTeamName,
     creatingTeam,
@@ -46,7 +57,9 @@ export const EventDetailPage: React.FC = () => {
     teamSuccess,
     handleRegister,
     handleCancelRegistration,
+    openTeamModal,
     handleCreateTeam,
+    handleDetachTeam,
   } = useEventDetail(id);
 
   if (loading) {
@@ -67,7 +80,9 @@ export const EventDetailPage: React.FC = () => {
   }
 
   const formatDate = (d?: string) => (d ? new Date(d).toLocaleDateString() : 'TBA');
-  const isTeamEvent = Boolean(event.maxTeamSize && event.maxTeamSize > 1);
+  const maxTeam = event.teamMax ?? event.maxTeamSize ?? 1;
+  const minTeam = event.teamMin ?? event.minTeamSize ?? 1;
+  const isTeamEvent = Boolean(event.teamEnabled || maxTeam > 1);
 
   const faqItems: MorphAccordionItemData[] = [
     {
@@ -86,12 +101,12 @@ export const EventDetailPage: React.FC = () => {
       id: 'team-rules',
       title: isTeamEvent ? 'Team Formation & Squad Rules' : 'Individual Participation Format',
       subtitle: isTeamEvent
-        ? `${event.minTeamSize || 1} to ${event.maxTeamSize} members per squad`
+        ? `${minTeam} to ${maxTeam} members per squad`
         : 'Solo registration',
       content: (
         <p className="leading-relaxed">
           {isTeamEvent
-            ? `After registering individually, use "Create / Join Team" or visit the Teams page to form a squad of ${event.minTeamSize || 1}–${event.maxTeamSize} members.`
+            ? `Select an existing squad (including standalone project teams) or create a new team of ${minTeam}–${maxTeam} members.`
             : 'This is an individual event. Your registration links directly to your student profile and verified attendance record.'}
         </p>
       ),
@@ -191,7 +206,7 @@ export const EventDetailPage: React.FC = () => {
                   <div className="text-label-xs text-ink-muted">Team size</div>
                   <div className="font-mono text-body-sm font-bold text-ink">
                     {isTeamEvent
-                      ? `${event.minTeamSize || 1}–${event.maxTeamSize} members`
+                      ? `${minTeam}–${maxTeam} members`
                       : 'Individual'}
                   </div>
                 </div>
@@ -222,6 +237,14 @@ export const EventDetailPage: React.FC = () => {
               <div className="space-y-1.5 pt-1 text-label-xs font-mono text-ink-secondary">
                 <div>Type: <span className="text-ink">{event.type || 'Event'}</span></div>
                 <div>Status: <span className="text-ink">{event.status || 'Active'}</span></div>
+                {registration?.team && (
+                  <div>
+                    Team:{' '}
+                    <Link to="/teams" className="text-ink-brand font-bold hover:underline">
+                      {registration.team.name}
+                    </Link>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -229,11 +252,11 @@ export const EventDetailPage: React.FC = () => {
               <div className="mt-4 pt-3 border-t border-brand/20">
                 <button
                   type="button"
-                  onClick={() => setTeamModalOpen(true)}
+                  onClick={openTeamModal}
                   className="btn btn-primary text-xs w-full min-h-[44px] inline-flex items-center justify-center gap-1.5"
                 >
                   <Plus size={14} aria-hidden="true" />
-                  <span>Create / Join Team</span>
+                  <span>{registration.team ? 'Change / Manage Team' : 'Attach / Create Team'}</span>
                 </button>
               </div>
             )}
@@ -253,9 +276,16 @@ export const EventDetailPage: React.FC = () => {
         isOpen={modalOpen}
         event={event}
         answers={answers}
+        eligibleTeams={eligibleTeams}
+        teamMode={regTeamMode}
+        selectedTeamId={regTeamId}
+        newTeamName={regNewTeamName}
         submitting={submitting}
         regError={regError}
         onAnswerChange={(qId, val) => setAnswers((prev) => ({ ...prev, [qId]: val }))}
+        onTeamModeChange={setRegTeamMode}
+        onSelectedTeamChange={setRegTeamId}
+        onNewTeamNameChange={setRegNewTeamName}
         onClose={() => setModalOpen(false)}
         onSubmit={handleRegister}
       />
@@ -263,11 +293,18 @@ export const EventDetailPage: React.FC = () => {
       <EventTeamModal
         isOpen={teamModalOpen}
         eventTitle={event.title}
+        eligibleTeams={eligibleTeams}
+        mode={teamActionMode}
+        selectedTeamId={attachTeamId}
+        currentTeamId={registration?.teamId}
         teamName={teamName}
         creatingTeam={creatingTeam}
         teamError={teamError}
         teamSuccess={teamSuccess}
+        onModeChange={setTeamActionMode}
+        onSelectedTeamChange={setAttachTeamId}
         onTeamNameChange={setTeamName}
+        onDetachTeam={handleDetachTeam}
         onClose={() => setTeamModalOpen(false)}
         onSubmit={handleCreateTeam}
       />

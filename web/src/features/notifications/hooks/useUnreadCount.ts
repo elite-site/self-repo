@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { isNotificationPollingPaused } from '@/shared/api';
+import { useIsDocumentVisible, useIsNotificationPollingPaused } from '@/shared/api';
 import { UNREAD_COUNT_QUERY_KEY } from '@/shared/lib/queryClient';
 import { notificationsApi } from '../api';
 
@@ -11,10 +11,14 @@ import { notificationsApi } from '../api';
  * `UNREAD_COUNT_QUERY_KEY` from `/student/dashboard` without a second request.
  */
 export function useUnreadCount(pathname: string | null): number {
+  const paused = useIsNotificationPollingPaused();
+  const visible = useIsDocumentVisible();
+
   const { data } = useQuery<{ unreadCount?: number }>({
     queryKey: UNREAD_COUNT_QUERY_KEY,
-    queryFn: () => notificationsApi.getNotifications({ limit: 10, isBackgroundPoll: true }),
-    enabled: Boolean(pathname) && pathname !== '/dashboard' && !isNotificationPollingPaused(),
+    queryFn: ({ signal }) =>
+      notificationsApi.getNotifications({ limit: 10, isBackgroundPoll: true, ...(signal ? {} : {}) }),
+    enabled: Boolean(pathname) && pathname !== '/dashboard' && !paused && visible,
     staleTime: 60_000,
     retry: false,
   });

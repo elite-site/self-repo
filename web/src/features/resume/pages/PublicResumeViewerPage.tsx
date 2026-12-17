@@ -86,14 +86,14 @@ export const PublicResumeViewerPage: React.FC<PublicResumeViewerProps> = ({
             const drivePreview =
               res.previewUrl ||
               (res.driveFileId && !res.driveFileId.startsWith('mock_')
-                ? `https://drive.google.com/file/d/${res.driveFileId}/preview`
+                ? `https://drive.google.com/file/d/${encodeURIComponent(res.driveFileId)}/preview`
                 : null);
             const raw =
               drivePreview ||
               res.viewUrl ||
-              (res.id ? `/api/public/media/resume/${res.id}` : res.fileUrl);
+              (res.id ? `/api/public/media/resume/${encodeURIComponent(res.id)}` : res.fileUrl);
             const rawDownload =
-              (res.id ? `/api/public/media/resume/${res.id}` : null) ||
+              (res.id ? `/api/public/media/resume/${encodeURIComponent(res.id)}` : null) ||
               res.viewUrl ||
               res.fileUrl ||
               drivePreview;
@@ -204,7 +204,7 @@ export const PublicResumeViewerPage: React.FC<PublicResumeViewerProps> = ({
         <div className="mx-auto flex max-w-canvas flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <Link
-              to={`/students/${rollNo}`}
+              to={`/students/${rollNo ? encodeURIComponent(rollNo) : ''}`}
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-edge bg-surface-sunken px-3 text-xs font-semibold text-ink-secondary transition-colors hover:border-edge-strong hover:text-ink"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -215,7 +215,7 @@ export const PublicResumeViewerPage: React.FC<PublicResumeViewerProps> = ({
               <p className="truncate font-display text-sm font-bold text-ink sm:text-base">
                 {studentName || rollNo}
               </p>
-              <p className="font-mono text-[11px] uppercase tabular-nums text-ink-muted">
+              <p className="font-mono text-label-xs uppercase tabular-nums text-ink-muted">
                 {rollNo} · Verified Resume
               </p>
             </div>

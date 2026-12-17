@@ -1,8 +1,9 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Download, FileText, Loader2, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Download, FileText, Loader2, RefreshCw, Sparkles } from 'lucide-react';
 import { Button } from '@/shared/ui/Button';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
+import { useToast } from '@/shared/ui/Toast';
 import { AsymGrid, AsymFeatured, AsymSide } from '@/shared/layout/AsymLayout';
 import {
   BentoCard,
@@ -13,6 +14,7 @@ import {
 } from '@/shared/motion';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { transitionFast, transitionReduced } from '@/shared/lib/motion';
+import { resumeBuilderApi } from '../api';
 import { useResumeBuilder, type ResumeFormData, STEP_LABELS } from '../hooks/useResumeBuilder';
 import { ResumeMascot } from '../components/mascot/ResumeMascot';
 import PersonalStep from './steps/PersonalStep';
@@ -45,10 +47,16 @@ const STEP_COMPONENTS: Record<number, React.FC<StepProps>> = {
 
 export const ResumePage: React.FC = () => {
   const shouldReduce = useReducedMotion();
+  const { showToast } = useToast();
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
   const {
     step,
     data,
     setData,
+    prefill,
+    newItemsSummary,
+    justSynced,
+    syncing,
     loading,
     saving,
     job,
@@ -59,6 +67,7 @@ export const ResumePage: React.FC = () => {
     goTo,
     next,
     prev,
+    syncFromProfile,
     generatePDF,
     adoptGenerated,
     discardGenerated,
@@ -72,6 +81,18 @@ export const ResumePage: React.FC = () => {
   const handleGenerate = useCallback(async () => {
     await generatePDF();
   }, [generatePDF]);
+
+  const handleDownloadJobPdf = useCallback(async () => {
+    if (!job?.id) return;
+    setDownloadingPdf(true);
+    try {
+      await resumeBuilderApi.downloadJobPdf(job.id, 'resume.pdf');
+    } catch {
+      showToast('Failed to download PDF. Please try again.', 'error');
+    } finally {
+      setDownloadingPdf(false);
+    }
+  }, [job?.id, showToast]);
 
   if (loading) {
     return (
@@ -92,9 +113,11 @@ export const ResumePage: React.FC = () => {
       ? 'celebrating'
       : job?.status === 'FAILED'
         ? 'worried'
-        : isLast && !isComplete
-          ? 'worried'
-          : 'idle';
+        : justSynced
+          ? 'happy'
+          : isLast && !isComplete
+            ? 'worried'
+            : 'idle';
 
   const mascotMessage = saving
     ? 'Saving your draft…'
@@ -102,7 +125,14 @@ export const ResumePage: React.FC = () => {
       ? 'Celebrating — your PDF is ready!'
       : job?.status === 'FAILED'
         ? 'Build failed — I emailed you what to check.'
-        : `Step ${step} of 8. Take your time — I autosave as you go.`;
+        : justSynced
+          ? 'Grabbed your profile links, achievements & certificates!'
+          : `Step ${step} of 8. Take your time — I autosave as you go.`;
+
+  const mascotTip =
+    newItemsSummary.total > 0
+      ? `${newItemsSummary.total} new item(s) available in your Profile & Portfolio — click Sync anytime.`
+      : undefined;
 
   const jobStatusLabel =
     job?.status === 'DONE'
@@ -123,7 +153,7 @@ export const ResumePage: React.FC = () => {
         : 'badge-pending';
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8 text-left pb-12" role="main">
+    <div className="max-w-6xl mx-auto space-y-8 text-left pb-12">
       {error && (
         <div
           className="p-4 rounded-2xl border border-edge-strong bg-status-bg-rejected text-status-rejected text-sm flex items-center gap-3"
@@ -146,13 +176,36 @@ export const ResumePage: React.FC = () => {
         <p className="font-body text-sm text-ink-secondary max-w-2xl">
           Build an ATS-friendly PDF here, or upload an existing resume below.
         </p>
+        {prefill && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-edge bg-surface-sunken/70 px-4 py-3 text-xs">
+            <div className="text-ink-secondary">
+              <strong className="text-ink font-ui">Auto-grabbed from Portal:</strong>{' '}
+              {prefill.sourcesMeta.linksCount} link(s), {prefill.sourcesMeta.skillsCount} skill(s),{' '}
+              {prefill.sourcesMeta.projectsCount} project(s), {prefill.sourcesMeta.achievementsCount} achievement(s) &{' '}
+              {prefill.sourcesMeta.certificatesCount} certificate(s).
+            </div>
+            <button
+              type="button"
+              onClick={() => syncFromProfile()}
+              disabled={syncing}
+              className="btn btn-secondary min-h-[36px] px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <span>
+                {newItemsSummary.total > 0
+                  ? `Grab ${newItemsSummary.total} new item${newItemsSummary.total > 1 ? 's' : ''}`
+                  : 'Sync from Profile & Portfolio'}
+              </span>
+            </button>
+          </div>
+        )}
       </header>
 
       <MorphAccordionItem
         title="Upload an existing PDF instead"
         subtitle="Skip the builder or keep a custom placement PDF on file"
         badge={
-          <span className="badge badge-brand text-[11px]">
+          <span className="badge badge-brand text-label-xs">
             <FileText className="w-3 h-3" aria-hidden="true" /> PDF Upload
           </span>
         }
@@ -195,6 +248,42 @@ export const ResumePage: React.FC = () => {
                     onChange={(patch) => setData({ ...data, ...patch })}
                     goTo={goTo}
                     missing={missing}
+                  />
+                ) : step === 1 ? (
+                  <PersonalStep
+                    value={data}
+                    onChange={(patch) => setData({ ...data, ...patch })}
+                    onSync={syncFromProfile}
+                    newLinksCount={newItemsSummary.links}
+                  />
+                ) : step === 4 ? (
+                  <SkillsStep
+                    value={data}
+                    onChange={(patch) => setData({ ...data, ...patch })}
+                    onSync={syncFromProfile}
+                    newSkillsCount={newItemsSummary.skills}
+                  />
+                ) : step === 5 ? (
+                  <ProjectsStep
+                    value={data}
+                    onChange={(patch) => setData({ ...data, ...patch })}
+                    onSync={syncFromProfile}
+                    newProjectsCount={newItemsSummary.projects}
+                  />
+                ) : step === 7 ? (
+                  <AchievementsStep
+                    value={data}
+                    onChange={(patch) => setData({ ...data, ...patch })}
+                    onSync={syncFromProfile}
+                    newAchievementsCount={newItemsSummary.achievements}
+                    portfolioCounts={
+                      prefill
+                        ? {
+                            achievementsCount: prefill.sourcesMeta.achievementsCount,
+                            certificatesCount: prefill.sourcesMeta.certificatesCount,
+                          }
+                        : undefined
+                    }
                   />
                 ) : (
                   <StepComponent
@@ -256,7 +345,7 @@ export const ResumePage: React.FC = () => {
                     animate={{ opacity: 1, scale: 1 }}
                     exit={shouldReduce ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
                     transition={shouldReduce ? transitionReduced : transitionFast}
-                    className={`badge ${jobStatusBadge} text-[11px]`}
+                    className={`badge ${jobStatusBadge} text-label-xs`}
                   >
                     {jobStatusLabel}
                   </motion.span>
@@ -268,6 +357,7 @@ export const ResumePage: React.FC = () => {
                 step={step}
                 stepLabel={STEP_LABELS[step] ?? ''}
                 message={mascotMessage}
+                tip={mascotTip}
               />
 
               <div className="p-4 rounded-xl border border-edge bg-surface-sunken text-xs text-ink-secondary space-y-3">
@@ -288,9 +378,17 @@ export const ResumePage: React.FC = () => {
                     )}
                     <div className="flex flex-col gap-2">
                       {job.downloadUrl ? (
-                        <a href={job.downloadUrl} className="btn btn-secondary w-full min-h-[44px] text-xs">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          loading={downloadingPdf}
+                          loadingLabel="Downloading…"
+                          icon={Download}
+                          onClick={() => void handleDownloadJobPdf()}
+                          className="w-full min-h-[44px] text-xs"
+                        >
                           Download PDF
-                        </a>
+                        </Button>
                       ) : null}
                       {!job.adoptedAt && (
                         <>

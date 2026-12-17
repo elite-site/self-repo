@@ -27,18 +27,32 @@ export interface RegistrationTeamMember {
   joinedAt?: string;
 }
 
+export interface TeamLinkedProject {
+  id: string;
+  title: string;
+  status: string;
+  isPublic?: boolean;
+  githubUrl?: string | null;
+  driveVideoUrl?: string | null;
+  technologies?: string[];
+  studentId?: string;
+}
+
 export interface RegistrationTeam {
   id: string;
   name: string;
-  eventId: string;
+  description?: string | null;
+  eventId: string | null;
   leaderId: string;
   status: TeamStatus;
+  minMembers?: number;
+  maxMembers?: number;
   createdAt: string;
   updatedAt?: string;
   event?: {
     id: string;
     name: string;
-  };
+  } | null;
   leader?: {
     id: string;
     rollNo: string;
@@ -57,6 +71,7 @@ export interface RegistrationTeam {
     id: string;
     student: { id: string; rollNo: string; name: string };
   }>;
+  projects?: TeamLinkedProject[];
 }
 
 export interface RegistrationItem {

@@ -119,8 +119,10 @@ const ADMIN_CLIENT_ROUTES: readonly AdminClientRoute[] = [
   { method: 'DELETE', path: '/admin/api/registrations/route-surface-probe' },
   { method: 'GET', path: '/admin/api/registrations/export' },
   { method: 'GET', path: '/admin/api/teams' },
+  { method: 'GET', path: '/admin/api/teams/route-surface-probe' },
   { method: 'PATCH', path: '/admin/api/teams/route-surface-probe/status' },
   { method: 'POST', path: '/admin/api/teams/route-surface-probe/members/remove' },
+  { method: 'DELETE', path: '/admin/api/teams/route-surface-probe' },
   { method: 'GET', path: '/admin/api/students/export' },
 
   // roles/api/index.ts

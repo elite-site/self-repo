@@ -53,6 +53,7 @@ function mapProjectItem(p: {
   studentId: string;
   title: string;
   description: string | null;
+  technologies?: string[];
   githubUrl: string | null;
   driveVideoUrl: string | null;
   status: string;
@@ -60,6 +61,17 @@ function mapProjectItem(p: {
   reviewNote: string | null;
   createdAt: Date;
   student?: { name: string; rollNo: string; year: number; section: string; branch: string } | null;
+  teamId?: string | null;
+  team?: {
+    id: string;
+    name: string;
+    status: string;
+    event?: { id: string; name: string } | null;
+    members?: Array<{
+      studentId: string;
+      student: { name: string; rollNo: string; year: number; section: string; branch: string };
+    }>;
+  } | null;
 }) {
   return {
     id: p.id,
@@ -73,12 +85,24 @@ function mapProjectItem(p: {
     studentBranch: p.student?.branch,
     title: p.title,
     description: p.description,
-    organization: null,
+    technologies: p.technologies || [],
+    organization: p.team?.name ? `Team: ${p.team.name}` : null,
     category: 'Project',
     proofUrl: p.githubUrl,
     fileUrl: p.driveVideoUrl || p.githubUrl,
     githubUrl: p.githubUrl,
     driveVideoUrl: p.driveVideoUrl,
+    teamId: p.teamId || p.team?.id || null,
+    teamName: p.team?.name || null,
+    teamStatus: p.team?.status || null,
+    teamEventName: p.team?.event?.name || null,
+    teamMembers: (p.team?.members || []).map((m) => ({
+      studentId: m.studentId,
+      name: m.student?.name,
+      rollNo: m.student?.rollNo,
+      year: m.student?.year,
+      section: m.student?.section,
+    })),
     status: p.status,
     submittedAt: p.createdAt?.toISOString() || new Date().toISOString(),
     isPublic: Boolean(p.isPublic),
@@ -354,7 +378,16 @@ function buildDecisionUpdate(
     return { status: decision, reviewNote: note ?? null, reviewedAt: new Date() };
   }
   if (type === 'projects') {
-    return { status: decision, reviewNote: note ?? null, reviewedAt: new Date(), reviewedBy: reviewer ?? null };
+    const update: ModerationUpdate = {
+      status: decision,
+      reviewNote: note ?? null,
+      reviewedAt: new Date(),
+      reviewedBy: reviewer ?? null,
+    };
+    if (decision === 'REJECTED' || decision === 'HIDDEN' || decision === 'CHANGES_REQUESTED') {
+      update.isPublic = false;
+    }
+    return update;
   }
   return { status: decision, reviewNote: note };
 }
@@ -451,6 +484,34 @@ export async function applyModerationDecision(
 
   const item = await adapter.update(id, buildDecisionUpdate(type, decision, options.note, options.reviewer));
   clearModerationQueueCache();
+
+  if (type === 'projects') {
+    const recipients = new Set<string>();
+    if ((existing as any).studentId) recipients.add((existing as any).studentId);
+    for (const m of (existing as any).team?.members || []) {
+      if (m.studentId) recipients.add(m.studentId);
+    }
+    const projectTitle = (existing as any).title || 'your project';
+    const statusLabel =
+      decision === 'APPROVED'
+        ? 'approved'
+        : decision === 'REJECTED'
+          ? 'rejected'
+          : decision === 'CHANGES_REQUESTED'
+            ? 'returned for changes'
+            : 'updated';
+    for (const recipientId of recipients) {
+      await notifyStudent({
+        studentId: recipientId,
+        title: `Project ${statusLabel}: ${projectTitle}`,
+        message: options.note
+          ? `Project "${projectTitle}" was ${statusLabel}. Note: "${options.note}"`
+          : `Project "${projectTitle}" was ${statusLabel} by faculty moderation.`,
+        actionUrl: '/portfolio/projects',
+      });
+    }
+  }
+
   return { type, item };
 }
 
@@ -598,6 +659,17 @@ export async function handlePortalModerationDecision(
     }
     case 'certificates': {
       const updated = await repo.updateCertificate(id, { status, reviewNote: reason });
+      clearModerationQueueCache();
+      return updated;
+    }
+    case 'projects': {
+      const update: ModerationUpdate = {
+        status,
+        reviewNote: reason,
+        reviewedAt: new Date(),
+        ...(status !== 'APPROVED' ? { isPublic: false } : {}),
+      };
+      const updated = await repo.updateProject(id, update);
       clearModerationQueueCache();
       return updated;
     }

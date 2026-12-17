@@ -3,7 +3,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Bell, Loader2, CheckCheck, AlertCircle, RefreshCw, ChevronRight, Inbox } from 'lucide-react';
 import { SkeletonListPage } from '@/shared/ui/Skeleton';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
-import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryLayout';
 import { CountUpNumber, KineticHeading, MorphActionButton } from '@/shared/motion';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { MOTION_DURATIONS, MOTION_EASINGS, transitionReduced } from '@/shared/lib/motion';
@@ -16,7 +15,9 @@ export const NotificationsPage: React.FC = () => {
     unreadCount,
     hasMore,
     loading,
+    isFetching,
     loadingMore,
+    deletingId,
     error,
     activeFilter,
     setActiveFilter,
@@ -34,7 +35,7 @@ export const NotificationsPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-8 text-left max-w-6xl mx-auto pb-12" role="main">
+    <div className="space-y-8 text-left max-w-6xl mx-auto pb-12">
       {/* 1. ASYMMETRICAL FILTER & SUMMARY HEADER */}
       <AsymGrid>
         <AsymFeatured cols="8">
@@ -78,11 +79,13 @@ export const NotificationsPage: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => loadNotifications()}
+                  onClick={() => void loadNotifications()}
+                  disabled={isFetching}
+                  aria-busy={isFetching}
                   className="btn btn-ghost p-2.5 min-h-[44px] min-w-[44px] rounded-xl transition-colors"
                   aria-label="Refresh notifications"
                 >
-                  <RefreshCw className="w-4 h-4" aria-hidden="true" />
+                  <RefreshCw className={`w-4 h-4 ${isFetching ? 'animate-spin' : ''}`} aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -103,7 +106,7 @@ export const NotificationsPage: React.FC = () => {
                   <Inbox size={16} className="text-brand shrink-0" aria-hidden="true" />
                   <span>Inbox Summary</span>
                 </h2>
-                <span className="badge badge-brand text-[11px] font-mono tabular-nums">
+                <span className="badge badge-brand text-label-xs font-mono tabular-nums">
                   <CountUpNumber value={unreadCount} duration={0.35} suffix=" New" />
                 </span>
               </div>
@@ -137,7 +140,7 @@ export const NotificationsPage: React.FC = () => {
         </div>
       )}
 
-      {/* 2. STAGGERED MASONRY NOTIFICATION CARDS */}
+      {/* 2. NOTIFICATION CARDS GRID */}
       {filteredNotifs.length === 0 ? (
         <div className="surface text-center py-16 px-4 rounded-2xl border border-edge">
           <div className="w-12 h-12 rounded-full bg-brand-soft flex items-center justify-center mx-auto mb-4">
@@ -149,36 +152,36 @@ export const NotificationsPage: React.FC = () => {
           </p>
         </div>
       ) : (
-        <MasonryGrid cols={2}>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <AnimatePresence initial={false}>
             {filteredNotifs.map((n, index) => (
-              <MasonryItem key={n.id}>
-                <motion.div
-                  layout={!shouldReduce}
-                  initial={shouldReduce ? { opacity: 0 } : { opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={shouldReduce ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
-                  transition={
-                    shouldReduce
-                      ? transitionReduced
-                      : {
-                          duration: MOTION_DURATIONS.normal,
-                          delay: Math.min(index * 0.04, 0.24),
-                          ease: MOTION_EASINGS.snappy,
-                        }
-                  }
-                  className="surface rounded-2xl border border-edge overflow-hidden hover:border-edge-strong hover:shadow-card-hover transition-colors"
-                >
-                  <NotificationItem
-                    notification={n}
-                    onClick={handleNotificationClick}
-                    onDelete={handleDeleteNotification}
-                  />
-                </motion.div>
-              </MasonryItem>
+              <motion.div
+                key={n.id}
+                layout={!shouldReduce}
+                initial={shouldReduce ? { opacity: 0 } : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={shouldReduce ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+                transition={
+                  shouldReduce
+                    ? transitionReduced
+                    : {
+                        duration: MOTION_DURATIONS.normal,
+                        delay: Math.min(index * 0.04, 0.24),
+                        ease: MOTION_EASINGS.snappy,
+                      }
+                }
+                className="surface rounded-2xl border border-edge overflow-hidden hover:border-edge-strong hover:shadow-card-hover transition-colors"
+              >
+                <NotificationItem
+                  notification={n}
+                  onClick={handleNotificationClick}
+                  onDelete={handleDeleteNotification}
+                  deletingId={deletingId}
+                />
+              </motion.div>
             ))}
           </AnimatePresence>
-        </MasonryGrid>
+        </div>
       )}
 
       {hasMore && (

@@ -1,14 +1,21 @@
 import React from 'react';
-import { Calendar, Award, Vote, Video, Info, ChevronRight, Trash2 } from 'lucide-react';
+import { Calendar, Award, Vote, Video, Info, ChevronRight, Trash2, Loader2 } from 'lucide-react';
 import { Notification } from '../types';
 
 interface NotificationItemProps {
   notification: Notification;
   onClick: (n: Notification) => void;
   onDelete?: (id: string) => void;
+  deletingId?: string | null;
 }
 
-export const NotificationItem: React.FC<NotificationItemProps> = ({ notification: n, onClick, onDelete }) => {
+export const NotificationItem: React.FC<NotificationItemProps> = ({
+  notification: n,
+  onClick,
+  onDelete,
+  deletingId,
+}) => {
+  const isDeleting = deletingId === n.id;
   const getTypeIcon = (type: string) => {
     switch (type) {
       case 'EVENT':
@@ -74,15 +81,21 @@ export const NotificationItem: React.FC<NotificationItemProps> = ({ notification
         {onDelete && (
           <button
             type="button"
+            disabled={isDeleting}
+            aria-busy={isDeleting}
             onClick={(e) => {
               e.stopPropagation();
               onDelete(n.id);
             }}
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-ink-muted hover:text-status-rejected hover:bg-surface-sunken transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-ink-muted hover:text-status-rejected hover:bg-surface-sunken transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-50 disabled:cursor-not-allowed"
             aria-label={`Delete notification: ${n.title}`}
             title="Delete notification"
           >
-            <Trash2 className="w-4 h-4" aria-hidden="true" />
+            {isDeleting ? (
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Trash2 className="w-4 h-4" aria-hidden="true" />
+            )}
           </button>
         )}
         <ChevronRight

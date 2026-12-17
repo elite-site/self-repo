@@ -1,20 +1,24 @@
 import React from 'react';
-import { Users, Loader2, Shield, UserMinus, Clock } from 'lucide-react';
+import { Users, Loader2, Shield, UserMinus, Clock, FolderGit2, Trash2, ExternalLink } from 'lucide-react';
 import { RegistrationTeam, TeamStatus, MemberToRemove } from '../types';
 import { TeamStatusBadge } from './RegistrationStatusBadge';
 
 export interface TeamsViewProps {
   teams: RegistrationTeam[];
   teamsLoading: boolean;
+  deletingTeamId?: string | null;
   onUpdateTeamStatus: (teamId: string, status: TeamStatus) => void;
   onSetMemberToRemove: (member: MemberToRemove) => void;
+  onDeleteTeam?: (team: RegistrationTeam) => void;
 }
 
 export const TeamsView: React.FC<TeamsViewProps> = ({
   teams,
   teamsLoading,
+  deletingTeamId,
   onUpdateTeamStatus,
   onSetMemberToRemove,
+  onDeleteTeam,
 }) => {
   return (
     <div className="space-y-4">
@@ -28,7 +32,7 @@ export const TeamsView: React.FC<TeamsViewProps> = ({
           <Users className="w-12 h-12 text-ink-muted" />
           <h3 className="font-bold text-sm text-ink">No teams found</h3>
           <p className="text-xs text-ink-muted max-w-sm">
-            No teams have been formed for this event matching the selected criteria.
+            No project or event teams match the selected filters.
           </p>
         </div>
       ) : (
@@ -36,6 +40,9 @@ export const TeamsView: React.FC<TeamsViewProps> = ({
           {teams.map((team) => {
             const leaderName = team.leader?.name || 'Leader';
             const leaderRoll = team.leader?.rollNo || team.leaderId;
+            const projects = team.projects ?? [];
+            const minM = team.minMembers ?? 2;
+            const maxM = team.maxMembers ?? 6;
 
             return (
               <div
@@ -44,18 +51,29 @@ export const TeamsView: React.FC<TeamsViewProps> = ({
               >
                 {/* Team Header */}
                 <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-semibold text-sm text-ink">{team.name}</h3>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-semibold text-sm text-ink truncate">{team.name}</h3>
                       <TeamStatusBadge status={team.status} />
                     </div>
                     <div className="text-xs text-ink-muted mt-0.5">
-                      Event: <span className="font-semibold text-ink-secondary">{team.event?.name}</span>
+                      {team.event ? (
+                        <>
+                          Event: <span className="font-semibold text-ink-secondary">{team.event.name}</span>
+                        </>
+                      ) : (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-brand-soft text-brand-soft-text">
+                          Standalone Project Team
+                        </span>
+                      )}
                     </div>
+                    {team.description && (
+                      <p className="text-xs text-ink-secondary mt-1 line-clamp-2">{team.description}</p>
+                    )}
                   </div>
 
                   {/* Status Action Buttons */}
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
                     {team.status !== 'COMPLETE' && (
                       <button
                         onClick={() => onUpdateTeamStatus(team.id, 'COMPLETE')}
@@ -80,6 +98,20 @@ export const TeamsView: React.FC<TeamsViewProps> = ({
                         Reject
                       </button>
                     )}
+                    {onDeleteTeam && (
+                      <button
+                        onClick={() => onDeleteTeam(team)}
+                        disabled={deletingTeamId === team.id}
+                        title="Delete team"
+                        className="p-1 text-ink-muted hover:text-status-rejected rounded border border-edge cursor-pointer disabled:opacity-40"
+                      >
+                        {deletingTeamId === team.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -98,7 +130,7 @@ export const TeamsView: React.FC<TeamsViewProps> = ({
                 {/* Members List */}
                 <div>
                   <div className="text-xs font-bold text-ink-muted mb-2 flex items-center justify-between">
-                    <span>Members ({team.members?.length || 0})</span>
+                    <span>Members ({team.members?.length || 0} / {maxM} · min {minM})</span>
                   </div>
 
                   <div className="space-y-1.5">
@@ -153,6 +185,41 @@ export const TeamsView: React.FC<TeamsViewProps> = ({
                       <div className="text-xs text-ink-muted italic">No members yet</div>
                     )}
                   </div>
+                </div>
+
+                {/* Linked Projects */}
+                <div className="pt-2 border-t border-edge space-y-1.5">
+                  <div className="text-xs font-bold text-ink-muted flex items-center gap-1.5">
+                    <FolderGit2 className="w-3.5 h-3.5 text-brand" />
+                    <span>Linked Projects ({projects.length})</span>
+                  </div>
+                  {projects.length > 0 ? (
+                    <div className="space-y-1">
+                      {projects.map((p) => (
+                        <div
+                          key={p.id}
+                          className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-surface-sunken border border-edge text-xs"
+                        >
+                          <div className="min-w-0">
+                            <span className="font-semibold text-ink truncate block">{p.title}</span>
+                            <span className="text-[11px] font-mono text-ink-muted">{p.status}</span>
+                          </div>
+                          {p.githubUrl && (
+                            <a
+                              href={p.githubUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-ink-brand hover:underline shrink-0"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-xs text-ink-muted italic">No linked projects</div>
+                  )}
                 </div>
 
                 {/* Pending Invitations */}

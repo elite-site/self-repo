@@ -260,12 +260,19 @@ export class SearchRepository {
     const rows = await prisma.project.findMany({
       where: {
         AND: [
-          { OR: [{ studentId }, { isPublic: true, status: ContentStatus.APPROVED }] },
+          {
+            OR: [
+              { studentId },
+              { team: { members: { some: { studentId } } } },
+              { isPublic: true, status: ContentStatus.APPROVED },
+            ],
+          },
           {
             OR: [
               { title: { contains: q, mode: INSENSITIVE } },
               { description: { contains: q, mode: INSENSITIVE } },
               { technologies: { has: q } },
+              { team: { name: { contains: q, mode: INSENSITIVE } } },
             ],
           },
         ],
@@ -277,18 +284,30 @@ export class SearchRepository {
         studentId: true,
         updatedAt: true,
         student: { select: { rollNo: true, name: true } },
+        team: {
+          select: {
+            name: true,
+            members: { select: { studentId: true } },
+          },
+        },
       },
       take: limit,
       orderBy: { updatedAt: 'desc' },
     });
 
     return rows.map((row) => {
-      const isOwn = row.studentId === studentId;
+      const isOwn =
+        row.studentId === studentId ||
+        Boolean(row.team?.members?.some((m) => m.studentId === studentId));
+      const teamLabel = row.team?.name ? `Team: ${row.team.name}` : null;
+      const desc = isOwn
+        ? [teamLabel, row.description].filter(Boolean).join(' · ') || null
+        : [row.student.name, teamLabel, row.description].filter(Boolean).join(' · ');
       return {
         type: 'project',
         id: row.id,
         title: row.title,
-        description: isOwn ? row.description : `${row.student.name}${row.description ? ` · ${row.description}` : ''}`,
+        description: desc,
         url: buildResultUrl('project', row.id, { isOwn, rollNo: row.student.rollNo }),
         studentId: row.studentId,
         updatedAt: row.updatedAt,

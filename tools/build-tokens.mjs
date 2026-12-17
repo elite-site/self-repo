@@ -268,6 +268,11 @@ ${block(':root', {
     transition-duration: 0ms;
   }
 
+  .btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--brand-ring);
+  }
+
   .btn:disabled,
   .btn[aria-disabled='true'] {
     opacity: 0.5;

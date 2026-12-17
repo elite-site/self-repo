@@ -351,7 +351,7 @@ export const ActVideoIntro: React.FC<ActVideoIntroProps> = ({
             )}
 
             {!cameraError && (
-              <div className="overflow-hidden rounded-xl border border-edge bg-surface-inverse">
+              <div className="overflow-hidden rounded-xl border border-edge bg-surface-media">
                 <video
                   ref={previewVideoRef}
                   autoPlay
@@ -371,7 +371,7 @@ export const ActVideoIntro: React.FC<ActVideoIntroProps> = ({
               src={recordedPreviewUrl}
               controls
               playsInline
-              className="aspect-video w-full max-h-56 rounded-lg bg-surface-inverse"
+              className="aspect-video w-full max-h-56 rounded-lg bg-surface-media"
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-ui text-xs text-ink-secondary">

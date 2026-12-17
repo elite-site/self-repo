@@ -31,17 +31,16 @@ function canvasBackground(): string {
   return token || 'white';
 }
 
-/**
- * Loads an image from a URL or ObjectURL into an HTMLImageElement.
- * Configures crossOrigin="anonymous" to prevent canvas tainting.
- * If crossOrigin loading fails (e.g. strict CORS or caching issues),
- * it attempts a fetch-to-blob fallback before rejecting.
- */
-export const createImage = (url: string): Promise<HTMLImageElement> =>
+interface LoadedImageResource {
+  image: HTMLImageElement;
+  cleanup: () => void;
+}
+
+const loadImageForCanvas = (url: string): Promise<LoadedImageResource> =>
   new Promise((resolve, reject) => {
     const image = new Image();
     image.crossOrigin = 'anonymous';
-    image.onload = () => resolve(image);
+    image.onload = () => resolve({ image, cleanup: () => {} });
     image.onerror = () => {
       // Fallback: fetch directly as a Blob to generate a same-origin object URL
       fetch(url)
@@ -52,17 +51,31 @@ export const createImage = (url: string): Promise<HTMLImageElement> =>
         .then((blob) => {
           const blobUrl = URL.createObjectURL(blob);
           const fallbackImage = new Image();
+          const cleanup = () => URL.revokeObjectURL(blobUrl);
           fallbackImage.onload = () => {
-            // Keep blob URL active for canvas usage
-            resolve(fallbackImage);
+            resolve({ image: fallbackImage, cleanup });
           };
-          fallbackImage.onerror = () => reject(new Error('Failed to load image into canvas'));
+          fallbackImage.onerror = () => {
+            cleanup();
+            reject(new Error('Failed to load image into canvas'));
+          };
           fallbackImage.src = blobUrl;
         })
         .catch(() => reject(new Error('Failed to load image for cropping')));
     };
     image.src = url;
   });
+
+/**
+ * Loads an image from a URL or ObjectURL into an HTMLImageElement.
+ * Configures crossOrigin="anonymous" to prevent canvas tainting.
+ * If crossOrigin loading fails (e.g. strict CORS or caching issues),
+ * it attempts a fetch-to-blob fallback before rejecting.
+ */
+export const createImage = async (url: string): Promise<HTMLImageElement> => {
+  const { image } = await loadImageForCanvas(url);
+  return image;
+};
 
 /**
  * Renders the specified croppedAreaPixels from an image to an off-screen HTML5 canvas
@@ -74,53 +87,57 @@ export async function getCroppedImg(
   outputType: string = 'image/jpeg',
   quality: number = 0.92
 ): Promise<Blob> {
-  const image = await createImage(imageSrc);
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d');
+  const { image, cleanup } = await loadImageForCanvas(imageSrc);
+  try {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
 
-  if (!ctx) {
-    throw new Error('Canvas 2D context is not available');
-  }
+    if (!ctx) {
+      throw new Error('Canvas 2D context is not available');
+    }
 
-  const targetWidth = Math.max(1, Math.round(pixelCrop.width));
-  const targetHeight = Math.max(1, Math.round(pixelCrop.height));
+    const targetWidth = Math.max(1, Math.round(pixelCrop.width));
+    const targetHeight = Math.max(1, Math.round(pixelCrop.height));
 
-  canvas.width = targetWidth;
-  canvas.height = targetHeight;
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
 
-  ctx.imageSmoothingQuality = 'high';
-  ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.imageSmoothingEnabled = true;
 
-  // Fill canvas background with clean white to avoid dark edges on JPEG compression
-  ctx.fillStyle = canvasBackground();
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // Fill canvas background with clean white to avoid dark edges on JPEG compression
+    ctx.fillStyle = canvasBackground();
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Draw the selected crop area from the source image onto the canvas
-  ctx.drawImage(
-    image,
-    pixelCrop.x,
-    pixelCrop.y,
-    pixelCrop.width,
-    pixelCrop.height,
-    0,
-    0,
-    targetWidth,
-    targetHeight
-  );
-
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => {
-        if (!blob) {
-          reject(new Error('Canvas export to blob failed'));
-          return;
-        }
-        resolve(blob);
-      },
-      outputType,
-      quality
+    // Draw the selected crop area from the source image onto the canvas
+    ctx.drawImage(
+      image,
+      pixelCrop.x,
+      pixelCrop.y,
+      pixelCrop.width,
+      pixelCrop.height,
+      0,
+      0,
+      targetWidth,
+      targetHeight
     );
-  });
+
+    return await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            reject(new Error('Canvas export to blob failed'));
+            return;
+          }
+          resolve(blob);
+        },
+        outputType,
+        quality
+      );
+    });
+  } finally {
+    cleanup();
+  }
 }
 
 /**

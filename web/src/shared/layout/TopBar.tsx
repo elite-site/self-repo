@@ -166,7 +166,7 @@ export const TopBar: React.FC<TopBarProps> = ({ session, unreadCount = 0, onLogo
             aria-label={count ? `Notifications, ${count} unread` : 'Notifications'}
             title="Notifications"
             {...iconPress}
-            className="relative flex size-10 shrink-0 items-center justify-center rounded-full border border-edge bg-surface-sunken/70 text-ink-secondary transition-colors duration-quick ease-in-out hover:border-edge-strong hover:bg-surface-raised hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+            className="relative flex size-11 md:size-10 shrink-0 items-center justify-center rounded-full border border-edge bg-surface-sunken/70 text-ink-secondary transition-colors duration-quick ease-in-out hover:border-edge-strong hover:bg-surface-raised hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
           >
             <Bell size={16} strokeWidth={1.75} aria-hidden="true" />
             {count ? (
@@ -181,7 +181,7 @@ export const TopBar: React.FC<TopBarProps> = ({ session, unreadCount = 0, onLogo
                     animate={{ opacity: 1, scale: 1 }}
                     exit={shouldReduce ? { opacity: 0 } : { opacity: 0, scale: 0.85 }}
                     transition={shouldReduce ? transitionReduced : transitionFast}
-                    className="relative rounded-full bg-brand px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none tabular-nums text-on-brand ring-2 ring-surface"
+                    className="relative rounded-full bg-brand px-1.5 py-0.5 font-mono text-label-xs font-bold leading-none tabular-nums text-on-brand ring-2 ring-surface"
                   >
                     {count}
                   </motion.span>
@@ -236,7 +236,7 @@ const AccountMenu: React.FC<AccountMenuProps> = ({ name, rollNo, photo, detail, 
         <button
           type="button"
           aria-label={`Account menu for ${name}`}
-          className="group ml-1 flex min-h-10 items-center gap-2 rounded-full border border-edge bg-surface-sunken/70 px-1.5 py-1 pr-2.5 transition-colors duration-quick ease-in-out hover:border-edge-strong hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+          className="group ml-1 flex min-h-11 md:min-h-10 items-center gap-2 rounded-full border border-edge bg-surface-sunken/70 px-1.5 py-1 pr-2.5 transition-colors duration-quick ease-in-out hover:border-edge-strong hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
         >
           <Avatar name={name} src={photo} size="sm" />
           <span className="hidden max-w-28 truncate font-ui text-label-md font-semibold text-ink lg:inline">

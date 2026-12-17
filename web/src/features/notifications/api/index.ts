@@ -16,10 +16,8 @@ interface NotificationFilters {
 
 export const notificationsApi = {
   async getNotifications(filters?: NotificationFilters) {
-    if (isNotificationPollingPaused() && filters?.isBackgroundPoll) {
-      return { notifications: [], unreadCount: 0 };
-    }
-    const res = await client.get('/student/notifications', { params: filters });
+    const { isBackgroundPoll: _isBackgroundPoll, ...params } = filters ?? {};
+    const res = await client.get('/student/notifications', { params });
     return res.data;
   },
 

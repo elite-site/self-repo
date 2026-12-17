@@ -80,7 +80,9 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
               {events.map((evt) => {
                 const date = evt.date ? eventDateParts(evt.date) : null;
                 const isRegistered = registrations.some(
-                  (r) => r.eventId === evt.id && r.status !== 'CANCELLED'
+                  (r) =>
+                    r.eventId === evt.id &&
+                    (r.status === 'PENDING' || r.status === 'CONFIRMED' || r.status === 'WAITLISTED')
                 );
                 return (
                   <li key={evt.id}>
@@ -92,7 +94,7 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
                         <span className="font-heading text-label-sm tracking-wide text-brand">
                           {date?.month ?? 'TBA'}
                         </span>
-                        <span className="font-heading text-headline-sm leading-none text-ink">
+                        <span className="font-mono text-headline-sm tabular-nums leading-none text-ink">
                           {date?.day ?? '--'}
                         </span>
                       </span>

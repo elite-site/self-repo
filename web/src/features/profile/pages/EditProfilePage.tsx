@@ -1,7 +1,9 @@
 import React from 'react';
-import { Link, useOutletContext } from 'react-router-dom';
+import { useNavigate, useOutletContext } from 'react-router-dom';
 import { ArrowLeft, Save, CheckCircle2, Sparkles } from 'lucide-react';
 import { SkeletonPage } from '@/shared/ui/Skeleton';
+import { ErrorState } from '@/shared/ui/ErrorState';
+import { useConfirm } from '@/shared/ui/ConfirmDialog';
 import { PhotoCropModal } from '@/shared/ui/PhotoCropModal';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
 import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryLayout';
@@ -19,9 +21,14 @@ import { PhotoUploadSection, SocialLinksForm } from '../components';
 export const EditProfilePage: React.FC = () => {
   const { onPhotoChange } = useOutletContext<StudentOutletContext>() ?? {};
   const shouldReduce = useReducedMotion();
+  const navigate = useNavigate();
+  const confirm = useConfirm();
   const {
     profile,
     loading,
+    loadError,
+    refetch,
+    isDirty,
     saving,
     uploadingPhoto,
     removingPhoto,
@@ -61,6 +68,32 @@ export const EditProfilePage: React.FC = () => {
     return <SkeletonPage label="Loading profile editor" cards={2} rows={4} />;
   }
 
+  if (loadError && !profile) {
+    return (
+      <div className="mx-auto max-w-3xl py-8">
+        <ErrorState
+          title="Could not load profile"
+          message="We couldn't fetch your current profile data. Please retry before editing so nothing is overwritten."
+          onRetry={() => void refetch()}
+        />
+      </div>
+    );
+  }
+
+  const handleBackToProfile = async () => {
+    if (isDirty && !saving) {
+      const ok = await confirm({
+        title: 'Discard unsaved changes?',
+        description: 'You have unsaved edits to your profile. Leave without saving?',
+        confirmLabel: 'Discard changes',
+        cancelLabel: 'Keep editing',
+        tone: 'danger',
+      });
+      if (!ok) return;
+    }
+    navigate('/profile', { viewTransition: true });
+  };
+
   const saveStatus: MorphButtonStatus = saving
     ? 'loading'
     : success
@@ -70,10 +103,7 @@ export const EditProfilePage: React.FC = () => {
         : 'idle';
 
   return (
-    <div
-      className="mx-auto max-w-5xl space-y-6 text-left"
-      role="main"
-    >
+    <div className="mx-auto max-w-5xl space-y-6 text-left">
       {/* 1. ASYMMETRICAL TOP BAR WITH VIEW <-> EDIT MORPH */}
       <AsymGrid>
         <AsymFeatured cols="8">
@@ -84,13 +114,13 @@ export const EditProfilePage: React.FC = () => {
           >
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
               <div>
-                <Link
-                  to="/profile"
-                  viewTransition
-                  className="inline-flex min-h-[44px] items-center gap-1.5 text-body-sm font-semibold text-ink-secondary transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:text-ink"
+                <button
+                  type="button"
+                  onClick={() => void handleBackToProfile()}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 text-body-sm font-semibold text-ink-secondary transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:text-ink cursor-pointer"
                 >
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to Profile
-                </Link>
+                </button>
                 <KineticHeading
                   as="h1"
                   indexLabel="03"

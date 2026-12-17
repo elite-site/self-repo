@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Edit3, ExternalLink, GraduationCap, Github, Linkedin, Globe } from 'lucide-react';
 import { resolveMediaUrl } from '@/shared/api';
 import { getPhotoStyle } from '@/shared/utils/photoStyle';
+import { safeUrl } from '@/shared/utils/safeUrl';
 import { StudentProfile } from '../types';
 import { LeetCodeIcon, CodeChefIcon, HackerRankIcon, CodeforcesIcon } from '@/shared/ui/PlatformIcons';
 import { BentoCard, KineticHeading } from '@/shared/motion';
@@ -60,7 +61,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({ profile: p, onRequ
             >
               {p.name}
             </KineticHeading>
-            <p className="font-mono text-body-sm text-ink-muted">{p.rollNo}</p>
+            <p className="font-mono text-body-sm tabular-nums text-ink-muted">{p.rollNo}</p>
             <p className="text-body-sm text-ink-secondary">
               Year {p.year} · Section {p.section} · {p.branch || 'Information Technology'}
             </p>
@@ -70,7 +71,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({ profile: p, onRequ
 
         <div className="flex flex-wrap items-center justify-center gap-3 sm:justify-end">
           <Link
-            to={`/students/${p.rollNo}`}
+            to={`/students/${encodeURIComponent(p.rollNo)}`}
             viewTransition
             className="btn btn-secondary inline-flex min-h-[44px] items-center gap-1.5"
           >
@@ -112,9 +113,9 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({ profile: p, onRequ
 
       <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
         <div className="flex flex-wrap items-center gap-4 text-ink-secondary">
-          {p.githubUrl && (
+          {safeUrl(p.githubUrl, { allowRelative: false, allowMailto: false }) && (
             <a
-              href={p.githubUrl}
+              href={safeUrl(p.githubUrl, { allowRelative: false, allowMailto: false })}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-[44px] items-center gap-1.5 text-body-sm font-medium transition-colors hover:text-ink"
@@ -122,9 +123,9 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({ profile: p, onRequ
               <Github className="h-4 w-4" aria-hidden="true" /> GitHub
             </a>
           )}
-          {p.linkedinUrl && (
+          {safeUrl(p.linkedinUrl, { allowRelative: false, allowMailto: false }) && (
             <a
-              href={p.linkedinUrl}
+              href={safeUrl(p.linkedinUrl, { allowRelative: false, allowMailto: false })}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-[44px] items-center gap-1.5 text-body-sm font-medium transition-colors hover:text-ink"
@@ -132,9 +133,9 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({ profile: p, onRequ
               <Linkedin className="h-4 w-4 text-brand" aria-hidden="true" /> LinkedIn
             </a>
           )}
-          {p.leetcodeUrl && (
+          {safeUrl(p.leetcodeUrl, { allowRelative: false, allowMailto: false }) && (
             <a
-              href={p.leetcodeUrl}
+              href={safeUrl(p.leetcodeUrl, { allowRelative: false, allowMailto: false })}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-[44px] items-center gap-1.5 text-body-sm font-medium transition-colors hover:text-ink"
@@ -142,9 +143,9 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({ profile: p, onRequ
               <LeetCodeIcon className="h-4 w-4" /> LeetCode
             </a>
           )}
-          {p.codechefUrl && (
+          {safeUrl(p.codechefUrl, { allowRelative: false, allowMailto: false }) && (
             <a
-              href={p.codechefUrl}
+              href={safeUrl(p.codechefUrl, { allowRelative: false, allowMailto: false })}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-[44px] items-center gap-1.5 text-body-sm font-medium transition-colors hover:text-ink"
@@ -152,9 +153,9 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({ profile: p, onRequ
               <CodeChefIcon className="h-4 w-4" /> CodeChef
             </a>
           )}
-          {p.hackerrankUrl && (
+          {safeUrl(p.hackerrankUrl, { allowRelative: false, allowMailto: false }) && (
             <a
-              href={p.hackerrankUrl}
+              href={safeUrl(p.hackerrankUrl, { allowRelative: false, allowMailto: false })}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-[44px] items-center gap-1.5 text-body-sm font-medium transition-colors hover:text-ink"
@@ -162,9 +163,9 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({ profile: p, onRequ
               <HackerRankIcon className="h-4 w-4" /> HackerRank
             </a>
           )}
-          {p.codeforcesUrl && (
+          {safeUrl(p.codeforcesUrl, { allowRelative: false, allowMailto: false }) && (
             <a
-              href={p.codeforcesUrl}
+              href={safeUrl(p.codeforcesUrl, { allowRelative: false, allowMailto: false })}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-[44px] items-center gap-1.5 text-body-sm font-medium transition-colors hover:text-ink"
@@ -172,9 +173,9 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({ profile: p, onRequ
               <CodeforcesIcon className="h-4 w-4" /> Codeforces
             </a>
           )}
-          {p.portfolioUrl && (
+          {safeUrl(p.portfolioUrl, { allowRelative: false, allowMailto: false }) && (
             <a
-              href={p.portfolioUrl}
+              href={safeUrl(p.portfolioUrl, { allowRelative: false, allowMailto: false })}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-[44px] items-center gap-1.5 text-body-sm font-medium transition-colors hover:text-ink"

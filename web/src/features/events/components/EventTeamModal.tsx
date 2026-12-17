@@ -1,15 +1,23 @@
-import React from 'react';
-import { createPortal } from 'react-dom';
-import { X, Check } from 'lucide-react';
+import React, { useRef } from 'react';
+import { Check } from 'lucide-react';
+import { Modal } from '@/shared/ui/Modal';
+import { Team } from '@/features/teams/types';
 
 interface EventTeamModalProps {
   isOpen: boolean;
   eventTitle: string;
+  eligibleTeams?: Team[];
+  mode?: 'existing' | 'new';
+  selectedTeamId?: string;
+  currentTeamId?: string | null;
   teamName: string;
   creatingTeam: boolean;
   teamError: string | null;
   teamSuccess: string | null;
+  onModeChange?: (mode: 'existing' | 'new') => void;
+  onSelectedTeamChange?: (id: string) => void;
   onTeamNameChange: (name: string) => void;
+  onDetachTeam?: () => void;
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
 }
@@ -17,91 +25,139 @@ interface EventTeamModalProps {
 export const EventTeamModal: React.FC<EventTeamModalProps> = ({
   isOpen,
   eventTitle,
+  eligibleTeams = [],
+  mode = 'new',
+  selectedTeamId = '',
+  currentTeamId,
   teamName,
   creatingTeam,
   teamError,
   teamSuccess,
+  onModeChange,
+  onSelectedTeamChange,
   onTeamNameChange,
+  onDetachTeam,
   onClose,
   onSubmit,
 }) => {
-  if (!isOpen) return null;
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-modal flex items-center justify-center p-4 bg-scrim backdrop-blur-xs animate-fade-in overflow-y-auto"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="event-team-modal-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !creatingTeam) onClose();
-      }}
+  return (
+    <Modal
+      open={isOpen}
+      onClose={onClose}
+      title={`Team for ${eventTitle}`}
+      size="sm"
+      disableClose={creatingTeam}
+      initialFocusRef={mode === 'new' ? inputRef : undefined}
     >
-      <div
-        className="surface bg-surface text-ink max-w-md w-full max-h-[90vh] overflow-y-auto p-6 shadow-modal border border-edge text-left my-auto animate-scale-in"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between pb-3 border-b border-edge">
-          <h3 id="event-team-modal-title" className="text-body-md font-bold text-ink font-heading">
-            Create team for {eventTitle}
-          </h3>
-          <button
-            onClick={onClose}
-            className="p-1 text-ink-muted hover:text-ink rounded-lg cursor-pointer transition-colors"
-            aria-label="Close team modal"
-          >
-            <X className="w-5 h-5" aria-hidden="true" />
-          </button>
+      {teamSuccess ? (
+        <div className="py-6 text-center space-y-2" role="status" aria-live="polite">
+          <Check className="w-10 h-10 text-status-approved mx-auto" aria-hidden="true" />
+          <h4 className="text-body-sm font-bold text-ink font-heading">Team updated</h4>
+          <p className="text-body-sm text-ink-secondary">{teamSuccess}</p>
         </div>
+      ) : (
+        <form onSubmit={onSubmit} className="space-y-4">
+          {teamError && (
+            <div className="p-3 bg-status-bg-rejected border border-edge-strong rounded-lg text-body-sm text-status-rejected" role="alert">
+              {teamError}
+            </div>
+          )}
 
-        {teamSuccess ? (
-          <div className="py-8 text-center space-y-2" role="status" aria-live="polite">
-            <Check className="w-10 h-10 text-status-approved mx-auto" aria-hidden="true" />
-            <h4 className="text-body-sm font-bold text-ink font-heading">Team created</h4>
-            <p className="text-body-sm text-ink-secondary">{teamSuccess}</p>
-          </div>
-        ) : (
-          <form onSubmit={onSubmit} className="space-y-4 pt-4">
-            {teamError && (
-              <div className="p-3 bg-status-bg-rejected border border-edge-strong rounded-lg text-body-sm text-status-rejected" role="alert">
-                {teamError}
-              </div>
-            )}
+          {onModeChange && eligibleTeams.length > 0 && (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => onModeChange('existing')}
+                className={`min-h-[44px] rounded-lg text-label-xs font-semibold border cursor-pointer ${
+                  mode === 'existing'
+                    ? 'bg-brand text-on-primary border-brand'
+                    : 'bg-surface-sunken text-ink-secondary border-edge'
+                }`}
+              >
+                Use Existing Team
+              </button>
+              <button
+                type="button"
+                onClick={() => onModeChange('new')}
+                className={`min-h-[44px] rounded-lg text-label-xs font-semibold border cursor-pointer ${
+                  mode === 'new'
+                    ? 'bg-brand text-on-primary border-brand'
+                    : 'bg-surface-sunken text-ink-secondary border-edge'
+                }`}
+              >
+                Create New Team
+              </button>
+            </div>
+          )}
 
+          {mode === 'existing' && eligibleTeams.length > 0 && onSelectedTeamChange ? (
+            <div>
+              <label htmlFor="attach-team-select" className="label">Choose a team *</label>
+              <select
+                id="attach-team-select"
+                value={selectedTeamId}
+                onChange={(e) => onSelectedTeamChange(e.target.value)}
+                required
+                className="select min-h-[44px]"
+              >
+                {eligibleTeams.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} ({t.members?.length ?? 1} members{t.eventId ? '' : ' · Standalone'})
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
             <div>
               <label htmlFor="team-name-input" className="label">Team name *</label>
               <input
+                ref={inputRef}
                 id="team-name-input"
                 type="text"
                 required
                 value={teamName}
                 onChange={(e) => onTeamNameChange(e.target.value)}
                 placeholder="e.g. Binary Beasts"
-                className="input"
-                autoFocus
+                className="input min-h-[44px]"
               />
             </div>
+          )}
 
-            <div className="pt-2 flex items-center justify-end gap-3 border-t border-edge">
+          <div className="pt-2 flex items-center justify-between gap-2 border-t border-edge">
+            {currentTeamId && onDetachTeam ? (
+              <button
+                type="button"
+                onClick={onDetachTeam}
+                disabled={creatingTeam}
+                className="btn btn-ghost min-h-[44px] text-status-rejected text-xs"
+              >
+                Switch to Solo
+              </button>
+            ) : (
+              <span />
+            )}
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="btn btn-ghost"
+                disabled={creatingTeam}
+                className="btn btn-ghost min-h-[44px]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                disabled={creatingTeam || !teamName.trim()}
-                className="btn btn-primary"
+                disabled={creatingTeam || (mode === 'new' ? !teamName.trim() : !selectedTeamId)}
+                className="btn btn-primary min-h-[44px]"
               >
-                {creatingTeam ? 'Creating…' : 'Create team'}
+                {creatingTeam ? 'Saving…' : mode === 'existing' ? 'Link team' : 'Create & link'}
               </button>
             </div>
-          </form>
-        )}
-      </div>
-    </div>,
-    document.body
+          </div>
+        </form>
+      )}
+    </Modal>
   );
 };

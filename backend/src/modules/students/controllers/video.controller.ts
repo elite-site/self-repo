@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from 'express';
 import { env } from '../../../config/env';
 import { logger } from '../../../utils/logger';
 import { AppError } from '../../../utils/appError';
+import { createVideoPlaybackTicket } from '../../../middleware/studentAuth';
 import { driveService } from '../../media';
 import { resolveContentRange } from '../../../utils/rangeParser';
 import {
@@ -84,6 +85,11 @@ export async function streamUpload(req: Request, res: Response): Promise<void> {
     videoDriveId: submission.videoDriveId,
     message: 'Your introduction video has been submitted successfully.',
   });
+}
+
+export function issueVideoPlaybackTicket(req: Request, res: Response): void {
+  const ticket = createVideoPlaybackTicket(req.student!);
+  res.status(200).json({ ticket, expiresIn: 60 });
 }
 
 export async function streamVideo(

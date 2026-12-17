@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env';
@@ -11,6 +12,69 @@ export interface StudentJwtPayload {
 }
 
 export const STUDENT_SESSION_COOKIE_NAME = 'pc_student_session';
+const VIDEO_TICKET_SCOPE = 'submission:video:read';
+const VIDEO_TICKET_TTL_MS = 60_000;
+
+interface VideoPlaybackTicketPayload {
+  studentId: string;
+  rollNo: string;
+  name: string;
+  scope: typeof VIDEO_TICKET_SCOPE;
+  exp: number;
+}
+
+function signTicketPayload(encodedPayload: string): string {
+  return crypto
+    .createHmac('sha256', env.STUDENT_JWT_SECRET)
+    .update(encodedPayload)
+    .digest('base64url');
+}
+
+export function createVideoPlaybackTicket(student: StudentJwtPayload): string {
+  const payload: VideoPlaybackTicketPayload = {
+    studentId: student.studentId,
+    rollNo: student.rollNo,
+    name: student.name,
+    scope: VIDEO_TICKET_SCOPE,
+    exp: Date.now() + VIDEO_TICKET_TTL_MS,
+  };
+  const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  return `${encoded}.${signTicketPayload(encoded)}`;
+}
+
+export function verifyVideoPlaybackTicket(ticket: string): StudentJwtPayload | null {
+  const parts = ticket.split('.');
+  if (parts.length !== 2) return null;
+  const [encoded, providedSig] = parts;
+  if (!encoded || !providedSig) return null;
+
+  const expectedSig = signTicketPayload(encoded);
+  const providedBuf = Buffer.from(providedSig, 'utf8');
+  const expectedBuf = Buffer.from(expectedSig, 'utf8');
+  if (providedBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(providedBuf, expectedBuf)) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as Partial<VideoPlaybackTicketPayload>;
+    if (
+      parsed.scope !== VIDEO_TICKET_SCOPE ||
+      typeof parsed.studentId !== 'string' ||
+      typeof parsed.rollNo !== 'string' ||
+      typeof parsed.exp !== 'number' ||
+      parsed.exp <= Date.now()
+    ) {
+      return null;
+    }
+    return {
+      studentId: parsed.studentId,
+      rollNo: parsed.rollNo,
+      name: typeof parsed.name === 'string' ? parsed.name : '',
+    };
+  } catch {
+    return null;
+  }
+}
 
 declare global {
   namespace Express {
@@ -50,4 +114,26 @@ export const requireStudentAuth = (req: Request, _res: Response, next: NextFunct
   } catch {
     next(new AppError('INVALID_TOKEN', 'Your session has expired or is invalid. Please log in again.', 401));
   }
+};
+
+/**
+ * Video-only auth middleware accepting a short-lived playback ticket (`?ticket=...`)
+ * in addition to standard cookie/Bearer auth so `<video src>` never needs a long-lived
+ * JWT in query parameters. Tickets are rejected on all other student routes.
+ */
+export const requireStudentVideoAccess = (req: Request, res: Response, next: NextFunction): void => {
+  const ticket = typeof req.query?.ticket === 'string' ? req.query.ticket.trim() : '';
+  if (ticket) {
+    const student = verifyVideoPlaybackTicket(ticket);
+    if (!student) {
+      next(new AppError('INVALID_TOKEN', 'Your video playback ticket has expired or is invalid.', 401));
+      return;
+    }
+    req.student = student;
+    req.studentId = student.studentId;
+    next();
+    return;
+  }
+
+  requireStudentAuth(req, res, next);
 };

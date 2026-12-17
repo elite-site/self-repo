@@ -654,6 +654,44 @@ export async function findTeamById(id: string) {
   return prisma.team.findUnique({ where: { id } });
 }
 
+export async function findTeamWithDetails(id: string) {
+  return prisma.team.findUnique({
+    where: { id },
+    include: {
+      event: {
+        select: {
+          id: true,
+          name: true,
+          status: true,
+          teamEnabled: true,
+          teamMin: true,
+          teamMax: true,
+          eligibilityYears: true,
+        },
+      },
+      members: {
+        include: {
+          student: { select: { id: true, name: true, rollNo: true, year: true, section: true, status: true } },
+        },
+        orderBy: { joinedAt: 'asc' },
+      },
+      projects: {
+        select: {
+          id: true,
+          title: true,
+          description: true,
+          technologies: true,
+          githubUrl: true,
+          driveVideoUrl: true,
+          status: true,
+          isPublic: true,
+          studentId: true,
+        },
+      },
+    },
+  });
+}
+
 export async function findStudentByRollNoOnly(rollNo: string) {
   return prisma.student.findUnique({ where: { rollNo } });
 }
@@ -675,12 +713,23 @@ export async function upsertTeamInvitationRecord(teamId: string, studentId: stri
 export async function findStudentPendingInvitations(studentId: string) {
   return prisma.teamInvitation.findMany({
     where: { studentId, status: 'PENDING' },
-    include: { team: true },
+    include: {
+      team: {
+        include: {
+          event: { select: { id: true, name: true } },
+          members: { select: { id: true } },
+        },
+      },
+    },
+    orderBy: { invitedAt: 'desc' },
   });
 }
 
 export async function findStudentStatus(studentId: string) {
-  return prisma.student.findUnique({ where: { id: studentId }, select: { status: true } });
+  return prisma.student.findUnique({
+    where: { id: studentId },
+    select: { id: true, status: true, year: true, name: true, rollNo: true },
+  });
 }
 
 export async function findTeamInvitationById(id: string, studentId: string) {
@@ -703,8 +752,8 @@ export async function acceptTeamInvitationTransaction(inviteId: string, teamId: 
 
 export async function declineTeamInvitationRecord(inviteId: string, studentId: string) {
   return prisma.teamInvitation.updateMany({
-    where: { id: inviteId, studentId },
-    data: { status: 'DECLINED' },
+    where: { id: inviteId, studentId, status: 'PENDING' },
+    data: { status: 'DECLINED', respondedAt: new Date() },
   });
 }
 
@@ -800,6 +849,29 @@ export async function updateRegistrationStatus(id: string, status: any) {
   });
 }
 
+export async function updateRegistrationTeam(id: string, teamId: string | null) {
+  return prisma.eventRegistration.update({
+    where: { id },
+    data: { teamId },
+    include: {
+      event: {
+        select: { id: true, name: true, type: true, eventDate: true, registrationEnd: true, status: true },
+      },
+      team: {
+        select: { id: true, name: true, status: true, eventId: true },
+      },
+    },
+  });
+}
+
+export async function linkRegistrationTeamIfUnset(eventId: string, studentId: string, teamId: string) {
+  if (!(prisma as any).eventRegistration?.updateMany) return { count: 0 };
+  return prisma.eventRegistration.updateMany({
+    where: { eventId, studentId, teamId: null, status: { in: ['PENDING', 'CONFIRMED'] } },
+    data: { teamId },
+  });
+}
+
 // --- Notification Dispatch Operations ---
 export async function createNotification(data: any) {
   return prisma.notification.create({ data });
@@ -820,10 +892,53 @@ export async function createManyNotifications(data: any[]) {
 export async function findTeamsForStudent(studentId: string, internalEventId: string) {
   return prisma.team.findMany({
     where: {
-      eventId: { not: internalEventId },
-      OR: [{ leaderId: studentId }, { members: { some: { studentId } } }],
+      AND: [
+        { OR: [{ eventId: null }, { eventId: { not: internalEventId } }] },
+        { OR: [{ leaderId: studentId }, { members: { some: { studentId } } }] },
+      ],
     },
-    include: { members: { include: { student: true } }, event: true },
+    include: {
+      members: {
+        include: {
+          student: {
+            select: { id: true, name: true, rollNo: true, year: true, section: true, status: true },
+          },
+        },
+        orderBy: { joinedAt: 'asc' },
+      },
+      event: {
+        select: {
+          id: true,
+          name: true,
+          status: true,
+          teamEnabled: true,
+          teamMin: true,
+          teamMax: true,
+        },
+      },
+      invitations: {
+        where: { status: 'PENDING' },
+        include: {
+          student: { select: { id: true, name: true, rollNo: true } },
+        },
+      },
+      projects: {
+        select: {
+          id: true,
+          title: true,
+          description: true,
+          technologies: true,
+          githubUrl: true,
+          driveVideoUrl: true,
+          status: true,
+          isPublic: true,
+          studentId: true,
+          createdAt: true,
+        },
+        orderBy: { createdAt: 'desc' },
+      },
+    },
+    orderBy: { createdAt: 'desc' },
   });
 }
 
@@ -841,12 +956,32 @@ export async function findEventById(id: string) {
   return prisma.event.findUnique({ where: { id } });
 }
 
-export async function createTeamWithMember(data: { name: string; eventId: string; leaderId: string }) {
+export async function findStudentTeamInEvent(studentId: string, eventId: string) {
+  return prisma.team.findFirst({
+    where: {
+      eventId,
+      OR: [{ leaderId: studentId }, { members: { some: { studentId } } }],
+    },
+    select: { id: true, name: true },
+  });
+}
+
+export async function createTeamWithMember(data: {
+  name: string;
+  eventId?: string | null;
+  leaderId: string;
+  description?: string | null;
+  minMembers?: number;
+  maxMembers?: number;
+}) {
   return prisma.team.create({
     data: {
       name: data.name,
-      eventId: data.eventId,
+      eventId: data.eventId ?? null,
+      description: data.description ?? null,
       leaderId: data.leaderId,
+      minMembers: data.minMembers ?? 2,
+      maxMembers: data.maxMembers ?? 6,
       members: {
         create: { studentId: data.leaderId },
       },
@@ -854,6 +989,49 @@ export async function createTeamWithMember(data: { name: string; eventId: string
     include: {
       event: true,
       members: { include: { student: true } },
+      projects: true,
+    },
+  });
+}
+
+export async function updateTeamRecord(
+  id: string,
+  data: {
+    name?: string;
+    description?: string | null;
+    eventId?: string | null;
+    minMembers?: number;
+    maxMembers?: number;
+    status?: 'FORMING' | 'ACTIVE' | 'COMPLETE' | 'REJECTED';
+  }
+) {
+  return prisma.team.update({
+    where: { id },
+    data,
+    include: {
+      event: true,
+      members: {
+        include: {
+          student: {
+            select: { id: true, name: true, rollNo: true, year: true, section: true, status: true },
+          },
+        },
+        orderBy: { joinedAt: 'asc' },
+      },
+      projects: {
+        select: {
+          id: true,
+          title: true,
+          description: true,
+          technologies: true,
+          githubUrl: true,
+          driveVideoUrl: true,
+          status: true,
+          isPublic: true,
+          studentId: true,
+          createdAt: true,
+        },
+      },
     },
   });
 }
@@ -865,16 +1043,47 @@ export async function findTeamWithMembers(id: string) {
   });
 }
 
+export async function removeTeamMemberByStudentTransaction(
+  teamId: string,
+  studentId: string,
+  eventId?: string | null
+) {
+  const ops: any[] = [
+    prisma.teamMember.deleteMany({
+      where: { teamId, studentId },
+    }),
+    prisma.eventRegistration.updateMany({
+      where: {
+        teamId,
+        studentId,
+        ...(eventId ? { eventId } : {}),
+      },
+      data: { teamId: null },
+    }),
+  ];
+  return prisma.$transaction(ops);
+}
+
 export async function deleteTeamTransaction(teamId: string) {
-  return prisma.$transaction([
+  const ops: any[] = [];
+  if ((prisma as any).project?.updateMany) {
+    ops.push(
+      prisma.project.updateMany({
+        where: { teamId },
+        data: { teamId: null },
+      })
+    );
+  }
+  ops.push(
     prisma.eventRegistration.updateMany({
       where: { teamId },
       data: { teamId: null },
     }),
     prisma.teamInvitation.deleteMany({ where: { teamId } }),
     prisma.teamMember.deleteMany({ where: { teamId } }),
-    prisma.team.delete({ where: { id: teamId } }),
-  ]);
+    prisma.team.delete({ where: { id: teamId } })
+  );
+  return prisma.$transaction(ops);
 }
 
 // --- Live Intro Studio Onboarding Operations ---

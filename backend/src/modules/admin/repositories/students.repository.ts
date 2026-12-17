@@ -180,12 +180,27 @@ export async function findStudentWithFullProfile(id: string) {
     where: { id },
     include: {
       profile: { include: { skills: { include: { skill: true } } } },
-      projects: true,
+      projects: { include: { team: { select: { id: true, name: true, status: true } } } },
       achievements: { include: { category: true } },
       certificates: true,
       introVideos: true,
       resumes: true,
       registrations: { include: { event: true, team: true } },
+      teamMemberships: {
+        include: {
+          team: {
+            include: {
+              event: { select: { id: true, name: true } },
+              projects: { select: { id: true, title: true, status: true, isPublic: true, githubUrl: true } },
+              members: {
+                include: {
+                  student: { select: { id: true, name: true, rollNo: true } },
+                },
+              },
+            },
+          },
+        },
+      },
       githubAccount: true,
       githubRepos: {
         orderBy: [
@@ -276,7 +291,16 @@ export async function deleteCertificate(id: string) {
 }
 
 export async function findProjectById(id: string) {
-  return prisma.project.findUnique({ where: { id } });
+  return prisma.project.findUnique({
+    where: { id },
+    include: {
+      team: {
+        include: {
+          members: { select: { studentId: true } },
+        },
+      },
+    },
+  });
 }
 
 export async function updateProject(id: string, data: any) {

@@ -14,6 +14,7 @@ export const notificationKeys = {
 
 interface NotificationsPageData {
   items: Notification[];
+  rawCount: number;
   unreadCount: number;
   hasMore: boolean;
 }
@@ -24,13 +25,15 @@ export function useNotifications() {
   const navigate = useNavigate();
 
   const [extraNotifs, setExtraNotifs] = useState<Notification[]>([]);
+  const [extraRawCount, setExtraRawCount] = useState(0);
   const [extraHasMore, setExtraHasMore] = useState<boolean | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [paginationError, setPaginationError] = useState<string | null>(null);
   const [activeFilter, setActiveFilter] = useState<NotificationFilterType>('ALL');
   const [markingAll, setMarkingAll] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const { data, isPending, isError, refetch } = useQuery<NotificationsPageData>({
+  const { data, isPending, isFetching, isError, refetch } = useQuery<NotificationsPageData>({
     queryKey: notificationKeys.list(),
     queryFn: async () => {
       const res: any = await notificationsApi.getNotifications({ limit: 20 });
@@ -39,6 +42,7 @@ export function useNotifications() {
       }
       return {
         items: res.items.filter((item: any) => item.type !== 'EVENT'),
+        rawCount: res.items.length,
         unreadCount: typeof res.unreadCount === 'number' ? res.unreadCount : 0,
         hasMore: Boolean(res.hasMore),
       };
@@ -60,6 +64,7 @@ export function useNotifications() {
     async (_silent = false) => {
       setPaginationError(null);
       setExtraNotifs([]);
+      setExtraRawCount(0);
       setExtraHasMore(null);
       await refetch();
     },
@@ -69,11 +74,13 @@ export function useNotifications() {
   const handleLoadMore = async () => {
     setLoadingMore(true);
     setPaginationError(null);
+    const nextOffset = (data?.rawCount ?? 0) + extraRawCount;
     try {
-      const res: any = await notificationsApi.getNotifications({ limit: 20, offset: notifs.length });
+      const res: any = await notificationsApi.getNotifications({ limit: 20, offset: nextOffset });
       if (res && Array.isArray(res.items)) {
         const activeItems = res.items.filter((item: any) => item.type !== 'EVENT');
         setExtraNotifs((prev) => [...prev, ...activeItems]);
+        setExtraRawCount((prev) => prev + res.items.length);
         setExtraHasMore(Boolean(res.hasMore));
       }
     } catch {
@@ -135,6 +142,8 @@ export function useNotifications() {
   };
 
   const handleDeleteNotification = async (id: string) => {
+    if (deletingId === id) return;
+    setDeletingId(id);
     const target = notifs.find((n) => n.id === id);
     const wasUnread = Boolean(target && !target.isRead && target.status !== 'READ');
     const nextUnread = wasUnread ? Math.max(0, unreadCount - 1) : unreadCount;
@@ -143,6 +152,7 @@ export function useNotifications() {
         ? {
             ...prev,
             items: prev.items.filter((n) => n.id !== id),
+            rawCount: Math.max(0, prev.rawCount - 1),
             unreadCount: wasUnread ? Math.max(0, prev.unreadCount - 1) : prev.unreadCount,
           }
         : prev,
@@ -156,6 +166,8 @@ export function useNotifications() {
     } catch {
       showToast('Failed to delete notification.', 'error');
       await loadNotifications(true);
+    } finally {
+      setDeletingId((prev) => (prev === id ? null : prev));
     }
   };
 
@@ -182,7 +194,9 @@ export function useNotifications() {
     unreadCount,
     hasMore,
     loading: isPending && !data,
+    isFetching,
     loadingMore,
+    deletingId,
     error: paginationError ?? (isError && !data ? 'Could not load notifications.' : null),
     activeFilter,
     setActiveFilter,

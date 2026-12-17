@@ -7,6 +7,7 @@ import {
   listDrafts,
   getDraft,
   saveDraft,
+  getPrefill,
   createJob,
   getJobStatus,
   download,
@@ -17,6 +18,7 @@ import {
 
 // Student-facing resume builder API (mounted under /api/student/resume).
 export const resumeRouter = Router();
+resumeRouter.get('/prefill', requireStudentAuth, asyncHandler(getPrefill));
 resumeRouter.get('/draft', requireStudentAuth, asyncHandler(listDrafts));
 resumeRouter.get('/draft/:step', requireStudentAuth, asyncHandler(getDraft));
 resumeRouter.post('/draft', requireStudentAuth, asyncHandler(saveDraft));

@@ -4,6 +4,7 @@ import { EventItem } from '@/features/events/types';
 import { MorphFilterBar } from '@/shared/motion';
 
 export interface RegistrationFiltersProps {
+  activeView?: 'table' | 'teams';
   events: EventItem[];
   searchQuery: string;
   setSearchQuery: (q: string) => void;
@@ -24,6 +25,7 @@ export interface RegistrationFiltersProps {
 }
 
 export const RegistrationFilters: React.FC<RegistrationFiltersProps> = ({
+  activeView = 'table',
   events,
   searchQuery,
   setSearchQuery,
@@ -46,35 +48,47 @@ export const RegistrationFilters: React.FC<RegistrationFiltersProps> = ({
     <div className="bg-surface p-4 rounded-2xl border border-edge space-y-3 shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <MorphFilterBar
-          ariaLabel="Filter by registration status"
+          ariaLabel={activeView === 'teams' ? 'Filter by team status' : 'Filter by registration status'}
           value={selectedStatus}
           onChange={(status) => {
             setSelectedStatus(status);
             setPage(1);
           }}
-          options={[
-            { id: 'ALL', label: 'All' },
-            { id: 'CONFIRMED', label: 'Confirmed' },
-            { id: 'PENDING', label: 'Pending' },
-            { id: 'WAITLISTED', label: 'Waitlisted' },
-            { id: 'CANCELLED', label: 'Cancelled' },
-            { id: 'REJECTED', label: 'Rejected' },
-          ]}
+          options={
+            activeView === 'teams'
+              ? [
+                  { id: 'ALL', label: 'All' },
+                  { id: 'FORMING', label: 'Forming' },
+                  { id: 'ACTIVE', label: 'Active' },
+                  { id: 'COMPLETE', label: 'Complete' },
+                  { id: 'REJECTED', label: 'Rejected' },
+                ]
+              : [
+                  { id: 'ALL', label: 'All' },
+                  { id: 'CONFIRMED', label: 'Confirmed' },
+                  { id: 'PENDING', label: 'Pending' },
+                  { id: 'WAITLISTED', label: 'Waitlisted' },
+                  { id: 'CANCELLED', label: 'Cancelled' },
+                  { id: 'REJECTED', label: 'Rejected' },
+                ]
+          }
         />
 
-        <MorphFilterBar<'all' | 'team' | 'solo'>
-          ariaLabel="Filter by participation mode"
-          value={selectedTeamFilter}
-          onChange={(mode) => {
-            setSelectedTeamFilter(mode);
-            setPage(1);
-          }}
-          options={[
-            { id: 'all', label: 'Team & Solo' },
-            { id: 'team', label: 'In Team' },
-            { id: 'solo', label: 'Solo Only' },
-          ]}
-        />
+        {activeView === 'table' && (
+          <MorphFilterBar<'all' | 'team' | 'solo'>
+            ariaLabel="Filter by participation mode"
+            value={selectedTeamFilter}
+            onChange={(mode) => {
+              setSelectedTeamFilter(mode);
+              setPage(1);
+            }}
+            options={[
+              { id: 'all', label: 'Team & Solo' },
+              { id: 'team', label: 'In Team' },
+              { id: 'solo', label: 'Solo Only' },
+            ]}
+          />
+        )}
       </div>
 
       <form onSubmit={onSearchSubmit} className="flex flex-col md:flex-row gap-3">
@@ -102,6 +116,9 @@ export const RegistrationFilters: React.FC<RegistrationFiltersProps> = ({
             className="min-h-[44px] px-3 py-2 text-xs font-semibold bg-surface-sunken border border-edge rounded-xl text-ink focus:outline-none focus:border-brand cursor-pointer"
           >
             <option value="all">All Events</option>
+            {activeView === 'teams' && (
+              <option value="standalone">Standalone Project Teams (No Event)</option>
+            )}
             {events.map((ev) => (
               <option key={ev.id} value={ev.id}>
                 {ev.name} ({ev.year})
@@ -109,39 +126,43 @@ export const RegistrationFilters: React.FC<RegistrationFiltersProps> = ({
             ))}
           </select>
 
-          {/* Year Filter */}
-          <select
-            aria-label="Filter by year"
-            value={selectedYear}
-            onChange={(e) => {
-              setSelectedYear(e.target.value);
-              setPage(1);
-            }}
-            className="min-h-[44px] px-3 py-2 text-xs font-semibold bg-surface-sunken border border-edge rounded-xl text-ink focus:outline-none focus:border-brand cursor-pointer"
-          >
-            <option value="ALL">All Years</option>
-            <option value="1">Year 1</option>
-            <option value="2">Year 2</option>
-            <option value="3">Year 3</option>
-            <option value="4">Year 4</option>
-          </select>
+          {activeView === 'table' && (
+            <>
+              {/* Year Filter */}
+              <select
+                aria-label="Filter by year"
+                value={selectedYear}
+                onChange={(e) => {
+                  setSelectedYear(e.target.value);
+                  setPage(1);
+                }}
+                className="min-h-[44px] px-3 py-2 text-xs font-semibold bg-surface-sunken border border-edge rounded-xl text-ink focus:outline-none focus:border-brand cursor-pointer"
+              >
+                <option value="ALL">All Years</option>
+                <option value="1">Year 1</option>
+                <option value="2">Year 2</option>
+                <option value="3">Year 3</option>
+                <option value="4">Year 4</option>
+              </select>
 
-          {/* Section Filter */}
-          <select
-            aria-label="Filter by section"
-            value={selectedSection}
-            onChange={(e) => {
-              setSelectedSection(e.target.value);
-              setPage(1);
-            }}
-            className="min-h-[44px] px-3 py-2 text-xs font-semibold bg-surface-sunken border border-edge rounded-xl text-ink focus:outline-none focus:border-brand cursor-pointer"
-          >
-            <option value="ALL">All Sections</option>
-            <option value="A">Section A</option>
-            <option value="B">Section B</option>
-            <option value="C">Section C</option>
-            <option value="D">Section D</option>
-          </select>
+              {/* Section Filter */}
+              <select
+                aria-label="Filter by section"
+                value={selectedSection}
+                onChange={(e) => {
+                  setSelectedSection(e.target.value);
+                  setPage(1);
+                }}
+                className="min-h-[44px] px-3 py-2 text-xs font-semibold bg-surface-sunken border border-edge rounded-xl text-ink focus:outline-none focus:border-brand cursor-pointer"
+              >
+                <option value="ALL">All Sections</option>
+                <option value="A">Section A</option>
+                <option value="B">Section B</option>
+                <option value="C">Section C</option>
+                <option value="D">Section D</option>
+              </select>
+            </>
+          )}
 
           {hasActiveFilters && (
             <button

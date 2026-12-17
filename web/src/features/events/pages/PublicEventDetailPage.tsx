@@ -91,7 +91,7 @@ export const PublicEventDetailPage: React.FC<PublicEventDetailPageProps> = ({
         id: 'schedule',
         title: 'Schedule & Key Milestones',
         subtitle: 'Registration cutoff and event date',
-        badge: <span className="badge badge-brand text-[11px]">Timeline</span>,
+        badge: <span className="badge badge-brand text-label-xs">Timeline</span>,
         content: (
           <div className="space-y-2">
             <p>

@@ -30,6 +30,7 @@ const ADMIN_ROUTE_LOADERS: Record<string, AdminRouteLoader> = {
   resources: () => import('@/features/resources/pages/AdminResourcesPage'),
   events: () => import('@/features/events/pages/AdminEventsPage'),
   'event-registrations': () => import('@/features/registrations/pages/EventRegistrationsPage'),
+  teams: () => import('@/features/registrations/pages/AdminTeamsPage'),
   voting: () => import('@/features/events/pages/VotingManagementPage'),
   'voting-results': () => import('@/features/events/pages/VotingResultsPage'),
   communications: () => import('@/features/announcements/pages/AnnouncementsPage'),

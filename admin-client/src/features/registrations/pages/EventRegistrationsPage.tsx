@@ -92,6 +92,7 @@ export const EventRegistrationsPage: React.FC = () => {
       </AsymGrid>
 
       <RegistrationFilters
+        activeView={reg.activeView}
         events={reg.events}
         searchQuery={reg.searchQuery}
         setSearchQuery={reg.setSearchQuery}
@@ -132,8 +133,10 @@ export const EventRegistrationsPage: React.FC = () => {
           <TeamsView
             teams={teamsHook.teams}
             teamsLoading={teamsHook.teamsLoading}
+            deletingTeamId={teamsHook.deletingTeamId}
             onUpdateTeamStatus={teamsHook.handleUpdateTeamStatus}
             onSetMemberToRemove={teamsHook.setMemberToRemove}
+            onDeleteTeam={teamsHook.handleDeleteTeam}
           />
         )}
       </ViewModeStage>

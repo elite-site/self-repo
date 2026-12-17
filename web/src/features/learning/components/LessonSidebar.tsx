@@ -67,7 +67,7 @@ export const LessonSidebar: React.FC<LessonSidebarProps> = ({
           </h2>
         )}
 
-        <p className="mb-2 text-label-sm text-ink-muted">
+        <p className="mb-2 font-mono text-label-sm tabular-nums text-ink-muted">
           {completedCount} of {totalLessons}{' '}
           {totalLessons === 1 ? 'lesson' : 'lessons'} completed
         </p>
@@ -119,7 +119,7 @@ export const LessonSidebar: React.FC<LessonSidebarProps> = ({
                     {/* Order badge */}
                     <span
                       className={cn(
-                        'flex size-6 shrink-0 items-center justify-center rounded-full text-label-sm font-semibold',
+                        'flex size-6 shrink-0 items-center justify-center rounded-full font-mono text-label-sm font-semibold tabular-nums',
                         isActive
                           ? 'bg-brand text-on-brand'
                           : 'bg-surface-sunken text-ink-muted group-hover:text-ink',
@@ -143,7 +143,7 @@ export const LessonSidebar: React.FC<LessonSidebarProps> = ({
 
                     {/* Duration */}
                     {durationStr && (
-                      <span className="shrink-0 text-label-xs text-ink-muted">
+                      <span className="shrink-0 font-mono text-label-xs tabular-nums text-ink-muted">
                         {durationStr}
                       </span>
                     )}

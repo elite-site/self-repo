@@ -40,6 +40,7 @@ const StudentsPage = React.lazy(() => import('@/features/students/pages/Students
 const ModerationPage = React.lazy(() => import('@/features/moderation/pages/ModerationPage'));
 const AdminEventsPage = React.lazy(() => import('@/features/events/pages/AdminEventsPage'));
 const EventRegistrationsPage = React.lazy(() => import('@/features/registrations/pages/EventRegistrationsPage'));
+const AdminTeamsPage = React.lazy(() => import('@/features/registrations/pages/AdminTeamsPage'));
 const VotingManagementPage = React.lazy(() => import('@/features/events/pages/VotingManagementPage'));
 const VotingResultsPage = React.lazy(() => import('@/features/events/pages/VotingResultsPage'));
 const AnnouncementsPage = React.lazy(() => import('@/features/announcements/pages/AnnouncementsPage'));
@@ -118,7 +119,7 @@ export const ProtectedLayout: React.FC = () => {
   const pathTabs: AdminTab[] = [
     'dashboard', 'submissions', 'students', 'github', 'codechef', 'moderation',
     'learning',
-    'events', 'event-registrations', 'voting', 'voting-results',
+    'events', 'event-registrations', 'teams', 'voting', 'voting-results',
     'communications', 'email-automation', 'email-history', 'analytics',
     'exports', 'storage', 'resources', 'roles', 'audit-logs', 'resume-jobs', 'settings'
   ];
@@ -308,6 +309,7 @@ export const adminRoutes: RouteObject[] = [
   { path: 'learning/reports/:id', element: <AdminCourseReportsPage /> },
   { path: 'events', element: <AdminEventsPage /> },
   { path: 'event-registrations', element: <EventRegistrationsPage /> },
+  { path: 'teams', element: <AdminTeamsPage /> },
   { path: 'voting', element: <VotingManagementPage /> },
   { path: 'voting-results', element: <VotingResultsPage /> },
   { path: 'communications', element: <AnnouncementsPage /> },

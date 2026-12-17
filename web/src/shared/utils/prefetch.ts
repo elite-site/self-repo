@@ -45,5 +45,5 @@ export function prefetchRoute(path: string): void {
 
   prefetchedRoutes.add(cleanPath);
   prefetchedRoutes.add(match.key);
-  match.load();
+  void match.load();
 }

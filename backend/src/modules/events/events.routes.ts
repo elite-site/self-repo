@@ -10,6 +10,7 @@ export const studentEventsRouter = Router();
 studentEventsRouter.use(requireStudentAuth);
 studentEventsRouter.get('/', asyncHandler(controller.getStudentEvents));
 studentEventsRouter.get('/:id', asyncHandler(controller.getStudentEventById));
+studentEventsRouter.post('/:id/register', asyncHandler(controller.registerForStudentEvent));
 
 // Admin API events router (mounted in /admin/api)
 export const adminEventsRouter = Router();
@@ -21,8 +22,10 @@ adminEventsRouter.get('/registrations/:id', asyncHandler(controller.getRegistrat
 adminEventsRouter.patch('/registrations/:id/status', asyncHandler(controller.updateRegistrationStatus));
 adminEventsRouter.delete('/registrations/:id', asyncHandler(controller.deleteRegistration));
 adminEventsRouter.get('/teams', asyncHandler(controller.getTeams));
+adminEventsRouter.get('/teams/:id', asyncHandler(controller.getTeamById));
 adminEventsRouter.patch('/teams/:id/status', asyncHandler(controller.updateTeamStatus));
 adminEventsRouter.post('/teams/:id/members/remove', asyncHandler(controller.removeTeamMember));
+adminEventsRouter.delete('/teams/:id', asyncHandler(controller.deleteTeam));
 
 // Admin Portal events router (mounted in /admin/portal)
 export const portalEventsRouter = Router();

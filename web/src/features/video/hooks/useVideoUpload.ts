@@ -46,6 +46,7 @@ export function useVideoUpload() {
   const [publishNotice, setPublishNotice] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState(false);
   const [useProxy, setUseProxy] = useState(false);
+  const [playbackTicket, setPlaybackTicket] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -122,11 +123,10 @@ export function useVideoUpload() {
     if (!video?.hasFile) return null;
     const base = resolveMediaUrl('/api/student/submission/media/video');
     const stamp = new Date(video.submittedAt || 0).getTime() || 0;
-    const token = localStorage.getItem('student_token');
-    const tokenParam = token ? `&token=${encodeURIComponent(token)}` : '';
+    const ticketParam = playbackTicket ? `&ticket=${encodeURIComponent(playbackTicket)}` : '';
     const proxyParam = useProxy ? '&proxy=1' : '';
-    return `${base}?v=${encodeURIComponent(video.id)}-${stamp}${tokenParam}${proxyParam}`;
-  }, [video?.id, video?.submittedAt, video?.hasFile, useProxy]);
+    return `${base}?v=${encodeURIComponent(video.id)}-${stamp}${ticketParam}${proxyParam}`;
+  }, [video?.id, video?.submittedAt, video?.hasFile, playbackTicket, useProxy]);
 
   const playbackUrl = localPreviewUrl ?? storedVideoUrl;
 
@@ -135,14 +135,27 @@ export function useVideoUpload() {
     if (!useProxy) {
       setUseProxy(true);
       setPreviewError(false);
+      if (!playbackTicket && typeof videoApi.getVideoTicket === 'function') {
+        void videoApi
+          .getVideoTicket()
+          .then((res) => {
+            if (res?.ticket) {
+              setPlaybackTicket(res.ticket);
+            }
+          })
+          .catch(() => {
+            // Cookie auth or existing playback fallback will handle failure if ticket fails.
+          });
+      }
     } else {
       setPreviewError(true);
     }
-  }, [storedVideoUrl, localPreviewUrl, useProxy]);
+  }, [storedVideoUrl, localPreviewUrl, useProxy, playbackTicket]);
 
   const handleRetryPlayback = useCallback(() => {
     setPreviewError(false);
     setUseProxy(false);
+    setPlaybackTicket(null);
     if (videoRef.current) {
       videoRef.current.load();
     }
@@ -153,6 +166,7 @@ export function useVideoUpload() {
     if (prevVideoIdRef.current !== undefined && prevVideoIdRef.current !== video?.id) {
       setPreviewError(false);
       setUseProxy(false);
+      setPlaybackTicket(null);
     }
     prevVideoIdRef.current = video?.id;
   }, [video?.id]);

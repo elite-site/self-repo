@@ -90,7 +90,7 @@ const SegmentRow: React.FC<SegmentRowProps> = memo(({ seg, isActive, query, onSe
   >
     <span
       className={cn(
-        'mt-0.5 shrink-0 font-mono text-label-xs transition-colors',
+        'mt-0.5 shrink-0 font-mono text-label-xs tabular-nums transition-colors',
         isActive ? 'font-bold text-brand' : 'text-ink-muted group-hover:text-brand',
       )}
     >
@@ -318,7 +318,7 @@ export const TranscriptViewer: React.FC<TranscriptViewerProps> = ({
               type="button"
               onClick={() => setSearchQuery('')}
               aria-label="Clear search query"
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand"
+              className="absolute right-1 top-1/2 -translate-y-1/2 rounded-lg min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] inline-flex items-center justify-center text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand"
             >
               <X className="size-3.5" aria-hidden="true" />
             </button>
@@ -335,7 +335,7 @@ export const TranscriptViewer: React.FC<TranscriptViewerProps> = ({
               aria-pressed={following}
               title="Auto-scroll transcript to match video playback"
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-label-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand',
+                'inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-md px-2.5 py-1 text-label-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand',
                 following
                   ? 'bg-brand-soft/30 text-brand dark:bg-brand/20'
                   : 'text-ink-secondary hover:bg-surface-sunken hover:text-ink',
@@ -350,7 +350,7 @@ export const TranscriptViewer: React.FC<TranscriptViewerProps> = ({
               <button
                 type="button"
                 onClick={handleJumpToCurrent}
-                className="inline-flex items-center gap-1.5 rounded-md bg-brand-soft/30 px-2 py-1 text-label-xs font-medium text-brand transition-colors hover:bg-brand-soft/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand dark:bg-brand/20"
+                className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-md bg-brand-soft/30 px-2.5 py-1 text-label-xs font-medium text-brand transition-colors hover:bg-brand-soft/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand dark:bg-brand/20"
               >
                 <Navigation className="size-3.5" aria-hidden="true" />
                 Jump to current line
@@ -361,7 +361,7 @@ export const TranscriptViewer: React.FC<TranscriptViewerProps> = ({
           <div className="flex items-center gap-2">
             {/* Search match count */}
             {searchQuery.trim() && (
-              <span className="text-ink-muted" aria-live="polite" aria-atomic="true">
+              <span className="font-mono tabular-nums text-ink-muted" aria-live="polite" aria-atomic="true">
                 {matchCount} of {segments.length} lines match
               </span>
             )}
@@ -372,7 +372,7 @@ export const TranscriptViewer: React.FC<TranscriptViewerProps> = ({
                 variant="ghost"
                 size="sm"
                 onClick={handleCopy}
-                className="h-7 gap-1 px-2 text-label-xs text-ink-secondary hover:text-ink"
+                className="gap-1 px-2 text-label-xs text-ink-secondary hover:text-ink"
                 aria-label="Copy transcript"
                 title="Copy all transcript text"
               >
@@ -393,7 +393,7 @@ export const TranscriptViewer: React.FC<TranscriptViewerProps> = ({
                 variant="ghost"
                 size="sm"
                 onClick={handleDownload}
-                className="h-7 gap-1 px-2 text-label-xs text-ink-secondary hover:text-ink"
+                className="gap-1 px-2 text-label-xs text-ink-secondary hover:text-ink"
                 aria-label="Download transcript"
                 title="Download transcript as text file"
               >

@@ -6,7 +6,6 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { SkeletonPage } from '@/shared/ui/Skeleton';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
-import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryLayout';
 import {
   CountUpNumber,
   KineticHeading,
@@ -58,7 +57,7 @@ export const EventsPage: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-8 max-w-6xl mx-auto text-left pb-12" role="main">
+    <div className="space-y-8 max-w-6xl mx-auto text-left pb-12">
       {/* 1. ASYMMETRICAL UPCOMING EVENT SPOTLIGHT */}
       <AsymGrid>
         <AsymFeatured cols="8">
@@ -120,7 +119,7 @@ export const EventsPage: React.FC = () => {
                   <Sparkles size={16} className="text-brand shrink-0" aria-hidden="true" />
                   <span>Event Spotlight</span>
                 </h2>
-                <span className="badge badge-brand text-[11px] tabular-nums">
+                <span className="badge badge-brand text-label-xs tabular-nums">
                   <CountUpNumber value={registeredEventIds.size} duration={0.45} suffix=" Registered" />
                 </span>
               </div>
@@ -142,7 +141,7 @@ export const EventsPage: React.FC = () => {
 
             <div className="mt-4 pt-3 border-t border-brand/20 flex items-center justify-between">
               <Link
-                to="/events/registrations"
+                to="/registrations"
                 className="btn btn-primary text-xs px-4 py-2 min-h-[44px] rounded-full inline-flex items-center gap-1.5"
               >
                 <span>My Registrations</span>
@@ -178,17 +177,16 @@ export const EventsPage: React.FC = () => {
               ))}
             </div>
           ) : (
-            <MasonryGrid cols={3} role="list" aria-label="Events grid">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" role="list" aria-label="Events grid">
               {filteredEvents.map((e) => (
-                <MasonryItem key={e.id}>
-                  <EventCard
-                    event={e}
-                    isRegistered={registeredEventIds.has(e.id)}
-                    layoutMode="grid"
-                  />
-                </MasonryItem>
+                <EventCard
+                  key={e.id}
+                  event={e}
+                  isRegistered={registeredEventIds.has(e.id)}
+                  layoutMode="grid"
+                />
               ))}
-            </MasonryGrid>
+            </div>
           )}
         </LayoutGroup>
       )}

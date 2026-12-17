@@ -21,6 +21,10 @@ export const personalSchema = z.object({
   linkedin: urlOrEmpty,
   github: urlOrEmpty,
   portfolioUrl: urlOrEmpty,
+  leetcode: urlOrEmpty.optional(),
+  codechef: urlOrEmpty.optional(),
+  hackerrank: urlOrEmpty.optional(),
+  codeforces: urlOrEmpty.optional(),
 });
 
 // --- Step 2: Summary --------------------------------------------------------
@@ -109,6 +113,7 @@ export const achievementSchema = z.object({
   organization: z.string().trim().min(1, 'Organization is required.'),
   date: z.string().trim().min(1, 'Date is required.'),
   detail: z.string().trim().min(0),
+  sourceKey: z.string().trim().optional(),
 });
 
 // --- Complete resume payload (validated at job creation) --------------------

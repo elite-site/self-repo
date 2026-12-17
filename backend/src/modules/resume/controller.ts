@@ -3,6 +3,7 @@ import {
   saveResumeDraft,
   getResumeDraft,
   listResumeDrafts,
+  getResumePrefill,
   createResumeJob,
   getResumeJobStatus,
   resolveResumeDownload,
@@ -29,6 +30,12 @@ export async function listDrafts(req: Request, res: Response): Promise<void> {
   const studentId = req.studentId ?? req.student?.studentId;
   const drafts = await listResumeDrafts(studentId);
   res.json({ ok: true, drafts });
+}
+
+export async function getPrefill(req: Request, res: Response): Promise<void> {
+  const studentId = req.studentId ?? req.student?.studentId;
+  const prefill = await getResumePrefill(studentId);
+  res.json({ ok: true, prefill });
 }
 
 export async function createJob(req: Request, res: Response): Promise<void> {

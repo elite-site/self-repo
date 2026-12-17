@@ -58,7 +58,7 @@ export const CourseRow: React.FC<CourseRowProps> = ({
               type="button"
               onClick={() => handleScroll('left')}
               aria-label="Scroll left"
-              className="flex size-8 items-center justify-center rounded-full border border-edge bg-surface text-ink-secondary shadow-xs hover:bg-surface-raised hover:text-ink focus:outline-none focus:ring-2 focus:ring-focus"
+              className="flex size-11 sm:size-9 items-center justify-center rounded-full border border-edge bg-surface text-ink-secondary shadow-xs hover:bg-surface-raised hover:text-ink focus:outline-none focus:ring-2 focus:ring-focus"
             >
               <ChevronLeft className="size-4" aria-hidden="true" />
             </button>
@@ -66,7 +66,7 @@ export const CourseRow: React.FC<CourseRowProps> = ({
               type="button"
               onClick={() => handleScroll('right')}
               aria-label="Scroll right"
-              className="flex size-8 items-center justify-center rounded-full border border-edge bg-surface text-ink-secondary shadow-xs hover:bg-surface-raised hover:text-ink focus:outline-none focus:ring-2 focus:ring-focus"
+              className="flex size-11 sm:size-9 items-center justify-center rounded-full border border-edge bg-surface text-ink-secondary shadow-xs hover:bg-surface-raised hover:text-ink focus:outline-none focus:ring-2 focus:ring-focus"
             >
               <ChevronRight className="size-4" aria-hidden="true" />
             </button>
@@ -85,7 +85,7 @@ export const CourseRow: React.FC<CourseRowProps> = ({
             key={course.id}
             className="w-72 shrink-0 snap-start sm:w-80"
           >
-            <CourseCard course={course} />
+            <CourseCard course={course} enableViewTransition={false} />
           </div>
         ))}
       </div>

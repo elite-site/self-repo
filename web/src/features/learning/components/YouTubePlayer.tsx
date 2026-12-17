@@ -167,11 +167,13 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
   className,
 }) => {
   const cleanVideoId = useMemo(() => {
-    if (!videoId) return '';
-    const match = videoId.match(
-      /(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))([\w-]{11})/,
+    if (!videoId) return null;
+    const trimmed = videoId.trim();
+    const match = trimmed.match(
+      /(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))([A-Za-z0-9_-]{11})/,
     );
-    return match ? match[1] : videoId;
+    if (match) return match[1];
+    return /^[A-Za-z0-9_-]{3,20}$/.test(trimmed) ? trimmed : null;
   }, [videoId]);
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -739,7 +741,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
       // Reset the one-time warn set so the new player starts fresh.
       warnedRef.current.clear();
 
-      if (isReadyRef.current && playerRef.current) {
+      if (cleanVideoId && isReadyRef.current && playerRef.current) {
         try {
           if (typeof playerRef.current.loadVideoById === 'function') {
             playerRef.current.loadVideoById({
@@ -763,7 +765,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
             initPlayer();
           }
         }
-      } else {
+      } else if (cleanVideoId) {
         pendingVideoRef.current = { videoId: cleanVideoId, startSeconds: initialSeconds };
         initialVideoIdRef.current = cleanVideoId;
       }
@@ -838,7 +840,9 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
 
   // ─── Error state ───────────────────────────────────────────────────────────
 
-  if (hasError) {
+  const embedVideoId = initialVideoIdRef.current || cleanVideoId;
+
+  if (hasError || !embedVideoId) {
     return (
       <div
         className={cn(
@@ -847,22 +851,28 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
         )}
       >
         <AlertTriangle className="mb-3 size-10 text-warning" aria-hidden="true" />
-        <h4 className="text-body-md font-semibold text-ink">Playback restricted by YouTube</h4>
+        <h4 className="text-body-md font-semibold text-ink">
+          {embedVideoId ? 'Playback restricted by YouTube' : 'Video unavailable'}
+        </h4>
         <p className="mt-1 max-w-sm text-label-xs text-ink-muted">
-          The owner does not allow embedded playback on external sites.
+          {embedVideoId
+            ? 'The owner does not allow embedded playback on external sites.'
+            : 'This video ID is missing or invalid.'}
         </p>
-        <a
-          href={`https://www.youtube.com/watch?v=${cleanVideoId}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-4"
-        >
-          <Button variant="primary">
-            <span className="inline-flex items-center gap-1.5">
-              Open on YouTube <ExternalLink className="size-4" aria-hidden="true" />
-            </span>
-          </Button>
-        </a>
+        {cleanVideoId && (
+          <a
+            href={`https://www.youtube.com/watch?v=${encodeURIComponent(cleanVideoId)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4"
+          >
+            <Button variant="primary">
+              <span className="inline-flex items-center gap-1.5">
+                Open on YouTube <ExternalLink className="size-4" aria-hidden="true" />
+              </span>
+            </Button>
+          </a>
+        )}
       </div>
     );
   }
@@ -907,7 +917,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
         <iframe
           ref={iframeRef}
           id="yt-player-iframe"
-          src={`https://www.youtube-nocookie.com/embed/${initialVideoIdRef.current || cleanVideoId}?enablejsapi=1&origin=${encodeURIComponent(
+          src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(embedVideoId)}?enablejsapi=1&origin=${encodeURIComponent(
             typeof window !== 'undefined' ? window.location.origin : '',
           )}&rel=0&iv_load_policy=3&playsinline=1&controls=0`}
           title="YouTube lesson player"

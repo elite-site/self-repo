@@ -1,4 +1,5 @@
-import { client } from '@/shared/api/client';
+import { client, resolveMediaUrl } from '@/shared/api/client';
+import type { ResumePrefillDTO } from '../types';
 
 export interface ResumeDraftDTO {
   step: number;
@@ -26,6 +27,12 @@ export interface ResumeJobDTO {
 }
 
 export const resumeBuilderApi = {
+  /** Fetch prefill data automatically from profile, links, skills, projects, achievements & certificates. */
+  async getPrefill(): Promise<{ ok: boolean; prefill: ResumePrefillDTO }> {
+    const res = await client.get('/student/resume/prefill');
+    return res.data;
+  },
+
   /** Autosave a single draft step. */
   async saveDraft(step: number, data: unknown): Promise<{ ok: boolean; step: number; updatedAt: string }> {
     const res = await client.post('/student/resume/draft', { step, data });
@@ -58,7 +65,25 @@ export const resumeBuilderApi = {
 
   /** Download URL for a completed job. */
   jobDownloadUrl(id: string): string {
-    return `/student/resume/jobs/${id}/download`;
+    return resolveMediaUrl(`/api/student/resume/jobs/${encodeURIComponent(id)}/download`);
+  },
+
+  /** Fetch an authenticated PDF blob and trigger browser download safely. */
+  async downloadJobPdf(id: string, filename = 'resume.pdf'): Promise<void> {
+    const res = await client.get(`/student/resume/jobs/${encodeURIComponent(id)}/download`, {
+      responseType: 'blob',
+    });
+    const blobUrl = URL.createObjectURL(res.data as Blob);
+    try {
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } finally {
+      URL.revokeObjectURL(blobUrl);
+    }
   },
 
   async adoptJob(id: string): Promise<{ ok: boolean; resume?: unknown }> {

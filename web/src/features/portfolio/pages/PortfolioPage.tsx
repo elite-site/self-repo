@@ -34,7 +34,7 @@ export const PortfolioPage: React.FC = () => {
                   <Sparkles size={14} aria-hidden="true" />
                   Recruiter Showcase
                 </span>
-                <span className="rounded-full border border-brand/25 bg-surface/80 px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-ink-brand">
+                <span className="rounded-full border border-brand/25 bg-surface/80 px-2 py-0.5 font-mono text-label-xs font-semibold tabular-nums text-ink-brand">
                   LIVE
                 </span>
               </div>
@@ -69,6 +69,7 @@ export const PortfolioPage: React.FC = () => {
         <Route path="projects" element={<ProjectsTab />} />
         <Route path="achievements" element={<AchievementsTab />} />
         <Route path="certificates" element={<CertificatesTab />} />
+        <Route path="*" element={<Navigate to="projects" replace />} />
       </Routes>
     </div>
   );

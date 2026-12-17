@@ -146,7 +146,7 @@ export const PublicEventsPage: React.FC<PublicEventsPageProps> = ({ session, onL
                   Open
                 </span>
                 {e.maxTeamSize && e.maxTeamSize > 1 && (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-edge bg-surface-sunken px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-ink-secondary">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-edge bg-surface-sunken px-2.5 py-0.5 font-mono text-label-xs font-semibold tabular-nums text-ink-secondary">
                     <Users size={11} aria-hidden="true" />
                     Team ≤ {e.maxTeamSize}
                   </span>
@@ -155,7 +155,7 @@ export const PublicEventsPage: React.FC<PublicEventsPageProps> = ({ session, onL
 
               {parts && (
                 <div className="flex shrink-0 flex-col items-center rounded-xl border border-edge bg-surface-sunken px-2.5 py-1 text-center">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                  <span className="font-mono text-label-xs font-bold uppercase tracking-wider text-ink-muted">
                     {parts.month}
                   </span>
                   <span className="font-display text-lg font-extrabold leading-tight tabular-nums text-ink">

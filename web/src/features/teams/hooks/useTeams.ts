@@ -26,13 +26,15 @@ export function useTeams() {
   const [teamError, setTeamError] = useState<string | null>(null);
   const [teamNotice, setTeamNotice] = useState<string | null>(null);
 
-  // Modals
+  // Create modal state (standalone by default, event optional)
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [teamName, setTeamName] = useState('');
+  const [teamDescription, setTeamDescription] = useState('');
   const [selectedEventId, setSelectedEventId] = useState<string>('');
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
+  // Invite modal state
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
   const [inviteRollNo, setInviteRollNo] = useState('');
@@ -48,10 +50,9 @@ export function useTeams() {
         teamsApi.getTeamInvitations().catch(() => []),
         client.get('/student/events').then((r) => r.data).catch(() => []),
       ]);
-      const eventsList = Array.isArray(eRes) ? eRes : [];
-      if (eventsList.length > 0) {
-        setSelectedEventId((prev) => prev || eventsList[0].id);
-      }
+      const eventsList = (Array.isArray(eRes) ? eRes : []).filter(
+        (ev: any) => ev.teamEnabled !== false
+      );
       return {
         teams: Array.isArray(tData) ? tData : [],
         invitations: Array.isArray(iData) ? iData : [],
@@ -73,7 +74,8 @@ export function useTeams() {
     const name = team?.name || 'this team';
     const confirmed = await confirm({
       title: `Remove ${name}?`,
-      description: 'All members and pending invitations will be removed. This cannot be undone.',
+      description:
+        'All members and pending invitations will be removed. Linked projects and registrations will keep existing without this team.',
       confirmLabel: 'Remove team',
       tone: 'danger',
     });
@@ -87,6 +89,7 @@ export function useTeams() {
       );
       setTeamNotice(res?.message || `Team "${name}" has been removed.`);
       void queryClient.invalidateQueries({ queryKey: teamsKeys.overview() });
+      void queryClient.invalidateQueries({ queryKey: ['portfolio'] });
     } catch (err: any) {
       setTeamError(err?.response?.data?.message || 'Could not remove the team. Please try again.');
     } finally {
@@ -94,16 +97,62 @@ export function useTeams() {
     }
   };
 
+  const handleLeaveTeam = async (team: Team) => {
+    const confirmed = await confirm({
+      title: `Leave ${team.name}?`,
+      description: 'You will be removed from this squad and any event registration linked to it.',
+      confirmLabel: 'Leave team',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+    setRemovingTeamId(team.id);
+    setTeamError(null);
+    try {
+      const res = await teamsApi.leaveTeam(team.id);
+      showToast(res?.message || `You left ${team.name}.`);
+      void queryClient.invalidateQueries({ queryKey: teamsKeys.overview() });
+    } catch (err: any) {
+      setTeamError(err?.response?.data?.message || 'Failed to leave team.');
+    } finally {
+      setRemovingTeamId(null);
+    }
+  };
+
+  const handleRemoveMember = async (teamId: string, studentId: string, memberName: string) => {
+    const confirmed = await confirm({
+      title: `Remove ${memberName}?`,
+      description: 'They will be removed from the team roster.',
+      confirmLabel: 'Remove member',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+    setTeamError(null);
+    try {
+      const res = await teamsApi.removeMember(teamId, studentId);
+      showToast(res?.message || `${memberName} removed from team.`);
+      void queryClient.invalidateQueries({ queryKey: teamsKeys.overview() });
+    } catch (err: any) {
+      setTeamError(err?.response?.data?.message || 'Failed to remove member.');
+    }
+  };
+
   const handleCreateTeam = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!teamName.trim() || !selectedEventId) return;
+    if (!teamName.trim()) return;
     setCreating(true);
     setCreateError(null);
 
     try {
-      await teamsApi.createTeam({ name: teamName.trim(), eventId: selectedEventId });
+      await teamsApi.createTeam({
+        name: teamName.trim(),
+        description: teamDescription.trim() || null,
+        ...(selectedEventId ? { eventId: selectedEventId } : {}),
+      });
       setCreateModalOpen(false);
       setTeamName('');
+      setTeamDescription('');
+      setSelectedEventId('');
+      showToast('Team created.');
       void queryClient.invalidateQueries({ queryKey: teamsKeys.overview() });
     } catch (err: any) {
       setCreateError(err.response?.data?.message || 'Failed to create team.');
@@ -121,6 +170,7 @@ export function useTeams() {
     try {
       await teamsApi.inviteToTeam(selectedTeamId, inviteRollNo.trim());
       setInviteSuccess(true);
+      void queryClient.invalidateQueries({ queryKey: teamsKeys.overview() });
       setTimeout(() => {
         setInviteModalOpen(false);
         setInviteRollNo('');
@@ -138,8 +188,8 @@ export function useTeams() {
       await teamsApi.acceptInvitation(id);
       showToast('Invitation accepted.');
       void queryClient.invalidateQueries({ queryKey: teamsKeys.overview() });
-    } catch {
-      showToast('Failed to accept invitation.', 'error');
+    } catch (err: any) {
+      showToast(err?.response?.data?.message || 'Failed to accept invitation.', 'error');
     }
   };
 
@@ -155,10 +205,9 @@ export function useTeams() {
 
   const openCreateModal = () => {
     setTeamName('');
+    setTeamDescription('');
+    setSelectedEventId('');
     setCreateError(null);
-    if (events.length > 0 && !selectedEventId) {
-      setSelectedEventId(events[0].id);
-    }
     setCreateModalOpen(true);
   };
 
@@ -183,6 +232,8 @@ export function useTeams() {
     setCreateModalOpen,
     teamName,
     setTeamName,
+    teamDescription,
+    setTeamDescription,
     selectedEventId,
     setSelectedEventId,
     creating,
@@ -196,6 +247,8 @@ export function useTeams() {
     inviteSuccess,
     loadTeamsData,
     handleRemoveTeam,
+    handleLeaveTeam,
+    handleRemoveMember,
     handleCreateTeam,
     handleInvite,
     handleAcceptInvite,

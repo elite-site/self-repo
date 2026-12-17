@@ -35,7 +35,7 @@ export const ResourcesPage: React.FC = () => {
   const totalMaterials = groupedBySubject.reduce((sum, g) => sum + g.items.length, 0);
 
   return (
-    <div className="space-y-8 text-left max-w-6xl mx-auto pb-12 select-none" role="main">
+    <div className="space-y-8 text-left max-w-6xl mx-auto pb-12">
       {/* 1. ASYMMETRIC RESOURCE HERO */}
       <AsymGrid>
         <AsymFeatured cols="8">

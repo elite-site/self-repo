@@ -84,6 +84,10 @@ export function renderResumeLatex(data: ResumePayload): string {
       p.github ? escapeLaTeX(p.github) : '',
       p.linkedin ? escapeLaTeX(p.linkedin) : '',
       p.portfolioUrl ? escapeLaTeX(p.portfolioUrl) : '',
+      p.leetcode ? escapeLaTeX(p.leetcode) : '',
+      p.codechef ? escapeLaTeX(p.codechef) : '',
+      p.hackerrank ? escapeLaTeX(p.hackerrank) : '',
+      p.codeforces ? escapeLaTeX(p.codeforces) : '',
     ],
     ' \\quad | \\quad ',
   );
@@ -154,6 +158,20 @@ ${bulletsItems}
 `;
     });
     blocks.push(`\\section{Projects}\n${projectBlocks.join('\n')}`);
+  }
+
+  // Certifications (from achievements of type certification)
+  const certifications = data.achievements.filter((a) => a.type === 'certification');
+  if (certifications.length > 0) {
+    blocks.push(`
+\\section{Certifications}
+${certifications
+  .map((a) => {
+    const detailLine = a.detail?.trim() ? ` \\\\ \n\\small ${escapeLaTeX(a.detail.trim())}` : '';
+    return `\\textbf{${escapeLaTeX(a.title)}} — ${escapeLaTeX(a.organization)} (${escapeLaTeX(a.date)})${detailLine}`;
+  })
+  .join('\n\n')}
+`);
   }
 
   // Coursework (from achievements of type coursework)

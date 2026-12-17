@@ -1,5 +1,6 @@
 import { AppError } from '../../../utils/appError';
 import { PortfolioKind, PORTFOLIO_META } from '../portfolio.schemas';
+import { mapProjectForStudent } from './project.service';
 import {
   findGithubAccountByStudent,
   findShowcasedRepos,
@@ -14,11 +15,14 @@ import {
 
 export async function getUnifiedPortfolio(studentId: string) {
   try {
-    const [githubAccount, initialShowcased, computedSkills] = await Promise.all([
+    const [githubAccount, initialShowcased, computedSkills, projects] = await Promise.all([
       findGithubAccountByStudent(studentId),
       findShowcasedRepos(studentId),
       findGithubStudentSkills(studentId),
+      findProjectsByStudent(studentId),
     ]);
+
+    const mappedProjects = projects.map((p) => mapProjectForStudent(p, studentId));
 
     if (githubAccount) {
       let showcasedRepos = initialShowcased;
@@ -52,18 +56,16 @@ export async function getUnifiedPortfolio(studentId: string) {
           lastSyncedAt: githubAccount.lastSyncedAt, syncStatus: githubAccount.syncStatus,
         },
         showcasedRepos: showcasedRepos.map((r) => ({ ...r, githubRepoId: String(r.githubRepoId) })),
+        projects: mappedProjects,
         skills: computedSkills.map((s) => ({ ...s, name: s.skill.name, category: s.skill.category, totalBytes: String(s.totalBytes) })),
       };
     }
 
-    const [projects, profile] = await Promise.all([
-      findProjectsByStudent(studentId),
-      findStudentProfileWithSkills(studentId),
-    ]);
+    const profile = await findStudentProfileWithSkills(studentId);
 
     return {
       source: 'LEGACY', connected: false, githubAccount: null, showcasedRepos: [],
-      projects: projects.map((p) => ({ ...p, techStack: p.technologies, videoUrl: p.driveVideoUrl })),
+      projects: mappedProjects,
       skills: profile?.skills || [],
     };
   } catch (err: any) {

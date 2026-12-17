@@ -121,9 +121,9 @@ describe('DashboardPage layout and theme consistency', () => {
     expect(container.querySelector('.asym-grid')).not.toBeInTheDocument();
     expect(container.querySelector('.masonry-grid')).not.toBeInTheDocument();
 
-    // Greeting renders immediately with UI sans-serif
+    // Greeting renders immediately with display font
     const heading = screen.getByRole('heading', { name: /Welcome back, Aarav/i });
-    expect(heading.className).toContain('font-ui');
+    expect(heading.className).toContain('font-display');
 
     // Placement Priority + Course Progress are present in the open hero split
     expect(screen.getByText('Placement Priority')).toBeInTheDocument();

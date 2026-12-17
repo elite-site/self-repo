@@ -40,7 +40,7 @@ export default function ReviewStep({
   return (
     <div className="space-y-5">
       <h2 className="font-heading text-body-md font-bold text-ink flex items-center gap-2">
-        <span className="w-6 h-6 rounded-full bg-brand/10 text-brand flex items-center justify-center text-[11px] font-bold">8</span>
+        <span className="w-6 h-6 rounded-full bg-brand/10 text-brand flex items-center justify-center text-label-xs font-bold tabular-nums">8</span>
         Review & template
       </h2>
       <p className="text-xs text-ink-secondary">
@@ -49,19 +49,19 @@ export default function ReviewStep({
 
       <div className="grid gap-4 md:grid-cols-3">
         <div className="p-3 rounded-xl border border-border bg-surface/40">
-          <p className="text-[10px] text-ink-muted uppercase tracking-wider mb-1">Name</p>
+          <p className="text-label-xs text-ink-muted uppercase tracking-wider mb-1">Name</p>
           <p className="font-body text-sm text-ink">{p.fullName || '—'}</p>
         </div>
         <div className="p-3 rounded-xl border border-border bg-surface/40">
-          <p className="text-[10px] text-ink-muted uppercase tracking-wider mb-1">College</p>
+          <p className="text-label-xs text-ink-muted uppercase tracking-wider mb-1">College</p>
           <p className="font-body text-sm text-ink">{e.college || '—'}</p>
         </div>
         <div className="p-3 rounded-xl border border-border bg-surface/40">
-          <p className="text-[10px] text-ink-muted uppercase tracking-wider mb-1">Skills</p>
+          <p className="text-label-xs text-ink-muted uppercase tracking-wider mb-1">Skills</p>
           <p className="font-body text-sm text-ink">{skills} added</p>
         </div>
         <div className="p-3 rounded-xl border border-border bg-surface/40">
-          <p className="text-[10px] text-ink-muted uppercase tracking-wider mb-1">Projects</p>
+          <p className="text-label-xs text-ink-muted uppercase tracking-wider mb-1">Projects</p>
           <p className="font-body text-sm text-ink">{value.projects.length}</p>
         </div>
       </div>
@@ -94,7 +94,7 @@ export default function ReviewStep({
             readOnly
             className="bg-transparent border-0 p-0 text-sm text-ink w-32"
           />
-          <span className="text-[10px] text-ink-muted">ATS-friendly single column (more coming soon)</span>
+          <span className="text-label-xs text-ink-muted">ATS-friendly single column (more coming soon)</span>
         </div>
       </div>
 

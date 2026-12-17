@@ -59,7 +59,7 @@ export const VideoPlayerCard: React.FC<VideoPlayerCardProps> = ({
           animate={{ opacity: 1, y: 0 }}
           exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -6 }}
           transition={transition}
-          className="mx-auto max-w-2xl max-h-[60dvh] bg-surface-inverse rounded-2xl overflow-hidden aspect-[4/3] min-h-[240px] sm:aspect-video sm:min-h-0 border border-edge-strong shadow-inner"
+          className="mx-auto max-w-2xl max-h-[60dvh] bg-surface-media rounded-2xl overflow-hidden aspect-[4/3] min-h-[240px] sm:aspect-video sm:min-h-0 border border-edge-strong shadow-inner"
         >
           {playbackUrl ? (
             <video

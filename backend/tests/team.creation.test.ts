@@ -137,60 +137,81 @@ describe('Team Creation API (POST /api/student/teams)', () => {
     );
   });
 
-  it('falls back to the active open event when eventId is omitted', async () => {
-    const mockActiveEvent = {
-      id: 'event-active-open',
-      name: 'Department Innovation Challenge 2026',
-      status: 'OPEN',
-    };
+  it('creates a standalone team (eventId = null, min 2, max 6) when eventId is omitted', async () => {
     const mockCreatedTeam = {
-      id: 'team-2',
+      id: 'team-standalone-1',
       name: 'Beta Builders',
-      eventId: 'event-active-open',
+      description: 'Building an AI campus assistant',
+      eventId: null,
       leaderId: 'stud_123',
       status: 'FORMING',
-      event: mockActiveEvent,
-      members: [],
+      minMembers: 2,
+      maxMembers: 6,
+      event: null,
+      members: [
+        {
+          id: 'member-1',
+          teamId: 'team-standalone-1',
+          studentId: 'stud_123',
+          student: studentPayload,
+        },
+      ],
+      projects: [],
     };
 
-    (prisma.event.findFirst as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(mockActiveEvent);
     (prisma.team.create as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(mockCreatedTeam);
 
     const res = await request(app)
       .post('/api/student/teams')
       .set('Cookie', `pc_student_session=${token}`)
-      .send({ name: 'Beta Builders' }); // No eventId in body
+      .send({ name: 'Beta Builders', description: 'Building an AI campus assistant' });
 
     expect(res.status).toBe(201);
-    expect(prisma.event.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ status: 'OPEN' }),
-        orderBy: { createdAt: 'desc' },
-      })
-    );
+    expect(res.body.id).toBe('team-standalone-1');
+    expect(res.body.eventId).toBeNull();
+    expect(res.body.isStandalone).toBe(true);
+    expect(res.body.minMembers).toBe(2);
+    expect(res.body.maxMembers).toBe(6);
+    expect(prisma.event.findFirst).not.toHaveBeenCalled();
     expect(prisma.team.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
           name: 'Beta Builders',
-          eventId: 'event-active-open',
+          eventId: null,
           leaderId: 'stud_123',
+          minMembers: 2,
+          maxMembers: 6,
         }),
       })
     );
   });
 
-  it('returns a clean 400 error when eventId is missing and NO active open event exists', async () => {
-    (prisma.event.findFirst as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+  it('rejects standalone team bounds outside 2..6', async () => {
+    const res = await request(app)
+      .post('/api/student/teams')
+      .set('Cookie', `pc_student_session=${token}`)
+      .send({ name: 'Huge Squad', maxMembers: 8 });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('VALIDATION_ERROR');
+    expect(prisma.team.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects explicit eventId when team formation is disabled on that event', async () => {
+    (prisma.event.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      id: 'solo-event',
+      name: 'Solo Seminar',
+      status: 'OPEN',
+      teamEnabled: false,
+    });
 
     const res = await request(app)
       .post('/api/student/teams')
       .set('Cookie', `pc_student_session=${token}`)
-      .send({ name: 'Solo Coders' }); // No eventId provided, and no open event in DB
+      .send({ name: 'Not Allowed', eventId: 'solo-event' });
 
     expect(res.status).toBe(400);
-    expect(res.body.error).toBe('VALIDATION_ERROR');
-    expect(res.body.message).toBe('No active event available to create a team for.');
-    // Must NEVER let an undefined event reach prisma.team.create
+    expect(res.body.error).toBe('TEAM_NOT_ENABLED');
     expect(prisma.team.create).not.toHaveBeenCalled();
   });
 

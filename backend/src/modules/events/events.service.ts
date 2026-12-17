@@ -1,5 +1,5 @@
 import * as repo from './events.repository';
-import { isInternalEvent } from '../../config/constants';
+import { isInternalEvent, INTERNAL_EVENT_ID } from '../../config/constants';
 import { AppError } from '../../utils/appError';
 import { ActivityService } from '../admin';
 import { notifyAllStudentsAboutEvent } from '../students';
@@ -11,19 +11,38 @@ export function invalidateStudentEventsCache(): void {
   cachedOpenEvents = null;
 }
 
+function formatEligibilityLabel(eligibilityYears?: number[] | null, year?: number | null): string {
+  if (Array.isArray(eligibilityYears) && eligibilityYears.length > 0) {
+    return eligibilityYears.map((y) => `Year ${y}`).join(', ');
+  }
+  return year ? `Year ${year}` : 'All students';
+}
+
+function mapStudentEvent(e: any) {
+  const teamEnabled = Boolean(e.teamEnabled);
+  const teamMin = e.teamMin ?? 1;
+  const teamMax = e.teamMax ?? 4;
+  return {
+    ...e,
+    title: e.name,
+    date: e.eventDate || e.createdAt,
+    eligibility: formatEligibilityLabel(e.eligibilityYears, e.year),
+    deadline: e.registrationEnd || e.createdAt,
+    teamEnabled,
+    teamMin,
+    teamMax,
+    minTeamSize: teamEnabled ? teamMin : 1,
+    maxTeamSize: teamEnabled ? teamMax : 1,
+  };
+}
+
 export async function getOpenStudentEvents() {
   if (cachedOpenEvents && Date.now() < cachedOpenEvents.expiry) {
     return cachedOpenEvents.data;
   }
 
   const events = await repo.findOpenEvents(100);
-  const mapped = events.map((e) => ({
-    ...e,
-    title: e.name,
-    date: e.eventDate || e.createdAt,
-    eligibility: `Year ${e.year || 'All'}`,
-    deadline: e.registrationEnd || e.createdAt,
-  }));
+  const mapped = events.map(mapStudentEvent);
 
   cachedOpenEvents = { data: mapped, expiry: Date.now() + 15_000 };
   return mapped;
@@ -40,12 +59,148 @@ export async function getStudentEventById(idOrSlug: string) {
   }
 
   return {
-    ...event,
-    title: event.name,
-    date: event.eventDate || event.createdAt,
-    eligibility: `Year ${event.year || 'All'}`,
-    deadline: event.registrationEnd || event.createdAt,
+    ...mapStudentEvent(event),
     registrationFields: event.formFields,
+  };
+}
+
+export async function registerStudentForEvent(
+  idOrSlug: string,
+  studentId: string,
+  body: any
+) {
+  if (isInternalEvent(idOrSlug)) {
+    throw new AppError('NOT_FOUND', 'Event not found', 404);
+  }
+
+  const event = await repo.findEventByIdOrSlug(idOrSlug);
+  if (!event || event.id === INTERNAL_EVENT_ID) {
+    throw new AppError('NOT_FOUND', 'Event not found', 404);
+  }
+  if (event.status !== 'OPEN') {
+    throw new AppError('EVENT_CLOSED', 'Registrations are not open for this event.', 400);
+  }
+
+  const now = new Date();
+  if (event.registrationStart && now < new Date(event.registrationStart)) {
+    throw new AppError('REGISTRATION_NOT_OPEN', 'Registration window has not started yet.', 400);
+  }
+  if (event.registrationEnd && now > new Date(event.registrationEnd)) {
+    throw new AppError('REGISTRATION_CLOSED', 'Registration deadline has passed.', 400);
+  }
+
+  const student = await repo.findStudentForRegistration(studentId);
+  if (!student || student.status !== 'ACTIVE') {
+    throw new AppError('NOT_ACTIVE', 'Your account is not eligible for event registration.', 403);
+  }
+
+  if (
+    Array.isArray(event.eligibilityYears) &&
+    event.eligibilityYears.length > 0 &&
+    !event.eligibilityYears.includes(student.year)
+  ) {
+    throw new AppError('NOT_ELIGIBLE', 'Your academic year is not eligible for this event.', 403);
+  }
+
+  if (event.minCompletion > 0) {
+    const checks = [
+      Boolean(student.profile?.biography),
+      Boolean(student.profile?.photoDriveId),
+      Boolean(student.profile?.githubUrl || student.profile?.linkedinUrl),
+      (student.profile?.skills?.length ?? 0) > 0,
+      student.introVideos.length > 0 || student.resumes.length > 0,
+    ];
+    const pct = Math.round((checks.filter(Boolean).length / checks.length) * 100);
+    if (pct < event.minCompletion) {
+      throw new AppError(
+        'PROFILE_INCOMPLETE',
+        `At least ${event.minCompletion}% profile completion is required to register (currently ${pct}%).`,
+        400
+      );
+    }
+  }
+
+  const existing = await repo.findExistingStudentRegistration(event.id, studentId);
+  if (existing && (existing.status === 'PENDING' || existing.status === 'CONFIRMED')) {
+    throw new AppError('ALREADY_REGISTERED', 'You are already registered for this event.', 409);
+  }
+
+  const rawAnswers = (body?.answers && typeof body.answers === 'object' ? body.answers : {}) as Record<string, unknown>;
+  const answersToSave: Array<{ fieldId: string; value: string | null }> = [];
+  for (const field of event.formFields || []) {
+    const rawVal = rawAnswers[field.id];
+    const valStr = rawVal === undefined || rawVal === null ? '' : String(rawVal).trim();
+    if (field.isRequired && !valStr) {
+      throw new AppError('VALIDATION_ERROR', `"${field.label}" is required.`, 400);
+    }
+    if (rawVal !== undefined) {
+      answersToSave.push({ fieldId: field.id, value: valStr || null });
+    }
+  }
+
+  const rawTeamId = typeof body?.teamId === 'string' ? body.teamId.trim() : '';
+  const rawNewTeamName = typeof body?.newTeamName === 'string' ? body.newTeamName.trim() : '';
+
+  if ((rawTeamId || rawNewTeamName) && !event.teamEnabled) {
+    throw new AppError('TEAM_NOT_ENABLED', 'Team registration is not enabled for this event.', 400);
+  }
+  if (rawTeamId && rawNewTeamName) {
+    throw new AppError('VALIDATION_ERROR', 'Choose an existing team or create a new team, not both.', 400);
+  }
+
+  let resolvedTeamId: string | null = null;
+  if (rawTeamId) {
+    const team = await repo.findTeamForEventRegistration(rawTeamId);
+    if (!team) {
+      throw new AppError('NOT_FOUND', 'Selected team not found.', 404);
+    }
+    const isMember = team.leaderId === studentId || team.members.some((m) => m.studentId === studentId);
+    if (!isMember) {
+      throw new AppError('FORBIDDEN', 'You must be a member of the selected team.', 403);
+    }
+    if (team.status === 'REJECTED') {
+      throw new AppError('TEAM_REJECTED', 'Rejected teams cannot be used for registration.', 400);
+    }
+    if (team.eventId && team.eventId !== event.id) {
+      throw new AppError('TEAM_EVENT_MISMATCH', 'This team is scoped to a different event.', 409);
+    }
+    if (team.members.length > event.teamMax) {
+      throw new AppError(
+        'TEAM_TOO_LARGE',
+        `Team has ${team.members.length} members, exceeding the event limit of ${event.teamMax}.`,
+        400
+      );
+    }
+    resolvedTeamId = team.id;
+  }
+
+  const registration = await repo.upsertStudentEventRegistration({
+    eventId: event.id,
+    studentId,
+    teamId: resolvedTeamId,
+    newTeam: rawNewTeamName
+      ? {
+          name: rawNewTeamName.slice(0, 100),
+          minMembers: event.teamMin,
+          maxMembers: event.teamMax,
+        }
+      : undefined,
+    answers: answersToSave,
+  });
+
+  ActivityService.logNonBlocking({
+    eventId: event.id,
+    category: 'APPLICATION',
+    action: `Student registered for ${event.name}`,
+    details: `${student.name} (${student.rollNo}) registered${registration.team ? ` with team "${registration.team.name}"` : ''}`,
+    applicantName: student.name,
+    userEmail: student.email || undefined,
+    status: 'SUCCESS',
+  });
+
+  return {
+    ...registration,
+    eventTitle: registration.event?.name || event.name,
   };
 }
 
@@ -298,16 +453,28 @@ export async function getTeamsList(params: {
   status?: string;
   search?: string;
 }) {
-  const where: any = {};
-  if (params.eventId && params.eventId !== 'all') where.eventId = params.eventId;
-  if (params.status && params.status !== 'ALL') where.status = params.status;
-  if (params.search) {
-    where.OR = [
-      { name: { contains: params.search, mode: 'insensitive' } },
-      { members: { some: { student: { name: { contains: params.search, mode: 'insensitive' } } } } },
-      { members: { some: { student: { rollNo: { contains: params.search, mode: 'insensitive' } } } } },
-    ];
+  const andConditions: any[] = [];
+  if (params.eventId === 'standalone') {
+    andConditions.push({ eventId: null });
+  } else if (params.eventId && params.eventId !== 'all') {
+    andConditions.push({ eventId: params.eventId });
+  } else {
+    andConditions.push({ OR: [{ eventId: null }, { eventId: { not: INTERNAL_EVENT_ID } }] });
   }
+  if (params.status && params.status !== 'ALL') {
+    andConditions.push({ status: params.status });
+  }
+  if (params.search) {
+    andConditions.push({
+      OR: [
+        { name: { contains: params.search, mode: 'insensitive' } },
+        { members: { some: { student: { name: { contains: params.search, mode: 'insensitive' } } } } },
+        { members: { some: { student: { rollNo: { contains: params.search, mode: 'insensitive' } } } } },
+      ],
+    });
+  }
+
+  const where: any = andConditions.length === 1 ? andConditions[0] : { AND: andConditions };
 
   const teams = await repo.findTeams(where);
   const leaderIds = teams.map(t => t.leaderId);
@@ -323,6 +490,34 @@ export async function getTeamsList(params: {
   }));
 }
 
+export async function getTeamDetailByAdmin(id: string) {
+  const team = await repo.findTeamById(id);
+  if (!team) {
+    throw new AppError('NOT_FOUND', 'Team not found', 404);
+  }
+  const leader = team.leaderId ? await repo.findStudentById(team.leaderId) : null;
+  return { ...team, leader };
+}
+
+export async function deleteTeamByAdmin(id: string) {
+  const team = await repo.findTeamById(id);
+  if (!team) {
+    throw new AppError('NOT_FOUND', 'Team not found', 404);
+  }
+
+  await repo.deleteTeamByAdminTransaction(id);
+
+  await ActivityService.log({
+    eventId: team.eventId || INTERNAL_EVENT_ID,
+    category: 'ADMIN',
+    action: `Admin deleted team`,
+    details: `Team "${team.name}" (${team.id}) deleted by admin`,
+    status: 'SUCCESS',
+  });
+
+  return true;
+}
+
 export async function updateTeamStatus(id: string, status: string) {
   const allowed = ['FORMING', 'ACTIVE', 'COMPLETE', 'REJECTED'];
   if (!allowed.includes(status)) {
@@ -332,7 +527,7 @@ export async function updateTeamStatus(id: string, status: string) {
   const team = await repo.updateTeam(id, { status: status as any });
 
   await ActivityService.log({
-    eventId: team.eventId,
+    eventId: team.eventId || INTERNAL_EVENT_ID,
     category: 'ADMIN',
     action: `Admin updated team status to ${status}`,
     details: `Team ${team.name} status updated to ${status}`,
@@ -357,10 +552,10 @@ export async function removeTeamMember(teamId: string, studentId: string, reason
     throw new AppError('NOT_FOUND', 'Student is not a member of this team', 404);
   }
 
-  await repo.removeTeamMemberTransaction(member.id, team.eventId, studentId, team.id);
+  await repo.removeTeamMemberTransaction(member.id, team.eventId ?? null, studentId, team.id);
 
   await ActivityService.log({
-    eventId: team.eventId,
+    eventId: team.eventId || INTERNAL_EVENT_ID,
     category: 'ADMIN',
     action: `Admin removed member from team`,
     details: `Removed ${member.student.name} (${member.student.rollNo}) from ${team.name}. Reason: ${reason || 'Admin action'}`,

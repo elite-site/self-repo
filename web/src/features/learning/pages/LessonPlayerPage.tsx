@@ -37,6 +37,7 @@ import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { transitionReduced } from '@/shared/lib/motion';
 import { celebrate } from '@/shared/lib/celebrate';
 import { cn } from '@/shared/lib/cn';
+import { safeUrl } from '@/shared/utils/safeUrl';
 // formatDuration lives in lib/timecode — the local duplicate has been removed (DRY-2).
 
 export const LessonPlayerPage: React.FC = () => {
@@ -361,18 +362,29 @@ export const LessonPlayerPage: React.FC = () => {
           }
         />
       )}
-      {lesson.type === 'LINK' && lesson.url && (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-edge p-12 text-center">
-          <p className="mb-4 text-body-sm text-ink-secondary">
-            This lesson references an external resource.
-          </p>
-          <a href={lesson.url} target="_blank" rel="noopener noreferrer">
-            <Button variant="primary" className="gap-2">
-              <span>Open External Resource</span>
-            </Button>
-          </a>
-        </div>
-      )}
+      {lesson.type === 'LINK' && lesson.url && (() => {
+        const safeLessonHref = safeUrl(lesson.url, { allowMailto: false });
+        return (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-edge p-12 text-center">
+            {safeLessonHref ? (
+              <>
+                <p className="mb-4 text-body-sm text-ink-secondary">
+                  This lesson references an external resource.
+                </p>
+                <a href={safeLessonHref} target="_blank" rel="noopener noreferrer">
+                  <Button variant="primary" className="gap-2">
+                    <span>Open External Resource</span>
+                  </Button>
+                </a>
+              </>
+            ) : (
+              <p className="text-body-sm text-ink-muted">
+                This external resource link is unavailable or invalid.
+              </p>
+            )}
+          </div>
+        );
+      })()}
     </div>
   );
 

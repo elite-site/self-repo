@@ -107,6 +107,11 @@ export const videoApi = {
     return URL.createObjectURL(res.data as Blob);
   },
 
+  async getVideoTicket(): Promise<{ ticket: string; expiresIn: number }> {
+    const res = await client.post('/student/submission/media/video-ticket');
+    return res.data;
+  },
+
   async setVideoPublic(isPublic: boolean): Promise<{ success: boolean; isPublic: boolean; message?: string }> {
     const res = await client.patch('/student/submission/video-visibility', { isPublic });
     return res.data;

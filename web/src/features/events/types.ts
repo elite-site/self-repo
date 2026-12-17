@@ -9,6 +9,7 @@ export interface EventRegistration {
   team?: {
     id: string;
     name: string;
+    status?: string;
   } | null;
   event?: Event;
 }
@@ -16,7 +17,7 @@ export interface EventRegistration {
 export function isActiveRegistration(status?: string | null): boolean {
   if (!status) return false;
   const s = status.toUpperCase();
-  return s === 'REGISTERED' || s === 'CONFIRMED' || s === 'WAITLISTED' || s === 'ACTIVE';
+  return s === 'PENDING' || s === 'CONFIRMED' || s === 'REGISTERED' || s === 'WAITLISTED' || s === 'ACTIVE';
 }
 
 export interface Event {
@@ -30,13 +31,18 @@ export interface Event {
   eligibility?: string;
   status?: string;
   year?: number;
+  teamEnabled?: boolean;
+  teamMin?: number;
+  teamMax?: number;
   maxTeamSize?: number;
   minTeamSize?: number;
   registrationFields?: Array<{
     id: string;
     label: string;
     type?: string;
+    fieldType?: string;
     required?: boolean;
+    isRequired?: boolean;
     options?: string[];
   }>;
 }

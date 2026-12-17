@@ -53,7 +53,10 @@ export const SocialLinksForm: React.FC<SocialLinksFormProps> = ({
           </label>
           <input
             id="github-url-input"
-            type="url"
+            type="text"
+            inputMode="url"
+            autoCapitalize="none"
+            spellCheck={false}
             value={githubUrl}
             onChange={(e) => onGithubChange(e.target.value)}
             placeholder="https://github.com/username"
@@ -74,7 +77,10 @@ export const SocialLinksForm: React.FC<SocialLinksFormProps> = ({
           </label>
           <input
             id="linkedin-url-input"
-            type="url"
+            type="text"
+            inputMode="url"
+            autoCapitalize="none"
+            spellCheck={false}
             value={linkedinUrl}
             onChange={(e) => onLinkedinChange(e.target.value)}
             placeholder="https://linkedin.com/in/username"
@@ -95,7 +101,10 @@ export const SocialLinksForm: React.FC<SocialLinksFormProps> = ({
           </label>
           <input
             id="leetcode-url-input"
-            type="url"
+            type="text"
+            inputMode="url"
+            autoCapitalize="none"
+            spellCheck={false}
             value={leetcodeUrl}
             onChange={(e) => onLeetcodeChange(e.target.value)}
             placeholder="https://leetcode.com/username"
@@ -116,7 +125,10 @@ export const SocialLinksForm: React.FC<SocialLinksFormProps> = ({
           </label>
           <input
             id="codechef-url-input"
-            type="url"
+            type="text"
+            inputMode="url"
+            autoCapitalize="none"
+            spellCheck={false}
             value={codechefUrl}
             onChange={(e) => onCodechefChange(e.target.value)}
             placeholder="https://codechef.com/users/username"
@@ -137,7 +149,10 @@ export const SocialLinksForm: React.FC<SocialLinksFormProps> = ({
           </label>
           <input
             id="hackerrank-url-input"
-            type="url"
+            type="text"
+            inputMode="url"
+            autoCapitalize="none"
+            spellCheck={false}
             value={hackerrankUrl}
             onChange={(e) => onHackerrankChange(e.target.value)}
             placeholder="https://hackerrank.com"
@@ -158,7 +173,10 @@ export const SocialLinksForm: React.FC<SocialLinksFormProps> = ({
           </label>
           <input
             id="codeforces-url-input"
-            type="url"
+            type="text"
+            inputMode="url"
+            autoCapitalize="none"
+            spellCheck={false}
             value={codeforcesUrl}
             onChange={(e) => onCodeforcesChange(e.target.value)}
             placeholder="https://codeforces.com"
@@ -179,7 +197,10 @@ export const SocialLinksForm: React.FC<SocialLinksFormProps> = ({
           </label>
           <input
             id="portfolio-url-input"
-            type="url"
+            type="text"
+            inputMode="url"
+            autoCapitalize="none"
+            spellCheck={false}
             value={portfolioUrl}
             onChange={(e) => onPortfolioChange(e.target.value)}
             placeholder="https://yourname.dev"

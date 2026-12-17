@@ -24,13 +24,13 @@ export interface ResumeMascotProps {
 }
 
 const TIPS: Record<number, string> = {
-  1: 'Your name, email and phone come pre-filled — just check them.',
+  1: 'Your name, roll number, email and saved links are pre-filled — verify them and add phone & city.',
   2: 'Keep the career objective to 2–3 lines about the role you want.',
   3: 'Add every semester CGPA you have; recruiters look for consistency.',
   4: 'Pick at least 3 skills across the groups.',
   5: 'One strong project beats three vague ones. Add a link.',
   6: 'Experience is optional — internships, freelance or projects all count.',
-  7: 'CodeChef rating, certifications and leadership all belong here.',
+  7: 'Certifications, CodeChef rating, and leadership all belong here — grab them from your portfolio.',
   8: 'Pick the template, preview, then Generate PDF.',
 };
 
@@ -130,7 +130,7 @@ export function ResumeMascot({
           {message}
         </span>
         {currentTip && (
-          <span className="resume-mascot__tip block mt-1 font-ui text-[10px] text-ink-muted">
+          <span className="resume-mascot__tip block mt-1 font-ui text-label-xs text-ink-muted">
             💡 {currentTip}
           </span>
         )}

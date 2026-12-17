@@ -121,9 +121,20 @@ export interface ModerationProjectItem extends ModerationBaseItem {
   itemType: 'project';
   title: string;
   description?: string;
+  githubUrl?: string;
+  driveVideoUrl?: string;
   liveUrl?: string;
   repoUrl?: string;
   technologies?: string[];
+  teamId?: string | null;
+  teamName?: string | null;
+  teamStatus?: string | null;
+  teamEventName?: string | null;
+  teamMembers?: Array<{
+    studentId?: string;
+    name?: string;
+    rollNo?: string;
+  }>;
 }
 
 export type {

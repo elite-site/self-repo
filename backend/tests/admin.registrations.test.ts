@@ -12,6 +12,7 @@ vi.mock('../src/infrastructure/prisma', () => ({
       findMany: vi.fn(),
       findUnique: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
       delete: vi.fn(),
       deleteMany: vi.fn(),
     },
@@ -20,10 +21,19 @@ vi.mock('../src/infrastructure/prisma', () => ({
       findMany: vi.fn(),
       findUnique: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
+      delete: vi.fn(),
     },
     teamMember: {
       findFirst: vi.fn(),
       delete: vi.fn(),
+      deleteMany: vi.fn(),
+    },
+    teamInvitation: {
+      deleteMany: vi.fn(),
+    },
+    project: {
+      updateMany: vi.fn(),
     },
     registrationAnswer: {
       deleteMany: vi.fn(),
@@ -165,5 +175,66 @@ describe('Admin Event Registrations & Teams API', () => {
     expect(res.body.teams).toHaveLength(1);
     expect(res.body.teams[0].name).toBe('Alpha Coders');
     expect(res.body.teams[0].leader.name).toBe('Leader Jane');
+  });
+
+  it('filters standalone teams on GET /admin/api/teams?eventId=standalone', async () => {
+    (prisma.team.findMany as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([
+      {
+        id: 'team-standalone',
+        name: 'Project Builders',
+        eventId: null,
+        leaderId: 's-1',
+        status: 'ACTIVE',
+        event: null,
+        members: [],
+        invitations: [],
+        registrations: [],
+        projects: [{ id: 'p-1', title: 'Portal AI', status: 'APPROVED', isPublic: true }],
+      },
+    ]);
+    (prisma.student.findMany as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([
+      { id: 's-1', name: 'Leader Jane', rollNo: '24K61A1201' },
+    ]);
+
+    const res = await request(app)
+      .get('/admin/api/teams?eventId=standalone')
+      .set('Cookie', [`${env.ADMIN_SESSION_COOKIE_NAME}=${adminToken}`]);
+
+    expect(res.status).toBe(200);
+    expect(res.body.teams[0].event).toBeNull();
+    expect(res.body.teams[0].projects).toHaveLength(1);
+    expect(prisma.team.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ eventId: null }),
+      }),
+    );
+  });
+
+  it('safely removes a member from a standalone team (eventId = null)', async () => {
+    (prisma.team.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      id: 'team-standalone',
+      name: 'Project Builders',
+      eventId: null,
+      leaderId: 's-1',
+    });
+    (prisma.teamMember.findFirst as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      id: 'tm-2',
+      teamId: 'team-standalone',
+      studentId: 's-2',
+      student: { name: 'Member Bob', rollNo: '24K61A1202', email: 'bob@sasi.ac.in' },
+    });
+    (prisma.$transaction as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+
+    const res = await request(app)
+      .post('/admin/api/teams/team-standalone/members/remove')
+      .set('Cookie', [`${env.ADMIN_SESSION_COOKIE_NAME}=${adminToken}`])
+      .send({ studentId: 's-2', reason: 'Inactive' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(prisma.eventRegistration.updateMany).toHaveBeenCalledWith({
+      where: { studentId: 's-2', teamId: 'team-standalone' },
+      data: { teamId: null },
+    });
   });
 });
