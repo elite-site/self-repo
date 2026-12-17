@@ -28,6 +28,7 @@ import {
   type MorphAccordionItemData,
 } from '@/shared/motion';
 import { requiresEnrollment } from '../lib/courseMode';
+import { prefetchRoute } from '@/shared/utils/prefetch';
 import { LessonType } from '../types';
 
 const TYPE_ICONS: Record<LessonType, React.ComponentType<{ className?: string }>> = {
@@ -45,7 +46,7 @@ export const CourseDetailPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="space-y-6 p-4 sm:p-6 lg:p-8" aria-busy="true">
+      <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8" aria-busy="true">
         <Skeleton className="h-8 w-1/2" />
         <Skeleton className="h-24 w-full rounded-xl" />
         <Skeleton className="h-64 w-full rounded-xl" />
@@ -55,10 +56,10 @@ export const CourseDetailPage: React.FC = () => {
 
   if (error || !data) {
     return (
-      <div className="space-y-6 p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
         <div className="surface border border-edge rounded-2xl p-8 text-center space-y-3 max-w-md mx-auto" role="alert">
           <AlertTriangle className="size-8 text-status-rejected mx-auto" aria-hidden="true" />
-          <h2 className="text-base font-bold text-ink">Course unavailable</h2>
+          <h2 className="font-ui text-headline-sm font-bold text-ink">Course unavailable</h2>
           <p className="text-xs text-ink-muted leading-relaxed">
             {error instanceof Error ? error.message : 'We were unable to load this course. Please try again.'}
           </p>
@@ -110,6 +111,8 @@ export const CourseDetailPage: React.FC = () => {
               <Link
                 key={lesson.id}
                 to={`/learning/lessons/${lesson.id}`}
+                onMouseEnter={() => prefetchRoute(`/learning/lessons/${lesson.id}`)}
+                onFocus={() => prefetchRoute(`/learning/lessons/${lesson.id}`)}
                 className="flex items-center justify-between min-h-[48px] px-5 py-3.5 transition-colors hover:bg-surface-sunken"
               >
                 <div className="flex items-center gap-3 min-w-0">
@@ -117,7 +120,7 @@ export const CourseDetailPage: React.FC = () => {
                     {String(lesson.order).padStart(2, '0')}.
                   </span>
                   <Icon className="size-4 text-ink-muted shrink-0" aria-hidden="true" />
-                  <span className="text-sm font-medium text-ink truncate">{lesson.title}</span>
+                  <span className="font-ui text-sm font-medium text-ink truncate">{lesson.title}</span>
                 </div>
                 <div className="flex items-center gap-3 shrink-0 font-mono tabular-nums">
                   {lesson.durationSec && (
@@ -138,7 +141,7 @@ export const CourseDetailPage: React.FC = () => {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 p-4 sm:p-6 lg:p-8 text-left pb-12">
+    <div className="mx-auto max-w-7xl space-y-8 p-4 sm:p-6 lg:p-8 text-left pb-12">
       {/* 1. ASYMMETRIC COURSE HERO */}
       <AsymGrid>
         <AsymFeatured cols="8">
@@ -150,7 +153,7 @@ export const CourseDetailPage: React.FC = () => {
               as="h1"
               indexLabel={course.category || 'COURSE'}
               kicker={course.level || 'OPEN ACCESS'}
-              className="text-2xl sm:text-3xl font-bold text-ink"
+              className="text-headline-lg sm:text-headline-xl font-bold text-ink"
             >
               {course.title}
             </KineticHeading>
@@ -223,8 +226,12 @@ export const CourseDetailPage: React.FC = () => {
                     <ProgressBar label="Your Course Progress" value={enrollment.progressPercent} showValue />
                   )}
                   {firstUnfinishedLesson && (
-                    <Link to={`/learning/lessons/${firstUnfinishedLesson.id}`}>
-                      <Button variant="primary" size="md" className="gap-2 min-h-[44px]">
+                    <Link
+                      to={`/learning/lessons/${firstUnfinishedLesson.id}`}
+                      onMouseEnter={() => prefetchRoute(`/learning/lessons/${firstUnfinishedLesson.id}`)}
+                      onFocus={() => prefetchRoute(`/learning/lessons/${firstUnfinishedLesson.id}`)}
+                    >
+                      <Button variant="primary" size="md" className="gap-2 min-h-[44px] font-ui">
                         <Play className="size-4 fill-current" aria-hidden="true" />
                         <span>
                           {enrollment.progressPercent > 0
@@ -282,7 +289,7 @@ export const CourseDetailPage: React.FC = () => {
             </div>
 
             <div className="mt-4 pt-3 border-t border-brand/20 flex items-center justify-between">
-              <Link to="/learning/courses" className="inline-flex items-center min-h-[44px] text-label-xs font-semibold text-brand hover:underline">
+              <Link to="/learning/courses" className="inline-flex items-center min-h-[44px] font-ui text-label-xs font-semibold text-brand hover:underline">
                 Back to Catalog
               </Link>
             </div>
@@ -296,7 +303,7 @@ export const CourseDetailPage: React.FC = () => {
           <AsymSide cols="4">
             {course.outcomes && (
               <BentoCard className="space-y-2">
-                <h3 className="text-sm font-bold text-ink font-heading flex items-center gap-1.5">
+                <h3 className="font-ui text-headline-sm font-bold text-ink flex items-center gap-1.5">
                   <CheckCircle2 className="size-4 text-status-approved" aria-hidden="true" /> What You'll Learn
                 </h3>
                 <p className="text-xs text-ink-secondary whitespace-pre-line leading-relaxed">{course.outcomes}</p>
@@ -304,7 +311,7 @@ export const CourseDetailPage: React.FC = () => {
             )}
             {course.prerequisites && (
               <BentoCard className="space-y-2">
-                <h3 className="text-sm font-bold text-ink font-heading flex items-center gap-1.5">
+                <h3 className="font-ui text-headline-sm font-bold text-ink flex items-center gap-1.5">
                   <BookOpen className="size-4 text-brand" aria-hidden="true" /> Prerequisites
                 </h3>
                 <p className="text-xs text-ink-secondary whitespace-pre-line leading-relaxed">{course.prerequisites}</p>
@@ -315,7 +322,7 @@ export const CourseDetailPage: React.FC = () => {
 
         <AsymFeatured cols={course.outcomes || course.prerequisites ? '8' : '8'} className={!(course.outcomes || course.prerequisites) ? 'lg:col-span-12 xl:col-span-12' : ''}>
           <div className="space-y-4">
-            <h2 className="text-lg font-bold text-ink font-heading">Course Syllabus</h2>
+            <h2 className="text-headline-md font-bold text-ink font-heading">Course Syllabus</h2>
             {course.lessons.length === 0 ? (
               <EmptyState
                 icon={BookOpen}

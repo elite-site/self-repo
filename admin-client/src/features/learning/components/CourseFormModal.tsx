@@ -9,6 +9,8 @@ import {
   Loader2,
   BookOpen,
   Users,
+  FolderOpen,
+  Info,
 } from 'lucide-react';
 import { AdminCourseItem, CourseLevel, CourseStatus, EnrolmentType, YouTubePlaylistItem } from '../types';
 import {
@@ -17,6 +19,8 @@ import {
 } from '../hooks/useYouTubePreview';
 
 export interface CourseFormPayload extends Partial<AdminCourseItem> {
+  createDriveFolder?: boolean;
+  driveFolderUrl?: string;
   target?: { targetType: 'ALL' | 'BATCH'; year?: number; section?: string };
   lessons?: Array<{
     title: string;
@@ -116,6 +120,10 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
   const [targetYear, setTargetYear] = useState<number | ''>('');
   const [targetSection, setTargetSection] = useState('');
 
+  // Drive Course Folder (Create Course)
+  const [createDriveFolder, setCreateDriveFolder] = useState(true);
+  const [driveFolderUrl, setDriveFolderUrl] = useState('');
+
   // YouTube Video / Playlist Quick Import
   const [quickStartUrl, setQuickStartUrl] = useState('');
   const previewPlaylist = usePreviewYouTubePlaylistMutation();
@@ -148,6 +156,8 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
       setTargetType('OPEN');
       setTargetYear('');
       setTargetSection('');
+      setCreateDriveFolder(Boolean(course.driveFolderId));
+      setDriveFolderUrl(course.driveFolderUrl || '');
       setStagedLessons([]);
       setQuickStartUrl('');
       setQuickStartSuccess(null);
@@ -172,6 +182,8 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
       setTargetType('OPEN');
       setTargetYear('');
       setTargetSection('');
+      setCreateDriveFolder(true);
+      setDriveFolderUrl('');
       setStagedLessons([]);
       setQuickStartUrl('');
       setQuickStartSuccess(null);
@@ -324,6 +336,15 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
       dueAt: hasDeadline && dueAt ? new Date(dueAt).toISOString() : null,
     };
 
+    // Drive folder options on Create Course
+    if (!course) {
+      if (createDriveFolder) {
+        payload.createDriveFolder = true;
+      } else if (driveFolderUrl.trim()) {
+        payload.driveFolderUrl = driveFolderUrl.trim();
+      }
+    }
+
     // If creating new course with target audience
     if (!course && targetType !== 'OPEN') {
       payload.target = {
@@ -355,7 +376,7 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('general')}
-            className={`pb-2 px-2 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
+            className={`min-h-[44px] pb-2 px-2 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'general' ? 'border-brand text-brand font-semibold' : 'border-transparent text-ink-muted hover:text-ink'
             }`}
           >
@@ -364,7 +385,7 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('curriculum')}
-            className={`pb-2 px-2 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
+            className={`min-h-[44px] pb-2 px-2 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'curriculum' ? 'border-brand text-brand font-semibold' : 'border-transparent text-ink-muted hover:text-ink'
             }`}
           >
@@ -378,7 +399,7 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('access')}
-            className={`pb-2 px-2 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
+            className={`min-h-[44px] pb-2 px-2 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'access' ? 'border-brand text-brand font-semibold' : 'border-transparent text-ink-muted hover:text-ink'
             }`}
           >
@@ -556,6 +577,48 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
                 )}
               </div>
             </div>
+
+            {!course && (
+              <div className="p-3 surface-sunken border border-edge rounded-xl space-y-2.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-2">
+                    <FolderOpen className="w-4 h-4 text-brand mt-0.5 shrink-0" aria-hidden="true" />
+                    <div>
+                      <label htmlFor="cf-drive-folder-toggle" className="text-xs font-semibold text-ink cursor-pointer">
+                        Create dedicated Google Drive folder (<span className="font-mono">Courses/{slug || 'slug'}</span>)
+                      </label>
+                      <p className="text-[11px] text-ink-muted mt-0.5">
+                        Organizes uploaded lecture videos inside one course vault folder automatically.
+                      </p>
+                    </div>
+                  </div>
+                  <input
+                    id="cf-drive-folder-toggle"
+                    type="checkbox"
+                    checked={createDriveFolder}
+                    onChange={(e) => {
+                      setCreateDriveFolder(e.target.checked);
+                      if (e.target.checked) setDriveFolderUrl('');
+                    }}
+                    className="rounded border-edge w-4 h-4 mt-0.5 shrink-0 cursor-pointer"
+                  />
+                </div>
+                {!createDriveFolder && (
+                  <div className="pt-1">
+                    <label className="block text-xs font-medium text-ink-muted mb-1" htmlFor="cf-drive-folder-url">
+                      Or paste an existing shared Google Drive folder URL / ID (Optional)
+                    </label>
+                    <input
+                      id="cf-drive-folder-url"
+                      value={driveFolderUrl}
+                      onChange={(e) => setDriveFolderUrl(e.target.value)}
+                      className="input text-xs font-mono min-h-[44px]"
+                      placeholder="https://drive.google.com/drive/folders/..."
+                    />
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -724,7 +787,7 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
                     }}
                     className="sr-only peer"
                   />
-                  <div className="w-9 h-5 bg-edge peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-brand"></div>
+                  <div className="w-9 h-5 bg-edge peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-surface after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface after:border-edge after:border after:rounded-full after:h-4 after:w-4 after:transition-transform peer-checked:bg-brand"></div>
                 </label>
               </div>
               <p className="text-[11px] text-ink-muted">
@@ -830,8 +893,9 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
               </label>
             </div>
 
-            <div className="text-[11px] text-ink-muted bg-surface-sunken p-2.5 rounded-lg border border-edge">
-              ℹ️ Courses provide progress tracking and optional quiz assessments. Certificate generation is disabled.
+            <div className="text-[11px] text-ink-muted bg-surface-sunken p-2.5 rounded-lg border border-edge flex items-start gap-2">
+              <Info className="w-3.5 h-3.5 text-brand shrink-0 mt-0.5" aria-hidden="true" />
+              <span>Courses provide progress tracking and optional quiz assessments. Certificate generation is disabled.</span>
             </div>
           </div>
         )}
@@ -840,19 +904,20 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
         <div className="flex justify-between items-center pt-3 border-t border-edge">
           <div className="text-xs text-ink-muted">
             {stagedLessons.length > 0 && !course && (
-              <span className="text-brand font-medium">
-                ✨ {stagedLessons.length} {stagedLessons.length === 1 ? 'lesson' : 'lessons'} will be auto-created
+              <span className="text-brand font-medium inline-flex items-center gap-1">
+                <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                {stagedLessons.length} {stagedLessons.length === 1 ? 'lesson' : 'lessons'} will be auto-created
               </span>
             )}
           </div>
           <div className="flex gap-2">
-            <button type="button" onClick={onClose} className="btn btn-secondary text-sm">
+            <button type="button" onClick={onClose} className="btn btn-secondary min-h-[44px] text-sm">
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="btn btn-primary text-sm flex items-center gap-1.5 disabled:opacity-50"
+              className="btn btn-primary min-h-[44px] text-sm flex items-center gap-1.5 disabled:opacity-50"
             >
               {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
               {isSubmitting ? 'Saving...' : course ? 'Update Course' : 'Create Course'}

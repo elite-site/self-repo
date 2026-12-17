@@ -3,7 +3,16 @@ import path from 'path';
 import { Readable } from 'stream';
 import { env } from '../../../config/env';
 import { logger } from '../../../utils/logger';
-import { DriveContext, UploadedFileData, StudentFolderMeta, DriveUploadResult } from './types';
+import { parseDurationMillisToSec } from './browse';
+import { withDriveRetry } from './retry';
+import {
+  DriveContext,
+  UploadedFileData,
+  StudentFolderMeta,
+  DriveUploadResult,
+  VerifyUploadedVideoOptions,
+  VerifyUploadedVideoResult,
+} from './types';
 
 export async function uploadFile(
   ctx: DriveContext,
@@ -57,16 +66,23 @@ export async function uploadFile(
     const query = isPhoto
       ? `'${targetFolderId}' in parents and (name contains 'photo' or name = '${fileName.replace(/'/g, "\\'")}') and trashed = false`
       : `'${targetFolderId}' in parents and name = '${fileName.replace(/'/g, "\\'")}' and trashed = false`;
-    const existing = await ctx.drive.files.list({
-      q: query,
-      fields: 'files(id, name)',
-      supportsAllDrives: true,
-      pageSize: 25,
-    });
+    const existing = await withDriveRetry(
+      () =>
+        ctx.drive!.files.list({
+          q: query,
+          fields: 'files(id, name)',
+          supportsAllDrives: true,
+          pageSize: 25,
+        }),
+      { label: 'files.list.uploadOverride' },
+    );
     if (existing.data.files && existing.data.files.length > 0) {
       for (const f of existing.data.files) {
         if (f.id) {
-          await ctx.drive.files.delete({ fileId: f.id, supportsAllDrives: true }).catch((err) => {
+          await withDriveRetry(
+            () => ctx.drive!.files.delete({ fileId: f.id!, supportsAllDrives: true }),
+            { label: 'files.delete.uploadOverride' },
+          ).catch((err) => {
             logger.warn('[Drive] Failed to discard a partial upload', { err: String(err) });
           });
         }
@@ -76,21 +92,23 @@ export async function uploadFile(
     console.warn('[Drive] Error cleaning up old file during override:', cleanErr);
   }
 
-  const media = {
-    mimeType: file.mimetype,
-    body: Readable.from(file.buffer),
-  };
-
-  const res = await ctx.drive.files.create({
-    requestBody: {
-      name: fileName,
-      parents: [targetFolderId],
-      copyRequiresWriterPermission: false,
-    },
-    media,
-    supportsAllDrives: true,
-    fields: 'id, name, webViewLink, webContentLink',
-  });
+  const res = await withDriveRetry(
+    () =>
+      ctx.drive!.files.create({
+        requestBody: {
+          name: fileName,
+          parents: [targetFolderId],
+          copyRequiresWriterPermission: false,
+        },
+        media: {
+          mimeType: file.mimetype,
+          body: Readable.from(file.buffer),
+        },
+        supportsAllDrives: true,
+        fields: 'id, name, webViewLink, webContentLink',
+      }),
+    { label: 'files.create.upload' },
+  );
 
   const fileId = res.data.id!;
   if (setViewerPermission) {
@@ -176,50 +194,93 @@ export async function verifyUploadedVideoFile(
   expectedFolderId: string,
   maxSizeBytes: number,
   setViewerPermission?: (id: string) => Promise<boolean>,
-): Promise<{
-  valid: boolean;
-  error?: string;
-  fileMeta?: { name: string; size: number; mimeType: string };
-}> {
+): Promise<VerifyUploadedVideoResult>;
+export async function verifyUploadedVideoFile(
+  ctx: DriveContext,
+  driveFileId: string,
+  options?: VerifyUploadedVideoOptions,
+  setViewerPermission?: (id: string) => Promise<boolean>,
+): Promise<VerifyUploadedVideoResult>;
+export async function verifyUploadedVideoFile(
+  ctx: DriveContext,
+  driveFileId: string,
+  expectedFolderIdOrOptions?: string | VerifyUploadedVideoOptions,
+  maxSizeBytesOrSetPerm?: number | ((id: string) => Promise<boolean>),
+  setViewerPermission?: (id: string) => Promise<boolean>,
+): Promise<VerifyUploadedVideoResult> {
   if (!driveFileId || typeof driveFileId !== 'string') {
     return { valid: false, error: 'driveFileId is required' };
   }
 
+  const defaultMaxBytes = env.VIDEO_MAX_FILE_MB * 1024 * 1024;
+  let expectedFolderId: string | undefined;
+  let maxBytes: number;
+  let shouldSetViewerPermission: boolean;
+  let permCallback: ((id: string) => Promise<boolean>) | undefined;
+
+  if (typeof expectedFolderIdOrOptions === 'string') {
+    expectedFolderId = expectedFolderIdOrOptions || undefined;
+    maxBytes = typeof maxSizeBytesOrSetPerm === 'number' ? maxSizeBytesOrSetPerm : defaultMaxBytes;
+    shouldSetViewerPermission = true;
+    permCallback = setViewerPermission;
+  } else {
+    const opts = expectedFolderIdOrOptions ?? {};
+    expectedFolderId = opts.expectedFolderId || undefined;
+    maxBytes = opts.maxBytes ?? defaultMaxBytes;
+    shouldSetViewerPermission = opts.setViewerPermission !== false;
+    permCallback =
+      typeof maxSizeBytesOrSetPerm === 'function' ? maxSizeBytesOrSetPerm : setViewerPermission;
+  }
+
   if (ctx.isMock || !ctx.drive || driveFileId.startsWith('mock_')) {
+    const mockSize = 1024 * 1024;
+    if (mockSize > maxBytes) {
+      return {
+        valid: false,
+        error: `Video file exceeds maximum allowed size of ${(maxBytes / 1024 / 1024).toFixed(0)} MB.`,
+      };
+    }
     return {
       valid: true,
       fileMeta: {
+        id: driveFileId,
         name: `${driveFileId}.mp4`,
-        size: 1024 * 1024,
+        size: mockSize,
+        sizeBytes: mockSize,
         mimeType: 'video/mp4',
+        durationSec: null,
       },
     };
   }
 
   try {
-    const res = await ctx.drive.files.get({
-      fileId: driveFileId,
-      fields: 'id, name, size, mimeType, parents, trashed, owners',
-      supportsAllDrives: true,
-    });
+    const res = await withDriveRetry(
+      () =>
+        ctx.drive!.files.get({
+          fileId: driveFileId,
+          fields: 'id, name, size, mimeType, parents, trashed, owners, videoMediaMetadata(durationMillis)',
+          supportsAllDrives: true,
+        }),
+      { label: 'files.get.verify' },
+    );
 
     const file = res.data;
     if (!file || !file.id || file.trashed) {
       return { valid: false, error: 'Uploaded video file was not found or is trashed in Drive.' };
     }
 
-    if (!file.parents || !file.parents.includes(expectedFolderId)) {
-      return { valid: false, error: 'File parent directory does not match expected student folder.' };
+    if (expectedFolderId && (!file.parents || !file.parents.includes(expectedFolderId))) {
+      return { valid: false, error: 'File parent directory does not match expected folder.' };
     }
 
     const size = parseInt(file.size ?? '0', 10);
     if (!size || size <= 0) {
       return { valid: false, error: 'Uploaded file is empty.' };
     }
-    if (size > maxSizeBytes) {
+    if (size > maxBytes) {
       return {
         valid: false,
-        error: `Video file exceeds maximum allowed size of ${(maxSizeBytes / 1024 / 1024).toFixed(0)} MB.`,
+        error: `Video file exceeds maximum allowed size of ${(maxBytes / 1024 / 1024).toFixed(0)} MB.`,
       };
     }
 
@@ -241,18 +302,23 @@ export async function verifyUploadedVideoFile(
       return { valid: false, error: 'Unsupported file extension.' };
     }
 
-    if (setViewerPermission) {
-      setViewerPermission(driveFileId).catch((err) => {
+    if (shouldSetViewerPermission && permCallback) {
+      permCallback(driveFileId).catch((err) => {
         logger.warn('[Drive] Failed to grant viewer permission', { err: String(err) });
       });
     }
 
+    const durationSec = parseDurationMillisToSec(file.videoMediaMetadata?.durationMillis);
+
     return {
       valid: true,
       fileMeta: {
+        id: file.id,
         name: file.name || `${driveFileId}.mp4`,
         size,
+        sizeBytes: size,
         mimeType: mime,
+        durationSec,
       },
     };
   } catch (err: any) {

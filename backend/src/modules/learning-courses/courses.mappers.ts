@@ -1,4 +1,22 @@
-import { CourseCardSummary, CourseDetailResponse } from './courses.types';
+import { VideoCacheStatus } from '@prisma/client';
+import {
+  AdminCourseSummary,
+  AdminLessonSummary,
+  CourseCardSummary,
+  CourseDetailResponse,
+  LessonCacheStatus,
+} from './courses.types';
+
+export interface LessonVideoCacheInfo {
+  status: VideoCacheStatus;
+  sizeBytes: bigint | null;
+}
+
+/** Converts byte counts into megabytes rounded to two decimal places. */
+export function computeCacheSizeMb(sizeBytes?: bigint | number | null): number | null {
+  if (sizeBytes === null || sizeBytes === undefined) return null;
+  return Math.round((Number(sizeBytes) / (1024 * 1024)) * 100) / 100;
+}
 
 export function mapCourseCard(c: any, enrollment?: any): CourseCardSummary {
   const totalDurationSec = c.lessons?.reduce((acc: number, l: any) => acc + (l.durationSec || 0), 0) || 0;
@@ -76,5 +94,43 @@ export function mapCourseDetail(course: any, enrollment: any, progressList: any[
       completedAt: enrollment?.completedAt ? new Date(enrollment.completedAt).toISOString() : null,
       progressPercent,
     },
+  };
+}
+
+/** Maps an admin course list row with Drive folder metadata (admin-only). */
+export function mapAdminCourseSummary(
+  c: any,
+  completionCount: number,
+  driveFolderUrl: string | null,
+): AdminCourseSummary {
+  return {
+    ...mapCourseCard(c),
+    driveFolderId: c.driveFolderId ?? null,
+    driveFolderUrl,
+    hasDriveFolder: Boolean(c.driveFolderId),
+    enrollmentCount: c._count?.enrollments ?? 0,
+    completionCount,
+    createdAt: new Date(c.createdAt).toISOString(),
+    updatedAt: new Date(c.updatedAt).toISOString(),
+  };
+}
+
+/**
+ * Strips Lesson.driveFileId (SEC-4) while exposing admin-only video/cache metadata.
+ */
+export function mapAdminLesson<T extends { driveFileId?: string | null; type?: string }>(
+  lesson: T,
+  cacheMap?: Map<string, LessonVideoCacheInfo>,
+): Omit<T, 'driveFileId' | 'videoCache'> & Pick<AdminLessonSummary, 'hasVideo' | 'cacheStatus' | 'cacheSizeMb'> {
+  const { driveFileId, videoCache, ...rest } = lesson as T & { videoCache?: LessonVideoCacheInfo | null };
+  const hasVideo = Boolean(driveFileId);
+  const cache = driveFileId ? (cacheMap?.get(driveFileId) ?? videoCache ?? null) : null;
+  const isVideoWithDrive = lesson.type === 'VIDEO' && hasVideo;
+
+  return {
+    ...rest,
+    hasVideo,
+    cacheStatus: isVideoWithDrive ? ((cache?.status as LessonCacheStatus) || 'UNCACHED') : null,
+    cacheSizeMb: isVideoWithDrive ? computeCacheSizeMb(cache?.sizeBytes) : null,
   };
 }

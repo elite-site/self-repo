@@ -49,7 +49,7 @@ export const MediaInventoryGrid: React.FC<MediaInventoryGridProps> = ({ inventor
 
   return (
     <div>
-      <h2 className="text-base font-display font-bold text-ink mb-3 flex items-center gap-2">
+      <h2 className="font-ui text-headline-sm font-bold text-ink mb-3 flex items-center gap-2">
         <Layers className="w-4 h-4 text-ink-brand" />
         Indexed Cloud Media Inventory
       </h2>

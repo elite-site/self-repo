@@ -61,7 +61,7 @@ export class CoursesRepository {
     return prisma.lesson.createMany({ data: lessons });
   }
 
-  async updateLesson(id: string, data: Prisma.LessonUpdateInput) {
+  async updateLesson(id: string, data: Prisma.LessonUncheckedUpdateInput) {
     return prisma.lesson.update({ where: { id }, data });
   }
 
@@ -258,6 +258,22 @@ export class CoursesRepository {
   async getStudentProgressForLessons(studentId: string, lessonIds: string[]) {
     return prisma.lessonProgress.findMany({
       where: { studentId, lessonId: { in: lessonIds } },
+    });
+  }
+
+  /** Fetches R2 VideoCache status rows for a set of Drive file IDs (admin enrichment). */
+  async findVideoCachesByDriveFileIds(driveFileIds: string[]) {
+    const unique = Array.from(new Set(driveFileIds.filter(Boolean)));
+    if (unique.length === 0 || typeof prisma.videoCache?.findMany !== 'function') {
+      return [];
+    }
+    return prisma.videoCache.findMany({
+      where: { driveFileId: { in: unique } },
+      select: {
+        driveFileId: true,
+        status: true,
+        sizeBytes: true,
+      },
     });
   }
 }

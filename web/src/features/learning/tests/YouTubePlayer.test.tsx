@@ -18,8 +18,8 @@ describe('YouTubePlayer component', () => {
 
     // Controls toolbar buttons
     expect(screen.getByRole('button', { name: /play video/i })).toBeDefined();
-    expect(screen.getByRole('button', { name: /jump back 10 seconds/i })).toBeDefined();
-    expect(screen.getByRole('button', { name: /jump forward 10 seconds/i })).toBeDefined();
+    expect(screen.getByRole('button', { name: /jump back 5 seconds/i })).toBeDefined();
+    expect(screen.getByRole('button', { name: /jump forward 5 seconds/i })).toBeDefined();
     expect(screen.getByRole('button', { name: /playback speed/i })).toBeDefined();
     expect(screen.getByRole('button', { name: /theater mode/i })).toBeDefined();
     expect(screen.getByRole('button', { name: /fullscreen/i })).toBeDefined();

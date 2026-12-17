@@ -325,7 +325,7 @@ export const AdminResourcesPage: React.FC = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search title or subject..."
-              className="input pl-9 pr-3 text-xs sm:text-sm min-h-[40px] w-full"
+              className="input pl-9 pr-3 text-xs sm:text-sm min-h-[44px] w-full"
             />
           </div>
         </div>
@@ -336,7 +336,7 @@ export const AdminResourcesPage: React.FC = () => {
           <select
             value={selectedYear}
             onChange={(e) => setSelectedYear(e.target.value === 'ALL' ? 'ALL' : Number(e.target.value))}
-            className="select text-xs sm:text-sm min-h-[40px] cursor-pointer"
+            className="select text-xs sm:text-sm min-h-[44px] cursor-pointer"
           >
             <option value="ALL">All Years</option>
             <option value="1">1st Year</option>
@@ -352,7 +352,7 @@ export const AdminResourcesPage: React.FC = () => {
           <select
             value={selectedSemester}
             onChange={(e) => setSelectedSemester(e.target.value === 'ALL' ? 'ALL' : Number(e.target.value))}
-            className="select text-xs sm:text-sm min-h-[40px] cursor-pointer"
+            className="select text-xs sm:text-sm min-h-[44px] cursor-pointer"
           >
             <option value="ALL">All Semesters</option>
             {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => (
@@ -404,7 +404,7 @@ export const AdminResourcesPage: React.FC = () => {
       ) : resources.length === 0 ? (
         <div className="surface rounded-xl border border-edge p-12 text-center text-ink-muted">
           <BookOpen className="size-10 mx-auto mb-3 opacity-40 text-brand" />
-          <h3 className="font-display text-base font-semibold text-ink">No resources found</h3>
+          <h3 className="font-ui text-headline-sm font-semibold text-ink">No resources found</h3>
           <p className="text-xs mt-1">Click &ldquo;Add Resource&rdquo; above to upload study materials.</p>
         </div>
       ) : (
@@ -496,7 +496,7 @@ export const AdminResourcesPage: React.FC = () => {
                         </span>
                       </div>
                       <div>
-                        <h3 className="font-display text-base font-bold text-ink leading-snug">{item.title}</h3>
+                        <h3 className="font-ui text-headline-sm font-bold text-ink leading-snug">{item.title}</h3>
                         <p className="mt-0.5 font-mono text-xs text-ink-muted">{item.subject}</p>
                       </div>
                       <div className="text-xs text-ink-secondary">
@@ -565,7 +565,7 @@ export const AdminResourcesPage: React.FC = () => {
               value={formTitle}
               onChange={(e) => setFormTitle(e.target.value)}
               placeholder="e.g. Computer Networks Unit 1 & 2 Lecture Notes"
-              className="input text-sm px-3 py-2 min-h-[40px] w-full"
+              className="input text-sm px-3 py-2 min-h-[44px] w-full"
             />
           </div>
 
@@ -577,7 +577,7 @@ export const AdminResourcesPage: React.FC = () => {
               <select
                 value={formYear}
                 onChange={(e) => handleYearChange(Number(e.target.value))}
-                className="select text-sm px-3 py-2 min-h-[40px] cursor-pointer"
+                className="select text-sm px-3 py-2 min-h-[44px] cursor-pointer"
               >
                 <option value={1}>Year 1</option>
                 <option value={2}>Year 2</option>
@@ -593,7 +593,7 @@ export const AdminResourcesPage: React.FC = () => {
               <select
                 value={formSemester}
                 onChange={(e) => setFormSemester(Number(e.target.value))}
-                className="select text-sm px-3 py-2 min-h-[40px] cursor-pointer"
+                className="select text-sm px-3 py-2 min-h-[44px] cursor-pointer"
               >
                 <option value={(formYear * 2) - 1}>Semester {(formYear * 2) - 1}</option>
                 <option value={formYear * 2}>Semester {formYear * 2}</option>
@@ -612,7 +612,7 @@ export const AdminResourcesPage: React.FC = () => {
                 value={formSubject}
                 onChange={(e) => setFormSubject(e.target.value)}
                 placeholder="e.g. Operating Systems"
-                className="input text-sm px-3 py-2 min-h-[40px] w-full"
+                className="input text-sm px-3 py-2 min-h-[44px] w-full"
               />
             </div>
 
@@ -623,7 +623,7 @@ export const AdminResourcesPage: React.FC = () => {
               <select
                 value={formType}
                 onChange={(e) => setFormType(e.target.value as ResourceType)}
-                className="select text-sm px-3 py-2 min-h-[40px] cursor-pointer"
+                className="select text-sm px-3 py-2 min-h-[44px] cursor-pointer"
               >
                 {RESOURCE_TYPES.map((t) => (
                   <option key={t.value} value={t.value}>{t.label}</option>
@@ -642,7 +642,7 @@ export const AdminResourcesPage: React.FC = () => {
               value={formDriveLink}
               onChange={(e) => setFormDriveLink(e.target.value)}
               placeholder="https://drive.google.com/file/d/... or /folders/..."
-              className="input text-sm px-3 py-2 min-h-[40px] w-full font-mono text-xs"
+              className="input text-sm px-3 py-2 min-h-[44px] w-full font-mono text-xs"
             />
             <p className="text-[11px] text-ink-muted mt-1">
               File or folder link from Google Drive. Ensure file sharing permissions match your cohort.

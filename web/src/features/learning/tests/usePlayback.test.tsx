@@ -12,13 +12,22 @@ vi.mock('../api', () => ({
 }));
 
 describe('usePlayback hook', () => {
+  const originalSendBeacon = navigator.sendBeacon;
+
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useFakeTimers();
+    sessionStorage.clear();
+    localStorage.clear();
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    Object.defineProperty(navigator, 'sendBeacon', {
+      value: originalSendBeacon,
+      configurable: true,
+      writable: true,
+    });
   });
 
   it('initializes in IDLE when no lessonId provided', () => {
@@ -61,7 +70,7 @@ describe('usePlayback hook', () => {
     expect(result.current.url).toBe('https://r2.example.com/polled.mp4');
   });
 
-  it('performs periodic 60s heartbeat while READY', async () => {
+  it('performs periodic 60s heartbeat while READY with per-tab clientTabId', async () => {
     vi.mocked(learningApi.getPlayback).mockResolvedValueOnce({
       status: 'READY',
       url: 'https://r2.example.com/stream-1.mp4',
@@ -80,6 +89,9 @@ describe('usePlayback hook', () => {
       await Promise.resolve();
     });
 
+    const tabId = sessionStorage.getItem('elite_playback_tab_id');
+    expect(tabId).toBeTruthy();
+    expect(learningApi.getPlayback).toHaveBeenCalledWith('lesson-hb', tabId);
     expect(result.current.status).toBe('READY');
     expect(result.current.url).toBe('https://r2.example.com/stream-1.mp4');
 
@@ -89,11 +101,11 @@ describe('usePlayback hook', () => {
       await Promise.resolve();
     });
 
-    expect(learningApi.heartbeatPlayback).toHaveBeenCalledWith('lesson-hb');
+    expect(learningApi.heartbeatPlayback).toHaveBeenCalledWith('lesson-hb', tabId);
     expect(result.current.url).toBe('https://r2.example.com/stream-refreshed.mp4');
   });
 
-  it('releases playback lease on unmount and triggers sendBeacon on pagehide', async () => {
+  it('triggers sendBeacon with clientTabId on pagehide and deduplicates unmount release', async () => {
     const sendBeaconMock = vi.fn().mockReturnValue(true);
     Object.defineProperty(navigator, 'sendBeacon', {
       value: sendBeaconMock,
@@ -114,18 +126,52 @@ describe('usePlayback hook', () => {
       await Promise.resolve();
     });
 
+    const tabId = sessionStorage.getItem('elite_playback_tab_id')!;
+    expect(tabId).toBeTruthy();
+
     // Fire pagehide
     act(() => {
       window.dispatchEvent(new Event('pagehide'));
     });
 
-    expect(sendBeaconMock).toHaveBeenCalledWith(
-      expect.stringContaining('/student/learning/lessons/lesson-rel/playback/release'),
-    );
+    expect(sendBeaconMock).toHaveBeenCalledTimes(1);
+    const beaconUrl = sendBeaconMock.mock.calls[0][0] as string;
+    expect(beaconUrl).toContain('/student/learning/lessons/lesson-rel/playback/release');
+    expect(beaconUrl).toContain(`clientTabId=${encodeURIComponent(tabId)}`);
 
-    // Unmount
+    // Unmount after pagehide should be deduplicated (no duplicate DELETE)
     unmount();
 
-    expect(learningApi.releasePlayback).toHaveBeenCalledWith('lesson-rel');
+    expect(learningApi.releasePlayback).not.toHaveBeenCalled();
+  });
+
+  it('releases playback lease with clientTabId on normal unmount without pagehide', async () => {
+    const sendBeaconMock = vi.fn().mockReturnValue(true);
+    Object.defineProperty(navigator, 'sendBeacon', {
+      value: sendBeaconMock,
+      configurable: true,
+      writable: true,
+    });
+
+    vi.mocked(learningApi.getPlayback).mockResolvedValueOnce({
+      status: 'READY',
+      url: 'https://r2.example.com/unmount-test.mp4',
+      expiresAt: new Date(Date.now() + 300_000).toISOString(),
+      leaseId: 'lease-unmount',
+    });
+
+    const { unmount } = renderHook(() => usePlayback('lesson-rel-unmount'));
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    const tabId = sessionStorage.getItem('elite_playback_tab_id')!;
+    expect(tabId).toBeTruthy();
+
+    unmount();
+
+    expect(sendBeaconMock).not.toHaveBeenCalled();
+    expect(learningApi.releasePlayback).toHaveBeenCalledWith('lesson-rel-unmount', tabId);
   });
 });

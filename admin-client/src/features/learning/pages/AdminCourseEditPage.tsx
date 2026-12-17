@@ -1,6 +1,19 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Users, Edit3, Calendar, Sparkles } from 'lucide-react';
+import {
+  ArrowLeft,
+  Users,
+  Edit3,
+  Calendar,
+  Sparkles,
+  FolderOpen,
+  ExternalLink,
+  Zap,
+  Link2,
+  Loader2,
+  AlertCircle,
+  CheckCircle2,
+} from 'lucide-react';
 import {
   useAdminCourseDetailQuery,
   useAddLessonMutation,
@@ -8,14 +21,20 @@ import {
   useUpdateLessonMutation,
   useDeleteLessonMutation,
   useReorderLessonsMutation,
+  usePrewarmLessonVideoMutation,
 } from '../hooks/useAdminLessons';
-import { useUpdateCourseMutation } from '../hooks/useAdminCourses';
+import {
+  useUpdateCourseMutation,
+  useBindCourseDriveFolderMutation,
+  usePrewarmCourseVideosMutation,
+} from '../hooks/useAdminCourses';
 import { useSaveQuizMutation } from '../hooks/useAdminQuiz';
 import { CourseFormModal } from '../components/CourseFormModal';
 import { LessonListEditor } from '../components/LessonListEditor';
 import { AssignModal } from '../components/AssignModal';
 import { InlineQuizBuilder } from '../components/InlineQuizBuilder';
-import { AdminLessonItem } from '../types';
+import { DriveFolderImportModal } from '../components/DriveFolderImportModal';
+import { AdminLessonItem, CoursePrewarmResult } from '../types';
 import { BentoCard, CountUpNumber, KineticHeading, MorphAccordion } from '@/shared/motion';
 
 export const AdminCourseEditPage: React.FC = () => {
@@ -24,10 +43,23 @@ export const AdminCourseEditPage: React.FC = () => {
   const navigate = useNavigate();
   const [courseModalOpen, setCourseModalOpen] = useState(false);
   const [assignModalOpen, setAssignModalOpen] = useState(false);
+  const [driveBrowserOpen, setDriveBrowserOpen] = useState(false);
   const [quizLesson, setQuizLesson] = useState<AdminLessonItem | null>(null);
+
+  // Course Drive Folder controls
+  const [showLinkInput, setShowLinkInput] = useState(false);
+  const [folderUrlInput, setFolderUrlInput] = useState('');
+  const [folderError, setFolderError] = useState<string | null>(null);
+  const [prewarmResult, setPrewarmResult] = useState<CoursePrewarmResult | null>(null);
+  const [prewarmError, setPrewarmError] = useState<string | null>(null);
+  const [prewarmingLessonId, setPrewarmingLessonId] = useState<string | null>(null);
 
   const { data: course, isLoading } = useAdminCourseDetailQuery(courseId);
   const updateCourseMutation = useUpdateCourseMutation();
+  const bindDriveFolderMutation = useBindCourseDriveFolderMutation(courseId);
+  const prewarmCourseMutation = usePrewarmCourseVideosMutation(courseId);
+  const prewarmLessonMutation = usePrewarmLessonVideoMutation(courseId);
+
   const addLessonMutation = useAddLessonMutation(courseId);
   const bulkAddLessonsMutation = useBulkAddLessonsMutation(courseId);
   const updateLessonMutation = useUpdateLessonMutation(courseId);
@@ -41,6 +73,55 @@ export const AdminCourseEditPage: React.FC = () => {
 
   const isOverdue = course.dueAt && new Date(course.dueAt) < new Date();
   const lessonCount = course.lessons?.length ?? course.lessonCount ?? 0;
+  const hasDriveFolder = Boolean(course.hasDriveFolder || course.driveFolderId);
+  const driveVideoCount = (course.lessons ?? []).filter((l) => l.type === 'VIDEO' && l.hasVideo).length;
+
+  const handleCreateFolder = async () => {
+    setFolderError(null);
+    try {
+      await bindDriveFolderMutation.mutateAsync({});
+      setShowLinkInput(false);
+      setFolderUrlInput('');
+    } catch (err: any) {
+      setFolderError(err?.message || 'Failed to create course Google Drive folder.');
+    }
+  };
+
+  const handleLinkExistingFolder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!folderUrlInput.trim()) return;
+    setFolderError(null);
+    try {
+      await bindDriveFolderMutation.mutateAsync({ driveFolderUrl: folderUrlInput.trim() });
+      setShowLinkInput(false);
+      setFolderUrlInput('');
+    } catch (err: any) {
+      setFolderError(err?.message || 'Failed to link Google Drive folder.');
+    }
+  };
+
+  const handlePrewarmAll = async () => {
+    setPrewarmError(null);
+    setPrewarmResult(null);
+    try {
+      const res = await prewarmCourseMutation.mutateAsync({ limit: 50 });
+      setPrewarmResult(res);
+    } catch (err: any) {
+      setPrewarmError(err?.message || 'Failed to pre-warm course videos to R2.');
+    }
+  };
+
+  const handlePrewarmSingleLesson = async (lessonId: string) => {
+    setPrewarmError(null);
+    setPrewarmingLessonId(lessonId);
+    try {
+      await prewarmLessonMutation.mutateAsync(lessonId);
+    } catch (err: any) {
+      setPrewarmError(err?.message || 'Failed to pre-warm lesson video.');
+    } finally {
+      setPrewarmingLessonId(null);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -107,6 +188,158 @@ export const AdminCourseEditPage: React.FC = () => {
           </span>
         </BentoCard>
       </div>
+
+      {/* Course Drive Folder Vault Bar */}
+      <BentoCard className="p-4 space-y-3" hoverLift={false}>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="space-y-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-brand">
+                DRIVE LECTURE VAULT
+              </span>
+              {hasDriveFolder ? (
+                <span className="badge badge-approved">Folder Connected</span>
+              ) : (
+                <span className="badge badge-draft">Not Linked</span>
+              )}
+              {course.driveFolderId && (
+                <span className="font-mono text-[11px] text-ink-muted truncate">
+                  ID: {course.driveFolderId}
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-ink-secondary">
+              {hasDriveFolder
+                ? `Dedicated Google Drive folder for ${course.slug} lecture videos (${driveVideoCount} linked in syllabus).`
+                : `Create a Courses/${course.slug} folder in Google Drive or link an existing shared folder.`}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {hasDriveFolder ? (
+              <>
+                {course.driveFolderUrl && (
+                  <a
+                    href={course.driveFolderUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-secondary min-h-[44px] px-3 text-xs inline-flex items-center gap-1.5"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                    Open in Drive
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setDriveBrowserOpen(true)}
+                  className="btn btn-secondary min-h-[44px] px-3 text-xs inline-flex items-center gap-1.5"
+                >
+                  <FolderOpen className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
+                  Browse Drive Folder
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handlePrewarmAll()}
+                  disabled={prewarmCourseMutation.isPending || driveVideoCount === 0}
+                  className="btn btn-primary min-h-[44px] px-3 text-xs inline-flex items-center gap-1.5"
+                >
+                  {prewarmCourseMutation.isPending ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Zap className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
+                  Pre-warm All Videos to R2
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowLinkInput((prev) => !prev);
+                    setFolderError(null);
+                  }}
+                  className="btn btn-ghost min-h-[44px] px-3 text-xs inline-flex items-center gap-1.5"
+                >
+                  <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  {showLinkInput ? 'Hide Link' : 'Change Folder'}
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void handleCreateFolder()}
+                  disabled={bindDriveFolderMutation.isPending}
+                  className="btn btn-primary min-h-[44px] px-3.5 text-xs inline-flex items-center gap-1.5"
+                >
+                  {bindDriveFolderMutation.isPending ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
+                  Create / Link Folder
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowLinkInput((prev) => !prev);
+                    setFolderError(null);
+                  }}
+                  className="btn btn-secondary min-h-[44px] px-3.5 text-xs inline-flex items-center gap-1.5"
+                >
+                  <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  Link Existing URL
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+
+        {showLinkInput && (
+          <form
+            onSubmit={(e) => void handleLinkExistingFolder(e)}
+            className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-edge"
+          >
+            <input
+              type="text"
+              value={folderUrlInput}
+              onChange={(e) => {
+                setFolderUrlInput(e.target.value);
+                setFolderError(null);
+              }}
+              placeholder="Paste shared Google Drive folder URL or ID..."
+              className="input text-xs font-mono flex-1 min-h-[44px]"
+              aria-label="Google Drive Folder URL or ID"
+            />
+            <button
+              type="submit"
+              disabled={bindDriveFolderMutation.isPending || !folderUrlInput.trim()}
+              className="btn btn-primary min-h-[44px] px-4 text-xs inline-flex items-center gap-1.5 shrink-0"
+            >
+              {bindDriveFolderMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              Bind Folder
+            </button>
+          </form>
+        )}
+
+        {(folderError || prewarmError) && (
+          <div
+            role="alert"
+            className="p-2.5 rounded-lg bg-status-bg-rejected border border-status-rejected/25 flex items-center gap-2 text-xs text-status-rejected"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{folderError || prewarmError}</span>
+          </div>
+        )}
+
+        {prewarmResult && (
+          <div className="p-2.5 rounded-lg bg-status-bg-approved border border-status-approved/25 flex flex-wrap items-center gap-2 text-xs text-status-approved font-mono tabular-nums">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>
+              Pre-warm queued for {prewarmResult.totalTargeted} lesson(s): {prewarmResult.readyCount} ready,{' '}
+              {prewarmResult.preparingCount} preparing, {prewarmResult.skippedCount} skipped.
+            </span>
+          </div>
+        )}
+      </BentoCard>
 
       <MorphAccordion
         title="Course Overview & Syllabus Metadata"
@@ -178,18 +411,30 @@ export const AdminCourseEditPage: React.FC = () => {
       ) : (
         <MorphAccordion
           title="Curriculum Modules & Lessons"
-          subtitle="Reorder sequence, attach YouTube playlists, or open inline quiz builder"
+          subtitle="Reorder sequence, upload Drive lectures, import playlists, or open inline quiz builder"
           badge={<span className="badge badge-approved font-mono text-[10px]">{lessonCount} items</span>}
           defaultOpen
         >
           <LessonListEditor
+            courseId={course.id}
+            hasDriveFolder={hasDriveFolder}
             lessons={course.lessons ?? []}
             onReorder={(ids) => reorderLessonsMutation.mutate(ids)}
-            onAddLesson={(data) => addLessonMutation.mutate(data)}
-            onBulkAddLessons={async (lessons) => { await bulkAddLessonsMutation.mutateAsync(lessons); }}
-            onEditLesson={(id, data) => updateLessonMutation.mutate({ lessonId: id, data })}
-            onDeleteLesson={(id) => deleteLessonMutation.mutate(id)}
+            onAddLesson={async (data) => {
+              await addLessonMutation.mutateAsync(data);
+            }}
+            onBulkAddLessons={async (lessons) => {
+              await bulkAddLessonsMutation.mutateAsync(lessons);
+            }}
+            onEditLesson={async (id, data) => {
+              await updateLessonMutation.mutateAsync({ lessonId: id, data });
+            }}
+            onDeleteLesson={async (id) => {
+              await deleteLessonMutation.mutateAsync(id);
+            }}
             onOpenQuizBuilder={(lesson) => setQuizLesson(lesson)}
+            onPrewarmLesson={handlePrewarmSingleLesson}
+            prewarmingLessonId={prewarmingLessonId}
           />
         </MorphAccordion>
       )}
@@ -202,6 +447,16 @@ export const AdminCourseEditPage: React.FC = () => {
         isSubmitting={updateCourseMutation.isPending}
       />
       <AssignModal open={assignModalOpen} onClose={() => setAssignModalOpen(false)} courseId={course.id} courseTitle={course.title} />
+      <DriveFolderImportModal
+        open={driveBrowserOpen}
+        onClose={() => setDriveBrowserOpen(false)}
+        courseId={course.id}
+        existingLessonCount={lessonCount}
+        onImport={async (importedLessons) => {
+          await bulkAddLessonsMutation.mutateAsync(importedLessons);
+        }}
+        isImporting={bulkAddLessonsMutation.isPending}
+      />
     </div>
   );
 };

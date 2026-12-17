@@ -340,14 +340,34 @@ describe('Playback & Leases (learning-progress)', () => {
       // Both leases link to same cacheId but have distinct studentIds
       expect(mockPrisma.videoLease.upsert).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { studentId_lessonId: { studentId: student1.studentId, lessonId: 'lesson_shared' } },
-          create: expect.objectContaining({ cacheId: readyCache.id, studentId: student1.studentId }),
+          where: {
+            studentId_lessonId_clientTabId: {
+              studentId: student1.studentId,
+              lessonId: 'lesson_shared',
+              clientTabId: 'default',
+            },
+          },
+          create: expect.objectContaining({
+            cacheId: readyCache.id,
+            studentId: student1.studentId,
+            clientTabId: 'default',
+          }),
         }),
       );
       expect(mockPrisma.videoLease.upsert).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { studentId_lessonId: { studentId: student2.studentId, lessonId: 'lesson_shared' } },
-          create: expect.objectContaining({ cacheId: readyCache.id, studentId: student2.studentId }),
+          where: {
+            studentId_lessonId_clientTabId: {
+              studentId: student2.studentId,
+              lessonId: 'lesson_shared',
+              clientTabId: 'default',
+            },
+          },
+          create: expect.objectContaining({
+            cacheId: readyCache.id,
+            studentId: student2.studentId,
+            clientTabId: 'default',
+          }),
         }),
       );
     });
@@ -431,6 +451,7 @@ describe('Playback & Leases (learning-progress)', () => {
         where: {
           studentId: student1.studentId,
           lessonId: 'lesson_1',
+          clientTabId: 'default',
         },
       });
     });
@@ -449,6 +470,7 @@ describe('Playback & Leases (learning-progress)', () => {
         where: {
           studentId: student1.studentId,
           lessonId: 'lesson_1',
+          clientTabId: 'default',
         },
       });
     });

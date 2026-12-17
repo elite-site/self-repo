@@ -224,3 +224,20 @@ a {
 *::-webkit-scrollbar-thumb:hover {
   background-color: var(--text-muted);
 }
+
+/* ── Unified theme transition ────────────────────────────────────────────────
+   Prevent staggered per-card CSS color transitions and per-element viewTransitionName
+   layers during a theme flip so every card, surface, border, and text node
+   transitions together as a single compositor pass. */
+html[data-theme-transitioning] *,
+html[data-theme-transitioning] *::before,
+html[data-theme-transitioning] *::after {
+  transition: none !important;
+  view-transition-name: none !important;
+}
+
+html[data-theme-transitioning]::view-transition-old(root),
+html[data-theme-transitioning]::view-transition-new(root) {
+  animation-duration: 220ms;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}

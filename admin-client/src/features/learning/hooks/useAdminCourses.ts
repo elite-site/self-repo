@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { learningAdminApi } from '../api';
-import { AdminCourseItem } from '../types';
+import { AdminCourseItem, CourseDriveFolderPayload } from '../types';
 
 export const ADMIN_COURSES_KEY = ['admin-courses'];
 
@@ -19,7 +19,8 @@ export function useAdminCoursesQuery(params?: {
 export function useCreateCourseMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: Partial<AdminCourseItem>) => learningAdminApi.createCourse(data),
+    mutationFn: (data: Partial<AdminCourseItem> & { createDriveFolder?: boolean; driveFolderUrl?: string | null }) =>
+      learningAdminApi.createCourse(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ADMIN_COURSES_KEY });
     },
@@ -29,8 +30,13 @@ export function useCreateCourseMutation() {
 export function useUpdateCourseMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<AdminCourseItem> }) =>
-      learningAdminApi.updateCourse(id, data),
+    mutationFn: ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: Partial<AdminCourseItem> & { driveFolderUrl?: string | null };
+    }) => learningAdminApi.updateCourse(id, data),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ADMIN_COURSES_KEY });
       queryClient.invalidateQueries({ queryKey: ['admin-course', variables.id] });
@@ -44,6 +50,30 @@ export function useDeleteCourseMutation() {
     mutationFn: (id: string) => learningAdminApi.deleteCourse(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ADMIN_COURSES_KEY });
+    },
+  });
+}
+
+export function useBindCourseDriveFolderMutation(courseId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload?: CourseDriveFolderPayload | string) =>
+      learningAdminApi.createCourseDriveFolder(courseId, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-course', courseId] });
+      queryClient.invalidateQueries({ queryKey: ['admin-course-drive-videos', courseId] });
+      queryClient.invalidateQueries({ queryKey: ADMIN_COURSES_KEY });
+    },
+  });
+}
+
+export function usePrewarmCourseVideosMutation(courseId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params?: { lessonIds?: string[]; limit?: number }) =>
+      learningAdminApi.prewarmCourseVideos(courseId, params?.lessonIds, params?.limit),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-course', courseId] });
     },
   });
 }

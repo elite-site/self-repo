@@ -1,3 +1,11 @@
+export interface DriveStorageQuota {
+  limitBytes: number;
+  usageBytes: number;
+  usageInDriveBytes: number;
+  availableBytes?: number;
+  usageInDriveTrashBytes?: number;
+}
+
 export interface StorageStatsResponse {
   drive: {
     status: string;
@@ -11,6 +19,7 @@ export interface StorageStatsResponse {
       folderId: string;
       updatedAt: string;
     }>;
+    quota?: DriveStorageQuota | null;
   };
   inventory: {
     totalFiles: number;
@@ -22,13 +31,26 @@ export interface StorageStatsResponse {
     profilePhotos: number;
   };
   system: {
-    uptimeSeconds: number;
+    uptimeSeconds?: number;
+    uptimeSec?: number;
     memoryUsedMb: number;
-    database: string;
+    database?: string;
+    nodeVersion?: string;
   };
 }
 
 export type VideoCacheStatus = 'READY' | 'COPYING' | 'FAILED';
+
+export interface VideoCacheLessonSummary {
+  id: string;
+  title: string;
+  courseId: string;
+  course: {
+    id: string;
+    title: string;
+    slug: string;
+  } | null;
+}
 
 export interface VideoCacheEntry {
   id: string;
@@ -38,6 +60,7 @@ export interface VideoCacheEntry {
   activeLeaseCount: number;
   failReason: string | null;
   createdAt: string;
+  lessons?: VideoCacheLessonSummary[];
 }
 
 export interface VideoCacheResponse {
@@ -58,4 +81,15 @@ export interface VideoCacheResponse {
     total: number;
     totalPages: number;
   };
+}
+
+export interface EvictVideoCacheResponse {
+  success: boolean;
+  id: string;
+  freedBytes: string;
+}
+
+export interface PrewarmLessonResponse {
+  lessonId: string;
+  status: 'READY' | 'PREPARING' | 'SKIPPED';
 }

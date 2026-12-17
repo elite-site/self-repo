@@ -8,6 +8,7 @@ import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { MOTION_SPRINGS, transitionReduced } from '@/shared/lib/motion';
 import { cn } from '@/shared/lib/cn';
+import { prefetchRoute } from '@/shared/utils/prefetch';
 import { requiresEnrollment } from '../lib/courseMode';
 
 export interface CourseCardProps {
@@ -53,6 +54,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({
         className,
       )}
       onClick={onClick}
+      onMouseEnter={() => prefetchRoute(coursePath)}
     >
       <div
         style={{ viewTransitionName: `course-cover-${courseKey}` }}
@@ -102,7 +104,11 @@ export const CourseCard: React.FC<CourseCardProps> = ({
         </div>
 
         <h3 className="line-clamp-2 font-heading text-base font-semibold leading-snug text-ink">
-          <Link to={coursePath} className="focus:outline-none">
+          <Link
+            to={coursePath}
+            onFocus={() => prefetchRoute(coursePath)}
+            className="focus:outline-none"
+          >
             <span className="absolute inset-0" aria-hidden="true" />
             {course.title}
           </Link>

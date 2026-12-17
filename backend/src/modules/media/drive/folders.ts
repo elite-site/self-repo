@@ -3,7 +3,18 @@ import path from 'path';
 import { env } from '../../../config/env';
 import { logger } from '../../../utils/logger';
 import { mediaRepo } from '../index';
+import { withDriveRetry } from './retry';
 import { DriveContext, StudentFolderMeta } from './types';
+
+export function sanitizeCourseKey(courseKey: string): string {
+  const cleaned = String(courseKey || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9._-]+/g, '-')
+    .replace(/\.{2,}/g, '.')
+    .replace(/^[-.]+|[-.]+$/g, '')
+    .slice(0, 120);
+  return cleaned || 'course';
+}
 
 export async function getOrCreateDriveFolder(
   ctx: DriveContext,
@@ -35,13 +46,17 @@ export async function getOrCreateDriveFolder(
   }
 
   const query = `mimeType = 'application/vnd.google-apps.folder' and name = '${name.replace(/'/g, "\\'")}' and '${parentId}' in parents and trashed = false`;
-  const res = await ctx.drive.files.list({
-    q: query,
-    fields: 'files(id, name)',
-    spaces: 'drive',
-    supportsAllDrives: true,
-    includeItemsFromAllDrives: true,
-  });
+  const res = await withDriveRetry(
+    () =>
+      ctx.drive!.files.list({
+        q: query,
+        fields: 'files(id, name)',
+        spaces: 'drive',
+        supportsAllDrives: true,
+        includeItemsFromAllDrives: true,
+      }),
+    { label: 'files.list.folder' },
+  );
 
   if (res.data.files && res.data.files.length > 0) {
     const folderId = res.data.files[0].id!;
@@ -56,15 +71,19 @@ export async function getOrCreateDriveFolder(
     return folderId;
   }
 
-  const created = await ctx.drive.files.create({
-    requestBody: {
-      name,
-      mimeType: 'application/vnd.google-apps.folder',
-      parents: [parentId],
-    },
-    supportsAllDrives: true,
-    fields: 'id',
-  });
+  const created = await withDriveRetry(
+    () =>
+      ctx.drive!.files.create({
+        requestBody: {
+          name,
+          mimeType: 'application/vnd.google-apps.folder',
+          parents: [parentId],
+        },
+        supportsAllDrives: true,
+        fields: 'id',
+      }),
+    { label: 'files.create.folder' },
+  );
 
   const folderId = created.data.id!;
   ctx.folderMemoryCache.set(memoryKey, folderId);
@@ -94,6 +113,22 @@ export async function resolveStudentFolder(
   }
 
   const folderId = await resolveFolderPath(ctx, relativePath, env.GOOGLE_DRIVE_ROOT_FOLDER_ID, setViewerPermission);
+  return { folderId, relativePath };
+}
+
+export async function resolveCourseFolder(
+  ctx: DriveContext,
+  courseKey: string,
+  setViewerPermission?: (id: string) => Promise<boolean>,
+): Promise<{ folderId: string; relativePath: string }> {
+  const safeCourseKey = sanitizeCourseKey(courseKey);
+  const relativePath = `Courses/${safeCourseKey}`;
+  const folderId = await resolveFolderPath(
+    ctx,
+    relativePath,
+    env.GOOGLE_DRIVE_ROOT_FOLDER_ID,
+    setViewerPermission,
+  );
   return { folderId, relativePath };
 }
 

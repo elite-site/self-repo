@@ -12,6 +12,18 @@ export type LessonWithCourse = Lesson & {
   quiz: Pick<Quiz, 'id' | 'dueAt'> | null;
 };
 
+export interface PlaybackLeaseRequestPayload {
+  clientTabId?: string;
+}
+
+export interface PlaybackHeartbeatPayload {
+  clientTabId?: string;
+}
+
+export interface PlaybackReleasePayload {
+  clientTabId?: string;
+}
+
 export type LessonPlaybackResponse =
   | {
       status: 'PREPARING';
@@ -22,15 +34,24 @@ export type LessonPlaybackResponse =
       url: string;
       expiresAt: string;
       leaseId: string;
+      clientTabId?: string;
     };
 
 export interface PlaybackHeartbeatResponse {
   url: string;
   expiresAt: string;
+  leaseId?: string;
+  clientTabId?: string;
 }
 
 export interface PlaybackReleaseResponse {
   released: boolean;
+}
+
+export type PrewarmStatus = 'READY' | 'PREPARING' | 'SKIPPED';
+
+export interface PrewarmLessonResponse {
+  status: PrewarmStatus;
 }
 
 export interface LessonDetailResponse {

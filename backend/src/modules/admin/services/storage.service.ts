@@ -13,6 +13,17 @@ export async function getStorageInfo() {
     inventory.achievementProofs +
     inventory.profilePhotos;
 
+  let quota: Awaited<ReturnType<typeof driveService.getStorageQuota>> = null;
+  if (typeof driveService.getStorageQuota === 'function') {
+    try {
+      quota = await driveService.getStorageQuota();
+    } catch (err) {
+      logger.warn('Failed to fetch Google Drive storage quota', {
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
   const mem = process.memoryUsage();
   const memoryUsedMb = Math.round(mem.rss / (1024 * 1024));
 
@@ -24,6 +35,7 @@ export async function getStorageInfo() {
       rootFolder: 'ELITE_PORTAL_ROOT',
       cacheEntriesCount: inventory.cacheCount,
       recentCache: inventory.cacheEntries,
+      quota,
     },
     inventory: {
       totalFiles,

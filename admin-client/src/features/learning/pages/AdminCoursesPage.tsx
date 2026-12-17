@@ -146,7 +146,7 @@ export const AdminCoursesPage: React.FC = () => {
               </div>
               <h2 className="text-base font-bold text-ink">Self-Paced Engineering Modules</h2>
               <p className="text-xs text-ink-secondary mt-1 leading-relaxed">
-                Courses support embedded YouTube playlists, lesson completion tracking, and automated certification quizzes.
+                Courses support direct Google Drive video streaming, YouTube playlists, lesson completion tracking, and automated quizzes.
               </p>
               <div className="mt-4 pt-3 border-t border-brand/20 grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
@@ -233,7 +233,7 @@ export const AdminCoursesPage: React.FC = () => {
                             {statusBadge(course.status)}
                           </div>
                           <div>
-                            <h3 className="font-display text-base font-bold text-ink leading-snug">
+                            <h3 className="font-ui text-base font-bold text-ink leading-snug">
                               {course.title || 'Untitled Course'}
                             </h3>
                             <p className="mt-1 font-mono text-[11px] text-ink-muted truncate">

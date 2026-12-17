@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const client = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
+  delete: vi.fn(),
 }));
 
 vi.mock('@/shared/api', () => ({ apiClient: client }));
@@ -12,6 +13,7 @@ import { storageApi } from './index';
 beforeEach(() => {
   client.get.mockReset();
   client.post.mockReset();
+  client.delete.mockReset();
 });
 
 describe('storageApi', () => {
@@ -68,5 +70,21 @@ describe('storageApi', () => {
     const result = await storageApi.purgeIdleVideoCache();
     expect(result).toEqual({ success: true, evictedCount: 2, freedBytes: '1048576' });
     expect(client.post).toHaveBeenCalledWith('/admin/api/video-cache/purge-idle');
+  });
+
+  it('evicts a single video cache entry via DELETE /admin/api/video-cache/:id', async () => {
+    client.delete.mockResolvedValue({ data: { success: true, id: 'vc-1', freedBytes: '2048' } });
+
+    const result = await storageApi.evictVideoCacheEntry('vc-1');
+    expect(result).toEqual({ success: true, id: 'vc-1', freedBytes: '2048' });
+    expect(client.delete).toHaveBeenCalledWith('/admin/api/video-cache/vc-1');
+  });
+
+  it('prewarms a lesson via POST /admin/api/video-cache/prewarm', async () => {
+    client.post.mockResolvedValue({ data: { lessonId: 'lesson-9', status: 'PREPARING' } });
+
+    const result = await storageApi.prewarmLesson('lesson-9');
+    expect(result).toEqual({ lessonId: 'lesson-9', status: 'PREPARING' });
+    expect(client.post).toHaveBeenCalledWith('/admin/api/video-cache/prewarm', { lessonId: 'lesson-9' });
   });
 });

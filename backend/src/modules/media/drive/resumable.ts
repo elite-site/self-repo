@@ -2,8 +2,21 @@ import fs from 'fs';
 import path from 'path';
 import https from 'https';
 import { Readable } from 'stream';
+import { pipeline } from 'stream/promises';
 import { logger } from '../../../utils/logger';
+import { withDriveRetry } from './retry';
 import { DriveContext } from './types';
+
+export interface ResumableUploadSessionOptions {
+  clientOrigin?: string;
+  replaceExisting?: boolean;
+}
+
+export interface StreamUploadMockMeta {
+  relativePath?: string;
+  folderId?: string;
+  fileName: string;
+}
 
 export async function createResumableUploadSession(
   ctx: DriveContext,
@@ -11,9 +24,20 @@ export async function createResumableUploadSession(
   mimeType: string,
   fileSize: number,
   parentFolderId: string,
-  clientOrigin?: string,
+  clientOriginOrOptions?: string | ResumableUploadSessionOptions,
 ): Promise<string | null> {
   if (ctx.isMock || !ctx.drive) return null;
+
+  const clientOrigin =
+    typeof clientOriginOrOptions === 'string'
+      ? clientOriginOrOptions
+      : clientOriginOrOptions?.clientOrigin;
+  // Preserve student overwrite semantics by default for legacy string calls;
+  // object callers (e.g. course lecture uploads) opt in explicitly.
+  const replaceExisting =
+    typeof clientOriginOrOptions === 'object' && clientOriginOrOptions !== null
+      ? Boolean(clientOriginOrOptions.replaceExisting)
+      : true;
 
   let accessToken: string;
   try {
@@ -33,18 +57,26 @@ export async function createResumableUploadSession(
     return null;
   }
 
-  if (ctx.drive) {
+  if (ctx.drive && replaceExisting && parentFolderId) {
     try {
-      const existing = await ctx.drive.files.list({
-        q: `'${parentFolderId}' in parents and name = '${fileName.replace(/'/g, "\\'")}' and trashed = false`,
-        fields: 'files(id, name)',
-        supportsAllDrives: true,
-        pageSize: 10,
-      });
+      const existing = await withDriveRetry(
+        () =>
+          ctx.drive!.files.list({
+            q: `'${parentFolderId.replace(/'/g, "\\'")}' in parents and name = '${fileName.replace(/'/g, "\\'")}' and trashed = false`,
+            fields: 'files(id, name)',
+            supportsAllDrives: true,
+            includeItemsFromAllDrives: true,
+            pageSize: 10,
+          }),
+        { label: 'files.list.resumableCleanup' },
+      );
       if (existing.data.files && existing.data.files.length > 0) {
         for (const f of existing.data.files) {
           if (f.id) {
-            await ctx.drive.files.delete({ fileId: f.id, supportsAllDrives: true }).catch((err) => {
+            await withDriveRetry(
+              () => ctx.drive!.files.delete({ fileId: f.id!, supportsAllDrives: true }),
+              { label: 'files.delete.resumableCleanup' },
+            ).catch((err) => {
               logger.warn('[Drive] Failed to delete a partial upload', { err: String(err) });
             });
           }
@@ -69,15 +101,29 @@ export async function createResumableUploadSession(
     headers['Origin'] = clientOrigin;
   }
 
-  const resp = await fetch(initUrl, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      name: fileName,
-      parents: [parentFolderId],
-      copyRequiresWriterPermission: false,
-    }),
-  });
+  const resp = await withDriveRetry(
+    async () => {
+      const r = await fetch(initUrl, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          name: fileName,
+          ...(parentFolderId ? { parents: [parentFolderId] } : {}),
+          copyRequiresWriterPermission: false,
+        }),
+      });
+      if (!r.ok && [429, 500, 502, 503].includes(r.status)) {
+        const body = await r.text().catch(() => '');
+        const err = new Error(
+          `[Drive] Resumable session init failed (${r.status}): ${body.slice(0, 200)}`,
+        ) as Error & { status?: number };
+        err.status = r.status;
+        throw err;
+      }
+      return r;
+    },
+    { label: 'resumable.init' },
+  );
 
   if (!resp.ok) {
     const body = await resp.text().catch(() => '');
@@ -101,21 +147,24 @@ export async function streamUploadToDrive(
   contentLength: number,
   inputStream: Readable,
   setViewerPermission?: (id: string) => Promise<boolean>,
-  mockMeta?: { relativePath: string; fileName: string },
+  mockMeta?: StreamUploadMockMeta,
 ): Promise<string> {
   if (!sessionUrl || ctx.isMock) {
-    const chunks: Buffer[] = [];
-    for await (const chunk of inputStream) {
-      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-    }
-    const buffer = Buffer.concat(chunks);
-
-    const relPath = mockMeta?.relativePath ?? 'stream-uploads';
+    const fallbackFolder = mockMeta?.folderId
+      ? path.join('Courses', mockMeta.folderId.replace(/[^a-zA-Z0-9._-]/g, '_'))
+      : 'stream-uploads';
+    const relPath = mockMeta?.relativePath ?? fallbackFolder;
     const fileName = mockMeta?.fileName ?? `video_${Date.now()}.mp4`;
     const dirPath = path.join(ctx.mockBaseDir, relPath);
     fs.mkdirSync(dirPath, { recursive: true });
     const filePath = path.join(dirPath, fileName);
-    fs.writeFileSync(filePath, buffer);
+
+    let byteCount = 0;
+    const writeStream = fs.createWriteStream(filePath);
+    inputStream.on('data', (chunk: Buffer | string) => {
+      byteCount += Buffer.isBuffer(chunk) ? chunk.length : Buffer.byteLength(chunk);
+    });
+    await pipeline(inputStream, writeStream);
 
     const mockId = `mock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${fileName}`;
     const metaObj = {
@@ -124,7 +173,7 @@ export async function streamUploadToDrive(
       fileName,
       mimetype: contentType,
       mimeType: contentType,
-      size: buffer.length,
+      size: byteCount,
     };
 
     fs.writeFileSync(`${filePath}.meta.json`, JSON.stringify(metaObj));
@@ -134,6 +183,18 @@ export async function streamUploadToDrive(
 
   const driveUrl = new URL(sessionUrl);
   return new Promise<string>((resolve, reject) => {
+    let settled = false;
+    const settleReject = (err: Error) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    };
+    const settleResolve = (fileId: string) => {
+      if (settled) return;
+      settled = true;
+      resolve(fileId);
+    };
+
     const driveReq = https.request(
       {
         hostname: driveUrl.hostname,
@@ -151,45 +212,53 @@ export async function streamUploadToDrive(
         driveRes.on('end', () => {
           const status = driveRes.statusCode ?? 0;
           if (status < 200 || status >= 300) {
-            return reject(
+            return settleReject(
               new Error(`[Drive] Session PUT failed (HTTP ${status}): ${body.slice(0, 300)}`),
             );
           }
           try {
             const parsed = JSON.parse(body) as { id?: string };
-            if (!parsed.id) return reject(new Error('[Drive] Response JSON has no id field'));
+            if (!parsed.id) return settleReject(new Error('[Drive] Response JSON has no id field'));
             const fileId = parsed.id;
             if (setViewerPermission) {
               setViewerPermission(fileId).catch((err) => {
                 logger.warn('[Drive] Failed to grant viewer permission', { err: String(err) });
               });
             }
-            resolve(fileId);
+            settleResolve(fileId);
           } catch {
-            reject(new Error(`[Drive] Could not parse response: ${body.slice(0, 100)}`));
+            settleReject(new Error(`[Drive] Could not parse response: ${body.slice(0, 100)}`));
           }
         });
       },
     );
 
     driveReq.setTimeout(180_000, () => {
-      driveReq.destroy(new Error('[Drive] Upload timed out after 180s of inactivity'));
-      reject(new Error('Upload timed out: Google Drive connection inactive'));
+      const err = new Error('[Drive] Upload timed out after 180s of inactivity');
+      driveReq.destroy(err);
+      if (!inputStream.destroyed) {
+        inputStream.destroy(err);
+      }
+      settleReject(new Error('Upload timed out: Google Drive connection inactive'));
     });
 
-    driveReq.on('error', (err) =>
-      reject(new Error(`[Drive] Pipe error: ${err.message}`)),
-    );
+    driveReq.on('error', (err) => {
+      if (!inputStream.destroyed) {
+        inputStream.destroy(err);
+      }
+      settleReject(new Error(`[Drive] Pipe error: ${err.message}`));
+    });
 
     inputStream.pipe(driveReq);
     inputStream.on('error', (err) => {
       driveReq.destroy(err);
-      reject(err);
+      settleReject(err instanceof Error ? err : new Error(String(err)));
     });
     inputStream.on('close', () => {
       if (!(inputStream as any).complete && !(inputStream as any).readableEnded) {
-        driveReq.destroy(new Error('Client aborted upload stream'));
-        reject(new Error('Upload interrupted: connection closed'));
+        const err = new Error('Client aborted upload stream');
+        driveReq.destroy(err);
+        settleReject(new Error('Upload interrupted: connection closed'));
       }
     });
   });

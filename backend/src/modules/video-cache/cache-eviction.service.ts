@@ -4,6 +4,8 @@ import { logger } from '../../utils/logger';
 import { r2Adapter } from '../../infrastructure/r2';
 import { cacheRepository, CacheRepository, EvictableVideoCache } from './cache.repository';
 
+const TIER2_MIN_IDLE_MS = 15 * 60 * 1000; // 15 minutes emergency soft fallback
+
 export class CacheEvictionService {
   constructor(private repo: CacheRepository = cacheRepository) {}
 
@@ -23,13 +25,10 @@ export class CacheEvictionService {
    *
    * 1. Calculate total ready bytes.
    * 2. If totalBytes + neededBytes <= env.VIDEO_CACHE_MAX_BYTES -> return true.
-   * 3. Under pressure: find evictable candidates.
-   *    Evictable condition:
-   *      - status === 'READY'
-   *      - ZERO unexpired leases (expiresAt > now)
-   *      - lastUrlIssuedAt === null || lastUrlIssuedAt < now - env.VIDEO_URL_TTL_SEC * 1000
-   *      - idleMs >= env.VIDEO_CACHE_IDLE_HOURS * 3600 * 1000
-   * 4. Evict in LRU order (lastAccessedAt ASC) one by one until totalBytes + neededBytes <= env.VIDEO_CACHE_MAX_BYTES.
+   * 3. Tier 1 (Standard LRU): evict READY entries with 0 unexpired leases,
+   *    URL age > VIDEO_URL_TTL_SEC, and idleMs >= VIDEO_CACHE_IDLE_HOURS * 3600 * 1000.
+   * 4. Tier 2 (Emergency soft fallback if Tier 1 insufficient): evict LRU READY
+   *    entries with 0 unexpired leases, URL age > VIDEO_URL_TTL_SEC, and idle >= 15 min.
    * 5. Returns true if sufficient room made, false otherwise.
    */
   async evictToFit(neededBytes: bigint): Promise<boolean> {
@@ -41,45 +40,98 @@ export class CacheEvictionService {
     }
 
     const now = new Date();
-    const idleThresholdMs = env.VIDEO_CACHE_IDLE_HOURS * 3600 * 1000;
+    const urlSafeCutoff = new Date(now.getTime() - env.VIDEO_URL_TTL_SEC * 1000);
+    const tier1IdleMs = env.VIDEO_CACHE_IDLE_HOURS * 3600 * 1000;
+    const evictedIds = new Set<string>();
+
+    // Tier 1: Standard idle threshold
+    totalBytes = await this.evictFromTier(
+      tier1IdleMs,
+      now,
+      urlSafeCutoff,
+      totalBytes,
+      neededBytes,
+      evictedIds,
+      'tier1',
+    );
+    if (totalBytes + neededBytes <= env.VIDEO_CACHE_MAX_BYTES) {
+      return true;
+    }
+
+    // Tier 2: Emergency soft fallback (15-minute minimum idle)
+    if (tier1IdleMs > TIER2_MIN_IDLE_MS) {
+      totalBytes = await this.evictFromTier(
+        TIER2_MIN_IDLE_MS,
+        now,
+        urlSafeCutoff,
+        totalBytes,
+        neededBytes,
+        evictedIds,
+        'tier2',
+      );
+    }
+
+    return totalBytes + neededBytes <= env.VIDEO_CACHE_MAX_BYTES;
+  }
+
+  private async evictFromTier(
+    idleThresholdMs: number,
+    now: Date,
+    urlSafeCutoff: Date,
+    currentTotalBytes: bigint,
+    neededBytes: bigint,
+    evictedIds: Set<string>,
+    tier: 'tier1' | 'tier2',
+  ): Promise<bigint> {
+    let totalBytes = currentTotalBytes;
     const candidates = await this.repo.findEvictableCandidates(idleThresholdMs);
 
-    const urlSafeCutoff = new Date(now.getTime() - env.VIDEO_URL_TTL_SEC * 1000);
-
     for (const candidate of candidates) {
+      if (evictedIds.has(candidate.id)) {
+        continue;
+      }
       if (!this.isCandidateEvictable(candidate, now, urlSafeCutoff, idleThresholdMs)) {
         continue;
       }
 
       const result = await this.repo.atomicDeleteIfEvictable(candidate.id, now);
-      if (result.deleted) {
-        if (result.r2Key && result.r2Key.startsWith('lesson-cache/')) {
-          try {
-            await r2Adapter.deleteObject(result.r2Key);
-          } catch (err: unknown) {
-            logger.warn('Failed to delete evicted video object from R2', {
-              cacheId: candidate.id,
-              error: (err as Error).message,
-            });
-          }
-        }
+      if (!result.deleted) {
+        continue;
+      }
 
-        const candidateSize = result.sizeBytes ?? candidate.sizeBytes ?? BigInt(0);
-        totalBytes -= candidateSize;
+      evictedIds.add(candidate.id);
+      await this.deleteR2ObjectSafely(result.r2Key, candidate.id);
 
-        logger.info('Evicted video cache entry to fit new video', {
-          cacheId: candidate.id,
-          freedBytes: candidateSize.toString(),
-          remainingBytes: totalBytes.toString(),
-        });
+      const candidateSize = result.sizeBytes ?? candidate.sizeBytes ?? BigInt(0);
+      totalBytes -= candidateSize;
 
-        if (totalBytes + neededBytes <= env.VIDEO_CACHE_MAX_BYTES) {
-          return true;
-        }
+      logger.info('Evicted video cache entry to fit new video', {
+        tier,
+        cacheId: candidate.id,
+        freedBytes: candidateSize.toString(),
+        remainingBytes: totalBytes.toString(),
+      });
+
+      if (totalBytes + neededBytes <= env.VIDEO_CACHE_MAX_BYTES) {
+        break;
       }
     }
 
-    return totalBytes + neededBytes <= env.VIDEO_CACHE_MAX_BYTES;
+    return totalBytes;
+  }
+
+  private async deleteR2ObjectSafely(r2Key: string | undefined, cacheId: string): Promise<void> {
+    if (!r2Key || !r2Key.startsWith('lesson-cache/')) {
+      return;
+    }
+    try {
+      await r2Adapter.deleteObject(r2Key);
+    } catch (err: unknown) {
+      logger.warn('Failed to delete evicted video object from R2', {
+        cacheId,
+        error: (err as Error).message,
+      });
+    }
   }
 
   /**
@@ -120,16 +172,7 @@ export class CacheEvictionService {
         freedBytes += candidateSize;
         totalBytes -= candidateSize;
 
-        if (result.r2Key && result.r2Key.startsWith('lesson-cache/')) {
-          try {
-            await r2Adapter.deleteObject(result.r2Key);
-          } catch (err: unknown) {
-            logger.warn('Failed to delete evicted video object from R2 during scheduled eviction', {
-              cacheId: candidate.id,
-              error: (err as Error).message,
-            });
-          }
-        }
+        await this.deleteR2ObjectSafely(result.r2Key, candidate.id);
 
         logger.info('Scheduled eviction removed idle video cache entry', {
           cacheId: candidate.id,

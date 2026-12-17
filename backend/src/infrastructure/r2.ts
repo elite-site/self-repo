@@ -92,6 +92,8 @@ class R2AdapterImpl implements R2Adapter {
     try {
       const upload = new Upload({
         client: this.client,
+        partSize: 5 * 1024 * 1024,
+        queueSize: 2,
         params: {
           Bucket: this.bucket,
           Key: key,

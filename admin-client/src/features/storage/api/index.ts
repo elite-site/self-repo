@@ -1,5 +1,10 @@
 import { apiClient } from '@/shared/api';
-import { StorageStatsResponse, VideoCacheResponse } from '../types';
+import {
+  EvictVideoCacheResponse,
+  PrewarmLessonResponse,
+  StorageStatsResponse,
+  VideoCacheResponse,
+} from '../types';
 
 export const storageApi = {
   async getStorageStats(): Promise<StorageStatsResponse> {
@@ -28,7 +33,7 @@ export const storageApi = {
   },
 
   async retryVideoCache(id: string): Promise<{ success: boolean; message: string }> {
-    const res = await apiClient.post(`/admin/api/video-cache/${id}/retry`);
+    const res = await apiClient.post(`/admin/api/video-cache/${encodeURIComponent(id)}/retry`);
     return res.data;
   },
 
@@ -39,6 +44,16 @@ export const storageApi = {
     expiredLeasesDeleted?: number;
   }> {
     const res = await apiClient.post('/admin/api/video-cache/purge-idle');
+    return res.data;
+  },
+
+  async evictVideoCacheEntry(id: string): Promise<EvictVideoCacheResponse> {
+    const res = await apiClient.delete(`/admin/api/video-cache/${encodeURIComponent(id)}`);
+    return res.data;
+  },
+
+  async prewarmLesson(lessonId: string): Promise<PrewarmLessonResponse> {
+    const res = await apiClient.post('/admin/api/video-cache/prewarm', { lessonId });
     return res.data;
   },
 };

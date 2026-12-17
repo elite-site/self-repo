@@ -14,6 +14,7 @@ import {
   useLessonTranscriptQuery,
   useQuizQuery,
   useSubmitQuizMutation,
+  useNextLessonPrewarm,
 } from '../hooks';
 import { useLessonShortcuts } from '../hooks/useLessonShortcuts';
 import { learningApi } from '../api';
@@ -33,7 +34,7 @@ import { Skeleton } from '@/shared/ui/Skeleton';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { SparkMascot } from '@/shared/mascot';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
-import { MOTION_SPRINGS, transitionReduced } from '@/shared/lib/motion';
+import { transitionReduced } from '@/shared/lib/motion';
 import { celebrate } from '@/shared/lib/celebrate';
 import { cn } from '@/shared/lib/cn';
 // formatDuration lives in lib/timecode — the local duplicate has been removed (DRY-2).
@@ -56,7 +57,7 @@ export const LessonPlayerPage: React.FC = () => {
     lesson?.courseSlug || lesson?.courseId || '',
   );
   const { data: transcriptData, isLoading: isTranscriptLoading } =
-    useLessonTranscriptQuery(lessonId);
+    useLessonTranscriptQuery(lesson?.type === 'YOUTUBE' ? lessonId : '');
   const progressMutation = useLessonProgressMutation(
     lesson?.courseSlug || lesson?.courseId,
   );
@@ -64,9 +65,29 @@ export const LessonPlayerPage: React.FC = () => {
   const submitQuizMutation = useSubmitQuizMutation(lesson?.quizId || undefined);
 
   const [currentTime, setCurrentTime] = useState(0);
+  const [playbackState, setPlaybackState] = useState<{
+    currentTime: number;
+    durationSec: number;
+    isEnded: boolean;
+  }>({ currentTime: 0, durationSec: 0, isEnded: false });
   const [isTheater, setIsTheater] = useState(false);
   const [activeTab, setActiveTab] = useState('transcript');
   const playerRef = useRef<YouTubePlayerHandle | null>(null);
+
+  const allLessons = courseData?.course?.lessons ?? [];
+  const courseProgressPercent = courseData?.enrollment?.progressPercent ?? 0;
+  const nextLessonSummary = lesson?.nextLessonId
+    ? allLessons.find((l) => l.id === lesson.nextLessonId)
+    : undefined;
+
+  useNextLessonPrewarm({
+    currentLessonId: lesson?.id || '',
+    nextLessonId: lesson?.nextLessonId,
+    nextLessonType: nextLessonSummary?.type,
+    currentTime: playbackState.currentTime,
+    durationSec: playbackState.durationSec || lesson?.durationSec || 0,
+    isEnded: playbackState.isEnded,
+  });
 
   // ── Navigation callbacks ─────────────────────────────────────────────────
   const handleGoNext = useCallback(() => {
@@ -90,12 +111,14 @@ export const LessonPlayerPage: React.FC = () => {
 
   // Sync initial watched time on lesson load
   useEffect(() => {
-    if (lesson?.progress?.secondsWatched) {
-      setCurrentTime(lesson.progress.secondsWatched);
-    } else {
-      setCurrentTime(0);
-    }
-  }, [lesson?.id, lesson?.progress?.secondsWatched]);
+    const startSec = lesson?.progress?.secondsWatched ?? 0;
+    setCurrentTime(startSec);
+    setPlaybackState({
+      currentTime: startSec,
+      durationSec: lesson?.durationSec ?? 0,
+      isEnded: false,
+    });
+  }, [lesson?.id, lesson?.durationSec, lesson?.progress?.secondsWatched]);
 
   // Prefetch adjacent lessons so next/prev transitions are instantaneous
   useEffect(() => {
@@ -106,11 +129,13 @@ export const LessonPlayerPage: React.FC = () => {
         queryFn: () => learningApi.getLesson(lesson.nextLessonId!),
         staleTime: 5 * 60_000,
       });
-      void queryClient.prefetchQuery({
-        queryKey: ['learning', 'transcript', lesson.nextLessonId],
-        queryFn: () => learningApi.getLessonTranscript(lesson.nextLessonId!),
-        staleTime: 30 * 60_000,
-      });
+      if (nextLessonSummary?.type === 'YOUTUBE') {
+        void queryClient.prefetchQuery({
+          queryKey: ['learning', 'transcript', lesson.nextLessonId],
+          queryFn: () => learningApi.getLessonTranscript(lesson.nextLessonId!),
+          staleTime: 30 * 60_000,
+        });
+      }
     }
     if (lesson.prevLessonId) {
       void queryClient.prefetchQuery({
@@ -119,7 +144,7 @@ export const LessonPlayerPage: React.FC = () => {
         staleTime: 5 * 60_000,
       });
     }
-  }, [lesson, queryClient]);
+  }, [lesson, nextLessonSummary?.type, queryClient]);
 
   // Adjust active tab if current lesson is not a video or transcript is unavailable
   useEffect(() => {
@@ -181,6 +206,13 @@ export const LessonPlayerPage: React.FC = () => {
     playerRef.current?.seekTo(seconds);
   }, []);
 
+  const handleVideoPlaybackProgress = useCallback(
+    (state: { currentTime: number; durationSec: number; isEnded: boolean }) => {
+      setPlaybackState(state);
+    },
+    [],
+  );
+
   if (isLoading && !lesson) {
     return (
       <div
@@ -211,14 +243,6 @@ export const LessonPlayerPage: React.FC = () => {
       </div>
     );
   }
-
-  const allLessons = courseData?.course?.lessons ?? [];
-  const courseProgressPercent = courseData?.enrollment?.progressPercent ?? 0;
-
-  // Find the next lesson title for the YouTubePlayer end screen.
-  const nextLessonSummary = lesson.nextLessonId
-    ? allLessons.find((l) => l.id === lesson.nextLessonId)
-    : undefined;
 
   const renderTabs = (tabClassName?: string) => (
     <Tabs
@@ -288,10 +312,12 @@ export const LessonPlayerPage: React.FC = () => {
         <VideoLessonPlayer
           lessonId={lesson.id}
           initialSeconds={lesson.progress.secondsWatched}
+          initialCompleted={lesson.progress.completed}
           maxPositionSec={lesson.progress.maxPositionSec}
           durationSec={lesson.durationSec}
           onProgress={handleProgress}
           onTimeUpdate={setCurrentTime}
+          onPlaybackProgress={handleVideoPlaybackProgress}
           isTheater={isTheater}
           onToggleTheater={() => setIsTheater((prev) => !prev)}
           nextLessonTitle={nextLessonSummary?.title}
@@ -305,7 +331,16 @@ export const LessonPlayerPage: React.FC = () => {
           initialSeconds={lesson.progress.secondsWatched}
           initialCompleted={lesson.progress.completed}
           onProgress={handleProgress}
-          onTimeUpdate={(sec) => setCurrentTime(sec)}
+          onTimeUpdate={(sec) => {
+            setCurrentTime(sec);
+            setPlaybackState((prev) => ({ ...prev, currentTime: sec, isEnded: false }));
+          }}
+          onDuration={(dur) => {
+            setPlaybackState((prev) => ({ ...prev, durationSec: dur }));
+          }}
+          onEnded={() => {
+            setPlaybackState((prev) => ({ ...prev, isEnded: true }));
+          }}
           onPlayerReady={(controller) => {
             playerRef.current = controller;
           }}
@@ -390,36 +425,25 @@ export const LessonPlayerPage: React.FC = () => {
         </div>
       </div>
 
-      {isTheater ? (
-        /* Theater Mode: full-width player, navigator, then tabs */
-        <motion.div
-          layout={!shouldReduce}
-          transition={shouldReduce ? transitionReduced : MOTION_SPRINGS.spring}
-          className="space-y-6"
-        >
-          <div className="space-y-4">
-            {renderPlayerOrContent()}
-            {renderNavigator()}
-          </div>
-          <div className="w-full">{renderTabs('h-[450px]')}</div>
-        </motion.div>
-      ) : (
-        /* Normal Mode: 2-column studio layout */
-        <motion.div
-          layout={!shouldReduce}
-          transition={shouldReduce ? transitionReduced : MOTION_SPRINGS.spring}
-          className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12"
-        >
-          {/* Left: player + navigator */}
-          <div className="space-y-4 lg:col-span-8">
-            {renderPlayerOrContent()}
-            {renderNavigator()}
-          </div>
+      {/* Non-FLIP opacity/spacing container so toggling theater mode never distorts or remounts the video frame */}
+      <motion.div
+        initial={false}
+        animate={{ opacity: 1 }}
+        transition={shouldReduce ? transitionReduced : { duration: 0.2, ease: 'easeOut' }}
+        className={cn(
+          'grid grid-cols-1 items-start gap-6 transition-[gap] duration-quick',
+          !isTheater && 'lg:grid-cols-12',
+        )}
+      >
+        <div className={cn('space-y-4', !isTheater && 'lg:col-span-8')}>
+          {renderPlayerOrContent()}
+          {renderNavigator()}
+        </div>
 
-          {/* Right: tabs (transcript / syllabus / notes) */}
-          <div className="lg:col-span-4">{renderTabs('h-[580px]')}</div>
-        </motion.div>
-      )}
+        <div className={cn(isTheater ? 'w-full' : 'lg:col-span-4')}>
+          {renderTabs(isTheater ? 'h-[450px]' : 'h-[580px]')}
+        </div>
+      </motion.div>
     </div>
   );
 };

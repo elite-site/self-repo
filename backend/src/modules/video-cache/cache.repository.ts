@@ -5,6 +5,19 @@ import { env } from '../../config/env';
 export const MAX_COPY_ATTEMPTS = 3;
 export const STALE_CLAIM_MS = 15 * 60 * 1000; // 15 minutes
 
+export function normalizeClientTabId(clientTabId?: unknown): string {
+  if (typeof clientTabId !== 'string') return 'default';
+  const trimmed = clientTabId.trim();
+  if (!trimmed) return 'default';
+  return trimmed.slice(0, 128);
+}
+
+export type AtomicDeleteFailureReason =
+  | 'NOT_FOUND'
+  | 'NOT_READY'
+  | 'ACTIVE_LEASES'
+  | 'URL_TTL_ACTIVE';
+
 export type EvictableVideoCache = VideoCache & {
   _count: {
     videoLeases: number;
@@ -253,24 +266,43 @@ export class CacheRepository {
   }
 
   /**
-   * Upsert a VideoLease for (studentId, lessonId).
+   * Find a lesson's minimal video metadata for admin pre-warming.
+   */
+  async findLessonForPrewarm(lessonId: string) {
+    return prisma.lesson.findUnique({
+      where: { id: lessonId },
+      select: {
+        id: true,
+        title: true,
+        type: true,
+        driveFileId: true,
+      },
+    });
+  }
+
+  /**
+   * Upsert a VideoLease for (studentId, lessonId, clientTabId).
    */
   async upsertLease(data: {
     studentId: string;
     lessonId: string;
     cacheId: string;
     expiresAt: Date;
+    clientTabId?: string;
   }): Promise<VideoLease> {
+    const clientTabId = normalizeClientTabId(data.clientTabId);
     return prisma.videoLease.upsert({
       where: {
-        studentId_lessonId: {
+        studentId_lessonId_clientTabId: {
           studentId: data.studentId,
           lessonId: data.lessonId,
+          clientTabId,
         },
       },
       create: {
         studentId: data.studentId,
         lessonId: data.lessonId,
+        clientTabId,
         cacheId: data.cacheId,
         expiresAt: data.expiresAt,
       },
@@ -282,17 +314,23 @@ export class CacheRepository {
   }
 
   /**
-   * Find an active (unexpired) lease for a student and lesson.
+   * Find an active (unexpired) lease for a student, lesson, and tab.
    */
   async findActiveLease(
     studentId: string,
     lessonId: string,
-    now: Date = new Date(),
+    clientTabIdOrNow: string | Date = 'default',
+    nowArg?: Date,
   ): Promise<(VideoLease & { cache: VideoCache }) | null> {
+    const isDateArg = clientTabIdOrNow instanceof Date;
+    const clientTabId = isDateArg ? 'default' : normalizeClientTabId(clientTabIdOrNow);
+    const now = isDateArg ? clientTabIdOrNow : (nowArg ?? new Date());
+
     return prisma.videoLease.findFirst({
       where: {
         studentId,
         lessonId,
+        clientTabId,
         expiresAt: { gt: now },
       },
       include: {
@@ -318,11 +356,16 @@ export class CacheRepository {
   }
 
   /**
-   * Delete a lease for a student and lesson.
+   * Delete a lease for a student, lesson, and tab.
    */
-  async deleteLease(studentId: string, lessonId: string): Promise<number> {
+  async deleteLease(
+    studentId: string,
+    lessonId: string,
+    clientTabId: string = 'default',
+  ): Promise<number> {
+    const normalizedTabId = normalizeClientTabId(clientTabId);
     const res = await prisma.videoLease.deleteMany({
-      where: { studentId, lessonId },
+      where: { studentId, lessonId, clientTabId: normalizedTabId },
     });
     return res.count;
   }
@@ -348,7 +391,12 @@ export class CacheRepository {
   async atomicDeleteIfEvictable(
     id: string,
     now: Date = new Date(),
-  ): Promise<{ deleted: boolean; r2Key?: string; sizeBytes?: bigint }> {
+  ): Promise<{
+    deleted: boolean;
+    r2Key?: string;
+    sizeBytes?: bigint;
+    reason?: AtomicDeleteFailureReason;
+  }> {
     const urlCutoff = new Date(now.getTime() - env.VIDEO_URL_TTL_SEC * 1000);
 
     return prisma.$transaction(async (tx) => {
@@ -362,8 +410,12 @@ export class CacheRepository {
         },
       });
 
-      if (!entry || entry.status !== VideoCacheStatus.READY) {
-        return { deleted: false };
+      if (!entry) {
+        return { deleted: false, reason: 'NOT_FOUND' as const };
+      }
+
+      if (entry.status !== VideoCacheStatus.READY) {
+        return { deleted: false, reason: 'NOT_READY' as const };
       }
 
       let hasActiveLeases = false;
@@ -377,11 +429,11 @@ export class CacheRepository {
       }
 
       if (hasActiveLeases) {
-        return { deleted: false };
+        return { deleted: false, reason: 'ACTIVE_LEASES' as const };
       }
 
       if (entry.lastUrlIssuedAt && entry.lastUrlIssuedAt >= urlCutoff) {
-        return { deleted: false };
+        return { deleted: false, reason: 'URL_TTL_ACTIVE' as const };
       }
 
       await tx.videoCache.delete({
@@ -397,7 +449,7 @@ export class CacheRepository {
   }
 
   /**
-   * Find paginated video cache entries with active lease counts.
+   * Find paginated video cache entries with active lease counts and linked lessons.
    * SEC-4: driveFileId and r2Key are strictly excluded.
    */
   async findCacheEntries(params: {
@@ -421,6 +473,20 @@ export class CacheRepository {
         leases: {
           where: { expiresAt: { gt: now } },
           select: { id: true },
+        },
+        lessons: {
+          select: {
+            id: true,
+            title: true,
+            courseId: true,
+            course: {
+              select: {
+                id: true,
+                title: true,
+                slug: true,
+              },
+            },
+          },
         },
       },
     });

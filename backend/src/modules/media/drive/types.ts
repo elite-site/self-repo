@@ -26,6 +26,53 @@ export interface DriveUploadResult {
   driveFolderPath: string;
 }
 
+export interface DriveFolderSummary {
+  id: string;
+  name: string;
+}
+
+export interface DriveFolderVideoItem {
+  id: string;
+  name: string;
+  mimeType: string;
+  sizeBytes: number | null;
+  durationSec: number | null;
+  thumbnailLink: string | null;
+  modifiedTime: string | null;
+}
+
+export interface DriveFolderVideoListResult {
+  files: DriveFolderVideoItem[];
+  nextPageToken: string | null;
+}
+
+export interface DriveFileMetadata {
+  id: string;
+  mimeType: string;
+  sizeBytes: number;
+  name?: string;
+  durationSec?: number | null;
+}
+
+export interface VerifyUploadedVideoOptions {
+  expectedFolderId?: string;
+  maxBytes?: number;
+  setViewerPermission?: boolean;
+}
+
+export interface VerifyUploadedVideoResult {
+  valid: boolean;
+  error?: string;
+  fileMeta?: {
+    id: string;
+    name: string;
+    size: number;
+    sizeBytes: number;
+    mimeType: string;
+    durationSec: number | null;
+  };
+}
+
 export interface DriveContext {
   drive: drive_v3.Drive | null;
   isMock: boolean;

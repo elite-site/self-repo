@@ -21,11 +21,21 @@ adminVideoCacheRouter.get(
 );
 
 adminVideoCacheRouter.post(
-  '/video-cache/:id/retry',
-  asyncHandler(adminController.retryFailedCopy),
+  '/video-cache/prewarm',
+  asyncHandler(adminController.prewarmLessonCache),
 );
 
 adminVideoCacheRouter.post(
   '/video-cache/purge-idle',
   asyncHandler(adminController.purgeIdleCache),
+);
+
+adminVideoCacheRouter.post(
+  '/video-cache/:id/retry',
+  asyncHandler(adminController.retryFailedCopy),
+);
+
+adminVideoCacheRouter.delete(
+  '/video-cache/:id',
+  asyncHandler(adminController.evictVideoCacheEntry),
 );
