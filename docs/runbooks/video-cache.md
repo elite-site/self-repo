@@ -15,7 +15,7 @@ All video cache configuration settings are managed through backend environment v
 | `R2_ACCESS_KEY_ID` | Required* | `""` | Cloudflare R2 S3 API Access Key ID for authentication. |
 | `R2_SECRET_ACCESS_KEY` | Required* | `""` | Cloudflare R2 S3 API Secret Access Key for signing S3 client requests. |
 | `R2_BUCKET` | Required* | `""` | Name of the provisioned Cloudflare R2 bucket (e.g., `self-intro-video-cache`). |
-| `VIDEO_CACHE_MAX_BYTES` | Optional | `9663676416` (9 GB) | Hard storage ceiling in bytes for cached video objects in R2 before eviction triggers under pressure. |
+| `VIDEO_CACHE_MAX_BYTES` | Optional | `9663676416` (9 GiB) | Storage ceiling in bytes for cached video objects in R2 (leaves ~1 GiB headroom under Cloudflare R2's 10 GB free tier; can be raised up to `10200547328` / 9.5 GiB). |
 | `VIDEO_CACHE_IDLE_HOURS` | Optional | `6` | Hours since `lastAccessedAt` before a `READY` cache entry is eligible for eviction when under storage pressure (`totalBytes > VIDEO_CACHE_MAX_BYTES`). |
 | `VIDEO_CACHE_MAX_IDLE_HOURS` | Optional | `24` | Hours since `lastAccessedAt` after which an idle video cache entry is evicted during scheduled maintenance regardless of remaining capacity. |
 | `VIDEO_LEASE_TTL_SEC` | Optional | `180` (3 min) | Duration in seconds that an active playback lease token (`VideoLease`) remains valid before expiration if heartbeats cease. |
@@ -54,28 +54,28 @@ All video cache configuration settings are managed through backend environment v
    - **Account ID** (from the endpoint URL `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`) -> `R2_ACCOUNT_ID`
 
 ### Step 2.3: Configure Bucket CORS Policy
-Clients stream video lessons directly from R2 presigned URLs in browser `<video>` elements. Cross-origin headers must be permitted:
+Clients stream and seek video lessons directly from R2 presigned URLs in browser `<video>` elements (`206 Partial Content` range requests). Cross-origin headers must be permitted:
 1. In the R2 bucket details page, select the **Settings** tab.
 2. Scroll down to **CORS Policy** and click **Add CORS Policy** (or **Edit CORS Policy**).
-3. Paste the following JSON policy:
+3. Paste the following JSON policy (replacing `https://your-production-domain.edu` with your deployed frontend origin):
 
 ```json
 [
   {
     "AllowedOrigins": [
-      "https://*.vercel.app",
       "https://your-production-domain.edu",
-      "http://localhost:3000",
-      "http://localhost:5173"
+      "https://*.onrender.com",
+      "https://*.vercel.app",
+      "https://*.netlify.app",
+      "http://localhost:5173",
+      "http://localhost:3000"
     ],
     "AllowedMethods": [
       "GET",
       "HEAD"
     ],
     "AllowedHeaders": [
-      "Range",
-      "Content-Type",
-      "Authorization"
+      "Range"
     ],
     "ExposeHeaders": [
       "Content-Range",
@@ -88,6 +88,30 @@ Clients stream video lessons directly from R2 presigned URLs in browser `<video>
 ]
 ```
 4. Click **Save**.
+
+### Step 2.4: Helmet CSP (`mediaSrc`) & Verification Steps
+When `web/` is served from the same backend origin (`backend/src/server.ts`), Helmet's Content Security Policy must allow R2 presigned URLs in `media-src`:
+- `backend/src/server.ts` configures `mediaSrc: ["'self'", 'blob:', 'https:']` (plus `new URL(env.R2_ENDPOINT).origin` automatically if a non-HTTPS custom `R2_ENDPOINT` is configured in dev/staging).
+
+**Verification Steps (CORS, Range Seek & CSP):**
+1. **Verify R2 CORS & `206 Partial Content` Range Responses:**
+   ```bash
+   curl -i -X OPTIONS "<PRESIGNED_R2_URL>" \
+     -H "Origin: https://your-production-domain.edu" \
+     -H "Access-Control-Request-Method: GET" \
+     -H "Access-Control-Request-Headers: Range"
+   ```
+   Confirm `Access-Control-Allow-Origin`, `Access-Control-Allow-Methods: GET, HEAD`, and `Access-Control-Expose-Headers` include `Content-Range, Content-Length, Accept-Ranges, ETag`.
+   Then test a byte-range fetch:
+   ```bash
+   curl -i -H "Origin: https://your-production-domain.edu" -H "Range: bytes=0-1023" "<PRESIGNED_R2_URL>"
+   ```
+   Confirm HTTP `206 Partial Content` and `Content-Range` / `Accept-Ranges: bytes` headers are returned.
+2. **Verify Helmet CSP (`media-src`):**
+   ```bash
+   curl -sI https://your-backend-service.onrender.com/ | grep -i content-security-policy
+   ```
+   Confirm `media-src 'self' blob: https:` is present and browser DevTools reports zero CSP violations when playing a `VIDEO` lesson.
 
 ---
 
@@ -137,13 +161,26 @@ If a copy job fails (e.g. transient Drive network glitch or timeout):
   ```
   The endpoint resets `status = 'COPYING'`, increments `copyAttempts`, resets `claimedAt = now()`, and restarts the background copy pipeline.
 
-### 4.3 Manually Purging Idle Cache
+### 4.3 Manually Purging, Evicting & Pre-Warming Cache
 To immediately release storage space without waiting for the scheduled 15-minute cron:
-- **Via Admin Portal**: Click **Purge Idle Cache** in the Storage Overview header.
-- **Via Admin API**:
+- **Via Admin Portal**: Click **Purge Idle Cache** in the Storage Overview header, or click **Evict** on an individual idle `READY` row.
+- **Via Admin API (Purge Idle)**:
   ```bash
   curl -X POST "https://your-backend-service.onrender.com/admin/api/video-cache/purge-idle" \
     -H "Cookie: pc_admin_session=<ADMIN_JWT>"
+  ```
+- **Via Admin API (Single-Entry Evict)**:
+  ```bash
+  curl -X DELETE "https://your-backend-service.onrender.com/admin/api/video-cache/<CACHE_ID>" \
+    -H "Cookie: pc_admin_session=<ADMIN_JWT>"
+  ```
+  Returns `409 Conflict` if any unexpired `VideoLease` or active `VIDEO_URL_TTL_SEC` window protects the entry, or `404` if not found.
+- **Via Admin API (Pre-Warm Lesson)**:
+  ```bash
+  curl -X POST "https://your-backend-service.onrender.com/admin/api/video-cache/prewarm" \
+    -H "Content-Type: application/json" \
+    -H "Cookie: pc_admin_session=<ADMIN_JWT>" \
+    -d '{"lessonId":"<LESSON_ID>"}'
   ```
 - **Via Internal Cron Endpoint**:
   ```bash
@@ -151,6 +188,14 @@ To immediately release storage space without waiting for the scheduled 15-minute
     -H "Authorization: Bearer <INTERNAL_SYNC_SECRET>"
   ```
 Active leases and recently issued URLs (within `VIDEO_URL_TTL_SEC`) are mathematically protected; only truly idle videos with 0 active streamers will be evicted.
+
+### 4.4 10 GB Free-Tier Guard, Tier-2 Eviction & 512 MB RAM Ceiling
+- **10 GB Free-Tier Cap (`VIDEO_CACHE_MAX_BYTES`)**: Defaults to `9663676416` bytes (9 GiB) leaving ~1 GiB headroom under R2's 10 GB free tier.
+- **Two-Tier Pressure Eviction (`evictToFit`)**:
+  - **Tier 1**: Evicts LRU `READY` entries with `0` active leases, `lastUrlIssuedAt` older than `VIDEO_URL_TTL_SEC`, and `idleMs >= VIDEO_CACHE_IDLE_HOURS` (default 6h).
+  - **Tier 2 (Emergency Soft Fallback)**: If Tier 1 cannot free enough room for an incoming video (`totalBytes + neededBytes > VIDEO_CACHE_MAX_BYTES`), Tier 2 evicts LRU `READY` entries with `0` active leases, `lastUrlIssuedAt` older than `VIDEO_URL_TTL_SEC`, and at least **15 minutes** idle so active classes do not fail prematurely with `VIDEO_CACHE_FULL`.
+- **Pre-Warm Prioritization**: Student/admin pre-warms (`POST /api/student/learning/lessons/:id/prewarm`, `POST /admin/api/video-cache/prewarm`) create **no** `VideoLease` and do **not** update `lastUrlIssuedAt`, and automatically return `{ status: "SKIPPED" }` when `FEATURE_VIDEO_CACHE=false`, `activeCopies >= VIDEO_COPY_CONCURRENCY`, or cache pressure is high (`>= 95%` of `VIDEO_CACHE_MAX_BYTES` and unable to free headroom).
+- **512 MB Render Memory Ceiling**: `backend/src/infrastructure/r2.ts` configures AWS SDK `Upload` with `partSize: 5 * 1024 * 1024` (5 MB) and `queueSize: 2` (`~10 MB` RAM ceiling per active stream), and `CacheService.runCopy` uses `stream/promises` `pipeline()` with explicit bidirectional `destroy()` so aborted R2 uploads immediately close upstream Google Drive HTTP streams.
 
 ### 4.4 Handling Drive Quota Issues & Corrupted Files
 - **Drive API 403 Rate Limit**: If instructor Google Drive accounts exceed daily download quotas, copy jobs will fail with `UpstreamError: Google Drive API rate limit reached`. The system automatically sets `failReason = 'COPY_FAILED'` and records failure without crashing the process. Once Drive quota resets, click **Retry** on the failed jobs.

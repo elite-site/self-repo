@@ -21,4 +21,14 @@ describe('route prefetch registry', () => {
 
     expect(load).not.toHaveBeenCalled();
   });
+
+  it('matches parameterized route patterns once across concrete slugs', () => {
+    const load = vi.fn().mockResolvedValue(undefined);
+    registerRoutePrefetchLoaders({ '/synthetic-courses/:slugOrId': load });
+
+    prefetchRoute('/synthetic-courses/intro-dsa');
+    prefetchRoute('/synthetic-courses/system-design');
+
+    expect(load).toHaveBeenCalledTimes(1);
+  });
 });

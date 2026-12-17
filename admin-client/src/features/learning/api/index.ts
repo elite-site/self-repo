@@ -1,11 +1,24 @@
 import { apiClient } from '@/shared/api';
 import {
+  DriveUploadProgress,
+  uploadCourseVideoViaStream,
+} from '@/shared/api/driveUpload';
+import {
   AdminCourseItem,
   AdminCourseDetail,
   AdminLessonItem,
   AdminQuizItem,
   AdminEnrollmentItem,
   AdminLearningReport,
+  CourseDriveFolderPayload,
+  CourseDriveFolderResult,
+  CoursePrewarmResult,
+  CourseVideoCompletePayload,
+  CourseVideoSessionPayload,
+  CourseVideoSessionResult,
+  CourseVideoUploadResult,
+  DriveFolderVideosResponse,
+  DriveVideoProbeResult,
   TargetType,
 } from '../types';
 import {
@@ -47,13 +60,18 @@ export const learningAdminApi = {
     return res.data;
   },
 
-  async createCourse(data: Partial<AdminCourseItem>): Promise<AdminCourseItem> {
+  async createCourse(
+    data: Partial<AdminCourseItem> & { createDriveFolder?: boolean; driveFolderUrl?: string | null }
+  ): Promise<AdminCourseItem> {
     if (isMock()) return { ...mockAdminCourses[0], ...data, id: 'course-new' };
     const res = await apiClient.post('/admin/api/learning/courses', data);
     return res.data;
   },
 
-  async updateCourse(id: string, data: Partial<AdminCourseItem>): Promise<AdminCourseItem> {
+  async updateCourse(
+    id: string,
+    data: Partial<AdminCourseItem> & { driveFolderUrl?: string | null }
+  ): Promise<AdminCourseItem> {
     if (isMock()) return { ...mockAdminCourses[0], ...data, id };
     const res = await apiClient.put(`/admin/api/learning/courses/${encodeURIComponent(id)}`, data);
     return res.data;
@@ -184,6 +202,128 @@ export const learningAdminApi = {
   async bulkAddLessons(courseId: string, lessons: Partial<AdminLessonItem>[]): Promise<{ success: boolean; count: number }> {
     if (isMock()) return { success: true, count: lessons.length };
     const res = await apiClient.post(`/admin/api/learning/courses/${encodeURIComponent(courseId)}/lessons/bulk`, { lessons });
+    return res.data;
+  },
+
+  async createCourseDriveFolder(
+    courseId: string,
+    payload?: CourseDriveFolderPayload | string
+  ): Promise<CourseDriveFolderResult> {
+    const body: CourseDriveFolderPayload =
+      typeof payload === 'string' ? { driveFolderUrl: payload } : payload ?? {};
+    if (isMock()) {
+      return {
+        courseId,
+        driveFolderId: 'mock-folder-id',
+        driveFolderUrl: 'https://drive.google.com/drive/folders/mock-folder-id',
+        created: !body.driveFolderUrl && !body.driveFolderId,
+      };
+    }
+    const res = await apiClient.post(
+      `/admin/api/learning/courses/${encodeURIComponent(courseId)}/drive-folder`,
+      body
+    );
+    return res.data;
+  },
+
+  async listCourseDriveVideos(courseId: string, pageToken?: string): Promise<DriveFolderVideosResponse> {
+    if (isMock()) {
+      return {
+        courseId,
+        driveFolderId: 'mock-folder-id',
+        driveFolderUrl: 'https://drive.google.com/drive/folders/mock-folder-id',
+        videos: [],
+        nextPageToken: null,
+      };
+    }
+    const res = await apiClient.get(
+      `/admin/api/learning/courses/${encodeURIComponent(courseId)}/drive-folder/videos`,
+      { params: pageToken ? { pageToken } : undefined }
+    );
+    return res.data;
+  },
+
+  async probeDriveVideo(url: string): Promise<DriveVideoProbeResult> {
+    if (isMock()) {
+      return {
+        valid: true,
+        driveFileId: 'mock-file-id',
+        name: 'Lecture_01.mp4',
+        mimeType: 'video/mp4',
+        sizeBytes: 120 * 1024 * 1024,
+        durationSec: 600,
+      };
+    }
+    const res = await apiClient.get('/admin/api/learning/drive/probe', { params: { url } });
+    return res.data;
+  },
+
+  async createVideoUploadSession(
+    courseId: string,
+    payload: CourseVideoSessionPayload
+  ): Promise<CourseVideoSessionResult> {
+    const res = await apiClient.post(
+      `/admin/api/learning/courses/${encodeURIComponent(courseId)}/videos/session`,
+      payload
+    );
+    return res.data;
+  },
+
+  async completeVideoUpload(
+    courseId: string,
+    payload: CourseVideoCompletePayload
+  ): Promise<CourseVideoUploadResult> {
+    const res = await apiClient.post(
+      `/admin/api/learning/courses/${encodeURIComponent(courseId)}/videos/complete`,
+      payload
+    );
+    return res.data as CourseVideoUploadResult;
+  },
+
+  async streamVideoUpload(
+    courseId: string,
+    file: File,
+    options?: {
+      title?: string;
+      durationSec?: number | null;
+      notes?: string | null;
+      order?: number;
+      lessonId?: string;
+      createLesson?: boolean;
+      onProgress?: (progress: DriveUploadProgress) => void;
+      signal?: AbortSignal;
+    }
+  ): Promise<CourseVideoUploadResult> {
+    const result = await uploadCourseVideoViaStream({
+      courseId,
+      file,
+      ...options,
+    });
+    return result as CourseVideoUploadResult;
+  },
+
+  async prewarmCourseVideos(
+    courseId: string,
+    lessonIds?: string[],
+    limit?: number
+  ): Promise<CoursePrewarmResult> {
+    if (isMock()) {
+      return {
+        courseId,
+        totalTargeted: lessonIds?.length ?? 0,
+        readyCount: lessonIds?.length ?? 0,
+        preparingCount: 0,
+        skippedCount: 0,
+        lessons: [],
+      };
+    }
+    const res = await apiClient.post(
+      `/admin/api/learning/courses/${encodeURIComponent(courseId)}/prewarm`,
+      {
+        ...(lessonIds && lessonIds.length > 0 ? { lessonIds } : {}),
+        ...(limit !== undefined ? { limit } : {}),
+      }
+    );
     return res.data;
   },
 };

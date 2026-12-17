@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { storageApi } from '../api/index';
 import { StorageStatsResponse } from '../types';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
+import { extractStorageErrorMessage } from './useVideoCache';
 
 export const ADMIN_STORAGE_QUERY_KEY = ['admin', 'storage'] as const;
 
@@ -20,7 +21,7 @@ export const useStorage = () => {
 
   useEffect(() => {
     if (query.isError) {
-      setError((query.error as any)?.response?.data?.message || 'Failed to connect to storage service');
+      setError(extractStorageErrorMessage(query.error, 'Failed to connect to storage service'));
     } else if (query.isSuccess) {
       setError(null);
     }
@@ -48,9 +49,9 @@ export const useStorage = () => {
       const res = await storageApi.clearStorageCache();
       setCacheMessage(res.message || 'Drive folder cache cleared.');
       await query.refetch();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to clear cache:', err);
-      setError(err?.response?.data?.message || 'Failed to purge cache');
+      setError(extractStorageErrorMessage(err, 'Failed to purge cache'));
     } finally {
       setClearingCache(false);
     }
@@ -62,9 +63,9 @@ export const useStorage = () => {
     try {
       const res = await storageApi.ensureDriveViewerPermissions();
       setCacheMessage(res.message || 'Viewer permissions synced for all Drive files and folders.');
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to sync permissions:', err);
-      setError(err?.response?.data?.message || 'Failed to sync viewer permissions');
+      setError(extractStorageErrorMessage(err, 'Failed to sync viewer permissions'));
     } finally {
       setSyncingPermissions(false);
     }

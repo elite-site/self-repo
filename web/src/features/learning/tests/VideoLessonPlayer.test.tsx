@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, beforeAll } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { VideoLessonPlayer } from '../components/VideoLessonPlayer';
 import { learningApi } from '../api';
@@ -12,7 +12,6 @@ vi.mock('../api', () => ({
 }));
 
 beforeAll(() => {
-  // Ensure HTMLMediaElement methods and properties exist in jsdom environment
   window.HTMLMediaElement.prototype.play = vi.fn().mockImplementation(function (this: HTMLMediaElement) {
     Object.defineProperty(this, 'paused', { value: false, configurable: true, writable: true });
     this.dispatchEvent(new Event('play'));
@@ -31,19 +30,47 @@ beforeAll(() => {
 describe('VideoLessonPlayer component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.localStorage.clear();
   });
 
-  it('renders "Preparing your video" state when status is PREPARING', async () => {
-    vi.mocked(learningApi.getPlayback).mockResolvedValueOnce({
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('renders PREPARING state with elapsed timer and transitions to slow-sync escape hatch after 15s', async () => {
+    vi.useFakeTimers();
+    vi.mocked(learningApi.getPlayback).mockResolvedValue({
       status: 'PREPARING',
-      retryAfterSec: 3,
+      retryAfterSec: 30,
     });
 
-    render(<VideoLessonPlayer lessonId="lesson-vid-prep" />);
+    const onNextLesson = vi.fn();
+    render(<VideoLessonPlayer lessonId="lesson-vid-prep" onNextLesson={onNextLesson} />);
 
-    expect(await screen.findByText(/Preparing your video.../i)).toBeInTheDocument();
-    expect(screen.getByText(/This may take a few moments/i)).toBeInTheDocument();
+    // Flush initial getPlayback promise
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText(/Preparing lecture stream from vault…/i)).toBeInTheDocument();
+    expect(screen.getByText(/Elapsed 00:00/i)).toBeInTheDocument();
     expect(screen.getByRole('status')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /retry/i })).not.toBeInTheDocument();
+
+    // Advance 15 seconds
+    act(() => {
+      vi.advanceTimersByTime(15_000);
+    });
+
+    expect(screen.getByText(/Still syncing large video to edge cache…/i)).toBeInTheDocument();
+    expect(screen.getByText(/Elapsed 00:15/i)).toBeInTheDocument();
+    const retryBtn = screen.getByRole('button', { name: /^retry$/i });
+    const nextBtn = screen.getByRole('button', { name: /next lesson/i });
+    expect(retryBtn).toBeInTheDocument();
+    expect(nextBtn).toBeInTheDocument();
+
+    fireEvent.click(nextBtn);
+    expect(onNextLesson).toHaveBeenCalledTimes(1);
   });
 
   it('transitions to READY when URL is returned and renders <video>', async () => {
@@ -69,15 +96,15 @@ describe('VideoLessonPlayer component', () => {
     expect(screen.getByRole('button', { name: /fullscreen/i })).toBeInTheDocument();
   });
 
-  it('resumes from maxPositionSec / initialSeconds', async () => {
-    vi.mocked(learningApi.getPlayback).mockResolvedValueOnce({
+  it('resumes from initialSeconds (not maxPositionSec) and resets to 0 when completed or >= 95%', async () => {
+    vi.mocked(learningApi.getPlayback).mockResolvedValue({
       status: 'READY',
       url: 'https://r2.example.com/resume-test.mp4',
       expiresAt: new Date(Date.now() + 300_000).toISOString(),
       leaseId: 'lease-resume',
     });
 
-    render(
+    const { rerender } = render(
       <VideoLessonPlayer
         lessonId="lesson-vid-resume"
         initialSeconds={25}
@@ -93,7 +120,156 @@ describe('VideoLessonPlayer component', () => {
       fireEvent.loadedMetadata(video);
     });
 
-    expect(video.currentTime).toBe(55);
+    expect(video.currentTime).toBe(25);
+
+    // Completed lesson resets to 0 on re-open
+    rerender(
+      <VideoLessonPlayer
+        lessonId="lesson-vid-completed"
+        initialSeconds={175}
+        initialCompleted={true}
+        maxPositionSec={180}
+        durationSec={180}
+      />,
+    );
+
+    const video2 = (await screen.findByLabelText(/Lesson video content/i)) as HTMLVideoElement;
+    Object.defineProperty(video2, 'duration', { value: 180, configurable: true, writable: true });
+    act(() => {
+      fireEvent.loadedMetadata(video2);
+    });
+    expect(video2.currentTime).toBe(0);
+
+    // Near-end (>= 95%) resets to 0 even if initialCompleted is false
+    rerender(
+      <VideoLessonPlayer
+        lessonId="lesson-vid-nearend"
+        initialSeconds={96}
+        initialCompleted={false}
+        maxPositionSec={100}
+        durationSec={100}
+      />,
+    );
+    const video3 = (await screen.findByLabelText(/Lesson video content/i)) as HTMLVideoElement;
+    Object.defineProperty(video3, 'duration', { value: 100, configurable: true, writable: true });
+    act(() => {
+      fireEvent.loadedMetadata(video3);
+    });
+    expect(video3.currentTime).toBe(0);
+  });
+
+  it('does NOT reset currentTime or isEnded mid-playback when progress props update', async () => {
+    vi.mocked(learningApi.getPlayback).mockResolvedValueOnce({
+      status: 'READY',
+      url: 'https://r2.example.com/no-reset.mp4',
+      expiresAt: new Date(Date.now() + 300_000).toISOString(),
+      leaseId: 'lease-no-reset',
+    });
+
+    const { rerender } = render(
+      <VideoLessonPlayer
+        lessonId="lesson-no-reset"
+        initialSeconds={10}
+        maxPositionSec={10}
+        durationSec={200}
+      />,
+    );
+
+    const video = (await screen.findByLabelText(/Lesson video content/i)) as HTMLVideoElement;
+    Object.defineProperty(video, 'duration', { value: 200, configurable: true, writable: true });
+
+    act(() => {
+      fireEvent.loadedMetadata(video);
+      video.currentTime = 42;
+      fireEvent.timeUpdate(video);
+    });
+
+    expect(video.currentTime).toBe(42);
+
+    // Simulate 10s progressMutation cache update changing initialSeconds & maxPositionSec
+    rerender(
+      <VideoLessonPlayer
+        lessonId="lesson-no-reset"
+        initialSeconds={40}
+        maxPositionSec={42}
+        durationSec={200}
+      />,
+    );
+
+    expect(video.currentTime).toBe(42);
+    expect(screen.getByRole('slider', { name: /seek video/i })).toHaveValue('42');
+  });
+
+  it('does NOT mark completed from a single forward scrub to 90%+', async () => {
+    vi.mocked(learningApi.getPlayback).mockResolvedValueOnce({
+      status: 'READY',
+      url: 'https://r2.example.com/scrub-guard.mp4',
+      expiresAt: new Date(Date.now() + 300_000).toISOString(),
+      leaseId: 'lease-scrub',
+    });
+
+    const onProgress = vi.fn();
+    render(
+      <VideoLessonPlayer
+        lessonId="lesson-scrub-guard"
+        initialSeconds={0}
+        durationSec={100}
+        onProgress={onProgress}
+      />,
+    );
+
+    const video = (await screen.findByLabelText(/Lesson video content/i)) as HTMLVideoElement;
+    Object.defineProperty(video, 'duration', { value: 100, configurable: true, writable: true });
+    act(() => {
+      fireEvent.loadedMetadata(video);
+    });
+
+    // Single forward jump to 95s (95%)
+    act(() => {
+      video.currentTime = 95;
+      fireEvent.timeUpdate(video);
+      fireEvent.pause(video);
+    });
+
+    expect(onProgress).toHaveBeenCalledWith(
+      expect.objectContaining({
+        secondsWatched: 0,
+        maxPositionSec: 95,
+        completed: false,
+      }),
+    );
+  });
+
+  it('drag-on-release scrub bar updates video.currentTime only on pointerUp', async () => {
+    vi.mocked(learningApi.getPlayback).mockResolvedValueOnce({
+      status: 'READY',
+      url: 'https://r2.example.com/drag-scrub.mp4',
+      expiresAt: new Date(Date.now() + 300_000).toISOString(),
+      leaseId: 'lease-drag',
+    });
+
+    render(<VideoLessonPlayer lessonId="lesson-drag" durationSec={100} />);
+
+    const video = (await screen.findByLabelText(/Lesson video content/i)) as HTMLVideoElement;
+    Object.defineProperty(video, 'duration', { value: 100, configurable: true, writable: true });
+    act(() => {
+      fireEvent.loadedMetadata(video);
+    });
+
+    const slider = screen.getByRole('slider', { name: /seek video/i });
+
+    fireEvent.pointerDown(slider, { pointerId: 1 });
+    fireEvent.change(slider, { target: { value: '20' } });
+    fireEvent.change(slider, { target: { value: '45' } });
+    fireEvent.change(slider, { target: { value: '70' } });
+
+    // During drag, video element has not been seeked yet
+    expect(video.currentTime).toBe(0);
+    expect(slider).toHaveValue('70');
+
+    // On pointer release, video seeks once to 70
+    fireEvent.pointerUp(slider, { pointerId: 1 });
+    expect(video.currentTime).toBe(70);
   });
 
   it('playback speed controls (changes playbackRate)', async () => {
@@ -121,55 +297,95 @@ describe('VideoLessonPlayer component', () => {
     expect(screen.getByRole('button', { name: /playback speed/i }).textContent).toBe('1.5x');
   });
 
-  it('URL swap preserves currentTime and playing state', async () => {
-    let resolveFirstPlayback: (val: any) => void;
-    const firstPlaybackPromise = new Promise((resolve) => {
-      resolveFirstPlayback = resolve;
+  it('URL swap preserves currentTime, playbackRate, and playing state across canPlay', async () => {
+    vi.useFakeTimers();
+    vi.mocked(learningApi.getPlayback).mockResolvedValueOnce({
+      status: 'READY',
+      url: 'https://r2.example.com/v1.mp4',
+      expiresAt: new Date(Date.now() + 65_000).toISOString(),
+      leaseId: 'lease-v1',
+    });
+    vi.mocked(learningApi.heartbeatPlayback).mockResolvedValueOnce({
+      url: 'https://r2.example.com/v2-renewed.mp4',
+      expiresAt: new Date(Date.now() + 300_000).toISOString(),
     });
 
-    vi.mocked(learningApi.getPlayback).mockReturnValueOnce(firstPlaybackPromise as any);
+    render(<VideoLessonPlayer lessonId="lesson-swap" durationSec={200} />);
 
-    const { rerender } = render(<VideoLessonPlayer lessonId="lesson-swap" durationSec={200} />);
-
-    act(() => {
-      resolveFirstPlayback({
-        status: 'READY',
-        url: 'https://r2.example.com/v1.mp4',
-        expiresAt: new Date(Date.now() + 60_000).toISOString(),
-        leaseId: 'lease-v1',
-      });
+    await act(async () => {
+      await Promise.resolve();
     });
 
-    const video = (await screen.findByLabelText(/Lesson video content/i)) as HTMLVideoElement;
+    const video = screen.getByLabelText(/Lesson video content/i) as HTMLVideoElement;
     Object.defineProperty(video, 'duration', { value: 200, configurable: true, writable: true });
 
     act(() => {
       fireEvent.loadedMetadata(video);
       video.currentTime = 85;
+      video.playbackRate = 1.5;
       video.play();
     });
 
     expect(video.currentTime).toBe(85);
+    expect(video.playbackRate).toBe(1.5);
     expect(!video.paused).toBe(true);
 
-    // Heartbeat updates URL in usePlayback
-    vi.mocked(learningApi.heartbeatPlayback).mockResolvedValueOnce({
-      url: 'https://r2.example.com/v2-renewed.mp4',
-      expiresAt: new Date(Date.now() + 120_000).toISOString(),
+    // Advance 35s so pre-expiry refresh triggers heartbeatPlayback
+    await act(async () => {
+      vi.advanceTimersByTime(36_000);
+      await Promise.resolve();
     });
 
-    // Simulate URL renewal through rerender / hook update
-    rerender(<VideoLessonPlayer lessonId="lesson-swap" durationSec={200} />);
+    expect(video.getAttribute('src')).toBe('https://r2.example.com/v2-renewed.mp4');
 
-    // When new URL metadata loads, currentTime is preserved at 85
+    // Simulate browser resetting currentTime & playbackRate on new src load before loadedMetadata/canPlay
+    video.currentTime = 0;
+    video.playbackRate = 1;
+
     act(() => {
       fireEvent.loadedMetadata(video);
     });
-
     expect(video.currentTime).toBe(85);
+    expect(video.playbackRate).toBe(1.5);
+
+    // Simulate iOS Safari dropping position between loadedMetadata and canPlay
+    video.currentTime = 0;
+    act(() => {
+      fireEvent.canPlay(video);
+    });
+    expect(video.currentTime).toBe(85);
+    expect(video.playbackRate).toBe(1.5);
+    expect(window.HTMLMediaElement.prototype.play).toHaveBeenCalled();
   });
 
-  it('auto-next countdown triggers and can be cancelled', async () => {
+  it('sendBeacon appends ?token= when student_token exists in localStorage', async () => {
+    window.localStorage.setItem('student_token', 'tok+abc/123');
+    const sendBeaconSpy = vi.fn().mockReturnValue(true);
+    Object.defineProperty(navigator, 'sendBeacon', {
+      value: sendBeaconSpy,
+      configurable: true,
+      writable: true,
+    });
+
+    vi.mocked(learningApi.getPlayback).mockResolvedValueOnce({
+      status: 'READY',
+      url: 'https://r2.example.com/beacon.mp4',
+      expiresAt: new Date(Date.now() + 300_000).toISOString(),
+      leaseId: 'lease-beacon',
+    });
+
+    const { unmount } = render(<VideoLessonPlayer lessonId="lesson-beacon" durationSec={100} />);
+    await screen.findByLabelText(/Lesson video content/i);
+
+    unmount();
+
+    expect(sendBeaconSpy).toHaveBeenCalledWith(
+      expect.stringContaining('/student/learning/lessons/lesson-beacon/progress?token=tok%2Babc%2F123'),
+      expect.any(Blob),
+    );
+  });
+
+  it('auto-next countdown triggers, emits onPlaybackProgress, and can be cancelled', async () => {
     vi.mocked(learningApi.getPlayback).mockResolvedValueOnce({
       status: 'READY',
       url: 'https://r2.example.com/autonext.mp4',
@@ -178,6 +394,7 @@ describe('VideoLessonPlayer component', () => {
     });
 
     const onNextLesson = vi.fn();
+    const onPlaybackProgress = vi.fn();
 
     render(
       <VideoLessonPlayer
@@ -185,6 +402,7 @@ describe('VideoLessonPlayer component', () => {
         durationSec={100}
         nextLessonTitle="Advanced TypeScript Patterns"
         onNextLesson={onNextLesson}
+        onPlaybackProgress={onPlaybackProgress}
       />,
     );
 
@@ -193,6 +411,13 @@ describe('VideoLessonPlayer component', () => {
     act(() => {
       fireEvent.ended(video);
     });
+
+    expect(onPlaybackProgress).toHaveBeenCalledWith(
+      expect.objectContaining({
+        durationSec: 100,
+        isEnded: true,
+      }),
+    );
 
     expect(screen.getByText(/Next lesson in 5.../i)).toBeInTheDocument();
     expect(screen.getByText('Advanced TypeScript Patterns')).toBeInTheDocument();

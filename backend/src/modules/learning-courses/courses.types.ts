@@ -1,4 +1,14 @@
-import { CourseLevel, CourseStatus, EnrolmentType, LessonType, CourseTargetType, EnrollmentSource, EnrollmentStatus } from '@prisma/client';
+import {
+  CourseLevel,
+  CourseStatus,
+  EnrolmentType,
+  LessonType,
+  CourseTargetType,
+  EnrollmentSource,
+  EnrollmentStatus,
+} from '@prisma/client';
+
+export type LessonCacheStatus = 'READY' | 'COPYING' | 'FAILED' | 'UNCACHED';
 
 export interface CourseCardSummary {
   id: string;
@@ -53,6 +63,148 @@ export interface CourseDetailResponse {
     completedAt?: string | null;
     progressPercent: number;
   };
+}
+
+/** Admin-only course summary (includes Drive folder metadata; never returned to students). */
+export interface AdminCourseSummary extends CourseCardSummary {
+  driveFolderId?: string | null;
+  driveFolderUrl?: string | null;
+  hasDriveFolder?: boolean;
+  enrollmentCount: number;
+  completionCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Admin-only lesson summary (includes R2 cache status/size; never exposes raw driveFileId to students). */
+export interface AdminLessonSummary {
+  id: string;
+  courseId: string;
+  title: string;
+  order: number;
+  type: LessonType;
+  youtubeVideoId: string | null;
+  url: string | null;
+  hasVideo: boolean;
+  cacheStatus?: LessonCacheStatus | null;
+  cacheSizeMb?: number | null;
+  notes: string | null;
+  durationSec: number | null;
+}
+
+export interface AdminCourseDetailResponse extends AdminCourseSummary {
+  lessons: AdminLessonSummary[];
+  targets: Array<{
+    id: string;
+    targetType: CourseTargetType;
+    studentId?: string | null;
+    year?: number | null;
+    section?: string | null;
+  }>;
+}
+
+export interface CourseDriveFolderPayload {
+  driveFolderUrl?: string;
+  driveFolderId?: string;
+}
+
+export interface CourseDriveFolderResult {
+  courseId: string;
+  driveFolderId: string;
+  driveFolderUrl: string;
+  created: boolean;
+}
+
+export interface DriveFolderVideoItem {
+  driveFileId: string;
+  name: string;
+  mimeType: string;
+  sizeBytes: number | null;
+  durationSec: number | null;
+  thumbnailLink: string | null;
+  modifiedTime: string | null;
+  alreadyLinked: boolean;
+  linkedLessonId: string | null;
+  linkedLessonTitle: string | null;
+  cacheStatus: LessonCacheStatus | null;
+  cacheSizeMb: number | null;
+}
+
+export interface DriveFolderVideosResponse {
+  courseId: string;
+  driveFolderId: string | null;
+  driveFolderUrl: string | null;
+  videos: DriveFolderVideoItem[];
+  nextPageToken: string | null;
+}
+
+export interface DriveVideoProbeResult {
+  valid: boolean;
+  driveFileId?: string | null;
+  name: string | null;
+  mimeType: string | null;
+  sizeBytes: number | null;
+  durationSec: number | null;
+  error?: string;
+}
+
+export interface CourseVideoSessionPayload {
+  fileName: string;
+  fileSize: number;
+  mimeType: string;
+}
+
+export interface CourseVideoSessionResult {
+  sessionUrl: string;
+  chunkSize: number;
+  driveFolderId: string;
+}
+
+export interface CourseVideoCompletePayload {
+  driveFileId: string;
+  title?: string;
+  durationSec?: number | null;
+  notes?: string | null;
+  order?: number;
+  lessonId?: string;
+  createLesson?: boolean;
+}
+
+export interface CourseVideoStreamHeaders {
+  contentLength: number;
+  mimeType: string;
+  fileName: string;
+  title?: string;
+}
+
+export interface CourseVideoUploadResult {
+  success: boolean;
+  driveFileId: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  durationSec: number | null;
+  lesson?: AdminLessonSummary | null;
+}
+
+export interface CoursePrewarmPayload {
+  lessonIds?: string[];
+  limit?: number;
+}
+
+export interface CoursePrewarmLessonStatus {
+  lessonId: string;
+  title: string;
+  status: 'READY' | 'PREPARING' | 'SKIPPED';
+}
+
+export interface CoursePrewarmResult {
+  courseId: string;
+  totalTargeted: number;
+  readyCount: number;
+  preparingCount: number;
+  skippedCount: number;
+  lessons: CoursePrewarmLessonStatus[];
 }
 
 export interface YouTubePreviewResult {

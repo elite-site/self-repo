@@ -17,6 +17,7 @@ export function useAddLessonMutation(courseId: string) {
     mutationFn: (data: Partial<AdminLessonItem>) => learningAdminApi.addLesson(courseId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-course', courseId] });
+      queryClient.invalidateQueries({ queryKey: ['admin-course-drive-videos', courseId] });
       queryClient.invalidateQueries({ queryKey: ADMIN_COURSES_KEY });
     },
   });
@@ -29,6 +30,7 @@ export function useUpdateLessonMutation(courseId: string) {
       learningAdminApi.updateLesson(courseId, lessonId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-course', courseId] });
+      queryClient.invalidateQueries({ queryKey: ['admin-course-drive-videos', courseId] });
     },
   });
 }
@@ -39,6 +41,7 @@ export function useDeleteLessonMutation(courseId: string) {
     mutationFn: (lessonId: string) => learningAdminApi.deleteLesson(courseId, lessonId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-course', courseId] });
+      queryClient.invalidateQueries({ queryKey: ['admin-course-drive-videos', courseId] });
       queryClient.invalidateQueries({ queryKey: ADMIN_COURSES_KEY });
     },
   });
@@ -50,6 +53,7 @@ export function useReorderLessonsMutation(courseId: string) {
     mutationFn: (lessonIds: string[]) => learningAdminApi.reorderLessons(courseId, lessonIds),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-course', courseId] });
+      queryClient.invalidateQueries({ queryKey: ['admin-course-drive-videos', courseId] });
     },
   });
 }
@@ -60,7 +64,33 @@ export function useBulkAddLessonsMutation(courseId: string) {
     mutationFn: (lessons: Partial<AdminLessonItem>[]) => learningAdminApi.bulkAddLessons(courseId, lessons),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-course', courseId] });
+      queryClient.invalidateQueries({ queryKey: ['admin-course-drive-videos', courseId] });
       queryClient.invalidateQueries({ queryKey: ADMIN_COURSES_KEY });
+    },
+  });
+}
+
+export function useCourseDriveVideosQuery(courseId: string, pageToken?: string, enabled = true) {
+  return useQuery({
+    queryKey: ['admin-course-drive-videos', courseId, pageToken ?? null],
+    queryFn: () => learningAdminApi.listCourseDriveVideos(courseId, pageToken),
+    enabled: Boolean(courseId) && enabled,
+  });
+}
+
+export function useProbeDriveVideoMutation() {
+  return useMutation({
+    mutationFn: (url: string) => learningAdminApi.probeDriveVideo(url),
+  });
+}
+
+export function usePrewarmLessonVideoMutation(courseId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (lessonId: string) => learningAdminApi.prewarmCourseVideos(courseId, [lessonId]),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-course', courseId] });
+      queryClient.invalidateQueries({ queryKey: ['admin-course-drive-videos', courseId] });
     },
   });
 }

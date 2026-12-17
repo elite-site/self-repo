@@ -1,12 +1,13 @@
 import crypto from 'crypto';
 import { Transform } from 'stream';
-import { VideoCache, VideoCacheStatus } from '@prisma/client';
+import { pipeline } from 'stream/promises';
+import { LessonType, Prisma, VideoCache, VideoCacheStatus } from '@prisma/client';
 import { env } from '../../config/env';
 import { logger } from '../../utils/logger';
-import { NotFoundError, ValidationError } from '../../utils/appError';
+import { ConflictError, NotFoundError, ValidationError } from '../../utils/appError';
 import { r2Adapter } from '../../infrastructure/r2';
 import { driveService } from '../media';
-import { cacheRepository, CacheRepository } from './cache.repository';
+import { cacheRepository, CacheRepository, STALE_CLAIM_MS } from './cache.repository';
 import { cacheEvictionService } from './cache-eviction.service';
 import { VIDEO_CACHE_ERRORS } from './video-cache.errors';
 
@@ -19,33 +20,86 @@ export class CacheService {
   private activeCopyingFileIds = new Set<string>();
 
   /**
-   * Main entry point called by playback controller.
+   * Main entry point called by playback and pre-warm controllers.
    *
-   * 1. Check if READY cache entry exists -> touch accessed and return READY.
-   * 2. Otherwise atomic claim -> if won, run copy in background.
-   * 3. Return PREPARING (or READY if concurrent copy just finished).
+   * 1. Check if READY cache entry exists -> touch accessed (unless prewarm) and return READY.
+   * 2. When prewarm=true: skip cleanly if feature off, copy semaphore saturated, or high pressure.
+   * 3. Otherwise atomic claim -> if won, run copy in background.
+   * 4. Return PREPARING (or READY if concurrent copy just finished).
    */
   async ensureCached(
     driveFileId: string,
-    options?: { force?: boolean },
+    options?: { force?: boolean; prewarm?: false },
+  ): Promise<{ status: 'READY'; r2Key: string } | { status: 'PREPARING' }>;
+  async ensureCached(
+    driveFileId: string,
+    options: { force?: boolean; prewarm: true },
+  ): Promise<{ status: 'READY'; r2Key: string } | { status: 'PREPARING' } | { status: 'SKIPPED' }>;
+  async ensureCached(
+    driveFileId: string,
+    options?: { force?: boolean; prewarm?: boolean },
   ): Promise<
-    { status: 'READY'; r2Key: string } |
-    { status: 'PREPARING' }
+    | { status: 'READY'; r2Key: string }
+    | { status: 'PREPARING' }
+    | { status: 'SKIPPED' }
+  >;
+  async ensureCached(
+    driveFileId: string,
+    options?: { force?: boolean; prewarm?: boolean },
+  ): Promise<
+    | { status: 'READY'; r2Key: string }
+    | { status: 'PREPARING' }
+    | { status: 'SKIPPED' }
   > {
+    const isPrewarm = options?.prewarm === true;
+
+    if (isPrewarm && !env.FEATURE_VIDEO_CACHE) {
+      return { status: 'SKIPPED' };
+    }
+
     const existing = await this.repo.findByDriveFileId(driveFileId);
     if (existing && existing.status === VideoCacheStatus.READY) {
-      await this.repo.touchAccessed(existing.id);
+      if (!isPrewarm) {
+        await this.repo.touchAccessed(existing.id);
+      }
       return { status: 'READY', r2Key: existing.r2Key };
     }
 
     if (options?.force && existing && existing.status === VideoCacheStatus.COPYING) {
-      this.runCopy(existing, driveFileId).catch((err: unknown) => {
-        logger.error('Background video copy failed', {
-          cacheId: existing.id,
-          error: (err as Error).message,
-        });
-      });
+      if (this.activeCopyingFileIds.has(driveFileId)) {
+        return { status: 'PREPARING' };
+      }
+      this.launchBackgroundCopy(existing, driveFileId);
       return { status: 'PREPARING' };
+    }
+
+    if (isPrewarm) {
+      if (
+        this.activeCopyingFileIds.has(driveFileId) ||
+        (existing &&
+          existing.status === VideoCacheStatus.COPYING &&
+          existing.claimedAt &&
+          existing.claimedAt >= new Date(Date.now() - STALE_CLAIM_MS))
+      ) {
+        return { status: 'PREPARING' };
+      }
+
+      if (this.activeCopies >= this.getCopyConcurrencyLimit()) {
+        return { status: 'SKIPPED' };
+      }
+
+      const maxBytes = env.VIDEO_CACHE_MAX_BYTES;
+      if (maxBytes > BigInt(0)) {
+        const usedBytes = await this.repo.sumReadyBytes();
+        const highPressureThreshold = (maxBytes * BigInt(95)) / BigInt(100);
+        if (usedBytes >= highPressureThreshold) {
+          const headroomTarget = maxBytes / BigInt(20) || BigInt(1);
+          const hasRoom = await this.makeRoom(headroomTarget);
+          if (!hasRoom) {
+            return { status: 'SKIPPED' };
+          }
+        }
+      }
     }
 
     const r2Key = `lesson-cache/${crypto.randomUUID()}`;
@@ -53,21 +107,40 @@ export class CacheService {
 
     if (!won) {
       if (entry.status === VideoCacheStatus.READY) {
-        await this.repo.touchAccessed(entry.id);
+        if (!isPrewarm) {
+          await this.repo.touchAccessed(entry.id);
+        }
         return { status: 'READY', r2Key: entry.r2Key };
+      }
+      if (isPrewarm && entry.status === VideoCacheStatus.FAILED) {
+        return { status: 'SKIPPED' };
       }
       return { status: 'PREPARING' };
     }
 
+    if (this.activeCopyingFileIds.has(driveFileId)) {
+      return { status: 'PREPARING' };
+    }
+
     // Won the claim: fire-and-forget background copy
+    this.launchBackgroundCopy(entry, driveFileId);
+
+    return { status: 'PREPARING' };
+  }
+
+  private launchBackgroundCopy(entry: VideoCache, driveFileId: string): void {
     this.runCopy(entry, driveFileId).catch((err: unknown) => {
       logger.error('Background video copy failed', {
         cacheId: entry.id,
         error: (err as Error).message,
       });
     });
+  }
 
-    return { status: 'PREPARING' };
+  private getCopyConcurrencyLimit(): number {
+    return env.VIDEO_COPY_CONCURRENCY && env.VIDEO_COPY_CONCURRENCY > 0
+      ? env.VIDEO_COPY_CONCURRENCY
+      : 2;
   }
 
   /**
@@ -112,7 +185,9 @@ export class CacheService {
         return;
       }
 
-      // 5. Pipe stream through Transform that computes MD5 hash while uploading
+      // 5. Pipe stream through Transform that computes MD5 hash while uploading.
+      // Using pipeline() + explicit destroy ensures an aborted R2 Upload
+      // immediately destroys the upstream Google Drive HTTP stream.
       let hashFinalized = false;
       const hash = crypto.createHash('md5');
       const hashingStream = new Transform({
@@ -124,13 +199,29 @@ export class CacheService {
         },
       });
 
-      stream.on('error', (err) => {
-        hashingStream.destroy(err);
+      let pipelineError: unknown = null;
+      const pipelinePromise = pipeline(stream, hashingStream).catch((err: unknown) => {
+        pipelineError = err;
       });
 
-      stream.pipe(hashingStream);
+      try {
+        await r2Adapter.putObjectStream(entry.r2Key, hashingStream, sizeBytes);
+        await pipelinePromise;
+        if (pipelineError) {
+          throw pipelineError;
+        }
+      } catch (uploadErr: unknown) {
+        const errObj = uploadErr instanceof Error ? uploadErr : new Error(String(uploadErr));
+        if (!hashingStream.destroyed) {
+          hashingStream.destroy(errObj);
+        }
+        if (!stream.destroyed) {
+          stream.destroy(errObj);
+        }
+        await pipelinePromise;
+        throw uploadErr;
+      }
 
-      await r2Adapter.putObjectStream(entry.r2Key, hashingStream, sizeBytes);
       hashFinalized = true;
       const computedMd5 = hash.digest('hex');
 
@@ -176,9 +267,7 @@ export class CacheService {
    * Acquire semaphore slot (returns release function).
    */
   private async acquireSlot(): Promise<() => void> {
-    const limit = env.VIDEO_COPY_CONCURRENCY && env.VIDEO_COPY_CONCURRENCY > 0
-      ? env.VIDEO_COPY_CONCURRENCY
-      : 2;
+    const limit = this.getCopyConcurrencyLimit();
 
     if (this.activeCopies < limit) {
       this.activeCopies++;
@@ -224,20 +313,21 @@ export class CacheService {
     lessonId: string;
     cacheId: string;
     expiresAt: Date;
+    clientTabId?: string;
   }) {
-    return cacheRepository.upsertLease(data);
+    return this.repo.upsertLease(data);
   }
 
-  async findActiveLease(studentId: string, lessonId: string) {
-    return cacheRepository.findActiveLease(studentId, lessonId);
+  async findActiveLease(studentId: string, lessonId: string, clientTabId?: string) {
+    return this.repo.findActiveLease(studentId, lessonId, clientTabId);
   }
 
   async extendLease(id: string, expiresAt: Date) {
-    return cacheRepository.extendLease(id, expiresAt);
+    return this.repo.extendLease(id, expiresAt);
   }
 
-  async deleteLease(studentId: string, lessonId: string) {
-    return cacheRepository.deleteLease(studentId, lessonId);
+  async deleteLease(studentId: string, lessonId: string, clientTabId?: string) {
+    return this.repo.deleteLease(studentId, lessonId, clientTabId);
   }
 
   async touchUrlIssued(id: string) {
@@ -272,12 +362,22 @@ export class CacheService {
 
     const search = typeof query.search === 'string' ? query.search.trim() : '';
 
-    const where: any = {
+    const where: Prisma.VideoCacheWhereInput = {
       ...(statusFilter && { status: statusFilter }),
       ...(search && {
         OR: [
           { id: { contains: search, mode: 'insensitive' } },
           { failReason: { contains: search, mode: 'insensitive' } },
+          {
+            lessons: {
+              some: {
+                OR: [
+                  { title: { contains: search, mode: 'insensitive' } },
+                  { course: { title: { contains: search, mode: 'insensitive' } } },
+                ],
+              },
+            },
+          },
         ],
       }),
     };
@@ -301,6 +401,20 @@ export class CacheService {
       activeLeaseCount: r.leases ? r.leases.length : 0,
       failReason: r.failReason,
       createdAt: r.createdAt.toISOString(),
+      lessons: Array.isArray((r as any).lessons)
+        ? (r as any).lessons.map((l: any) => ({
+            id: l.id,
+            title: l.title,
+            courseId: l.courseId,
+            course: l.course
+              ? {
+                  id: l.course.id,
+                  title: l.course.title,
+                  slug: l.course.slug,
+                }
+              : null,
+          }))
+        : [],
     }));
 
     return {
@@ -340,6 +454,86 @@ export class CacheService {
     });
 
     return { success: true, message: 'Copy retry initiated' };
+  }
+
+  /**
+   * Admin pre-warm for a specific VIDEO lesson.
+   * SEC-4: Never exposes driveFileId or r2Key.
+   */
+  async prewarmByLessonId(lessonId: string): Promise<{
+    lessonId: string;
+    status: 'READY' | 'PREPARING' | 'SKIPPED';
+  }> {
+    if (!lessonId || typeof lessonId !== 'string' || !lessonId.trim()) {
+      throw new ValidationError('lessonId is required', [
+        { field: 'lessonId', message: 'lessonId is required' },
+      ]);
+    }
+
+    const lesson = await this.repo.findLessonForPrewarm(lessonId.trim());
+    if (!lesson) {
+      throw new NotFoundError('Lesson not found');
+    }
+    if (lesson.type !== LessonType.VIDEO || !lesson.driveFileId) {
+      throw new ValidationError('Lesson is not a hosted video');
+    }
+
+    const cached = await this.ensureCached(lesson.driveFileId, { prewarm: true });
+    return {
+      lessonId: lesson.id,
+      status: cached.status,
+    };
+  }
+
+  /**
+   * Atomically evict a single READY cache entry if it has zero active leases
+   * and no recently issued playback URL within the active URL TTL window.
+   */
+  async evictById(id: string): Promise<{
+    success: boolean;
+    id: string;
+    freedBytes: string;
+  }> {
+    await cacheEvictionService.cleanExpiredLeases();
+
+    const result = await this.repo.atomicDeleteIfEvictable(id, new Date());
+    if (!result.deleted) {
+      if (result.reason === 'NOT_FOUND') {
+        throw new NotFoundError('Video cache entry not found');
+      }
+      if (result.reason === 'ACTIVE_LEASES') {
+        throw new ConflictError('Cannot evict video cache entry while active playback leases exist');
+      }
+      if (result.reason === 'URL_TTL_ACTIVE') {
+        throw new ConflictError('Cannot evict video cache entry while a recently issued playback URL is active');
+      }
+      if (result.reason === 'NOT_READY') {
+        throw new ConflictError('Only READY video cache entries can be evicted');
+      }
+
+      const existing = await this.repo.findById(id);
+      if (!existing) {
+        throw new NotFoundError('Video cache entry not found');
+      }
+      throw new ConflictError('Cannot evict video cache entry in its current state');
+    }
+
+    if (result.r2Key && result.r2Key.startsWith('lesson-cache/')) {
+      try {
+        await r2Adapter.deleteObject(result.r2Key);
+      } catch (err: unknown) {
+        logger.warn('Failed to delete evicted video object from R2', {
+          cacheId: id,
+          error: (err as Error).message,
+        });
+      }
+    }
+
+    return {
+      success: true,
+      id,
+      freedBytes: (result.sizeBytes ?? BigInt(0)).toString(),
+    };
   }
 
   /**

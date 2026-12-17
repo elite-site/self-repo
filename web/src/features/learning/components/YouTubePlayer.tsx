@@ -110,6 +110,7 @@ export interface YouTubePlayerProps {
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const PLAYBACK_RATES = [0.75, 1, 1.25, 1.5, 2] as const;
+const SEEK_STEP_SEC = 5;
 
 /**
  * Set of YT error codes that mean the owner blocked embedding.
@@ -259,7 +260,10 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
         maxPositionSec: Math.floor(currentTimeRef.current),
         completed: isCompletedRef.current,
       });
-      const url = `${getApiBaseUrl()}/student/learning/lessons/${activeLessonId}/progress`;
+      const baseUrl = `${getApiBaseUrl()}/student/learning/lessons/${activeLessonId}/progress`;
+      const token =
+        typeof window !== 'undefined' ? window.localStorage.getItem('student_token') : null;
+      const url = token ? `${baseUrl}?token=${encodeURIComponent(token)}` : baseUrl;
       navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }));
     } catch (err) {
       // Non-fatal: sendBeacon may be unavailable (e.g. in older browsers or
@@ -791,13 +795,13 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
       case 'J':
       case 'ArrowLeft':
         e.preventDefault();
-        seekDelta(-10);
+        seekDelta(-SEEK_STEP_SEC);
         break;
       case 'l':
       case 'L':
       case 'ArrowRight':
         e.preventDefault();
-        seekDelta(10);
+        seekDelta(SEEK_STEP_SEC);
         break;
       case 't':
       case 'T':
@@ -1062,24 +1066,24 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
 
             <button
               type="button"
-              onClick={() => seekDelta(-10)}
-              aria-label="Jump back 10 seconds (j or Left Arrow)"
-              title="Rewind 10s (j)"
+              onClick={() => seekDelta(-SEEK_STEP_SEC)}
+              aria-label={`Jump back ${SEEK_STEP_SEC} seconds (j or Left Arrow)`}
+              title={`Rewind ${SEEK_STEP_SEC}s (j)`}
               className="inline-flex h-11 min-w-[44px] items-center justify-center gap-0.5 rounded-lg px-2 text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
               <RotateCcw className="size-4" aria-hidden="true" />
-              <span className="text-label-xs font-semibold tabular-nums">10</span>
+              <span className="text-label-xs font-semibold tabular-nums">{SEEK_STEP_SEC}</span>
             </button>
 
             <button
               type="button"
-              onClick={() => seekDelta(10)}
-              aria-label="Jump forward 10 seconds (l or Right Arrow)"
-              title="Forward 10s (l)"
+              onClick={() => seekDelta(SEEK_STEP_SEC)}
+              aria-label={`Jump forward ${SEEK_STEP_SEC} seconds (l or Right Arrow)`}
+              title={`Forward ${SEEK_STEP_SEC}s (l)`}
               className="inline-flex h-11 min-w-[44px] items-center justify-center gap-0.5 rounded-lg px-2 text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
               <RotateCw className="size-4" aria-hidden="true" />
-              <span className="text-label-xs font-semibold tabular-nums">10</span>
+              <span className="text-label-xs font-semibold tabular-nums">{SEEK_STEP_SEC}</span>
             </button>
 
             <div

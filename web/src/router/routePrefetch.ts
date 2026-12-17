@@ -22,6 +22,8 @@ registerRoutePrefetchLoaders({
   '/onboarding': () => import('@/features/onboarding/pages/OnboardingStudioPage'),
   '/learning': () => import('@/features/learning/pages/LearningHomePage'),
   '/learning/courses': () => import('@/features/learning/pages/CoursesGridPage'),
+  '/learning/courses/:slugOrId': () => import('@/features/learning/pages/CourseDetailPage'),
+  '/learning/lessons/:id': () => import('@/features/learning/pages/LessonPlayerPage'),
   '/learning/my-learning': () => import('@/features/learning/pages/MyLearningPage'),
   '/resources': () => import('@/features/resources/pages/ResourcesPage'),
   '/profile': () => import('@/features/profile/pages/ProfilePage'),

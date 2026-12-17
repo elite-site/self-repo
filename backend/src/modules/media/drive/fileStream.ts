@@ -2,6 +2,7 @@ import { Readable } from 'stream';
 import crypto from 'crypto';
 import { DriveContext } from './types';
 import { UpstreamError } from '../../../utils/appError';
+import { withDriveRetry } from './retry';
 
 export interface DriveFileStreamResult {
   stream: Readable;
@@ -32,19 +33,27 @@ export async function getFileStream(
   }
 
   try {
-    const metaRes = await ctx.drive.files.get({
-      fileId,
-      supportsAllDrives: true,
-      fields: 'id,mimeType,size,md5Checksum',
-    });
+    const metaRes = await withDriveRetry(
+      () =>
+        ctx.drive!.files.get({
+          fileId,
+          supportsAllDrives: true,
+          fields: 'id,mimeType,size,md5Checksum',
+        }),
+      { label: 'files.get.streamMeta' },
+    );
 
     const mimeType = metaRes.data.mimeType || 'application/octet-stream';
     const sizeBytes = metaRes.data.size ? parseInt(metaRes.data.size, 10) : 0;
     const md5Checksum = metaRes.data.md5Checksum || null;
 
-    const streamRes = await ctx.drive.files.get(
-      { fileId, alt: 'media', supportsAllDrives: true },
-      { responseType: 'stream' },
+    const streamRes = await withDriveRetry(
+      () =>
+        ctx.drive!.files.get(
+          { fileId, alt: 'media', supportsAllDrives: true },
+          { responseType: 'stream' },
+        ),
+      { label: 'files.get.mediaStream' },
     );
 
     return {

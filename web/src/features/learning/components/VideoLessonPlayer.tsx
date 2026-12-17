@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import {
   Play,
   Pause,
@@ -19,6 +19,7 @@ import { Button } from '@/shared/ui/Button';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { getApiBaseUrl } from '@/shared/api/client';
 import { useAutoHideControls } from '@/shared/hooks/useAutoHideControls';
+import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { formatTimestamp, formatAriaTimestamp } from '../lib/timecode';
 import { usePlayback } from '../hooks/usePlayback';
 import { useLessonShortcuts } from '../hooks/useLessonShortcuts';
@@ -26,10 +27,12 @@ import { useLessonShortcuts } from '../hooks/useLessonShortcuts';
 export interface VideoLessonPlayerProps {
   lessonId: string;
   initialSeconds?: number;
+  initialCompleted?: boolean;
   maxPositionSec?: number;
   durationSec?: number | null;
   onProgress?: (progress: { secondsWatched: number; maxPositionSec: number; completed?: boolean }) => void;
   onTimeUpdate?: (seconds: number) => void;
+  onPlaybackProgress?: (state: { currentTime: number; durationSec: number; isEnded: boolean }) => void;
   isTheater?: boolean;
   onToggleTheater?: () => void;
   nextLessonTitle?: string;
@@ -38,14 +41,32 @@ export interface VideoLessonPlayerProps {
 }
 
 const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
+const SEEK_STEP_SEC = 5;
+const PREPARING_SLOW_THRESHOLD_SEC = 15;
+const COMPLETION_THRESHOLD = 0.9;
+const RESUME_END_RESET_THRESHOLD = 0.95;
+
+function computeResumeSeconds(
+  initialSeconds: number,
+  durationSec: number | null | undefined,
+  initialCompleted?: boolean,
+): number {
+  const raw = Math.max(0, initialSeconds || 0);
+  if (initialCompleted) return 0;
+  const dur = durationSec && durationSec > 0 ? durationSec : 0;
+  if (dur > 0 && raw / dur >= RESUME_END_RESET_THRESHOLD) return 0;
+  return raw;
+}
 
 export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
   lessonId,
   initialSeconds = 0,
+  initialCompleted = false,
   maxPositionSec = 0,
   durationSec,
   onProgress,
   onTimeUpdate,
+  onPlaybackProgress,
   isTheater = false,
   onToggleTheater,
   nextLessonTitle,
@@ -55,15 +76,19 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const speedMenuRef = useRef<HTMLDivElement>(null);
+  const timeBarRef = useRef<HTMLDivElement>(null);
 
   // Playback lease & presigned URL from hook
   const { status, url, errorMessage, refreshUrl } = usePlayback(lessonId);
 
   // Video playback states
+  const [displayUrl, setDisplayUrl] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isBuffering, setIsBuffering] = useState(false);
   const [isEnded, setIsEnded] = useState(false);
-  const [currentTime, setCurrentTime] = useState(initialSeconds);
+  const [currentTime, setCurrentTime] = useState(() =>
+    computeResumeSeconds(initialSeconds, durationSec, initialCompleted),
+  );
   const [duration, setDuration] = useState(durationSec || 0);
   const [bufferedFraction, setBufferedFraction] = useState(0);
   const [playbackRate, setPlaybackRate] = useState<number>(1);
@@ -72,6 +97,8 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
   const [isSpeedOpen, setIsSpeedOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [videoError, setVideoError] = useState<string | null>(null);
+  const [preparingElapsedSec, setPreparingElapsedSec] = useState(0);
+  const [hoverPreview, setHoverPreview] = useState<{ pct: number; time: string } | null>(null);
 
   // Auto-next countdown
   const [countdown, setCountdown] = useState<number | null>(null);
@@ -79,65 +106,122 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
 
   // Tracking refs
   const hasInitializedTimeRef = useRef(false);
-  const prevUrlRef = useRef<string | null>(null);
-  const swapStateRef = useRef<{ time: number; wasPlaying: boolean } | null>(null);
-  const currentTimeRef = useRef(initialSeconds);
+  const displayUrlRef = useRef<string | null>(null);
+  const prevUrlLessonRef = useRef(lessonId);
+  const swapStateRef = useRef<{ time: number; wasPlaying: boolean; rate: number } | null>(null);
+  const initialSecondsRef = useRef(initialSeconds);
+  const initialCompletedRef = useRef(Boolean(initialCompleted));
+  const currentTimeRef = useRef(
+    computeResumeSeconds(initialSeconds, durationSec, initialCompleted),
+  );
+  const lastTickTimeRef = useRef(currentTimeRef.current);
   const durationRef = useRef(durationSec || 0);
-  const maxPosRef = useRef(Math.max(initialSeconds, maxPositionSec));
-  const secondsWatchedRef = useRef(Math.max(initialSeconds, maxPositionSec));
+  const maxPosRef = useRef(Math.max(currentTimeRef.current, maxPositionSec || 0));
+  const secondsWatchedRef = useRef(Math.max(0, initialSeconds || 0));
+  const isCompletedRef = useRef(Boolean(initialCompleted));
+  const playbackRateRef = useRef<number>(1);
+  const isDraggingRef = useRef(false);
+  const dragValueRef = useRef(0);
 
   const onProgressRef = useRef(onProgress);
   const onTimeUpdateRef = useRef(onTimeUpdate);
+  const onPlaybackProgressRef = useRef(onPlaybackProgress);
   const onNextLessonRef = useRef(onNextLesson);
 
   useEffect(() => {
     onProgressRef.current = onProgress;
     onTimeUpdateRef.current = onTimeUpdate;
+    onPlaybackProgressRef.current = onPlaybackProgress;
     onNextLessonRef.current = onNextLesson;
   });
 
   const { visible: controlsVisible, reveal, scheduleHide } = useAutoHideControls();
+  const prefersReducedMotion = useReducedMotion();
 
-  // Check prefers-reduced-motion
-  const prefersReducedMotion = useMemo(() => {
-    if (typeof window === 'undefined') return false;
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  }, []);
-
-  // Sync initial seconds on lesson change
+  // Initialize playback state strictly on [lessonId] change so 10s progressMutation
+  // cache updates never reset currentTime, hasInitializedTimeRef, isEnded, or videoError.
   useEffect(() => {
     hasInitializedTimeRef.current = false;
     swapStateRef.current = null;
-    prevUrlRef.current = null;
+    displayUrlRef.current = null;
+    setDisplayUrl(null);
     setVideoError(null);
+    setIsPlaying(false);
+    setIsBuffering(false);
     setIsEnded(false);
+    setPreparingElapsedSec(0);
+    setHoverPreview(null);
     setCountdown(null);
     if (countdownTimerRef.current) {
       clearInterval(countdownTimerRef.current);
       countdownTimerRef.current = null;
     }
-    const start = Math.max(initialSeconds || 0, maxPositionSec || 0);
+
+    initialSecondsRef.current = initialSeconds;
+    initialCompletedRef.current = Boolean(initialCompleted);
+    isCompletedRef.current = Boolean(initialCompleted);
+
+    const start = computeResumeSeconds(initialSeconds, durationSec, initialCompleted);
     currentTimeRef.current = start;
-    maxPosRef.current = start;
-    secondsWatchedRef.current = start;
+    lastTickTimeRef.current = start;
+    maxPosRef.current = Math.max(start, maxPositionSec || 0);
+    secondsWatchedRef.current = Math.max(0, initialSeconds || 0);
     setCurrentTime(start);
-    if (durationSec) {
+
+    if (durationSec && durationSec > 0) {
+      setDuration(durationSec);
+      durationRef.current = durationSec;
+    } else {
+      setDuration(0);
+      durationRef.current = 0;
+    }
+  }, [lessonId]);
+
+  // Metadata fallback: fill duration if prop arrives after mount without resetting playback state.
+  useEffect(() => {
+    if (durationSec && durationSec > 0 && durationRef.current <= 0) {
       setDuration(durationSec);
       durationRef.current = durationSec;
     }
-  }, [lessonId, initialSeconds, maxPositionSec, durationSec]);
+  }, [durationSec]);
+
+  // Elapsed timer while cache preparation is running.
+  useEffect(() => {
+    if (status !== 'PREPARING') {
+      setPreparingElapsedSec(0);
+      return;
+    }
+    setPreparingElapsedSec(0);
+    const interval = setInterval(() => {
+      setPreparingElapsedSec((prev) => prev + 1);
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [status, lessonId]);
+
+  // Emit unified playback state for next-lesson pre-warming.
+  useEffect(() => {
+    if (status !== 'READY') return;
+    onPlaybackProgressRef.current?.({
+      currentTime,
+      durationSec: duration,
+      isEnded,
+    });
+  }, [status, currentTime, duration, isEnded]);
 
   // Report progress callback
   const reportProgress = useCallback(() => {
     const video = videoRef.current;
-    const cur = video ? video.currentTime : currentTimeRef.current;
+    const cur = video && Number.isFinite(video.currentTime) ? video.currentTime : currentTimeRef.current;
     const maxPos = Math.max(maxPosRef.current, cur);
     maxPosRef.current = maxPos;
-    const secWatched = Math.max(secondsWatchedRef.current, cur);
-    secondsWatchedRef.current = secWatched;
 
     const dur = durationRef.current || durationSec || 0;
-    const completed = dur > 0 && secWatched / dur >= 0.9;
+    const secWatched = dur > 0 ? Math.min(dur, secondsWatchedRef.current) : secondsWatchedRef.current;
+    secondsWatchedRef.current = secWatched;
+    const completed = isCompletedRef.current || (dur > 0 && secWatched / dur >= COMPLETION_THRESHOLD);
+    if (completed) {
+      isCompletedRef.current = true;
+    }
 
     onProgressRef.current?.({
       secondsWatched: Math.floor(secWatched),
@@ -151,18 +235,24 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
       return;
     }
     try {
-      const cur = videoRef.current ? videoRef.current.currentTime : currentTimeRef.current;
+      const cur =
+        videoRef.current && Number.isFinite(videoRef.current.currentTime)
+          ? videoRef.current.currentTime
+          : currentTimeRef.current;
       const maxPos = Math.max(maxPosRef.current, cur);
-      const secWatched = Math.max(secondsWatchedRef.current, cur);
       const dur = durationRef.current || durationSec || 0;
-      const completed = dur > 0 && secWatched / dur >= 0.9;
+      const secWatched = dur > 0 ? Math.min(dur, secondsWatchedRef.current) : secondsWatchedRef.current;
+      const completed = isCompletedRef.current || (dur > 0 && secWatched / dur >= COMPLETION_THRESHOLD);
 
       const body = JSON.stringify({
         secondsWatched: Math.floor(secWatched),
         maxPositionSec: Math.floor(maxPos),
         completed,
       });
-      const endpoint = `${getApiBaseUrl()}/student/learning/lessons/${lessonId}/progress`;
+      const baseEndpoint = `${getApiBaseUrl()}/student/learning/lessons/${lessonId}/progress`;
+      const token =
+        typeof window !== 'undefined' ? window.localStorage.getItem('student_token') : null;
+      const endpoint = token ? `${baseEndpoint}?token=${encodeURIComponent(token)}` : baseEndpoint;
       navigator.sendBeacon(endpoint, new Blob([body], { type: 'application/json' }));
     } catch (err) {
       console.warn('VideoLessonPlayer: sendBeacon failed non-fatally:', err);
@@ -198,42 +288,92 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
     scheduleHide({ isPlaying, containerRef });
   }, [isPlaying, scheduleHide]);
 
-  // URL swap handling: preserve currentTime and playback state
+  // Seamless URL swap: capture video state BEFORE updating displayUrl in DOM
   useEffect(() => {
-    if (prevUrlRef.current && url && prevUrlRef.current !== url && videoRef.current) {
+    if (prevUrlLessonRef.current !== lessonId) {
+      prevUrlLessonRef.current = lessonId;
+      displayUrlRef.current = null;
+      setDisplayUrl(null);
+      return;
+    }
+    if (status !== 'READY' || !url) {
+      if (status !== 'READY') {
+        displayUrlRef.current = null;
+        setDisplayUrl(null);
+      }
+      return;
+    }
+    const currentDisplay = displayUrlRef.current;
+    if (currentDisplay && currentDisplay !== url && videoRef.current) {
       const video = videoRef.current;
-      const savedTime = video.currentTime;
-      const wasPlaying = !video.paused && !video.ended;
-      swapStateRef.current = { time: savedTime, wasPlaying };
+      swapStateRef.current = {
+        time: Number.isFinite(video.currentTime) ? video.currentTime : currentTimeRef.current,
+        wasPlaying: !video.paused && !video.ended,
+        rate:
+          Number.isFinite(video.playbackRate) && video.playbackRate > 0
+            ? video.playbackRate
+            : playbackRateRef.current,
+      };
     }
-    prevUrlRef.current = url;
-  }, [url]);
+    displayUrlRef.current = url;
+    setDisplayUrl(url);
+  }, [url, status, lessonId]);
 
-  const restoreSwapStateOrInitial = useCallback(() => {
-    const video = videoRef.current;
-    if (!video) return;
+  const restoreSwapStateOrInitial = useCallback(
+    (phase: 'loadedMetadata' | 'canPlay') => {
+      const video = videoRef.current;
+      if (!video) return;
 
-    if (swapStateRef.current) {
-      const { time, wasPlaying } = swapStateRef.current;
-      swapStateRef.current = null;
-      video.currentTime = time;
-      setCurrentTime(time);
-      currentTimeRef.current = time;
-      if (wasPlaying) {
-        // Autoplay can be refused by browser policy; the player keeps its state
-        // and the learner presses play. Deliberately non-fatal.
-        video.play().catch(() => {});
+      if (swapStateRef.current) {
+        const { time, wasPlaying, rate } = swapStateRef.current;
+        video.playbackRate = rate;
+        setPlaybackRate(rate);
+        playbackRateRef.current = rate;
+
+        if (phase === 'loadedMetadata' || Math.abs(video.currentTime - time) > 0.5) {
+          video.currentTime = time;
+        }
+        setCurrentTime(time);
+        currentTimeRef.current = time;
+        lastTickTimeRef.current = time;
+
+        // Clear swap state only once canPlay fires and seeking has succeeded (iOS Safari safe)
+        if (phase === 'canPlay') {
+          swapStateRef.current = null;
+          if (wasPlaying) {
+            video.play().catch(() => {});
+          }
+        }
+      } else if (!hasInitializedTimeRef.current) {
+        const effectiveDur =
+          video.duration && Number.isFinite(video.duration)
+            ? video.duration
+            : durationRef.current || durationSec || 0;
+        const start = computeResumeSeconds(
+          initialSecondsRef.current,
+          effectiveDur,
+          initialCompletedRef.current,
+        );
+        if (start > 0 && Number.isFinite(start)) {
+          const clampedStart = effectiveDur > 0 ? Math.min(start, effectiveDur) : start;
+          video.currentTime = clampedStart;
+          setCurrentTime(clampedStart);
+          currentTimeRef.current = clampedStart;
+          lastTickTimeRef.current = clampedStart;
+        } else {
+          video.currentTime = 0;
+          setCurrentTime(0);
+          currentTimeRef.current = 0;
+          lastTickTimeRef.current = 0;
+        }
+        if (playbackRateRef.current !== 1) {
+          video.playbackRate = playbackRateRef.current;
+        }
+        hasInitializedTimeRef.current = true;
       }
-    } else if (!hasInitializedTimeRef.current) {
-      const start = Math.max(initialSeconds || 0, maxPositionSec || 0);
-      if (start > 0 && Number.isFinite(start)) {
-        video.currentTime = start;
-        setCurrentTime(start);
-        currentTimeRef.current = start;
-      }
-      hasInitializedTimeRef.current = true;
-    }
-  }, [initialSeconds, maxPositionSec]);
+    },
+    [durationSec],
+  );
 
   // Video event handlers
   const handleLoadedMetadata = () => {
@@ -245,12 +385,12 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
       durationRef.current = video.duration;
     }
 
-    restoreSwapStateOrInitial();
+    restoreSwapStateOrInitial('loadedMetadata');
     updateBuffered();
   };
 
   const handleCanPlay = () => {
-    restoreSwapStateOrInitial();
+    restoreSwapStateOrInitial('canPlay');
     setIsBuffering(false);
   };
 
@@ -269,10 +409,23 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
     const video = videoRef.current;
     if (!video) return;
     const cur = video.currentTime;
-    setCurrentTime(cur);
+    const delta = cur - lastTickTimeRef.current;
+    // Count only continuous forward playback (<= 3s between ticks) so a single
+    // forward scrub to 90%+ does not prematurely mark secondsWatched complete.
+    if (!isDraggingRef.current && delta > 0 && delta <= 3) {
+      const dur = durationRef.current || durationSec || 0;
+      const nextWatched = secondsWatchedRef.current + delta;
+      secondsWatchedRef.current = dur > 0 ? Math.min(dur, nextWatched) : nextWatched;
+      if (dur > 0 && secondsWatchedRef.current / dur >= COMPLETION_THRESHOLD) {
+        isCompletedRef.current = true;
+      }
+    }
+    lastTickTimeRef.current = cur;
     currentTimeRef.current = cur;
     maxPosRef.current = Math.max(maxPosRef.current, cur);
-    secondsWatchedRef.current = Math.max(secondsWatchedRef.current, cur);
+    if (!isDraggingRef.current) {
+      setCurrentTime(cur);
+    }
     onTimeUpdateRef.current?.(cur);
     updateBuffered();
   };
@@ -348,6 +501,9 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
     if (video.paused || video.ended) {
       if (video.ended) {
         video.currentTime = 0;
+        lastTickTimeRef.current = 0;
+        currentTimeRef.current = 0;
+        setCurrentTime(0);
         setIsEnded(false);
         setCountdown(null);
       }
@@ -357,29 +513,97 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
     }
   }, []);
 
-  const seekDelta = useCallback(
-    (deltaSec: number) => {
+  const seekTo = useCallback(
+    (targetSec: number) => {
       const video = videoRef.current;
-      if (!video) return;
-      const target = Math.max(0, Math.min(duration || 100, video.currentTime + deltaSec));
-      video.currentTime = target;
-      setCurrentTime(target);
-      currentTimeRef.current = target;
+      const maxDur = durationRef.current || duration || 100;
+      const clamped = Math.max(0, Math.min(maxDur, targetSec));
+      if (video) {
+        video.currentTime = clamped;
+      }
+      lastTickTimeRef.current = clamped;
+      currentTimeRef.current = clamped;
+      setCurrentTime(clamped);
+      onTimeUpdateRef.current?.(clamped);
     },
     [duration],
   );
 
-  const seekTo = useCallback(
-    (targetSec: number) => {
+  const seekDelta = useCallback(
+    (deltaSec: number) => {
       const video = videoRef.current;
-      if (!video) return;
-      const clamped = Math.max(0, Math.min(duration || 100, targetSec));
-      video.currentTime = clamped;
-      setCurrentTime(clamped);
-      currentTimeRef.current = clamped;
+      const base = video && Number.isFinite(video.currentTime) ? video.currentTime : currentTimeRef.current;
+      seekTo(base + deltaSec);
     },
-    [duration],
+    [seekTo],
   );
+
+  // Drag-on-release scrub bar (prevents R2 Range request storms while dragging)
+  const handleSeekPointerDown = useCallback((e: React.PointerEvent<HTMLInputElement>) => {
+    isDraggingRef.current = true;
+    dragValueRef.current = Number((e.target as HTMLInputElement).value);
+    if (typeof e.currentTarget.setPointerCapture === 'function') {
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Non-fatal in environments without pointer capture support
+      }
+    }
+  }, []);
+
+  const handleSeekPointerMove = useCallback((e: React.PointerEvent<HTMLInputElement>) => {
+    if (!isDraggingRef.current) return;
+    const nextVal = Number((e.target as HTMLInputElement).value);
+    dragValueRef.current = nextVal;
+    setCurrentTime(nextVal);
+  }, []);
+
+  const commitPointerSeek = useCallback(
+    (e: React.PointerEvent<HTMLInputElement>) => {
+      if (!isDraggingRef.current) return;
+      isDraggingRef.current = false;
+      if (typeof e.currentTarget.releasePointerCapture === 'function') {
+        try {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        } catch {
+          // Non-fatal
+        }
+      }
+      seekTo(dragValueRef.current);
+    },
+    [seekTo],
+  );
+
+  const handleSeekKeyboard = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const target = Number.parseFloat(e.target.value);
+      if (!Number.isFinite(target)) return;
+
+      if (isDraggingRef.current) {
+        dragValueRef.current = target;
+        setCurrentTime(target);
+        return;
+      }
+      seekTo(target);
+    },
+    [seekTo],
+  );
+
+  const handleTimeBarMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const bar = timeBarRef.current;
+    const dur = durationRef.current;
+    if (!bar || dur <= 0) return;
+    const rect = bar.getBoundingClientRect();
+    const width = rect.width > 0 ? rect.width : bar.clientWidth > 0 ? bar.clientWidth : 100;
+    const rawPct = (e.clientX - rect.left) / width;
+    const pct = Number.isFinite(rawPct) ? Math.max(0, Math.min(1, rawPct)) : 0;
+    const hoverSec = pct * dur;
+    setHoverPreview({ pct: pct * 100, time: formatTimestamp(hoverSec) });
+  }, []);
+
+  const handleTimeBarMouseLeave = useCallback(() => {
+    setHoverPreview(null);
+  }, []);
 
   const toggleMute = useCallback(() => {
     const video = videoRef.current;
@@ -410,6 +634,7 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
     if (video) {
       video.playbackRate = rate;
     }
+    playbackRateRef.current = rate;
     setPlaybackRate(rate);
     setIsSpeedOpen(false);
   };
@@ -453,6 +678,8 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
     setIsEnded(false);
     setCountdown(null);
     video.currentTime = 0;
+    lastTickTimeRef.current = 0;
+    currentTimeRef.current = 0;
     setCurrentTime(0);
     video.play().catch(() => {});
   };
@@ -492,6 +719,7 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
   // ── UI States (ERR-17) ──────────────────────────────────────────────────────
 
   if (status === 'PREPARING') {
+    const isSlowSync = preparingElapsedSec >= PREPARING_SLOW_THRESHOLD_SEC;
     return (
       <div
         className={cn(
@@ -501,11 +729,46 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
         role="status"
         aria-live="polite"
       >
-        <Loader2 className="mb-3 size-10 animate-spin text-brand" aria-hidden="true" />
-        <h4 className="text-body-md font-semibold text-ink">Preparing your video...</h4>
+        <Loader2
+          className={cn('mb-3 size-10 text-brand', !prefersReducedMotion && 'animate-spin')}
+          aria-hidden="true"
+        />
+        <h4 className="font-ui text-body-md font-semibold text-ink">
+          {isSlowSync
+            ? 'Still syncing large video to edge cache…'
+            : 'Preparing lecture stream from vault…'}
+        </h4>
         <p className="mt-1 max-w-sm text-label-xs text-ink-muted">
-          This may take a few moments. We are preparing high-quality playback for your session.
+          {isSlowSync
+            ? 'Large lectures take a little longer on first load. You can wait, retry, or move to the next lesson.'
+            : 'Securing your playback session and warming the lecture stream. This usually takes a few moments.'}
         </p>
+        <span className="mt-3 inline-flex items-center rounded-full border border-edge bg-surface px-3 py-1 font-mono text-label-xs tabular-nums text-ink-secondary">
+          Elapsed {formatTimestamp(preparingElapsedSec)}
+        </span>
+        {isSlowSync && (
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void refreshUrl()}
+              className="min-h-[44px]"
+            >
+              Retry
+            </Button>
+            {onNextLesson && (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={onNextLesson}
+                className="min-h-[44px] gap-1.5"
+              >
+                <span>Next lesson</span>
+                <ChevronRight className="size-4" aria-hidden="true" />
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     );
   }
@@ -536,7 +799,7 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
         )}
       >
         <AlertTriangle className="mb-3 size-10 text-warning" aria-hidden="true" />
-        <h4 className="text-body-md font-semibold text-ink">Video Playback Error</h4>
+        <h4 className="font-ui text-body-md font-semibold text-ink">Video Playback Error</h4>
         <p className="mt-1 max-w-sm text-label-xs text-ink-muted">{videoError}</p>
         <Button
           variant="primary"
@@ -544,7 +807,7 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
             setVideoError(null);
             void refreshUrl();
           }}
-          className="mt-4"
+          className="mt-4 min-h-[44px]"
         >
           Retry Video
         </Button>
@@ -567,7 +830,7 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
       role="region"
       aria-label="Video Player"
       className={cn(
-        'group relative flex w-full flex-col overflow-hidden rounded-xl bg-black shadow-md transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black',
+        'group relative flex w-full flex-col overflow-hidden rounded-xl bg-black shadow-md transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black',
         isTheater && 'w-full max-w-none shadow-2xl',
         isFullscreen && 'h-full w-full justify-between rounded-none',
         className,
@@ -582,10 +845,10 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
         onClick={togglePlayPause}
         aria-hidden="true"
       >
-        {url && (
+        {displayUrl && (
           <video
             ref={videoRef}
-            src={url}
+            src={displayUrl}
             preload="metadata"
             playsInline
             onLoadedMetadata={handleLoadedMetadata}
@@ -623,7 +886,10 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
       {/* Buffering spinner */}
       {isBuffering && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center z-10">
-          <Loader2 className="size-10 animate-spin text-on-brand" aria-hidden="true" />
+          <Loader2
+            className={cn('size-10 text-on-brand', !prefersReducedMotion && 'animate-spin')}
+            aria-hidden="true"
+          />
           <p role="status" className="sr-only">
             Loading video
           </p>
@@ -688,7 +954,7 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
                 <button
                   type="button"
                   onClick={handleReplay}
-                  className="inline-flex h-11 items-center gap-2 rounded-lg bg-white/15 px-4 text-label-sm font-semibold text-on-brand transition-colors hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-white/15 px-4 text-label-sm font-semibold text-on-brand transition-colors hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
                 >
                   <RotateCcw className="size-4" aria-hidden="true" />
                   <span>Replay</span>
@@ -698,7 +964,7 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
                     type="button"
                     onClick={onNextLesson}
                     aria-label={nextLessonTitle ? `Next lesson: ${nextLessonTitle}` : 'Next lesson'}
-                    className="inline-flex h-11 items-center gap-2 rounded-lg bg-brand px-4 text-label-sm font-semibold text-on-brand transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-brand px-4 text-label-sm font-semibold text-on-brand transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
                   >
                     <span>{nextLessonTitle ? `Next: ${nextLessonTitle}` : 'Next lesson'}</span>
                     <ChevronRight className="size-4" aria-hidden="true" />
@@ -716,7 +982,23 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-scrim" />
 
         {/* Time / Seek bar */}
-        <div className="relative px-3 pt-6 sm:px-4">
+        <div
+          ref={timeBarRef}
+          className="relative px-3 pt-6 sm:px-4"
+          onMouseMove={handleTimeBarMouseMove}
+          onMouseLeave={handleTimeBarMouseLeave}
+        >
+          {/* Hover preview bubble */}
+          {hoverPreview && (
+            <div
+              className="pointer-events-none absolute bottom-full z-10 mb-2 -translate-x-1/2 whitespace-nowrap rounded-md bg-black/90 px-2 py-1 text-label-xs text-on-brand shadow-lg"
+              style={{ left: `${hoverPreview.pct}%` }}
+              aria-hidden="true"
+            >
+              <span className="font-mono font-semibold">{hoverPreview.time}</span>
+            </div>
+          )}
+
           <div className="group/bar relative h-4 cursor-pointer">
             <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-white/20 transition-all duration-fast group-hover/bar:h-2">
               {/* Buffered progress layer */}
@@ -739,14 +1021,18 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
               />
             </div>
 
-            {/* Accessible range input for seeking */}
+            {/* Accessible range input for drag-on-release seeking */}
             <input
               type="range"
               min={0}
               max={duration > 0 ? duration : 100}
               step={0.1}
               value={currentTime}
-              onChange={(e) => seekTo(parseFloat(e.target.value))}
+              onPointerDown={handleSeekPointerDown}
+              onPointerMove={handleSeekPointerMove}
+              onPointerUp={commitPointerSeek}
+              onPointerCancel={commitPointerSeek}
+              onChange={handleSeekKeyboard}
               aria-label="Seek video"
               aria-valuemin={0}
               aria-valuemax={Math.round(duration)}
@@ -777,24 +1063,24 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
 
             <button
               type="button"
-              onClick={() => seekDelta(-5)}
-              aria-label="Jump back 5 seconds (j or Left Arrow)"
-              title="Rewind 5s (j)"
+              onClick={() => seekDelta(-SEEK_STEP_SEC)}
+              aria-label={`Jump back ${SEEK_STEP_SEC} seconds (j or Left Arrow)`}
+              title={`Rewind ${SEEK_STEP_SEC}s (j)`}
               className="inline-flex h-11 min-w-[44px] items-center justify-center gap-0.5 rounded-lg px-2 text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
               <RotateCcw className="size-4" aria-hidden="true" />
-              <span className="text-label-xs font-semibold tabular-nums">5</span>
+              <span className="text-label-xs font-semibold tabular-nums">{SEEK_STEP_SEC}</span>
             </button>
 
             <button
               type="button"
-              onClick={() => seekDelta(5)}
-              aria-label="Jump forward 5 seconds (l or Right Arrow)"
-              title="Forward 5s (l)"
+              onClick={() => seekDelta(SEEK_STEP_SEC)}
+              aria-label={`Jump forward ${SEEK_STEP_SEC} seconds (l or Right Arrow)`}
+              title={`Forward ${SEEK_STEP_SEC}s (l)`}
               className="inline-flex h-11 min-w-[44px] items-center justify-center gap-0.5 rounded-lg px-2 text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
               <RotateCw className="size-4" aria-hidden="true" />
-              <span className="text-label-xs font-semibold tabular-nums">5</span>
+              <span className="text-label-xs font-semibold tabular-nums">{SEEK_STEP_SEC}</span>
             </button>
 
             <div
@@ -867,7 +1153,7 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
                         aria-selected={isSelected}
                         onClick={() => handleSpeedChange(rate)}
                         className={cn(
-                          'flex w-full items-center justify-between px-3 py-1.5 text-left text-label-xs transition-colors',
+                          'flex min-h-[44px] w-full items-center justify-between px-3 py-1.5 text-left text-label-xs transition-colors',
                           isSelected
                             ? 'font-semibold text-brand bg-brand-soft/40'
                             : 'text-ink hover:bg-surface-sunken',

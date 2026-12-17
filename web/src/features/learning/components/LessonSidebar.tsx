@@ -9,6 +9,7 @@ import {
 import { LessonSummary, LessonType } from '../types';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { cn } from '@/shared/lib/cn';
+import { prefetchRoute } from '@/shared/utils/prefetch';
 import { formatDuration } from '../lib/timecode';
 import { scrollWithin } from '../lib/scrollWithin';
 
@@ -104,9 +105,11 @@ export const LessonSidebar: React.FC<LessonSidebarProps> = ({
                   ref={isActive ? (el) => { activeItemRef.current = el; } : undefined}
                   type="button"
                   onClick={() => onSelectLesson(lesson.id)}
+                  onMouseEnter={() => prefetchRoute(`/learning/lessons/${lesson.id}`)}
+                  onFocus={() => prefetchRoute(`/learning/lessons/${lesson.id}`)}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    'group flex w-full flex-col rounded-lg px-3 py-2.5 text-left transition-colors',
+                    'group flex min-h-[44px] w-full flex-col rounded-lg px-3 py-2.5 text-left transition-colors',
                     isActive
                       ? 'border border-brand/40 bg-brand-soft/20 text-ink font-semibold'
                       : 'text-ink-secondary hover:bg-surface-sunken hover:text-ink',

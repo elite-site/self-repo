@@ -48,9 +48,10 @@ export const LessonNavigator: React.FC<LessonNavigatorProps> = ({
 
   const durationStr = formatDuration(lesson.durationSec ?? undefined);
 
-  // "Mark as Completed" only appears for non-video lessons that aren't yet done.
+  // "Mark as Completed" only appears for non-video lessons that aren't yet done
+  // (YOUTUBE and VIDEO lessons auto-complete at 90% watched).
   const showMarkCompleted =
-    lesson.type !== 'YOUTUBE' && !lesson.progress.completed;
+    lesson.type !== 'YOUTUBE' && lesson.type !== 'VIDEO' && !lesson.progress.completed;
 
   return (
     <div
@@ -112,7 +113,7 @@ export const LessonNavigator: React.FC<LessonNavigatorProps> = ({
               ? `Previous lesson: ${prevLesson.title}`
               : 'Previous lesson (none)'
           }
-          className="gap-1.5 text-xs"
+          className="min-h-[44px] gap-1.5 text-xs"
         >
           <ChevronLeft className="size-4" aria-hidden="true" />
           <span>Previous</span>
@@ -123,7 +124,7 @@ export const LessonNavigator: React.FC<LessonNavigatorProps> = ({
             variant="secondary"
             size="sm"
             onClick={onMarkAsCompleted}
-            className="text-xs"
+            className="min-h-[44px] text-xs"
           >
             Mark as Completed
           </Button>
@@ -137,7 +138,7 @@ export const LessonNavigator: React.FC<LessonNavigatorProps> = ({
           aria-label={
             nextLesson ? `Next lesson: ${nextLesson.title}` : 'Next lesson (none)'
           }
-          className="gap-1.5 text-xs"
+          className="min-h-[44px] gap-1.5 text-xs"
         >
           <span>Next</span>
           <ChevronRight className="size-4" aria-hidden="true" />

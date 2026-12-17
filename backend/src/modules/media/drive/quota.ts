@@ -1,5 +1,6 @@
 import { UpstreamError } from '../../../utils/appError';
 import { logger } from '../../../utils/logger';
+import { withDriveRetry } from './retry';
 import { DriveContext } from './types';
 
 export interface DriveStorageQuota {
@@ -23,7 +24,10 @@ export async function getStorageQuota(ctx: DriveContext): Promise<DriveStorageQu
   }
 
   try {
-    const res = await ctx.drive.about.get({ fields: 'storageQuota' });
+    const res = await withDriveRetry(
+      () => ctx.drive!.about.get({ fields: 'storageQuota' }),
+      { label: 'about.get.quota' },
+    );
     const quota = res.data.storageQuota;
     if (!quota || quota.limit === null || quota.limit === undefined) {
       return null;

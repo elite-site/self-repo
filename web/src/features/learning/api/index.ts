@@ -9,6 +9,7 @@ import {
   LessonTranscriptResponse,
   PlaybackResponse,
   PlaybackHeartbeatResponse,
+  PrewarmLessonResponse,
 } from '../types';
 import {
   mockHomeFeed,
@@ -172,33 +173,50 @@ export const learningApi = {
     return res.data;
   },
 
-  async getPlayback(lessonId: string): Promise<PlaybackResponse> {
+  async getPlayback(lessonId: string, clientTabId?: string): Promise<PlaybackResponse> {
     if (isMock()) {
       return {
         status: 'READY',
         url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
         expiresAt: new Date(Date.now() + 300_000).toISOString(),
         leaseId: 'mock-lease-1',
+        ...(clientTabId ? { clientTabId } : {}),
       };
     }
-    const res = await client.post(`/student/learning/lessons/${lessonId}/playback`);
+    const res = await client.post(
+      `/student/learning/lessons/${lessonId}/playback`,
+      clientTabId ? { clientTabId } : undefined,
+    );
     return res.data;
   },
 
-  async heartbeatPlayback(lessonId: string): Promise<PlaybackHeartbeatResponse> {
+  async heartbeatPlayback(lessonId: string, clientTabId?: string): Promise<PlaybackHeartbeatResponse> {
     if (isMock()) {
       return {
         url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
         expiresAt: new Date(Date.now() + 300_000).toISOString(),
+        ...(clientTabId ? { clientTabId } : {}),
       };
     }
-    const res = await client.post(`/student/learning/lessons/${lessonId}/playback/heartbeat`);
+    const res = await client.post(
+      `/student/learning/lessons/${lessonId}/playback/heartbeat`,
+      clientTabId ? { clientTabId } : undefined,
+    );
     return res.data;
   },
 
-  async releasePlayback(lessonId: string): Promise<{ released: boolean }> {
+  async releasePlayback(lessonId: string, clientTabId?: string): Promise<{ released: boolean }> {
     if (isMock()) return { released: true };
-    const res = await client.delete(`/student/learning/lessons/${lessonId}/playback`);
+    const res = await client.delete(
+      `/student/learning/lessons/${lessonId}/playback`,
+      clientTabId ? { params: { clientTabId } } : undefined,
+    );
+    return res.data;
+  },
+
+  async prewarmLesson(lessonId: string): Promise<PrewarmLessonResponse> {
+    if (isMock()) return { status: 'READY' };
+    const res = await client.post(`/student/learning/lessons/${lessonId}/prewarm`);
     return res.data;
   },
 };

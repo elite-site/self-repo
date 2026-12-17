@@ -12,11 +12,11 @@ export function useLessonQuery(id: string) {
   });
 }
 
-export function useLessonTranscriptQuery(lessonId: string) {
+export function useLessonTranscriptQuery(lessonId: string, enabled = true) {
   return useQuery<LessonTranscriptResponse>({
     queryKey: ['learning', 'transcript', lessonId],
     queryFn: () => learningApi.getLessonTranscript(lessonId),
-    enabled: Boolean(lessonId),
+    enabled: Boolean(lessonId) && enabled,
     staleTime: 30 * 60_000,
     placeholderData: keepPreviousData,
   });

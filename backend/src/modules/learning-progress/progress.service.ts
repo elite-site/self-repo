@@ -10,6 +10,7 @@ import {
   LessonPlaybackResponse,
   PlaybackHeartbeatResponse,
   PlaybackReleaseResponse,
+  PrewarmLessonResponse,
 } from './progress.types';
 import { mapCourseCard } from '../learning-courses/courses.mappers';
 import { TtlCache } from '../../utils/ttlCache';
@@ -305,12 +306,13 @@ export class ProgressService {
 
   /**
    * Request video playback.
-   * Ensures the video is cached in R2, creates/renews a VideoLease,
+   * Ensures the video is cached in R2, creates/renews a tab-scoped VideoLease,
    * generates a presigned R2 GET URL, and touches lastUrlIssuedAt.
    */
   async getLessonPlayback(
     lessonId: string,
     studentId: string,
+    clientTabId: string = 'default',
   ): Promise<LessonPlaybackResponse> {
     const { lesson } = await this.assertLessonAccess(lessonId, studentId);
 
@@ -334,6 +336,7 @@ export class ProgressService {
     const lease = await cacheService.upsertLease({
       studentId,
       lessonId,
+      clientTabId,
       cacheId: videoCache.id,
       expiresAt,
     });
@@ -347,17 +350,19 @@ export class ProgressService {
       url,
       expiresAt: lease.expiresAt.toISOString(),
       leaseId: lease.id,
+      clientTabId: (lease as { clientTabId?: string }).clientTabId || clientTabId,
     };
   }
 
   /**
-   * Playback heartbeat: extends active lease and issues fresh presigned URL.
+   * Playback heartbeat: extends active tab lease and issues fresh presigned URL.
    */
   async heartbeatPlayback(
     lessonId: string,
     studentId: string,
+    clientTabId: string = 'default',
   ): Promise<PlaybackHeartbeatResponse> {
-    const lease = await cacheService.findActiveLease(studentId, lessonId);
+    const lease = await cacheService.findActiveLease(studentId, lessonId, clientTabId);
     if (!lease || lease.expiresAt <= new Date()) {
       throw new NotFoundError('Active playback lease not found');
     }
@@ -372,18 +377,39 @@ export class ProgressService {
     return {
       url,
       expiresAt: updated.expiresAt.toISOString(),
+      leaseId: updated.id,
+      clientTabId: (updated as { clientTabId?: string }).clientTabId || clientTabId,
     };
   }
 
   /**
-   * Release playback lease (on unload/stop or sendBeacon).
+   * Release playback lease for a specific tab (on unload/stop or sendBeacon).
    */
   async releasePlayback(
     lessonId: string,
     studentId: string,
+    clientTabId: string = 'default',
   ): Promise<PlaybackReleaseResponse> {
-    await cacheService.deleteLease(studentId, lessonId);
+    await cacheService.deleteLease(studentId, lessonId, clientTabId);
     return { released: true };
+  }
+
+  /**
+   * Idempotently pre-warm a VIDEO lesson into R2 without creating a VideoLease
+   * or updating lastUrlIssuedAt. Never exposes driveFileId or r2Key (SEC-4).
+   */
+  async prewarmLesson(
+    lessonId: string,
+    studentId: string,
+  ): Promise<PrewarmLessonResponse> {
+    const { lesson } = await this.assertLessonAccess(lessonId, studentId);
+
+    if (lesson.type !== 'VIDEO' || !lesson.driveFileId) {
+      throw new ValidationError('Lesson is not a hosted video');
+    }
+
+    const result = await cacheService.ensureCached(lesson.driveFileId, { prewarm: true });
+    return { status: result.status };
   }
 }
 

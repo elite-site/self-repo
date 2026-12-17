@@ -1230,6 +1230,8 @@ model Course {
   prerequisites  String?          @db.Text
   outcomes       String?          @db.Text
   skills         String[]         @default([])
+  // Server-side Google Drive folder ID for course videos/resources (admin-only, never exposed to students)
+  driveFolderId  String?
   createdBy      String?
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
@@ -1493,16 +1495,17 @@ model VideoCache {
 }
 
 model VideoLease {
-  id        String     @id @default(cuid())
-  cacheId   String
-  cache     VideoCache @relation(fields: [cacheId], references: [id], onDelete: Cascade)
-  studentId String
-  student   Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  lessonId  String
-  expiresAt DateTime
-  createdAt DateTime   @default(now())
+  id          String     @id @default(cuid())
+  cacheId     String
+  cache       VideoCache @relation(fields: [cacheId], references: [id], onDelete: Cascade)
+  studentId   String
+  student     Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  lessonId    String
+  clientTabId String     @default("default")
+  expiresAt   DateTime
+  createdAt   DateTime   @default(now())
 
-  @@unique([studentId, lessonId])
+  @@unique([studentId, lessonId, clientTabId])
   @@index([cacheId])
   @@index([expiresAt])
 }

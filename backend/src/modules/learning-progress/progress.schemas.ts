@@ -26,3 +26,22 @@ export function parseProgressPayload(body: any): LessonProgressPayload {
     completed: body.completed !== undefined ? Boolean(body.completed) : undefined,
   };
 }
+
+/**
+ * Extracts and normalizes an optional per-tab lease identifier from
+ * request body, query params, or X-Client-Tab-Id header.
+ */
+export function parseClientTabId(input: {
+  body?: any;
+  query?: any;
+  headers?: any;
+}): string {
+  const raw =
+    (typeof input.body?.clientTabId === 'string' && input.body.clientTabId) ||
+    (typeof input.query?.clientTabId === 'string' && input.query.clientTabId) ||
+    (typeof input.headers?.['x-client-tab-id'] === 'string' && input.headers['x-client-tab-id']) ||
+    '';
+  const trimmed = raw.trim();
+  if (!trimmed) return 'default';
+  return trimmed.slice(0, 128);
+}

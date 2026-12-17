@@ -92,6 +92,7 @@ export function normalizeApiError(error: unknown): ApiError {
 
 export const apiClient = axios.create({
   withCredentials: true, // required for httpOnly JWT cookie
+  timeout: 30_000,
 });
 
 // Attach response interceptor to normalize errors

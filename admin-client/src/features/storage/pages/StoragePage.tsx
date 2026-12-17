@@ -49,8 +49,9 @@ export const StoragePage: React.FC = () => {
         <h3 className="text-lg font-bold text-ink mb-2 font-sans">Storage Inspection Failed</h3>
         <p className="text-sm text-ink-muted mb-6">{error}</p>
         <button
+          type="button"
           onClick={() => loadStorage(true)}
-          className="btn btn-primary min-h-[40px] px-4 inline-flex items-center gap-2 cursor-pointer shadow-xs"
+          className="btn btn-primary min-h-[44px] px-4 inline-flex items-center gap-2 cursor-pointer shadow-xs"
         >
           <RefreshCw className="w-4 h-4" />
           Retry Connection

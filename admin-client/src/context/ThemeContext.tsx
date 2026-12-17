@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { AdminUser } from '../types';
 
@@ -20,32 +20,36 @@ const getStorageKey = (user?: AdminUser | null) => {
   return 'elite_admin_theme_default';
 };
 
-const resolveTheme = (mode: ThemeMode): boolean => {
-  if (mode === 'dark') return true;
-  if (mode === 'light') return false;
+const prefersDarkScheme = (): boolean => {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
   return window.matchMedia('(prefers-color-scheme: dark)').matches;
 };
 
-function prefersReducedMotion(): boolean {
+const prefersReducedMotion = (): boolean => {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
+};
 
-function applyDocumentTheme(isDark: boolean): void {
+const resolveTheme = (mode: ThemeMode): boolean => {
+  if (mode === 'dark') return true;
+  if (mode === 'light') return false;
+  return prefersDarkScheme();
+};
+
+const applyDocumentTheme = (dark: boolean): void => {
   if (typeof document === 'undefined') return;
-  if (isDark) {
+  if (dark) {
     document.documentElement.setAttribute('data-theme', 'dark');
   } else {
     document.documentElement.removeAttribute('data-theme');
   }
-}
+};
 
 /**
- * Switches the document theme in one unified compositor pass so cards, surfaces,
- * text, and borders cross-fade together instead of converting separately.
+ * Switches the document theme in one unified compositor pass so surfaces,
+ * text, and borders cross-fade together instead of staggering per element.
  */
-function runThemeTransition(nextDark: boolean, commit: () => void): void {
+const runThemeTransition = (nextDark: boolean, commit: () => void): void => {
   if (typeof document === 'undefined' || prefersReducedMotion()) {
     commit();
     applyDocumentTheme(nextDark);
@@ -85,7 +89,7 @@ function runThemeTransition(nextDark: boolean, commit: () => void): void {
   } else {
     root.removeAttribute(THEME_TRANSITION_ATTR);
   }
-}
+};
 
 export const AdminThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [adminUser, setAdminUser] = useState<AdminUser | null>(null);
@@ -122,7 +126,7 @@ export const AdminThemeProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const dark = resolveTheme(theme);
     applyDocumentTheme(dark);
 
-    // Save ONLY when the resolved theme actually changed
+    // Save ONLY when the theme or adminUser changed
     if (theme !== prevThemeRef.current || adminUser !== prevUserRef.current) {
       prevThemeRef.current = theme;
       prevUserRef.current = adminUser;
@@ -138,7 +142,7 @@ export const AdminThemeProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     if (theme === 'system' && typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
       const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
       const listener = (e: MediaQueryListEvent) => {
-        applyDocumentTheme(e.matches);
+        runThemeTransition(e.matches, () => {});
       };
       mediaQuery.addEventListener('change', listener);
       return () => mediaQuery.removeEventListener('change', listener);

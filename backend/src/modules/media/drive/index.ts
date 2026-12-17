@@ -1,18 +1,47 @@
 import { Readable } from 'stream';
-import { DriveContext, UploadedFileData, StudentFolderMeta, DriveUploadResult } from './types';
+import {
+  DriveContext,
+  UploadedFileData,
+  StudentFolderMeta,
+  DriveUploadResult,
+  DriveFolderSummary,
+  DriveFolderVideoListResult,
+  DriveFileMetadata,
+  VerifyUploadedVideoOptions,
+  VerifyUploadedVideoResult,
+} from './types';
 import { createDriveContext, assertRootReachable } from './client';
-import { resolveStudentFolder, resolveFolderPath } from './folders';
+import { resolveStudentFolder, resolveCourseFolder, resolveFolderPath } from './folders';
 import { uploadFile, uploadSubmissionFiles, verifyUploadedVideoFile } from './upload';
-import { createResumableUploadSession, streamUploadToDrive } from './resumable';
+import {
+  createResumableUploadSession,
+  streamUploadToDrive,
+  ResumableUploadSessionOptions,
+  StreamUploadMockMeta,
+} from './resumable';
 import * as mediaFns from './media';
 import * as cleanupFns from './cleanup';
 import { getStorageQuota, DriveStorageQuota } from './quota';
 import { DriveStreamResult, parseContentRangeHeader } from './stream';
 import { getFileStream, DriveFileStreamResult } from './fileStream';
+import { validateDriveFolder, listFolderVideos, parseDurationMillisToSec } from './browse';
+import { withDriveRetry, isRetryableDriveError, DriveRetryOptions } from './retry';
 
 export * from './types';
-export { DriveStreamResult, parseContentRangeHeader, DriveFileStreamResult, getFileStream };
-export type { DriveStorageQuota };
+export {
+  DriveStreamResult,
+  parseContentRangeHeader,
+  DriveFileStreamResult,
+  getFileStream,
+  withDriveRetry,
+  isRetryableDriveError,
+};
+export type {
+  DriveStorageQuota,
+  DriveRetryOptions,
+  ResumableUploadSessionOptions,
+  StreamUploadMockMeta,
+};
 
 /**
  * Extracts a Google Drive file ID from a URL or raw file ID string.
@@ -42,6 +71,34 @@ export function extractDriveFileId(input?: string | null): string | null {
   return null;
 }
 
+/**
+ * Extracts a Google Drive folder ID from a URL or raw folder ID string.
+ * Supports:
+ * - https://drive.google.com/drive/folders/<folderId>
+ * - https://drive.google.com/drive/u/0/folders/<folderId>
+ * - https://drive.google.com/open?id=<folderId>
+ * - Plain folder ID string
+ */
+export function extractDriveFolderId(input?: string | null): string | null {
+  if (!input || typeof input !== 'string') return null;
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+
+  const urlMatch =
+    trimmed.match(/\/drive(?:\/u\/\d+)?\/folders\/([a-zA-Z0-9_-]+)/i) ||
+    trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/i);
+
+  if (urlMatch && urlMatch[1]) {
+    return urlMatch[1];
+  }
+
+  if (!trimmed.includes('/') && !trimmed.includes('?') && !trimmed.includes(':') && /^[a-zA-Z0-9_-]+$/.test(trimmed)) {
+    return trimmed;
+  }
+
+  return null;
+}
+
 export class DriveService {
   private ctx: DriveContext;
 
@@ -58,8 +115,20 @@ export class DriveService {
     return resolveStudentFolder(this.ctx, meta, (id) => this.setViewerPermission(id));
   }
 
+  public async resolveCourseFolder(courseKey: string): Promise<{ folderId: string; relativePath: string }> {
+    return resolveCourseFolder(this.ctx, courseKey, (id) => this.setViewerPermission(id));
+  }
+
   public async resolveFolderPath(relativePath: string, rootFolderId?: string): Promise<string> {
     return resolveFolderPath(this.ctx, relativePath, rootFolderId, (id) => this.setViewerPermission(id));
+  }
+
+  public async validateDriveFolder(folderId: string): Promise<DriveFolderSummary | null> {
+    return validateDriveFolder(this.ctx, folderId);
+  }
+
+  public async listFolderVideos(folderId: string, pageToken?: string): Promise<DriveFolderVideoListResult> {
+    return listFolderVideos(this.ctx, folderId, pageToken);
   }
 
   // Storage quota
@@ -104,12 +173,7 @@ export class DriveService {
     return mediaFns.checkFileExists(this.ctx, fileId, relativePath);
   }
 
-  public async getFileMetadata(fileId: string): Promise<{
-    id: string;
-    mimeType: string;
-    sizeBytes: number;
-    name?: string;
-  } | null> {
+  public async getFileMetadata(fileId: string): Promise<DriveFileMetadata | null> {
     if (!fileId || typeof fileId !== 'string') return null;
     if (this.ctx.isMock || !this.ctx.drive || fileId.startsWith('mock_')) {
       return {
@@ -117,14 +181,19 @@ export class DriveService {
         mimeType: 'video/mp4',
         sizeBytes: 1024 * 1024,
         name: `${fileId}.mp4`,
+        durationSec: null,
       };
     }
     try {
-      const res = await this.ctx.drive.files.get({
-        fileId,
-        supportsAllDrives: true,
-        fields: 'id,mimeType,size,name,trashed',
-      });
+      const res = await withDriveRetry(
+        () =>
+          this.ctx.drive!.files.get({
+            fileId,
+            supportsAllDrives: true,
+            fields: 'id,mimeType,size,name,trashed,videoMediaMetadata(durationMillis)',
+          }),
+        { label: 'files.get.metadata' },
+      );
       const data = res.data;
       if (!data || !data.id || data.trashed) {
         return null;
@@ -134,6 +203,7 @@ export class DriveService {
         mimeType: data.mimeType || 'application/octet-stream',
         sizeBytes: data.size ? parseInt(data.size, 10) : 0,
         name: data.name || undefined,
+        durationSec: parseDurationMillisToSec(data.videoMediaMetadata?.durationMillis),
       };
     } catch {
       return null;
@@ -198,13 +268,30 @@ export class DriveService {
     driveFileId: string,
     expectedFolderId: string,
     maxSizeBytes: number,
-  ): Promise<{
-    valid: boolean;
-    error?: string;
-    fileMeta?: { name: string; size: number; mimeType: string };
-  }> {
-    return verifyUploadedVideoFile(this.ctx, driveFileId, expectedFolderId, maxSizeBytes, (id) =>
-      this.setViewerPermission(id),
+  ): Promise<VerifyUploadedVideoResult>;
+  public async verifyUploadedVideoFile(
+    driveFileId: string,
+    options?: VerifyUploadedVideoOptions,
+  ): Promise<VerifyUploadedVideoResult>;
+  public async verifyUploadedVideoFile(
+    driveFileId: string,
+    expectedFolderIdOrOptions?: string | VerifyUploadedVideoOptions,
+    maxSizeBytes?: number,
+  ): Promise<VerifyUploadedVideoResult> {
+    if (typeof expectedFolderIdOrOptions === 'string') {
+      return verifyUploadedVideoFile(
+        this.ctx,
+        driveFileId,
+        expectedFolderIdOrOptions,
+        maxSizeBytes ?? 0,
+        (id) => this.setViewerPermission(id),
+      );
+    }
+    return verifyUploadedVideoFile(
+      this.ctx,
+      driveFileId,
+      expectedFolderIdOrOptions,
+      (id) => this.setViewerPermission(id),
     );
   }
 
@@ -214,9 +301,16 @@ export class DriveService {
     mimeType: string,
     fileSize: number,
     parentFolderId: string,
-    clientOrigin?: string,
+    clientOriginOrOptions?: string | ResumableUploadSessionOptions,
   ): Promise<string | null> {
-    return createResumableUploadSession(this.ctx, fileName, mimeType, fileSize, parentFolderId, clientOrigin);
+    return createResumableUploadSession(
+      this.ctx,
+      fileName,
+      mimeType,
+      fileSize,
+      parentFolderId,
+      clientOriginOrOptions,
+    );
   }
 
   public async streamUploadToDrive(
@@ -224,7 +318,7 @@ export class DriveService {
     contentType: string,
     contentLength: number,
     inputStream: Readable,
-    mockMeta?: { relativePath: string; fileName: string },
+    mockMeta?: StreamUploadMockMeta,
   ): Promise<string> {
     return streamUploadToDrive(
       this.ctx,
@@ -238,12 +332,7 @@ export class DriveService {
   }
 
   // Streaming & Thumbnail
-  public async getFileStream(fileId: string): Promise<{
-    stream: Readable;
-    mimeType: string;
-    sizeBytes: number;
-    md5Checksum: string | null;
-  }> {
+  public async getFileStream(fileId: string): Promise<DriveFileStreamResult> {
     return getFileStream(this.ctx, fileId);
   }
 

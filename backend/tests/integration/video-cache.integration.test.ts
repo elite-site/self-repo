@@ -277,7 +277,8 @@ const {
     },
     videoLease: {
       upsert: vi.fn(async ({ where, create, update }: any) => {
-        const key = `${where.studentId_lessonId.studentId}_${where.studentId_lessonId.lessonId}`;
+        const { studentId, lessonId, clientTabId } = where.studentId_lessonId_clientTabId;
+        const key = `${studentId}_${lessonId}_${clientTabId}`;
         let existing = videoLeases.get(key);
         if (existing) {
           existing = { ...existing, ...update, lastHeartbeatAt: new Date() };
@@ -286,6 +287,7 @@ const {
             id: `lease_${crypto.randomUUID().slice(0, 8)}`,
             studentId: create.studentId,
             lessonId: create.lessonId,
+            clientTabId: create.clientTabId ?? clientTabId,
             cacheId: create.cacheId,
             expiresAt: create.expiresAt,
             lastHeartbeatAt: new Date(),
@@ -298,6 +300,7 @@ const {
         for (const lease of videoLeases.values()) {
           if (where.studentId && lease.studentId !== where.studentId) continue;
           if (where.lessonId && lease.lessonId !== where.lessonId) continue;
+          if (where.clientTabId && lease.clientTabId !== where.clientTabId) continue;
           if (where.cacheId && lease.cacheId !== where.cacheId) continue;
           if (where.expiresAt?.gt && lease.expiresAt <= where.expiresAt.gt) continue;
 
@@ -319,7 +322,8 @@ const {
             where?.studentId &&
             where?.lessonId &&
             lease.studentId === where.studentId &&
-            lease.lessonId === where.lessonId
+            lease.lessonId === where.lessonId &&
+            (!where.clientTabId || lease.clientTabId === where.clientTabId)
           ) {
             videoLeases.delete(key);
             count++;

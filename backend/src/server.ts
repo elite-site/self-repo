@@ -56,6 +56,15 @@ app.set('trust proxy', 1);
 app.use(requestIdMiddleware);
 
 // Security headers
+const mediaSrcDirectives = ["'self'", 'blob:', 'https:'];
+if (env.R2_ENDPOINT && !env.R2_ENDPOINT.startsWith('https://')) {
+  try {
+    mediaSrcDirectives.push(new URL(env.R2_ENDPOINT).origin);
+  } catch {
+    // Ignore malformed custom R2_ENDPOINT
+  }
+}
+
 app.use(
   helmet({
     crossOriginEmbedderPolicy: false,
@@ -67,7 +76,7 @@ app.use(
         scriptSrc: ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
-        mediaSrc: ["'self'", 'blob:'],
+        mediaSrc: mediaSrcDirectives,
         connectSrc: ["'self'", 'https:'],
         fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
         frameAncestors: [

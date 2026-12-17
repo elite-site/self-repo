@@ -76,6 +76,7 @@ export interface LessonSummary {
   title: string;
   order: number;
   type: LessonType;
+  hasVideo?: boolean;
   durationSec?: number | null;
   completed?: boolean;
   secondsWatched?: number;
@@ -107,6 +108,7 @@ export interface LessonDetailResponse {
   durationSec: number | null;
   youtubeVideoId: string | null;
   url: string | null;
+  hasVideo?: boolean;
   notes: string | null;
   quizId: string | null;
   nextLessonId: string | null;
@@ -189,9 +191,18 @@ export interface PlaybackReadyResponse {
   url: string;
   expiresAt: string;
   leaseId: string;
+  clientTabId?: string;
 }
 export type PlaybackResponse = PlaybackPreparingResponse | PlaybackReadyResponse;
 export interface PlaybackHeartbeatResponse {
   url: string;
   expiresAt: string;
+  leaseId?: string;
+  clientTabId?: string;
+}
+
+export type PrewarmStatus = 'READY' | 'PREPARING' | 'SKIPPED';
+
+export interface PrewarmLessonResponse {
+  status: PrewarmStatus;
 }

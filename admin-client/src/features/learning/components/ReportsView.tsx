@@ -42,7 +42,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ report }) => {
         <AsymFeatured cols={8}>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-edge">
             <div>
-              <h2 className="text-xl sm:text-2xl font-display font-bold text-ink">{report.courseTitle}</h2>
+              <h2 className="font-ui text-headline-md font-bold text-ink">{report.courseTitle}</h2>
               <p className="text-xs sm:text-sm text-ink-muted mt-0.5">Course Completion &amp; Engagement Analytics</p>
             </div>
             <MorphActionButton
@@ -154,7 +154,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ report }) => {
 
       {/* 2. STUDENT ENROLLMENTS DETAILED BREAKDOWN */}
       <div className="space-y-3">
-        <h3 className="text-base font-display font-bold text-ink">Student Progress Breakdown</h3>
+        <h3 className="font-ui text-headline-sm font-bold text-ink">Student Progress Breakdown</h3>
         <EnrollmentsTable enrollments={report.studentProgress} />
       </div>
     </div>
