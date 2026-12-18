@@ -107,6 +107,7 @@ export const env = {
     const raw = process.env.ALLOWED_ORIGINS || process.env.ALLOWED_ORIGIN || '';
     const defaults = [
       'https://self-repo.onrender.com',
+      'https://itassociation.vercel.app',
       'https://self-e.netlify.app',
       'https://elitephotoit.netlify.app',
       'https://self-repo.vercel.app',

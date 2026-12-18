@@ -53,6 +53,7 @@ describe('SEC-6.1 / SEC-6.3 / SEC-6.8 origin, redirect, and security headers', (
 
   describe('isAllowedRedirectUrl', () => {
     it.each([
+      'https://itassociation.vercel.app/login',
       'https://self-repo.vercel.app/login',
       'https://self-intro-portal.vercel.app/events',
       'https://self-repo.onrender.com/events/self-introduction-2026',
@@ -122,12 +123,14 @@ describe('SEC-6.1 / SEC-6.3 / SEC-6.8 origin, redirect, and security headers', (
 
   describe('CORS strict origin enforcement', () => {
     it('allows explicitly allowlisted origins with credentials', async () => {
-      const res = await request(app)
-        .get('/health')
-        .set('Origin', 'https://self-intro-portal.vercel.app');
+      for (const origin of ['https://itassociation.vercel.app', 'https://self-intro-portal.vercel.app']) {
+        const res = await request(app)
+          .get('/health')
+          .set('Origin', origin);
 
-      expect(res.headers['access-control-allow-origin']).toBe('https://self-intro-portal.vercel.app');
-      expect(res.headers['access-control-allow-credentials']).toBe('true');
+        expect(res.headers['access-control-allow-origin']).toBe(origin);
+        expect(res.headers['access-control-allow-credentials']).toBe('true');
+      }
     });
 
     it.each([
