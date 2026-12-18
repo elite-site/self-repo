@@ -33,6 +33,26 @@ const SessionContext = createContext<SessionContextValue>({
   setPhoto: () => {},
 });
 
+const COMPLETION_STORAGE_PREFIX = 'elite:completion:';
+
+function clearCompletionStorageKeys(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith(COMPLETION_STORAGE_PREFIX)) {
+        keysToRemove.push(key);
+      }
+    }
+    for (const key of keysToRemove) {
+      localStorage.removeItem(key);
+    }
+  } catch {
+    // Non-fatal
+  }
+}
+
 /**
  * Owns the single `/me` verification for the whole app.
  *
@@ -51,6 +71,13 @@ const SessionContext = createContext<SessionContextValue>({
  */
 export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const queryClient = useQueryClient();
+
+  const purgePrivateCache = useCallback(() => {
+    queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'public' });
+    clearCompletionStorageKeys();
+    clearPersistedQueryCache();
+  }, [queryClient]);
+
   // Synchronously bootstrap token from URL if returning from Google OAuth redirect,
   // persisting it immediately into storage before any child routes mount or navigate.
   // `bootstrapToken()` is called for that side effect alone; `hasStoredToken()` then
@@ -64,12 +91,17 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
   // `authChecking` is wrong and a public page flashes a loader it is not waiting for.
   const [verifyEnabled, setVerifyEnabled] = useState(() => {
     const hadUrlToken =
-      typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('token');
+      typeof window !== 'undefined' &&
+      Boolean(
+        new URLSearchParams(window.location.hash.replace(/^#/, '')).get('token') ||
+          new URLSearchParams(window.location.search).get('token'),
+      );
     const result = bootstrapToken();
     if (hadUrlToken) {
       // Fresh OAuth callback token: discard any previous cached session/queries
       // so the newly authenticated student is verified cleanly.
-      queryClient.removeQueries();
+      queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'public' });
+      clearCompletionStorageKeys();
       clearPersistedQueryCache();
     }
     return result.needsVerification;
@@ -103,26 +135,50 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => {
     if (!error) return;
     if (unauthorized) {
-      // A 401/403 means the token is dead, not that the check failed. Drop it and
-      // write the signed-out state into the cache so nothing re-asks `/me`.
+      // A 401/403 means the token is dead, not that the check failed. Drop it,
+      // purge all non-public queries, and write the signed-out state into the
+      // cache so nothing re-asks `/me` or leaks private student state.
       localStorage.removeItem(TOKEN_STORAGE_KEY);
+      purgePrivateCache();
       queryClient.setQueryData<StudentSession | null>(SESSION_QUERY_KEY, null);
-      clearPersistedQueryCache();
       setVerifyEnabled(false);
     }
-  }, [error, unauthorized, queryClient]);
+  }, [error, unauthorized, queryClient, purgePrivateCache]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handleSessionExpired = () => {
       localStorage.removeItem(TOKEN_STORAGE_KEY);
+      purgePrivateCache();
       queryClient.setQueryData<StudentSession | null>(SESSION_QUERY_KEY, null);
-      clearPersistedQueryCache();
       setVerifyEnabled(false);
     };
     window.addEventListener('elite-session-expired', handleSessionExpired);
     return () => window.removeEventListener('elite-session-expired', handleSessionExpired);
-  }, [queryClient]);
+  }, [queryClient, purgePrivateCache]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleStorage = (e: StorageEvent) => {
+      if (e.storageArea && e.storageArea !== window.localStorage) return;
+      if (e.key !== null && e.key !== TOKEN_STORAGE_KEY) return;
+
+      if (e.newValue === null || e.newValue === '') {
+        purgePrivateCache();
+        queryClient.setQueryData<StudentSession | null>(SESSION_QUERY_KEY, null);
+        setVerifyEnabled(false);
+        return;
+      }
+
+      if (e.newValue !== e.oldValue) {
+        purgePrivateCache();
+        setVerifyEnabled(true);
+        void refetch();
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [queryClient, purgePrivateCache, refetch]);
 
   const handlePhotoChange = useCallback(
     (photoUrl: string | null) => {
@@ -158,6 +214,7 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     // verification cannot leave the "Unable to verify your session" screen showing for
     // a visitor who is now signed out.
     queryClient.removeQueries();
+    clearCompletionStorageKeys();
     clearPersistedQueryCache();
   }, [queryClient]);
 

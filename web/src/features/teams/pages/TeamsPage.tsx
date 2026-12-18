@@ -1,6 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { LayoutGroup } from 'framer-motion';
 import { Users, Plus, Check, AlertCircle, Sparkles } from 'lucide-react';
+import { ErrorState } from '@/shared/ui/ErrorState';
 import { SkeletonListPage } from '@/shared/ui/Skeleton';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
 import {
@@ -13,11 +15,16 @@ import {
   type ViewMode,
 } from '@/shared/motion';
 import { useTeams } from '../hooks/useTeams';
+import { Team } from '../types';
 import { TeamCard, TeamInvitationsList, CreateTeamModal, InviteMemberModal } from '../components';
 
 type TeamFilter = 'all' | 'standalone' | 'event' | 'leading' | 'member';
 
+const isStandaloneTeam = (t: Team) => t.isStandalone ?? (!t.eventId && !t.event);
+
 export const TeamsPage: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const highlightedTeamId = searchParams.get('teamId');
   const [roleFilter, setRoleFilter] = useState<TeamFilter>('all');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const {
@@ -27,6 +34,9 @@ export const TeamsPage: React.FC = () => {
     loading,
     error,
     removingTeamId,
+    removingMemberKey,
+    respondingInviteId,
+    respondingAction,
     teamError,
     teamNotice,
     createModalOpen,
@@ -59,18 +69,25 @@ export const TeamsPage: React.FC = () => {
   } = useTeams();
 
   const filteredTeams = useMemo(() => {
-    if (roleFilter === 'standalone') return teams.filter((t) => !t.eventId && !t.event);
-    if (roleFilter === 'event') return teams.filter((t) => Boolean(t.eventId || t.event));
+    if (roleFilter === 'standalone') return teams.filter((t) => isStandaloneTeam(t));
+    if (roleFilter === 'event') return teams.filter((t) => !isStandaloneTeam(t));
     if (roleFilter === 'leading') return teams.filter((t) => Boolean(t.isLeader));
     if (roleFilter === 'member') return teams.filter((t) => !t.isLeader);
     return teams;
   }, [teams, roleFilter]);
 
+  useEffect(() => {
+    if (!highlightedTeamId || loading) return;
+    if (!teams.some((t) => t.id === highlightedTeamId)) return;
+    const el = document.getElementById(`team-${highlightedTeamId}`);
+    el?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+  }, [highlightedTeamId, loading, teams]);
+
   if (loading) {
     return <SkeletonListPage label="Loading teams and invitations" rows={4} />;
   }
 
-  const standaloneCount = teams.filter((t) => !t.eventId && !t.event).length;
+  const standaloneCount = teams.filter((t) => isStandaloneTeam(t)).length;
   const eventTeamCount = teams.length - standaloneCount;
 
   const filterItems: MorphFilterItem<TeamFilter>[] = [
@@ -132,6 +149,8 @@ export const TeamsPage: React.FC = () => {
 
             <TeamInvitationsList
               invitations={invitations}
+              respondingInviteId={respondingInviteId}
+              respondingAction={respondingAction}
               onAccept={handleAcceptInvite}
               onDecline={handleDeclineInvite}
             />
@@ -174,16 +193,8 @@ export const TeamsPage: React.FC = () => {
         </AsymSide>
       </AsymGrid>
 
-      {error && (
-        <div className="p-4 bg-status-bg-rejected border border-edge-strong rounded-2xl text-status-rejected text-body-sm flex items-center justify-between gap-3" role="alert">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>{error}</span>
-          </div>
-          <button type="button" onClick={loadTeamsData} className="font-bold underline cursor-pointer min-h-[44px] px-2">
-            Retry
-          </button>
-        </div>
+      {error && teams.length > 0 && (
+        <ErrorState bare message={error} onRetry={loadTeamsData} />
       )}
 
       {teamNotice && (
@@ -202,7 +213,13 @@ export const TeamsPage: React.FC = () => {
 
       {/* 2. MORPHING TEAM CARDS */}
       <div>
-        {teams.length === 0 ? (
+        {error && teams.length === 0 ? (
+          <ErrorState
+            title="Unable to load teams"
+            message={error}
+            onRetry={loadTeamsData}
+          />
+        ) : teams.length === 0 ? (
           <div className="surface text-center py-20 px-4 rounded-2xl border border-edge" role="status">
             <Users className="w-12 h-12 text-ink-muted mx-auto mb-3" aria-hidden="true" />
             <h3 className="text-body-md font-bold text-ink font-heading">No teams formed yet</h3>
@@ -231,6 +248,8 @@ export const TeamsPage: React.FC = () => {
                     key={t.id}
                     team={t}
                     removing={removingTeamId === t.id}
+                    removingMemberKey={removingMemberKey}
+                    highlighted={highlightedTeamId === t.id}
                     onInvite={openInviteModal}
                     onRemove={handleRemoveTeam}
                     onLeave={handleLeaveTeam}
@@ -246,6 +265,8 @@ export const TeamsPage: React.FC = () => {
                     key={t.id}
                     team={t}
                     removing={removingTeamId === t.id}
+                    removingMemberKey={removingMemberKey}
+                    highlighted={highlightedTeamId === t.id}
                     onInvite={openInviteModal}
                     onRemove={handleRemoveTeam}
                     onLeave={handleLeaveTeam}

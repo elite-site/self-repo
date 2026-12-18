@@ -23,6 +23,8 @@ export interface NotificationRoutingTarget {
 }
 
 const DEFAULT_DESTINATION = '/notifications';
+// eslint-disable-next-line no-control-regex -- control character check is the intentional security boundary for URL sanitization
+const CONTROL_CHARS_RE = /[\u0000-\u001F\u007F]/;
 
 function textValue(value: unknown): string {
   if (typeof value === 'string') return value.trim();
@@ -36,8 +38,9 @@ function textValue(value: unknown): string {
  * destination and is usually the result of a missing target in the producer.
  */
 function normalizeExplicitDestination(value: unknown): string | null {
+  if (typeof value === 'string' && CONTROL_CHARS_RE.test(value)) return null;
   const candidate = textValue(value);
-  if (!candidate || candidate === '/') return null;
+  if (!candidate || candidate === '/' || CONTROL_CHARS_RE.test(candidate)) return null;
 
   if (/^https?:\/\//i.test(candidate)) {
     try {
@@ -260,11 +263,13 @@ const SAFE_INTERNAL_PATH = /^\/(?![/\\])/;
 
 /** Whether a resolved notification target is an external browser URL. */
 export function isExternalNotificationDestination(destination: string): boolean {
+  if (!destination || CONTROL_CHARS_RE.test(destination)) return false;
   return /^https?:\/\//i.test(destination);
 }
 
 /** Whether a destination is a same-origin SPA path the router can safely handle. */
 export function isSafeInternalDestination(destination: string): boolean {
+  if (!destination || CONTROL_CHARS_RE.test(destination)) return false;
   return SAFE_INTERNAL_PATH.test(destination) && !/^[a-z][a-z\d+.-]*:/i.test(destination);
 }
 

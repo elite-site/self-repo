@@ -10,24 +10,25 @@ You own two critical halves of the product:
 ## 2. Exact Access & Ownership
 
 ### Folders You Edit Directly
-- **`admin-client/src/features/<feature>/`** — All 15 admin features:
-  - `moderation/`, `students/`, `events/`, `registrations/`
-  - `learning/`, `resources/`, `storage/`
+- **`admin-client/src/features/<feature>/`** — All 16 admin features:
+  - `moderation/`, `students/`, `events/`, `registrations/` (incl. `AdminTeamsPage`, `ExportsPage`)
+  - `learning/`, `resources/`, `resumes/` (`AdminResumeJobsPage`), `storage/`
   - `codechef/`, `github/`, `analytics/`
   - `announcements/`, `email-automation/`
-  - `roles/`, `settings/`, `activity-log/`
+  - `roles/` (incl. `TEACHER` RBAC under `SUPER_ADMIN`), `settings/`, `activity-log/`
 - **`shared/`** — `tokens.mjs`, `tokens.css` (generated — never hand-edit without `npm run tokens`!), `tailwind-preset.mjs`
 
 ### Read Often, Ask Lead Before Editing
-- `admin-client/src/App.tsx` (`createBrowserRouter`, `AuthProvider`, `ProtectedLayout`, `adminRoutes`)
-- `admin-client/src/context/ThemeContext.tsx` (`AdminThemeProvider`, `useTheme`)
-- `admin-client/src/shared/ui/` (`Dialog.tsx`, `ConfirmDialog.tsx`, `BrandedLoading.tsx`, `LoginPage.tsx`, `ErrorBoundary.tsx`, `PlatformIcons.tsx`)
-- `admin-client/src/shared/layout/` (`Sidebar.tsx`, `AdminHeader.tsx`, `AsymGrid.tsx`, `MasonryGrid.tsx`)
-- `admin-client/src/shared/api/client.ts` & `admin-client/src/shared/lib/queryClient.ts`
+- `admin-client/src/App.tsx` (`createBrowserRouter`, `ProtectedLayout`, `TeacherRouteGuard`, `AuthProvider` re-export)
+- `admin-client/src/context/AuthContext.tsx` & `admin-client/src/context/ThemeContext.tsx`
+- `admin-client/src/shared/ui/` (`Dialog.tsx`, `ConfirmDialog.tsx`, `BrandedLoading.tsx`, `BrandLogo.tsx`, `LoginPage.tsx`, `ErrorBoundary.tsx`, `PlatformIcons.tsx`)
+- `admin-client/src/shared/layout/` (`Sidebar.tsx`, `AdminHeader.tsx`, `AdminBottomTabBar.tsx`, `AdminMoreSheet.tsx`, `AsymGrid.tsx`, `MasonryGrid.tsx`, `PageTransition.tsx`)
+- `admin-client/src/shared/api/` (`client.ts`, `driveUpload.ts`) & `admin-client/src/shared/lib/` (`queryClient.ts`, `roles.ts`, `motion.ts`, `activeEvent.ts`)
+- `admin-client/src/shared/utils/safeUrl.ts` & `formatDate.ts`
 - `tools/build-tokens.mjs`, `tools/check-contrast.mjs`, `tools/check-utilities.mjs`
 
-### Strictly Off-Limits
-- **`backend/`** and **`web/src/features/`** (never touch `portfolio/`).
+### Protected & Off-Limits
+- **`backend/`** and **`web/src/features/`** (avoid touching `portfolio/`).
 - **`admin-client/.env*`** — Never open, print, or commit.
 
 ---
@@ -46,7 +47,7 @@ shared/tokens.mjs  ──(npm run tokens)──►  shared/tokens.css  ──►
 1. **`shared/tokens.mjs`** defines the raw palettes and semantic mappings:
    - **`red` ramp (`#E11D48` = `red-600`):** The **ONLY** brand hue (`--brand`, `--brand-hover`, `--brand-active`, `--brand-soft`, `--text-brand`, `--focus`, `--border-brand`, `--brand-ring`).
    - **`slate` ramp:** Cool neutral ramp for light-mode surfaces (`50`–`300`), text (`400`–`900`), and dark-mode surfaces (`800`–`950`).
-   - **`blue` ramp:** Exists **ONLY** for semantic `info` and `review` status indicators — **never** use blue as a brand color! (`AGENTS.md` §16 is law.)
+   - **`blue` ramp:** Exists **ONLY** for semantic `info` and `review` status indicators — **never** use blue as a brand color! (See [docs/style-and-principles.md](../style-and-principles.md).)
    - **`semantic` & `status` & `statusSolid`:** `success` (approved), `warning` (pending/changes), `danger` (rejected/destructive), `info` (in review), `draft`. Notice `statusSolid` is theme-invariant so white text on solid status buttons always meets WCAG contrast.
 2. **`npm run tokens` (`tools/build-tokens.mjs`):**
    - Reads `shared/tokens.mjs` and regenerates `shared/tokens.css` (CSS variables for light mode and `[data-theme="dark"]` / `.dark`).
@@ -72,31 +73,33 @@ shared/tokens.mjs  ──(npm run tokens)──►  shared/tokens.css  ──►
 1. **Dev Port & Build Target (`admin-client/vite.config.ts`):**
    - Runs at `http://localhost:5175/admin/` in dev (`npm run dev`), proxying `/admin/api`, `/admin/login`, `/admin/logout`, `/admin/me`, and `/api` to `http://localhost:5001`.
    - `npm run build` outputs directly to `backend/public/admin/` so Express serves it at `/admin` in production.
-2. **Authentication (`App.tsx` `AuthProvider`):**
+2. **Authentication & `TEACHER` RBAC (`context/AuthContext.tsx`, `shared/lib/roles.ts`, `App.tsx`):**
    - Uses **httpOnly cookies** (`withCredentials: true`) verified via `GET /admin/me`.
    - `401`/`403` -> signed out (`LoginPage`); `500`/network failure -> retry screen (`retryAuthCheck`).
    - `401` on any other `/admin/api/*` call fires `admin-session-expired` in `shared/api/client.ts`.
+   - `TeacherRouteGuard` and `isTeacherAllowedPath()` scope `TEACHER` accounts to `/admin/moderation` (matching server-side `adminRoleGuard.ts` enforcement).
 3. **Admin Dark/Light Theme (`admin-client/src/context/ThemeContext.tsx`):**
-   - `AdminThemeProvider` supports `'light' | 'dark' | 'system'`, stores per-admin preference (`elite_admin_theme_<userId|username>` + `elite_admin_theme_default`), and toggles `data-theme="dark"` on `<html>`.
+   - `AdminThemeProvider` supports `'light' | 'dark' | 'system'`, stores per-admin preference (`elite_admin_theme_<userId|username>` + `elite_admin_theme_default`), toggles `data-theme="dark"` on `<html>`, and uses `document.startViewTransition` parity with `web/`.
 4. **Query Client (`admin-client/src/shared/lib/queryClient.ts`):**
    - `staleTime: 30s`, `gcTime: 5 min`, no retry on `4xx`, max 1 retry on 5xx/network, mutations never retry.
 
-### B. What Every Admin Feature Does (All 15 Folders)
+### B. What Every Admin Feature Does (All 16 Folders)
 | Feature | What It Controls | Key Patterns & Gotchas |
 |---|---|---|
-| `moderation/` | `/admin/moderation` — Video & submission review queue | Video playback, ratings, approve/reject/request-changes actions, feedback notes |
+| `moderation/` | `/admin/moderation` — Video & submission review queue | Accessible to full admins and `TEACHER` reviewers; video playback, ratings, approve/reject/request-changes, `safeUrl()` + sandboxed previews |
 | `students/` | `/admin/students`, `/admin/students/:studentId` | Paginated search (`page`, `limit`, `search`, filters), detail tabs, enable/disable, feature student toggle, academic change requests |
 | `events/` | `/admin/events`, `/admin/voting`, `/admin/voting-results` | Event CRUD wizard, publish/close/archive dialogs, voting campaign management & results |
-| `registrations/` | `/admin/event-registrations` | Registered students & teams per event, roster view, CSV/Excel exports |
-| `analytics/` | `/admin/dashboard`, `/admin/analytics`, `/admin/exports` | KPI cards, engagement & quality breakdown, year distribution, portal exports |
-| `announcements/` | `/admin/announcements` / `communications` | Create, schedule (`announcementScheduler`), and target campus notices |
-| `email-automation/` | `/admin/email-automation`, `/admin/email-history` | Automated reminder rules, run history (`EmailRunsTable`), delivery logs (`EmailLogsTable`), templates |
-| `learning/` | `/admin/learning/*` (courses, edit, enrollments, reports) | Create/edit courses & lessons, quiz builder, view student enrollments & reports (`FEATURE_LEARNINGHUB`) |
-| `resources/` | `/admin/resources` | Manage semester/subject Google Drive links (remember `RESOURCES_SETUP.md` rules) |
-| `storage/` | `/admin/storage` | Google Drive quota & permissions sweep, **Video Cache** status/retry/purge controls (`video-cache`) |
+| `registrations/` | `/admin/event-registrations`, `/admin/teams`, `/admin/exports` | Registered students & `AdminTeamsPage` rosters, CSV/Excel exports (`ExportsPage`) |
+| `resumes/` | `/admin/resumes` (`AdminResumeJobsPage`) | Monitor LaTeX resume builder job statuses and failures |
+| `analytics/` | `/admin/dashboard`, `/admin/analytics` | KPI cards, engagement & quality breakdown, year distribution |
+| `announcements/` | `/admin/announcements` | Create, schedule (`announcementScheduler`), and target campus notices |
+| `email-automation/` | `/admin/email-automation`, `/admin/email-history` | Automated reminder rules, run history (`EmailRunsTable`), delivery logs (`EmailLogsTable`) via Brevo + Resend |
+| `learning/` | `/admin/learning/*` (courses, edit, enrollments, reports) | Create/edit courses, bind Google Drive course folders, direct video upload (`driveUpload.ts`), quiz builder, enrollments & reports (`FEATURE_LEARNINGHUB`) |
+| `resources/` | `/admin/resources` | Manage semester/subject Google Drive links (`safeUrl()` validated) |
+| `storage/` | `/admin/storage` | Google Drive quota (`DriveConnectorCard`), media inventory, **Video Cache** status/pre-warm/retry/purge/evict controls (`VideoCacheCard`) |
 | `codechef/` | `/admin/codechef` | Leaderboard, student stats, CSV export, manual resync, verify, unlink (`ConfirmDialog` required) |
 | `github/` | `/admin/github` | Connected GitHub accounts table, sync logs table, manual resync |
-| `roles/` | `/admin/roles` | Admin RBAC (`Role`, `RolePermission`, `RoleAssignment`) |
+| `roles/` | `/admin/roles` | `SUPER_ADMIN` management of admin users (including `TEACHER` sub-admins), roles, and permissions |
 | `activity-log/` | `/admin/audit-logs` (`/admin/activity` redirects here) | Filterable audit trail + export (note `consolidation.test.tsx`) |
 | `settings/` | `/admin/settings` | Portal settings (upload limits, retention days, academic year promotion) |
 

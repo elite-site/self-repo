@@ -1,8 +1,15 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { eventsApi } from '../api';
 import { eventsKeys } from './useEvents';
-import { Event, EventRegistration, isActiveRegistration } from '../types';
+import {
+  DEFAULT_TEAM_MAX,
+  DEFAULT_TEAM_MIN,
+  Event,
+  EventRegistration,
+  classifyEventState,
+  isActiveRegistration,
+} from '../types';
 import { useToast } from '@/shared/ui/Toast';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
 import { celebrate } from '@/shared/lib/celebrate';
@@ -15,6 +22,14 @@ interface EventDetailData {
   event: Event;
   registration: EventRegistration | null;
   teams: Team[];
+}
+
+function getApiErrorMessage(err: unknown, fallback: string): string {
+  if (typeof err === 'object' && err !== null) {
+    const msg = (err as { response?: { data?: { message?: unknown } } }).response?.data?.message;
+    if (typeof msg === 'string' && msg.trim()) return msg;
+  }
+  return fallback;
 }
 
 export type RegistrationTeamMode = 'solo' | 'existing' | 'new';
@@ -40,6 +55,35 @@ export function useEventDetail(id?: string) {
   const [creatingTeam, setCreatingTeam] = useState(false);
   const [teamError, setTeamError] = useState<string | null>(null);
   const [teamSuccess, setTeamSuccess] = useState<string | null>(null);
+  const [retryTeamId, setRetryTeamId] = useState<string | null>(null);
+
+  const teamCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearTeamCloseTimer = useCallback(() => {
+    if (teamCloseTimerRef.current !== null) {
+      clearTimeout(teamCloseTimerRef.current);
+      teamCloseTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    clearTeamCloseTimer();
+    setModalOpen(false);
+    setAnswers({});
+    setRegTeamMode('solo');
+    setRegTeamId('');
+    setRegNewTeamName('');
+    setRegError(null);
+    setTeamModalOpen(false);
+    setTeamActionMode('existing');
+    setAttachTeamId('');
+    setTeamName('');
+    setTeamError(null);
+    setTeamSuccess(null);
+    setRetryTeamId(null);
+  }, [id, clearTeamCloseTimer]);
+
+  useEffect(() => () => clearTeamCloseTimer(), [clearTeamCloseTimer]);
 
   const { data, isPending, isError, refetch } = useQuery<EventDetailData>({
     queryKey: eventsKeys.detail(id ?? ''),
@@ -65,18 +109,34 @@ export function useEventDetail(id?: string) {
     staleTime: 60_000,
   });
 
-  const eligibleTeams = useMemo(() => {
+  const { eligibleTeams, undersizedTeamCount } = useMemo(() => {
     const ev = data?.event;
     const teams = data?.teams ?? [];
-    if (!ev) return [];
-    const maxSize = ev.teamMax ?? ev.maxTeamSize ?? 4;
-    return teams.filter((t) => {
+    if (!ev) return { eligibleTeams: [] as Team[], undersizedTeamCount: 0 };
+    const isTeamEvt = Boolean(
+      ev.teamEnabled || (ev.teamMax ?? ev.maxTeamSize ?? 1) > 1,
+    );
+    const minSize =
+      ev.teamMin ?? ev.minTeamSize ?? (isTeamEvt ? DEFAULT_TEAM_MIN : 1);
+    const maxSize =
+      ev.teamMax ?? ev.maxTeamSize ?? (isTeamEvt ? DEFAULT_TEAM_MAX : 1);
+
+    let undersized = 0;
+    const eligible = teams.filter((t) => {
       if (t.status === 'REJECTED') return false;
+      if (t.isLeader === false) return false;
       if (t.eventId && t.eventId !== ev.id) return false;
-      const memberCount = t.members?.length ?? 1;
+      const memberCount = t.members?.length ?? 0;
+      if (t.id === retryTeamId && memberCount <= maxSize) return true;
+      if (memberCount < minSize) {
+        undersized += 1;
+        return false;
+      }
       return memberCount <= maxSize;
     });
-  }, [data?.event, data?.teams]);
+
+    return { eligibleTeams: eligible, undersizedTeamCount: undersized };
+  }, [data?.event, data?.teams, retryTeamId]);
 
   const loadEventAndReg = useCallback(async (_isInitial = true) => {
     await refetch();
@@ -95,6 +155,13 @@ export function useEventDetail(id?: string) {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!id) return;
+    if (data?.event) {
+      const state = classifyEventState(data.event);
+      if (!state.isOpenForRegistration) {
+        setRegError(state.reason || 'Registrations are closed for this event.');
+        return;
+      }
+    }
     const triggerEl =
       (e.target as HTMLElement)?.querySelector('button[type="submit"]') ||
       (document.activeElement as HTMLElement | null);
@@ -124,8 +191,8 @@ export function useEventDetail(id?: string) {
       }
       void celebrate('success');
       invalidateEventCaches();
-    } catch (err: any) {
-      setRegError(err.response?.data?.message || 'Failed to register. Please try again.');
+    } catch (err: unknown) {
+      setRegError(getApiErrorMessage(err, 'Failed to register. Please try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -152,17 +219,19 @@ export function useEventDetail(id?: string) {
       }
       showToast('Registration cancelled.');
       invalidateEventCaches();
-    } catch (err: any) {
-      showToast(err.response?.data?.message || 'Failed to cancel registration.', 'error');
+    } catch (err: unknown) {
+      showToast(getApiErrorMessage(err, 'Failed to cancel registration.'), 'error');
     } finally {
       setCancelling(false);
     }
   };
 
   const openTeamModal = () => {
+    clearTeamCloseTimer();
     setTeamError(null);
     setTeamSuccess(null);
     setTeamName('');
+    setRetryTeamId(null);
     const currentTeamId = data?.registration?.teamId || '';
     if (eligibleTeams.length > 0) {
       setTeamActionMode('existing');
@@ -174,9 +243,17 @@ export function useEventDetail(id?: string) {
     setTeamModalOpen(true);
   };
 
+  const closeTeamModal = useCallback(() => {
+    if (creatingTeam) return;
+    clearTeamCloseTimer();
+    setTeamModalOpen(false);
+    setRetryTeamId(null);
+  }, [creatingTeam, clearTeamCloseTimer]);
+
   const handleTeamSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!id || !data?.registration) return;
+    clearTeamCloseTimer();
     setCreatingTeam(true);
     setTeamError(null);
 
@@ -184,22 +261,45 @@ export function useEventDetail(id?: string) {
       if (teamActionMode === 'existing') {
         if (!attachTeamId) return;
         await eventsApi.attachTeamToRegistration(data.registration.id, attachTeamId);
+        setRetryTeamId(null);
         setTeamSuccess('Team linked to your registration!');
       } else {
         if (!teamName.trim()) return;
         const created = await teamsApi.createTeam({ name: teamName.trim(), eventId: id });
-        await eventsApi.attachTeamToRegistration(data.registration.id, created.id);
-        setTeamSuccess('Team created and linked to your registration!');
+        try {
+          await eventsApi.attachTeamToRegistration(data.registration.id, created.id);
+          setTeamSuccess('Team created and linked to your registration!');
+        } catch (attachErr: unknown) {
+          queryClient.setQueryData<EventDetailData>(eventsKeys.detail(id), (prev) => {
+            if (!prev) return prev;
+            const exists = prev.teams.some((t) => t.id === created.id);
+            return exists ? prev : { ...prev, teams: [...prev.teams, created] };
+          });
+          setRetryTeamId(created.id);
+          setTeamActionMode('existing');
+          setAttachTeamId(created.id);
+          setTeamName('');
+          const detailMsg = getApiErrorMessage(attachErr, '');
+          setTeamError(
+            detailMsg
+              ? `Team "${created.name}" was created, but linking failed (${detailMsg}). Click Link team to retry.`
+              : `Team "${created.name}" was created, but linking failed. Click Link team to retry.`,
+          );
+          void queryClient.invalidateQueries({ queryKey: teamsKeys.all });
+          return;
+        }
       }
 
-      setTimeout(() => {
+      teamCloseTimerRef.current = setTimeout(() => {
+        teamCloseTimerRef.current = null;
         setTeamModalOpen(false);
         setTeamName('');
         setTeamSuccess(null);
+        setRetryTeamId(null);
         invalidateEventCaches();
       }, 1000);
-    } catch (err: any) {
-      setTeamError(err.response?.data?.message || 'Failed to update team.');
+    } catch (err: unknown) {
+      setTeamError(getApiErrorMessage(err, 'Failed to update team.'));
     } finally {
       setCreatingTeam(false);
     }
@@ -214,8 +314,8 @@ export function useEventDetail(id?: string) {
       showToast('Team detached from registration.');
       setTeamModalOpen(false);
       invalidateEventCaches();
-    } catch (err: any) {
-      setTeamError(err.response?.data?.message || 'Failed to detach team.');
+    } catch (err: unknown) {
+      setTeamError(getApiErrorMessage(err, 'Failed to detach team.'));
     } finally {
       setCreatingTeam(false);
     }
@@ -225,6 +325,7 @@ export function useEventDetail(id?: string) {
     event: data?.event ?? null,
     registration: data?.registration ?? null,
     eligibleTeams,
+    undersizedTeamCount,
     loading: Boolean(id) && isPending && !data,
     error: isError && !data ? 'Event not found or failed to load details.' : null,
     modalOpen,
@@ -241,7 +342,13 @@ export function useEventDetail(id?: string) {
     regError,
     cancelling,
     teamModalOpen,
-    setTeamModalOpen,
+    setTeamModalOpen: (open: boolean) => {
+      if (!open) {
+        closeTeamModal();
+      } else {
+        setTeamModalOpen(true);
+      }
+    },
     teamActionMode,
     setTeamActionMode,
     attachTeamId,
@@ -255,6 +362,7 @@ export function useEventDetail(id?: string) {
     handleRegister,
     handleCancelRegistration,
     openTeamModal,
+    closeTeamModal,
     handleCreateTeam: handleTeamSubmit,
     handleDetachTeam,
   };

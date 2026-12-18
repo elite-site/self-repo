@@ -73,9 +73,22 @@ export const env = {
   GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: (process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY || '').replace(/\\n/g, '\n'),
   GOOGLE_DRIVE_ROOT_FOLDER_ID: process.env.GOOGLE_DRIVE_ROOT_FOLDER_ID || '',
 
-  // Resend
+  // Email (Brevo HTTP API / SMTP / Resend)
   RESEND_API_KEY: process.env.RESEND_API_KEY || '',
+  RESEND_FROM: process.env.RESEND_FROM || '',
   EMAIL_FROM_ADDRESS: process.env.EMAIL_FROM_ADDRESS || 'Self Introduction <elite@sasi.ac.in>',
+  BREVO_API_KEY:
+    process.env.BREVO_API_KEY ||
+    (process.env.SMTP_PASS?.startsWith('xkeysib-') ? process.env.SMTP_PASS : ''),
+  SMTP_HOST: process.env.SMTP_HOST || '',
+  SMTP_PORT: parseInt(process.env.SMTP_PORT || '587', 10),
+  SMTP_USER: process.env.SMTP_USER || '',
+  SMTP_PASS: process.env.SMTP_PASS || '',
+  MAIL_FROM:
+    process.env.MAIL_FROM ||
+    process.env.EMAIL_FROM_ADDRESS ||
+    'Self Introduction <elite@sasi.ac.in>',
+  MAIL_RATE_PER_MINUTE: parseInt(process.env.MAIL_RATE_PER_MINUTE || '30', 10),
 
   // Google Workspace SSO (student login)
   GOOGLE_SSO_CLIENT_ID: process.env.GOOGLE_SSO_CLIENT_ID || '',

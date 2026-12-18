@@ -168,14 +168,20 @@ describe('DashboardLearningCard', () => {
     expect(screen.getByText('Browse courses')).toBeInTheDocument();
   });
 
-  it('returns null when query has error', () => {
+  it('renders ErrorState with retry button when query has error', () => {
+    const refetch = vi.fn();
     vi.spyOn(useLearningHomeModule, 'useLearningHomeQuery').mockReturnValue({
       data: undefined,
       isLoading: false,
       isError: true,
+      refetch,
     } as any);
 
-    const { container } = renderWithProviders(<DashboardLearningCard />);
-    expect(container.firstChild).toBeNull();
+    renderWithProviders(<DashboardLearningCard />);
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getByText(/could not load LearningHub/i)).toBeInTheDocument();
+    const retryBtn = screen.getByRole('button', { name: /try again/i });
+    retryBtn.click();
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 });

@@ -2,17 +2,11 @@ import { useState, useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { eventsApi } from '../api';
 import { eventsKeys } from './useEvents';
-import { EventRegistration } from '../types';
+import { EventRegistration, isActiveRegistration } from '../types';
 import { useToast } from '@/shared/ui/Toast';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
 
-const isRegistrationActive = (r: EventRegistration) => {
-  if (r.status === 'CANCELLED' || r.status === 'REJECTED') return false;
-  const eventStatus = (r as any).event?.status;
-  if (eventStatus === 'CLOSED' || eventStatus === 'ARCHIVED') return false;
-  if (r.eventId === 'self-introduction-2026') return false;
-  return true;
-};
+const isRegistrationActive = (r: EventRegistration) => isActiveRegistration(r.status);
 
 export function useRegistrations() {
   const { showToast } = useToast();

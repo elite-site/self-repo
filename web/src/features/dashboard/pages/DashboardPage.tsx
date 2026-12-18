@@ -1,4 +1,4 @@
-import React, { useId, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -65,6 +65,11 @@ export const DashboardPage: React.FC = () => {
   const [focusTab, setFocusTab] = useState<FocusTab>('overview');
   const shouldReduce = useReducedMotion();
   const focusTabId = useId();
+  const focusTabRefs = useRef<Record<FocusTab, HTMLButtonElement | null>>({
+    overview: null,
+    checklist: null,
+    activity: null,
+  });
   const codechefSummary = dashboardData?.codechef;
   const hasCodeChef = Boolean(codechefSummary?.connected);
   const completedTasksCount = tasks.filter((t) => t.state === 'done').length;
@@ -292,15 +297,29 @@ export const DashboardPage: React.FC = () => {
             aria-label="Dashboard workspace views"
             className="inline-flex flex-wrap items-center gap-1 rounded-full border border-edge bg-surface-sunken/80 p-1"
           >
-            {focusTabs.map((tab) => {
+            {focusTabs.map((tab, index) => {
               const active = focusTab === tab.id;
+              const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+                if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+                event.preventDefault();
+                const delta = event.key === 'ArrowRight' ? 1 : -1;
+                const nextTab = focusTabs[(index + delta + focusTabs.length) % focusTabs.length];
+                setFocusTab(nextTab.id);
+                focusTabRefs.current[nextTab.id]?.focus();
+              };
               return (
                 <button
                   key={tab.id}
+                  ref={(el) => {
+                    focusTabRefs.current[tab.id] = el;
+                  }}
+                  id={`${focusTabId}-tab-${tab.id}`}
                   type="button"
                   role="tab"
                   aria-selected={active}
+                  aria-controls={`${focusTabId}-panel-${tab.id}`}
                   onClick={() => setFocusTab(tab.id)}
+                  onKeyDown={handleTabKeyDown}
                   className={cn(
                     'relative inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 py-1.5 font-ui text-label-md font-medium transition-colors duration-normal ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring',
                     active ? 'font-semibold text-on-primary' : 'text-ink-secondary hover:text-ink',
@@ -352,6 +371,9 @@ export const DashboardPage: React.FC = () => {
             {focusTab === 'overview' && (
               <motion.div
                 key="overview"
+                role="tabpanel"
+                id={`${focusTabId}-panel-overview`}
+                aria-labelledby={`${focusTabId}-tab-overview`}
                 initial={shouldReduce ? { opacity: 0 } : { opacity: 0, y: 6 }}
                 animate={shouldReduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
                 exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -6 }}
@@ -440,7 +462,7 @@ export const DashboardPage: React.FC = () => {
                             </div>
                           </div>
                           {isUnread && (
-                            <span className="size-2 shrink-0 rounded-full bg-brand" aria-label="Unread" />
+                            <span className="size-2 shrink-0 rounded-full bg-brand" role="img" aria-label="Unread" />
                           )}
                         </button>
                       );
@@ -459,6 +481,9 @@ export const DashboardPage: React.FC = () => {
             {focusTab === 'checklist' && (
               <motion.div
                 key="checklist"
+                role="tabpanel"
+                id={`${focusTabId}-panel-checklist`}
+                aria-labelledby={`${focusTabId}-tab-checklist`}
                 initial={shouldReduce ? { opacity: 0 } : { opacity: 0, y: 6 }}
                 animate={shouldReduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
                 exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -6 }}
@@ -471,6 +496,9 @@ export const DashboardPage: React.FC = () => {
             {focusTab === 'activity' && (
               <motion.div
                 key="activity"
+                role="tabpanel"
+                id={`${focusTabId}-panel-activity`}
+                aria-labelledby={`${focusTabId}-tab-activity`}
                 initial={shouldReduce ? { opacity: 0 } : { opacity: 0, y: 6 }}
                 animate={shouldReduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
                 exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -6 }}

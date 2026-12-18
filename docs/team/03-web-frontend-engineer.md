@@ -8,27 +8,29 @@ You own the entire **student-facing & public web application** (`web/`): every p
 ## 2. Exact Access & Ownership
 
 ### Folders You Edit Directly
-- **`web/src/features/<feature>/`** — All 15 active student/public features:
-  - `auth/`, `dashboard/`, `profile/`, `public-profile/`, `directory/`
-  - `video/`, `resume/`
+- **`web/src/features/<feature>/`** — All 17 student/public features:
+  - `auth/`, `onboarding/` (Live Intro Studio), `dashboard/`, `profile/`, `public-profile/`, `directory/`
+  - `video/`, `resume/` (8-step Resume Builder + PDF upload + sandboxed public viewer)
   - `codechef/`, `github/`
   - `learning/`, `resources/`
-  - `events/`, `teams/`, `voting/`, `notifications/`
-- **`web/src/pages/public/`** — `HomePage.tsx` and its components (`HomeHero`, `HomeSearchBand`, `HomeSpotlightCard`, `HomeEventsBand`)
+  - `events/`, `teams/` (standalone & event-linked teams + linked projects), `voting/`, `notifications/`
+- **`web/src/pages/public/`** — `HomePage.tsx` and its components (`HomeHero`, `HomeSearchBand`, `HomeSpotlightCard`, `HomeStudentStrip`, `HomeEventsBand`)
 
 ### Read Often, Ask Lead Before Editing
 - `web/src/App.tsx` (lazy routes, `PublicThemeProvider` vs `StudentThemeProvider`, `protectedShell()`, feature-flag route gating)
 - `web/src/router/routePrefetch.ts` (hover prefetch loaders)
-- `web/src/shared/ui/` (all 28 shared UI primitives — never build a second Button/Modal/Input!)
-- `web/src/shared/layout/` (`AppLayout`, `Navbar`, `Sidebar`, `TopBar`, `BottomTabBar`, `CommandPalette`, `ThemeToggle`, `Footer`)
-- `web/src/shared/api/` (`client.ts`, `upload.ts`, `search.ts`, `publicVideos.ts`, `github.ts`, `oauth.ts`, `notificationPolling.ts`)
-- `web/src/shared/lib/` (`queryClient.ts`, `motion.ts`, `theme.ts`, `cn.ts`, `celebrate.ts`)
-- `web/src/shared/hooks/` (`useTheme`, `useReducedMotion`, `useCountUp`, `useSearch`, `useMediaQuery`, `useCommandPalette`)
+- `web/src/shared/ui/` (all 30 shared UI primitives — never build a second Button/Modal/Input!)
+- `web/src/shared/layout/` (`AppLayout`, `Navbar`, `Sidebar`, `TopBar`, `CategorySubNav`, `BottomTabBar`, `PublicBottomTabBar`, `DoorsMenu`, `ThemeToggle`, `Footer`)
+- `web/src/shared/motion/` (`BentoCard`, `KineticHeading`, `CountUpNumber`, `MorphAccordion`, `MorphActionButton`, `MorphBlob`, `MorphFilterBar`, `ViewModeMorph`) & `web/src/shared/mascot/` (`SparkMascot`, `PublicSparkCompanion`)
+- `web/src/shared/api/` (`client.ts`, `upload.ts`, `publicVideos.ts`, `github.ts`, `oauth.ts`, `notificationPolling.ts`)
+- `web/src/shared/lib/` (`queryClient.ts`, `motion.ts`, `theme.ts`, `cn.ts`, `celebrate.ts`, `flyToTarget.ts`)
+- `web/src/shared/utils/` (`sessionBootstrap.ts` `#token=` capture, `safeUrl.ts`, `socialLinks.ts`, `notificationRouting.ts`, `prefetch.ts`, `cropImage.ts`, `formatDate.ts`, `status.ts`)
+- `web/src/shared/hooks/` (`useTheme`, `useReducedMotion`, `useCountUp`, `useMediaQuery`, `useScrollCompact`, `useAutoHideControls`, `useKeyboardOpen`, `useSmoothScroll`, `useTypewriter`)
 - `web/src/context/` (`SessionContext.tsx`, `ThemeContext.tsx`)
 - `shared/tokens.mjs` & `shared/tokens.css` (coordinate token updates with Member 4 + Lead)
 
-### Strictly Off-Limits
-- **`web/src/features/portfolio/`** — **FROZEN**. Do not edit.
+### Protected & Off-Limits
+- **`web/src/features/portfolio/`** — Avoid unrequested edits outside explicitly scoped portfolio/team-project tasks.
 - **`backend/`** and **`admin-client/`** — Coordinate via API contracts; leave their code to Members 2 & 4.
 - **`web/.env`, `web/.env.production`** — Never open, print, or commit.
 
@@ -50,9 +52,9 @@ Page (pages/)  ──►  Components (components/)  ──►  Hooks (hooks/)  �
 
 ### B. Mastering Dark & Light Mode (How Theme Works End-to-End)
 You will work with Light and Dark themes on **every single page**. Here is the exact machinery in `web/`:
-1. **No-Flash Pre-Paint Script (`web/index.html`):**
-   - Runs synchronously in `<head>` *before* React loads. Reads `localStorage.getItem('elite-theme')` (`'light' | 'dark' | 'system'`, falling back to OS `prefers-color-scheme: dark`).
-   - Writes `data-theme="light|dark"` AND toggles class `dark` on `<html>` (`document.documentElement`).
+1. **No-Flash Pre-Paint Script (`web/public/init-theme.js` loaded by `web/index.html`):**
+   - Runs synchronously via `<script src="/init-theme.js">` in `<head>` *before* React loads (externalized for strict CSP without `'unsafe-inline'`). Reads `localStorage.getItem('elite-theme')` (`'light' | 'dark' | 'system'`, falling back to OS `prefers-color-scheme: dark`).
+   - Writes `data-theme="light|dark"` AND toggles class `dark` on `<html>` (`document.documentElement`), plus sends a non-blocking `/health` wake ping in production.
 2. **Theme Primitives (`web/src/shared/lib/theme.ts`):**
    - Single source of truth: `THEME_STORAGE_KEY = 'elite-theme'`, `readStoredTheme()`, `writeStoredTheme()`, `resolveTheme()`, `applyTheme()`.
    - Safely wrapped in `try/catch` for Safari private browsing.
@@ -99,24 +101,26 @@ Always check `web/src/shared/ui/index.ts` before creating any UI element. Key pr
 
 ### E. Mastering Session, Routing & Error Normalization
 1. **Session (`context/SessionContext.tsx` & `shared/utils/sessionBootstrap.ts`):**
+   - `bootstrapToken()` captures OAuth callback tokens from the URL hash fragment (`#token=...`) first and strips them immediately via `history.replaceState` (keeping tokens out of server logs and `Referer` headers).
    - Public routes (`/`, `/login`, `/students`, `/students/:rollNo`, `/students/:rollNo/resume`) render immediately without blocking on auth.
    - Hybrid routes (`/events`, `/events/:id`) show `StudentThemeProvider + AppLayout` if signed in, or `PublicThemeProvider` if signed out.
-   - Protected routes use `protectedShell()`. While `authChecking` is true, show loading skeleton; if `/student/me` fails with `500`/network error (not `401`/`403`), show a **retry screen** instead of logging the student out!
-2. **Error Handling (`shared/api/client.ts` & `queryClient.ts`):**
+   - Protected routes use `protectedShell()`. While `authChecking` is true, show loading skeleton; if `/student/me` fails with `500`/network error (not `401`/`403`), show a **retry screen** instead of logging the student out! On `401`/`403` or cross-tab `storage` logout events, clear storage and call `queryClient.removeQueries()`.
+2. **Error Handling & URL Safety (`shared/api/client.ts`, `queryClient.ts`, `shared/utils/safeUrl.ts`):**
    - `normalizeError(err)` produces `ApiError { code, message, status, details?, requestId? }`.
    - `queryClient` retries `GET` once on network/5xx errors, **never** retries `4xx`, and globally dispatches `elite-session-expired` on `401`.
+   - Always sanitize user- or API-supplied links with `safeUrl()` before passing to `<a href>`, `<iframe src>`, or `window.open()`, and use `sandbox` on embedded viewers (`PublicResumeViewerPage`).
    - Map `ApiError.code` to friendly UI text (`ERR-16`); display `requestId` subtly or in support details when helpful, never raw server stacks.
 
 ---
 
 ## 4. How Every Web Feature Works (Quick Reference)
 
-- **Dashboard (`features/dashboard/`):** Aggregates profile completeness, video moderation status, events, notifications, and GitHub reminder banner.
-- **Profile & Directory (`features/profile/`, `features/public-profile/`, `features/directory/`):** Profile editing, photo crop + upload, academic change requests, public showcase by `:rollNo`, debounced directory search (`useSearch`).
-- **Video & Resume (`features/video/`, `features/resume/`):** Upload progress (`shared/api/upload.ts`), moderation feedback view, video playback, PDF resume viewer (`react-pdf`).
+- **Onboarding & Dashboard (`features/onboarding/`, `features/dashboard/`):** Live Intro Studio multi-act onboarding (`OnboardingStudioPage`) + Dashboard readiness progress, task board, upcoming events, and Learning Hub quick card.
+- **Profile & Directory (`features/profile/`, `features/public-profile/`, `features/directory/`):** Profile editing, photo crop + upload, academic change requests, public showcase by `:rollNo`, debounced directory filtering.
+- **Video & Resume (`features/video/`, `features/resume/`):** Upload progress (`shared/api/upload.ts`), moderation feedback view, `<video src>` playback via 60s HMAC playback tickets (`?ticket=`, never long-lived JWTs), 8-step Resume Builder with portfolio prefill (`ResumePage.tsx`), PDF upload (`ResumeUploadSection.tsx`), and sandboxed `PublicResumeViewerPage.tsx`.
 - **GitHub & CodeChef (`features/github/`, `features/codechef/`):** OAuth / handle connect, sync button with cooldown timer (`disabled` during cooldown), top-5 repo showcase picker, read-only skills, rating charts & heatmaps.
-- **Learning Hub & Resources (`features/learning/`, `features/resources/`):** Gated by `VITE_FEATURE_LEARNINGHUB !== 'false'` (and CodeChef by `VITE_FEATURE_CODECHEF !== 'false'`). `VideoLessonPlayer` sends playback heartbeats and releases `VideoLease` on unmount/navigation (`usePlayback`). `resources/` filters by allowed semesters.
-- **Events, Teams, Voting & Notifications (`features/events/`, `teams/`, `voting/`, `notifications/`):** Dynamic event registration forms, team creation & invite acceptance, voting modal, unread notification badge & announcement detail page.
+- **Learning Hub & Resources (`features/learning/`, `features/resources/`):** Gated by `VITE_FEATURE_LEARNINGHUB !== 'false'` (and CodeChef by `VITE_FEATURE_CODECHEF !== 'false'`). `VideoLessonPlayer` + `usePlayback` manage per-tab `VideoLease` heartbeats and use `fetch(..., { keepalive: true })` with `Authorization: Bearer` headers on `pagehide` (no `?token=`); `useNextLessonPrewarm` automatically pre-warms the next `VIDEO` lesson into R2 at 75% progress / final 90s / completion. `resources/` filters by allowed semesters.
+- **Events, Teams, Voting & Notifications (`features/events/`, `teams/`, `voting/`, `notifications/`):** Deadline/capacity/eligibility-gated event registration forms, standalone & event-linked team creation (default 2–6 members), double-submit-guarded invite acceptance & linked project views, irreversible voting modal confirmation, unread notification badge & announcement detail page.
 
 ---
 

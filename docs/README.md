@@ -2,7 +2,7 @@
 
 This directory describes the Self Introduction Portal as it is built, not as
 it was planned. When code and a document disagree, the code wins and the
-document should be corrected in the same change (`DOC-1` in `AGENTS.md`).
+document should be corrected in the same change (see [style-and-principles.md](./style-and-principles.md)).
 
 ## Start here
 
@@ -14,6 +14,7 @@ document should be corrected in the same change (`DOC-1` in `AGENTS.md`).
 | [architecture/frontend.md](./architecture/frontend.md) | The two apps, routing, data flow, tokens and UI conventions |
 | [architecture/database.md](./architecture/database.md) | Prisma, migrations, indexes, retention and open schema questions |
 | [api-and-data.md](./api-and-data.md) | Route conventions, contracts, envelopes and endpoint catalogue |
+| [design-patterns.md](./design-patterns.md) | Architectural, caching, adapter, RBAC, and frontend design patterns |
 | [security.md](./security.md) | Authentication, authorization, secrets and privacy rules |
 | [operations.md](./operations.md) | Build, checks, health probes, scheduled work and runbooks |
 | [testing.md](./testing.md) | Test tooling, commands, coverage expectations and known gaps |
@@ -35,7 +36,9 @@ learning the architecture.
 - Secrets, real student data and spreadsheets never enter source, logs, tests,
   fixtures or documentation.
 - `web/src/features/portfolio/` and `backend/src/modules/portfolio/` are frozen
-  and must not be changed by general cleanup work.
+  against general cleanup and refactors; only targeted feature or security fixes
+  (such as link validation, upload sniffing, team linking, and owner-preview media)
+  are made there.
 - No CSS gradients anywhere. Flat, solid fills only.
 - Database migrations are new files only; applying them is a human step.
 

@@ -81,7 +81,16 @@ export async function streamPublicVideo(
       req.headers.range,
     );
 
-    res.setHeader('Content-Type', mimeType || 'video/mp4');
+    const normalizedMime = (mimeType || '').split(';')[0].trim().toLowerCase();
+    const isAllowedVideoMime = service.SAFE_INLINE_MIMES.has(normalizedMime);
+    const effectiveMime = isAllowedVideoMime ? normalizedMime : 'application/octet-stream';
+
+    res.setHeader('Content-Type', effectiveMime);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (!isAllowedVideoMime) {
+      const safeName = `video-${req.params.id}`.replace(/[^a-zA-Z0-9._-]/g, '_');
+      res.setHeader('Content-Disposition', `attachment; filename="${safeName}"`);
+    }
     res.setHeader('Accept-Ranges', 'bytes');
     res.setHeader('Cache-Control', 'public, max-age=300');
     res.setHeader('ETag', etag);

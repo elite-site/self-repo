@@ -6,6 +6,13 @@ interface CodeChefHeatmapProps {
   heatmap: CodeChefDetails['heatmap'];
 }
 
+export function formatLocalDateKey(d: Date): string {
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
 export const CodeChefHeatmap: React.FC<CodeChefHeatmapProps> = ({ heatmap }) => {
   const contributionsMap = useMemo(() => {
     const map = new Map<string, number>();
@@ -18,10 +25,16 @@ export const CodeChefHeatmap: React.FC<CodeChefHeatmapProps> = ({ heatmap }) => 
   const weeks = useMemo(() => {
     const days: Array<{ date: string; count: number; level: number }> = [];
     const today = new Date();
-    for (let i = 364; i >= 0; i--) {
-      const d = new Date(today);
-      d.setDate(d.getDate() - i);
-      const dateStr = d.toISOString().split('T')[0];
+    today.setHours(0, 0, 0, 0);
+
+    const start = new Date(today);
+    start.setDate(start.getDate() - 364);
+    // Align grid start strictly to Sunday (getDay() === 0) so columns map Sun–Sat
+    start.setDate(start.getDate() - start.getDay());
+
+    const cursor = new Date(start);
+    while (cursor <= today) {
+      const dateStr = formatLocalDateKey(cursor);
       const count = contributionsMap.get(dateStr) || 0;
       let level = 0;
       if (count >= 7) level = 4;
@@ -29,6 +42,7 @@ export const CodeChefHeatmap: React.FC<CodeChefHeatmapProps> = ({ heatmap }) => 
       else if (count >= 2) level = 2;
       else if (count >= 1) level = 1;
       days.push({ date: dateStr, count, level });
+      cursor.setDate(cursor.getDate() + 1);
     }
 
     const weekBuckets: Array<typeof days> = [];

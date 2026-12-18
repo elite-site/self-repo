@@ -28,6 +28,20 @@ import { onboardingSfx } from '../utils/soundEffects';
 
 const GITHUB_POLL_INTERVAL_MS = 1_500;
 const GITHUB_POLL_MAX_ATTEMPTS = 13; // ~20 seconds max
+
+function validateGithubOAuthUrl(rawUrl: string | null | undefined): string | null {
+  const safe = safeUrl(rawUrl, { allowRelative: false, allowMailto: false });
+  if (!safe) return null;
+  try {
+    const parsed = new URL(safe);
+    if (parsed.origin === 'https://github.com' && parsed.pathname.startsWith('/login/oauth/')) {
+      return safe;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
 const MAX_FEATURED_REPOS = 5;
 const RELATED_QUERY_KEYS = [
   ONBOARDING_QUERY_KEY,
@@ -333,12 +347,12 @@ export function useOnboarding(
   const connectGithubMutation = useMutation({
     mutationFn: () => onboardingApi.connectGithub(),
     onSuccess: ({ url }) => {
-      const safe = safeUrl(url);
-      if (!safe) {
+      const validUrl = validateGithubOAuthUrl(url);
+      if (!validUrl) {
         toast('Received an invalid GitHub authorization URL.', { variant: 'danger' });
         return;
       }
-      window.location.assign(safe);
+      window.location.assign(validUrl);
     },
     onError: (err) => {
       onboardingSfx.gentleError();

@@ -1,11 +1,18 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { YouTubePlayer } from '../components/YouTubePlayer';
 
 describe('YouTubePlayer component', () => {
+  const originalFetch = globalThis.fetch;
+
   beforeEach(() => {
     vi.clearAllMocks();
+    window.localStorage.clear();
     delete (window as any).YT;
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
   });
 
   it('renders iframe with correct embed attributes and cinema toolbar', () => {
@@ -205,5 +212,92 @@ describe('YouTubePlayer component', () => {
 
     // The component recovered by re-initializing the player rather than letting React crash
     expect(initCount).toBeGreaterThanOrEqual(2);
+  });
+
+  it('attributes previous lesson progress to lesson A callback when switching to lesson B and restores YT callback on unmount', () => {
+    let capturedEvents: any = null;
+    function MockPlayer(this: any, _elem: any, options: any) {
+      capturedEvents = options.events;
+      this.loadVideoById = vi.fn();
+      this.destroy = vi.fn();
+      this.getCurrentTime = vi.fn().mockReturnValue(42);
+      this.getDuration = vi.fn().mockReturnValue(200);
+      this.getVideoLoadedFraction = vi.fn().mockReturnValue(0.5);
+      return this;
+    }
+
+    (window as any).YT = {
+      Player: vi.fn(MockPlayer),
+      PlayerState: { PLAYING: 1, PAUSED: 2, ENDED: 0 },
+    };
+
+    const onProgressA = vi.fn();
+    const onProgressB = vi.fn();
+
+    const { rerender } = render(
+      <YouTubePlayer videoId="video-1" lessonId="lesson-A" onProgress={onProgressA} />,
+    );
+
+    act(() => {
+      capturedEvents.onReady();
+      capturedEvents.onStateChange({ data: 2 }); // PAUSED at 42s
+    });
+
+    onProgressA.mockClear();
+
+    rerender(
+      <YouTubePlayer videoId="video-2" lessonId="lesson-B" onProgress={onProgressB} />,
+    );
+
+    expect(onProgressA).toHaveBeenCalledWith(42, false);
+    expect(onProgressB).not.toHaveBeenCalled();
+  });
+
+  it('restores previous window.onYouTubeIframeAPIReady on unmount', () => {
+    const prevReady = vi.fn();
+    window.onYouTubeIframeAPIReady = prevReady;
+
+    const { unmount } = render(<YouTubePlayer videoId="abc123xyz" />);
+    expect(window.onYouTubeIframeAPIReady).not.toBe(prevReady);
+
+    unmount();
+    expect(window.onYouTubeIframeAPIReady).toBe(prevReady);
+  });
+
+  it('uses fetch keepalive with Bearer header (and no ?token=) on pagehide', () => {
+    window.localStorage.setItem('student_token', 'yt-jwt-token+123');
+    const fetchSpy = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
+    globalThis.fetch = fetchSpy as unknown as typeof fetch;
+
+    const { unmount } = render(
+      <YouTubePlayer videoId="abc123xyz" lessonId="lesson-yt-unload" initialSeconds={45} />,
+    );
+
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
+
+    const progressCalls = fetchSpy.mock.calls.filter(([url]) => String(url).includes('/progress'));
+    expect(progressCalls).toHaveLength(1);
+    const [calledUrl, calledInit] = progressCalls[0];
+    expect(String(calledUrl)).toMatch(/\/student\/learning\/lessons\/lesson-yt-unload\/progress$/);
+    expect(String(calledUrl)).not.toContain('?token=');
+    expect(calledInit).toMatchObject({
+      method: 'POST',
+      keepalive: true,
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer yt-jwt-token+123',
+      },
+    });
+    expect(JSON.parse(String(calledInit?.body))).toEqual({
+      secondsWatched: 45,
+      maxPositionSec: 45,
+      completed: false,
+    });
+
+    unmount();
+    expect(fetchSpy.mock.calls.filter(([url]) => String(url).includes('/progress'))).toHaveLength(1);
   });
 });

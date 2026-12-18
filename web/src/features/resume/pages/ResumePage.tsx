@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Download, FileText, Loader2, RefreshCw, Sparkles
 import { Button } from '@/shared/ui/Button';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { useToast } from '@/shared/ui/Toast';
+import { useConfirm } from '@/shared/ui/ConfirmDialog';
 import { AsymGrid, AsymFeatured, AsymSide } from '@/shared/layout/AsymLayout';
 import {
   BentoCard,
@@ -48,6 +49,7 @@ const STEP_COMPONENTS: Record<number, React.FC<StepProps>> = {
 export const ResumePage: React.FC = () => {
   const shouldReduce = useReducedMotion();
   const { showToast } = useToast();
+  const confirm = useConfirm();
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const {
     step,
@@ -78,9 +80,16 @@ export const ResumePage: React.FC = () => {
   const isLast = step === 8;
   const showDownload = job?.status === 'DONE';
 
-  const handleGenerate = useCallback(async () => {
-    await generatePDF();
-  }, [generatePDF]);
+  const handleDiscardGenerated = useCallback(async () => {
+    const confirmed = await confirm({
+      title: 'Remove generated resume?',
+      description: 'We will email you a copy when possible and remove this generated PDF.',
+      confirmLabel: 'Remove PDF',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+    await discardGenerated();
+  }, [confirm, discardGenerated]);
 
   const handleDownloadJobPdf = useCallback(async () => {
     if (!job?.id) return;
@@ -320,7 +329,7 @@ export const ResumePage: React.FC = () => {
                 <MorphActionButton
                   status={jobLoading ? 'loading' : 'idle'}
                   disabled={saving || jobLoading}
-                  onClick={handleGenerate}
+                  onClick={() => void generatePDF()}
                   label="Generate PDF"
                   loadingLabel="Building…"
                   icon={<Sparkles className="w-4 h-4" aria-hidden="true" />}
@@ -332,7 +341,7 @@ export const ResumePage: React.FC = () => {
 
         {/* Checklist & Mascot rail (5 cols) */}
         <AsymSide cols="5">
-          <div className="sticky top-6 space-y-5">
+          <div className="sticky top-20 space-y-5">
             <BentoCard className="space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono text-label-xs uppercase tracking-[0.12em] text-ink-muted">
@@ -404,7 +413,7 @@ export const ResumePage: React.FC = () => {
                             type="button"
                             variant="ghost"
                             className="w-full min-h-[44px]"
-                            onClick={() => void discardGenerated()}
+                            onClick={() => void handleDiscardGenerated()}
                             disabled={jobLoading}
                           >
                             No, email copy and remove

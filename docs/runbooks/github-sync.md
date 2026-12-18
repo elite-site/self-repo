@@ -94,7 +94,7 @@ To add new mappings to the catalog:
 2. In production or development, upsert directly via Prisma or run the additive seed script:
    ```bash
    cd backend && npx ts-node -e "
-     import { prisma } from './src/lib/prisma';
+     import { prisma } from './src/infrastructure/prisma';
      async function add() {
        const skill = await prisma.skill.upsert({
          where: { name: 'FastAPI' },
@@ -211,7 +211,7 @@ When a student reports sync failure or missing repos:
    - `Repository missing`: Repositories must be public. Private repositories are never imported.
 4. **Trigger Manual Resync via Code**:
    ```typescript
-   import { githubSyncService } from './src/services/github.sync.service';
+   import { githubSyncService } from './src/modules/github/services/github.sync.service';
    import { GithubSyncTrigger } from '@prisma/client';
 
    await githubSyncService.executeSync('<STUDENT_ID>', GithubSyncTrigger.MANUAL);
@@ -238,6 +238,12 @@ DELETE FROM "GithubRepo" WHERE "studentId" = '<STUDENT_ID>';
 
 -- 4. Remove active OAuth state records
 DELETE FROM "GithubOAuthState" WHERE "studentId" = '<STUDENT_ID>';
+
+-- 5. Remove GitHub account linkage
+DELETE FROM "GithubAccount" WHERE "studentId" = '<STUDENT_ID>';
+
+COMMIT;
+```
 
 ### 5.3 External Cron & Sleeping Instance Trigger (`/api/internal/github-sync-tick`)
 

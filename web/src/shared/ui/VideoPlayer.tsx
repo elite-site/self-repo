@@ -15,6 +15,7 @@ import {
 import { cn } from '@/shared/lib/cn';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { MOTION_DURATIONS, transitionQuick, transitionReduced } from '@/shared/lib/motion';
+import { safeUrl } from '@/shared/utils/safeUrl';
 
 // ============================================================================
 // Video player — REDESIGN_PLAN §4.8 "Video Player", §6.9
@@ -276,6 +277,12 @@ export const VideoPlayer = React.forwardRef<HTMLDivElement, VideoPlayerProps>(fu
   const isSilent = isMuted || volume === 0;
   const scrubMax = Number.isFinite(duration) && duration > 0 ? duration : 0;
 
+  const safeSrc = safeUrl(src, { allowRelative: true, allowMailto: false });
+  const safePoster = poster ? safeUrl(poster, { allowRelative: true, allowMailto: false }) : undefined;
+  const safeDownloadHref = downloadHref
+    ? safeUrl(downloadHref, { allowRelative: true, allowMailto: false })
+    : undefined;
+
   const controlBar = (
     <motion.div
       // Kept mounted and cross-faded rather than unmounted through
@@ -376,9 +383,9 @@ export const VideoPlayer = React.forwardRef<HTMLDivElement, VideoPlayerProps>(fu
           </button>
         )}
 
-        {downloadHref && (
+        {safeDownloadHref && (
           <a
-            href={downloadHref}
+            href={safeDownloadHref}
             download
             aria-label="Download video"
             className={controlButton}
@@ -406,8 +413,8 @@ export const VideoPlayer = React.forwardRef<HTMLDivElement, VideoPlayerProps>(fu
     >
       <video
         ref={videoRef}
-        src={src}
-        poster={poster}
+        src={safeSrc}
+        poster={safePoster}
         preload="metadata"
         playsInline
         controls={nativeControls}

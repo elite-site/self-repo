@@ -1,6 +1,8 @@
-import React from 'react';
-import { Vote, AlertCircle, ShieldCheck } from 'lucide-react';
-import { useParams } from 'react-router-dom';
+import React, { useCallback } from 'react';
+import { Vote, ShieldCheck } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { EmptyState } from '@/shared/ui/EmptyState';
+import { ErrorState } from '@/shared/ui/ErrorState';
 import { SkeletonPage } from '@/shared/ui/Skeleton';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
 import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryLayout';
@@ -10,10 +12,16 @@ import { VotingCard, VoteModal } from '../components';
 
 export const VotingPage: React.FC = () => {
   const { campaignId } = useParams<{ campaignId?: string }>();
+  const navigate = useNavigate();
+  const handleCloseDeepLink = useCallback(() => {
+    navigate('/voting', { replace: true });
+  }, [navigate]);
+
   const {
     campaigns,
     loading,
     error,
+    campaignNotFound,
     activeCampaign,
     selectedCandidateId,
     setSelectedCandidateId,
@@ -24,7 +32,7 @@ export const VotingPage: React.FC = () => {
     handleOpenVote,
     handleCloseVote,
     handleCastVote,
-  } = useVoting(campaignId);
+  } = useVoting(campaignId, handleCloseDeepLink);
 
   if (loading) {
     return <SkeletonPage label="Loading elections and ballots" cards={2} rows={2} />;
@@ -73,34 +81,34 @@ export const VotingPage: React.FC = () => {
         </AsymSide>
       </AsymGrid>
 
-      {error && (
-        <div
-          className="p-4 bg-status-bg-rejected border border-edge-strong rounded-2xl text-status-rejected text-body-sm flex items-center justify-between gap-3"
-          role="alert"
-        >
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>{error}</span>
-          </div>
-          <button
-            type="button"
-            onClick={loadCampaigns}
-            className="font-bold underline cursor-pointer min-h-[44px] px-2"
-          >
-            Retry
-          </button>
-        </div>
+      {error && campaigns.length > 0 && (
+        <ErrorState bare message={error} onRetry={loadCampaigns} />
       )}
 
       {/* 2. STAGGERED MASONRY VOTING CAMPAIGNS GRID */}
-      {campaigns.length === 0 ? (
-        <div className="surface text-center py-16 px-4 rounded-2xl border border-edge" role="status">
-          <Vote className="w-12 h-12 text-ink-muted mx-auto mb-3" aria-hidden="true" />
-          <h3 className="text-body-md font-bold text-ink font-heading">No active voting campaigns</h3>
-          <p className="text-body-sm text-ink-muted mt-1 max-w-sm mx-auto">
-            There are currently no active ballots or candidate elections. Check back when department elections open.
-          </p>
-        </div>
+      {error && campaigns.length === 0 ? (
+        <ErrorState
+          title="Unable to load elections"
+          message={error}
+          onRetry={loadCampaigns}
+        />
+      ) : campaignNotFound ? (
+        <EmptyState
+          icon={Vote}
+          title="Campaign not found or no longer active"
+          description="This election may have closed or the link is no longer valid."
+          action={
+            <Link to="/voting" className="btn btn-primary min-h-[44px] inline-flex items-center">
+              View all campaigns
+            </Link>
+          }
+        />
+      ) : campaigns.length === 0 ? (
+        <EmptyState
+          icon={Vote}
+          title="No active voting campaigns"
+          description="There are currently no active ballots or candidate elections. Check back when department elections open."
+        />
       ) : (
         <MasonryGrid cols={2} role="list" aria-label="Active voting campaigns">
           {campaigns.map((c, index) => (

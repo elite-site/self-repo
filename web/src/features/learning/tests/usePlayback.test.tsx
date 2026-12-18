@@ -12,7 +12,7 @@ vi.mock('../api', () => ({
 }));
 
 describe('usePlayback hook', () => {
-  const originalSendBeacon = navigator.sendBeacon;
+  const originalFetch = globalThis.fetch;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -23,11 +23,7 @@ describe('usePlayback hook', () => {
 
   afterEach(() => {
     vi.useRealTimers();
-    Object.defineProperty(navigator, 'sendBeacon', {
-      value: originalSendBeacon,
-      configurable: true,
-      writable: true,
-    });
+    globalThis.fetch = originalFetch;
   });
 
   it('initializes in IDLE when no lessonId provided', () => {
@@ -91,7 +87,7 @@ describe('usePlayback hook', () => {
 
     const tabId = sessionStorage.getItem('elite_playback_tab_id');
     expect(tabId).toBeTruthy();
-    expect(learningApi.getPlayback).toHaveBeenCalledWith('lesson-hb', tabId);
+    expect(learningApi.getPlayback).toHaveBeenCalledWith('lesson-hb', tabId, expect.any(AbortSignal));
     expect(result.current.status).toBe('READY');
     expect(result.current.url).toBe('https://r2.example.com/stream-1.mp4');
 
@@ -101,17 +97,14 @@ describe('usePlayback hook', () => {
       await Promise.resolve();
     });
 
-    expect(learningApi.heartbeatPlayback).toHaveBeenCalledWith('lesson-hb', tabId);
+    expect(learningApi.heartbeatPlayback).toHaveBeenCalledWith('lesson-hb', tabId, expect.any(AbortSignal));
     expect(result.current.url).toBe('https://r2.example.com/stream-refreshed.mp4');
   });
 
-  it('triggers sendBeacon with clientTabId on pagehide and deduplicates unmount release', async () => {
-    const sendBeaconMock = vi.fn().mockReturnValue(true);
-    Object.defineProperty(navigator, 'sendBeacon', {
-      value: sendBeaconMock,
-      configurable: true,
-      writable: true,
-    });
+  it('triggers fetch keepalive with clientTabId and Bearer header (no ?token=) on pagehide and deduplicates unmount release', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    localStorage.setItem('student_token', 'tok-rel-123');
 
     vi.mocked(learningApi.getPlayback).mockResolvedValueOnce({
       status: 'READY',
@@ -134,10 +127,20 @@ describe('usePlayback hook', () => {
       window.dispatchEvent(new Event('pagehide'));
     });
 
-    expect(sendBeaconMock).toHaveBeenCalledTimes(1);
-    const beaconUrl = sendBeaconMock.mock.calls[0][0] as string;
-    expect(beaconUrl).toContain('/student/learning/lessons/lesson-rel/playback/release');
-    expect(beaconUrl).toContain(`clientTabId=${encodeURIComponent(tabId)}`);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [calledUrl, calledInit] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(calledUrl).toMatch(/\/student\/learning\/lessons\/lesson-rel\/playback\/release$/);
+    expect(calledUrl).not.toContain('?token=');
+    expect(calledInit).toMatchObject({
+      method: 'POST',
+      keepalive: true,
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer tok-rel-123',
+      },
+    });
+    expect(JSON.parse(String(calledInit.body))).toEqual({ clientTabId: tabId });
 
     // Unmount after pagehide should be deduplicated (no duplicate DELETE)
     unmount();
@@ -146,12 +149,8 @@ describe('usePlayback hook', () => {
   });
 
   it('releases playback lease with clientTabId on normal unmount without pagehide', async () => {
-    const sendBeaconMock = vi.fn().mockReturnValue(true);
-    Object.defineProperty(navigator, 'sendBeacon', {
-      value: sendBeaconMock,
-      configurable: true,
-      writable: true,
-    });
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     vi.mocked(learningApi.getPlayback).mockResolvedValueOnce({
       status: 'READY',
@@ -171,7 +170,7 @@ describe('usePlayback hook', () => {
 
     unmount();
 
-    expect(sendBeaconMock).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(learningApi.releasePlayback).toHaveBeenCalledWith('lesson-rel-unmount', tabId);
   });
 });

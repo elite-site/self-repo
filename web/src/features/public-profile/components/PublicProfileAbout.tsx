@@ -1,14 +1,27 @@
 import React from 'react';
 import { Video as VideoIcon } from 'lucide-react';
 import { resolveMediaUrl } from '@/shared/api';
+import { safeUrl } from '@/shared/utils/safeUrl';
 import { BentoCard, KineticHeading } from '@/shared/motion';
 import { PublicIntroVideo } from '../types';
+
+type PublicIntroVideoLike = PublicIntroVideo & {
+  id?: string | null;
+  viewUrl?: string | null;
+};
+
+function resolveSafeMedia(url: string | null | undefined): string | undefined {
+  const preSanitized = safeUrl(url, { allowRelative: true, allowMailto: false });
+  if (!preSanitized) return undefined;
+  return safeUrl(resolveMediaUrl(preSanitized), { allowRelative: true, allowMailto: false });
+}
 
 interface PublicProfileAboutProps {
   name: string;
   bio: string;
   specialQualities: string;
   introVideo: PublicIntroVideo | null;
+  rollNo?: string | null;
 }
 
 export const PublicProfileAbout: React.FC<PublicProfileAboutProps> = ({
@@ -16,7 +29,17 @@ export const PublicProfileAbout: React.FC<PublicProfileAboutProps> = ({
   bio,
   specialQualities,
   introVideo,
+  rollNo,
 }) => {
+  const videoMeta = introVideo as PublicIntroVideoLike | null;
+  const rawVideoSrc = videoMeta
+    ? videoMeta.viewUrl ||
+      videoMeta.streamUrl ||
+      (videoMeta.id ? `/api/public/media/video/${encodeURIComponent(videoMeta.id)}` : null) ||
+      (rollNo ? `/api/public/media/video/${encodeURIComponent(rollNo)}` : null)
+    : null;
+  const safeVideoSrc = resolveSafeMedia(rawVideoSrc);
+  const safePosterSrc = resolveSafeMedia(videoMeta?.thumbnailUrl);
   return (
     <section id="about" className="scroll-mt-24 border-t border-edge pt-10">
       <div className="mb-6">
@@ -62,30 +85,21 @@ export const PublicProfileAbout: React.FC<PublicProfileAboutProps> = ({
               <span className="font-mono text-[11px] text-ink-muted">60s Pitch</span>
             </div>
 
-            {introVideo?.streamUrl ? (
+            {safeVideoSrc ? (
               <div className="aspect-[4/3] min-h-[240px] w-full overflow-hidden rounded-xl border border-edge bg-surface-canvas shadow-sm sm:aspect-video sm:min-h-0">
-                {introVideo.driveFileId && !introVideo.driveFileId.startsWith('mock_') ? (
-                  <iframe
-                    src={`https://drive.google.com/file/d/${introVideo.driveFileId}/preview`}
-                    allow="autoplay; fullscreen"
-                    className="h-full w-full rounded-xl border-0"
-                    title={`${name}'s introduction video`}
-                  />
-                ) : (
-                  <video
-                    src={resolveMediaUrl(introVideo.streamUrl)}
-                    poster={introVideo.thumbnailUrl ? resolveMediaUrl(introVideo.thumbnailUrl) : undefined}
-                    controls
-                    controlsList="nodownload"
-                    onContextMenu={(e) => e.preventDefault()}
-                    preload="metadata"
-                    playsInline
-                    aria-label={`${name}'s introduction video`}
-                    className="h-full w-full object-contain"
-                  >
-                    Your browser does not support video playback.
-                  </video>
-                )}
+                <video
+                  src={safeVideoSrc}
+                  poster={safePosterSrc}
+                  controls
+                  controlsList="nodownload"
+                  onContextMenu={(e) => e.preventDefault()}
+                  preload="metadata"
+                  playsInline
+                  aria-label={`${name}'s introduction video`}
+                  className="h-full w-full object-contain"
+                >
+                  Your browser does not support video playback.
+                </video>
               </div>
             ) : (
               <div className="space-y-2 rounded-xl border border-dashed border-edge bg-surface-canvas px-4 py-12 text-center">

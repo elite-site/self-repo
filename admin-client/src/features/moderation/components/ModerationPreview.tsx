@@ -11,6 +11,7 @@ import {
   ExternalLink,
   Download,
 } from 'lucide-react';
+import { safeUrl } from '@/shared/utils/safeUrl';
 
 export const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
   const map: Record<string, { label: string; cls: string }> = {
@@ -76,20 +77,40 @@ export const DocumentOrImagePreview: React.FC<{
   title: string;
   isPdfHint?: boolean;
 }> = ({ url, title, isPdfHint }) => {
+  const safePreviewUrl = useMemo(
+    () => safeUrl(url, { allowRelative: true, allowMailto: false }),
+    [url],
+  );
   const [isPdf, setIsPdf] = useState(isPdfHint || false);
   const [imgLoaded, setImgLoaded] = useState(false);
 
   useEffect(() => {
     setIsPdf(isPdfHint || false);
     setImgLoaded(false);
-  }, [url, isPdfHint]);
+  }, [safePreviewUrl, isPdfHint]);
+
+  if (!safePreviewUrl) {
+    return (
+      <div className="flex flex-col items-center justify-center p-8 text-center gap-2 text-ink-muted">
+        <AlertCircle className="w-8 h-8 text-status-rejected opacity-80" />
+        <p className="text-body-sm font-semibold text-ink">Unsafe or invalid preview URL</p>
+      </div>
+    );
+  }
+
+  const isSameOriginApi =
+    safePreviewUrl.startsWith('/api/') ||
+    (typeof window !== 'undefined' &&
+      safePreviewUrl.startsWith(`${window.location.origin}/api/`));
 
   if (isPdf) {
     return (
       <div className="w-full h-[65vh] min-h-[400px] rounded-lg overflow-hidden border border-edge bg-surface shadow-sm">
         <iframe
-          src={url}
+          src={safePreviewUrl}
           title={title}
+          referrerPolicy="no-referrer"
+          sandbox={isSameOriginApi ? 'allow-same-origin' : 'allow-scripts allow-same-origin'}
           className="w-full h-full"
         />
       </div>
@@ -104,7 +125,7 @@ export const DocumentOrImagePreview: React.FC<{
         </div>
       )}
       <img
-        src={url}
+        src={safePreviewUrl}
         alt={title}
         loading="lazy"
         onLoad={() => setImgLoaded(true)}
@@ -133,7 +154,13 @@ export const VideoPreviewPlayer: React.FC<{
   }, [url, id]);
 
   const effectiveUrl = useMemo(() => {
-    const rawUrl = url || (driveFileId ? `/api/public/media/video/${driveFileId}?stream=true` : `/api/public/media/video/${id}?stream=true`);
+    const sanitizedPropUrl = url ? safeUrl(url, { allowRelative: true, allowMailto: false }) : undefined;
+    if (url && !sanitizedPropUrl) return null;
+    const rawUrl =
+      sanitizedPropUrl ||
+      (driveFileId
+        ? `/api/public/media/video/${encodeURIComponent(driveFileId)}?stream=true`
+        : `/api/public/media/video/${encodeURIComponent(id)}?stream=true`);
     if (!rawUrl) return null;
     return retryKey > 0 ? `${rawUrl}${rawUrl.includes('?') ? '&' : '?'}retry=${retryKey}` : rawUrl;
   }, [url, driveFileId, id, retryKey]);

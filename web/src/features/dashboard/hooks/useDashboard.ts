@@ -10,7 +10,8 @@ import { getNotificationDestination, navigateToNotification } from '@/shared/uti
 import { formatContentStatus } from '@/shared/utils/status';
 import { notificationsApi } from '@/features/notifications/api';
 import { githubApi } from '@/features/github/api';
-import { celebrate } from '@/shared/lib/celebrate';
+import { celebrate, clearCelebrationTimers } from '@/shared/lib/celebrate';
+import { useToast } from '@/shared/ui/ToastProvider';
 import { User, FileText, Plus, FolderOpen, Video, Calendar, Users, BookOpen } from 'lucide-react';
 import { QuickActionItem } from '../components/DashboardQuickActions';
 
@@ -73,12 +74,6 @@ const SETUP_ITEMS = [
 ] as const;
 
 
-const greetingFor = (hour: number) => {
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
-};
-
 const shortDate = (value: string | undefined) => {
   const date = value ? new Date(value) : null;
   if (!date || Number.isNaN(date.getTime())) return '';
@@ -124,9 +119,13 @@ export function useDashboard() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { session } = useSession();
+  const { showToast } = useToast();
+
+  useEffect(() => () => clearCelebrationTimers(), []);
 
   const {
     data: dashboardData,
+    dataUpdatedAt: dashboardUpdatedAt,
     isLoading,
     isError,
     refetch,
@@ -137,22 +136,30 @@ export function useDashboard() {
   });
 
   useEffect(() => {
-    if (typeof dashboardData?.unreadNotificationsCount === 'number') {
+    if (typeof dashboardData?.unreadNotificationsCount !== 'number') return;
+    const unreadState = queryClient.getQueryState(UNREAD_COUNT_QUERY_KEY);
+    if (!unreadState || unreadState.dataUpdatedAt < dashboardUpdatedAt) {
       queryClient.setQueryData(UNREAD_COUNT_QUERY_KEY, {
         unreadCount: dashboardData.unreadNotificationsCount,
       });
     }
-  }, [dashboardData?.unreadNotificationsCount, queryClient]);
+  }, [dashboardData?.unreadNotificationsCount, dashboardUpdatedAt, queryClient]);
 
   const profile = dashboardData?.profile ?? null;
   const resume = dashboardData?.resume ?? null;
   const counts = dashboardData?.counts ?? { projects: 0, achievements: 0, certificates: 0 };
-  const events = dashboardData?.events ?? [];
+  const events = useMemo(() => dashboardData?.events ?? [], [dashboardData?.events]);
   const registrations = dashboardData?.registrations ?? [];
   const votingCampaigns = dashboardData?.votingCampaigns ?? [];
-  const notifications: Notification[] = ((dashboardData?.notifications as any) ?? []).filter((n: any) => n.type !== 'EVENT');
+  const notifications: Notification[] = useMemo(
+    () => (dashboardData?.notifications ?? []).filter((n) => n.type !== 'EVENT'),
+    [dashboardData?.notifications],
+  );
   const github = dashboardData?.github ?? null;
-  const learning = dashboardData?.learning ?? { activeCount: 0, completedCount: 0, totalCount: 0 };
+  const learning = useMemo(
+    () => dashboardData?.learning ?? { activeCount: 0, completedCount: 0, totalCount: 0 },
+    [dashboardData?.learning],
+  );
 
   const profileError = isError && !profile ? 'We could not load your profile right now.' : null;
   const eventsError = isError && events.length === 0 ? 'We could not load department events right now.' : null;
@@ -172,6 +179,7 @@ export function useDashboard() {
           unreadNotificationsCount: Math.max(0, (prev.unreadNotificationsCount || 1) - 1),
         };
       });
+      queryClient.invalidateQueries({ queryKey: UNREAD_COUNT_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
     },
   });
@@ -198,16 +206,10 @@ export function useDashboard() {
           unreadNotificationsCount: 0,
         };
       });
+      queryClient.setQueryData(UNREAD_COUNT_QUERY_KEY, { unreadCount: 0 });
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
     } catch {
-      queryClient.setQueryData<StudentDashboardResponse>(['dashboard'], (prev) => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          notifications: [],
-          unreadNotificationsCount: 0,
-        };
-      });
+      showToast('Failed to clear notifications. Please try again.', 'error');
     } finally {
       setClearingNotifs(false);
     }
@@ -250,11 +252,11 @@ export function useDashboard() {
   };
 
   const checkPhoto = !!profile?.photoUrl;
-  const checkBio = !!(profile?.bio || (profile as any)?.biography);
+  const checkBio = !!(profile?.bio || profile?.biography);
   const checkSkills = !!(profile?.skills && profile.skills.length > 0);
   const effectiveVideoStatus = profile?.video?.status;
   const checkVideo = !!profile?.video;
-  const checkResume = !!(resume?.exists || (resume as any)?.driveFileId);
+  const checkResume = !!(resume?.exists || resume?.driveFileId);
   const checkProjects = (counts?.projects ?? 0) > 0;
 
   const videoStatus = {
@@ -332,16 +334,23 @@ export function useDashboard() {
     ];
   }, [checkPhoto, checkBio, checkSkills, checkResume, checkProjects, videoState, videoStatus.tone, videoStatus.label, profile?.submission?.submittedAt]);
 
-  const completedCount = tasks.filter((i) => i.state !== 'todo').length;
-  const remainingItems = tasks.filter((i) => i.state === 'todo');
-  const isComplete = remainingItems.length === 0;
-  const completionPercentage = isComplete ? 100 : Math.round((completedCount / tasks.length) * 100);
-  const nextMissing = remainingItems.slice(0, 3);
-  const nextActionUrl = remainingItems[0]?.to || '/profile/edit';
+  const doneCount = tasks.filter((i) => i.state === 'done').length;
+  const inProgressCount = tasks.filter((i) => i.state === 'progress').length;
+  const remainingCount = tasks.filter((i) => i.state === 'todo').length;
+  const completedCount = doneCount;
+  const isComplete = tasks.length > 0 && doneCount === tasks.length;
+  const completionPercentage = isComplete
+    ? 100
+    : tasks.length > 0
+      ? Math.round((doneCount / tasks.length) * 100)
+      : 0;
 
   const readinessSubLabel = useMemo(() => {
-    if (completionPercentage === 100) {
+    if (isComplete) {
       return 'Resume & Portfolio verified';
+    }
+    if (inProgressCount > 0) {
+      return `${doneCount} of ${tasks.length} ready · Video under review`;
     }
     if (checkResume && checkProjects) {
       return 'Resume & Projects verified';
@@ -352,8 +361,8 @@ export function useDashboard() {
     if (!checkResume && checkProjects) {
       return 'Projects added · Upload resume';
     }
-    return `${completedCount} of ${tasks.length} requirements met`;
-  }, [completionPercentage, checkResume, checkProjects, completedCount, tasks.length]);
+    return `${doneCount} of ${tasks.length} requirements met`;
+  }, [isComplete, inProgressCount, doneCount, tasks.length, checkResume, checkProjects]);
 
   const courseProgress = useMemo(() => {
     const active = learning.activeCount ?? 0;
@@ -375,47 +384,35 @@ export function useDashboard() {
     };
   }, [learning]);
 
-  const codingStreak = useMemo(() => {
-    if (!github?.connected) {
-      return {
-        value: 0,
-        suffix: ' Days',
-        subLabel: 'Connect GitHub to track streak',
-      };
-    }
-
-    const streak = github.streakDays ?? 0;
-    const commits = github.totalCommits ?? 0;
-
-    return {
-      value: streak,
-      suffix: ' Days',
-      subLabel: streak > 0
-        ? `Active streak · ${commits} commit${commits === 1 ? '' : 's'}`
-        : (commits > 0 ? `${commits} commit${commits === 1 ? '' : 's'} recorded` : 'Push a commit to start streak'),
-    };
-  }, [github]);
-
   useEffect(() => {
     if (!profile || !dashboardData) return;
     const key = `elite:completion:${profile.rollNo ?? 'me'}`;
     try {
       const stored = window.localStorage.getItem(key);
       window.localStorage.setItem(key, String(completionPercentage));
-      if (stored !== null && Number(stored) < 100 && completionPercentage === 100) {
+      if (stored !== null && Number(stored) < 100 && isComplete && completionPercentage === 100) {
         void celebrate('complete');
       }
     } catch {
       return;
     }
-  }, [profile, dashboardData, completionPercentage]);
+  }, [profile, dashboardData, isComplete, completionPercentage]);
 
   const upcomingEvents = useMemo(() => {
+    const now = Date.now();
     return [...events]
+      .filter((evt) => {
+        const raw = (evt as { endAt?: string; date?: string }).endAt || evt.date;
+        if (!raw) return true;
+        const ts = new Date(raw).getTime();
+        return !Number.isFinite(ts) || ts >= now;
+      })
       .sort((a, b) => {
         const ta = a.date ? new Date(a.date).getTime() : Number.POSITIVE_INFINITY;
         const tb = b.date ? new Date(b.date).getTime() : Number.POSITIVE_INFINITY;
-        return ta - tb;
+        const normA = Number.isFinite(ta) ? ta : Number.POSITIVE_INFINITY;
+        const normB = Number.isFinite(tb) ? tb : Number.POSITIVE_INFINITY;
+        return normA - normB;
       })
       .slice(0, 3);
   }, [events]);
@@ -430,54 +427,65 @@ export function useDashboard() {
     month: 'long',
   });
   const contextLine = profile?.year ? `${todayLine} · Year ${profile.year}` : todayLine;
-  const greeting = greetingFor(new Date().getHours());
 
-  const quickActions: QuickActionItem[] = [
-    {
-      label: 'Resources',
-      hint: 'Semester study materials',
-      to: '/resources',
-      icon: BookOpen,
-    },
-    {
-      label: 'Upload video',
-      hint: videoStatus.label,
-      to: '/intro-video',
-      icon: Video,
-    },
-    {
-      label: 'Add project',
-      hint: `${counts?.projects ?? 0} project${(counts?.projects ?? 0) === 1 ? '' : 's'} · ${credentialsCount} credential${credentialsCount === 1 ? '' : 's'}`,
-      to: '/portfolio',
-      icon: FolderOpen,
-    },
-    {
-      label: 'Browse events',
-      hint: upcomingEvents.length
-        ? `${upcomingEvents.length} upcoming`
-        : 'Nothing scheduled yet',
-      to: '/events',
-      icon: Calendar,
-    },
-    {
-      label: 'View team',
-      hint: 'Your team workspace',
-      to: '/teams',
-      icon: Users,
-    },
-    {
-      label: 'Edit profile',
-      hint: isComplete ? 'All set' : `${remainingItems.length} step${remainingItems.length === 1 ? '' : 's'} left`,
-      to: '/profile/edit',
-      icon: User,
-    },
-    {
-      label: 'Resume',
-      hint: checkResume ? 'Uploaded' : 'Not uploaded yet',
-      to: '/resume',
-      icon: FileText,
-    },
-  ];
+  const projectCount = counts?.projects ?? 0;
+  const quickActions: QuickActionItem[] = useMemo(
+    () => [
+      {
+        label: 'Resources',
+        hint: 'Semester study materials',
+        to: '/resources',
+        icon: BookOpen,
+      },
+      {
+        label: 'Upload video',
+        hint: videoStatus.label,
+        to: '/intro-video',
+        icon: Video,
+      },
+      {
+        label: 'Add project',
+        hint: `${projectCount} project${projectCount === 1 ? '' : 's'} · ${credentialsCount} credential${credentialsCount === 1 ? '' : 's'}`,
+        to: '/portfolio',
+        icon: FolderOpen,
+      },
+      {
+        label: 'Browse events',
+        hint: upcomingEvents.length
+          ? `${upcomingEvents.length} upcoming`
+          : 'Nothing scheduled yet',
+        to: '/events',
+        icon: Calendar,
+      },
+      {
+        label: 'View team',
+        hint: 'Your team workspace',
+        to: '/teams',
+        icon: Users,
+      },
+      {
+        label: 'Edit profile',
+        hint: isComplete ? 'All set' : `${remainingCount} step${remainingCount === 1 ? '' : 's'} left`,
+        to: '/profile/edit',
+        icon: User,
+      },
+      {
+        label: 'Resume',
+        hint: checkResume ? 'Uploaded' : 'Not uploaded yet',
+        to: '/resume',
+        icon: FileText,
+      },
+    ],
+    [
+      videoStatus.label,
+      projectCount,
+      credentialsCount,
+      upcomingEvents.length,
+      isComplete,
+      remainingCount,
+      checkResume,
+    ],
+  );
 
   return {
     dashboardData,
@@ -500,17 +508,12 @@ export function useDashboard() {
     showGithubBanner,
     tasks,
     completedCount,
-    remainingItems,
-    nextMissing,
     isComplete,
     completionPercentage,
     readinessSubLabel,
-    nextActionUrl,
     courseProgress,
-    codingStreak,
     firstName,
     contextLine,
-    greeting,
     quickActions,
     refetch,
     handleNotificationClick,

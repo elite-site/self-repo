@@ -96,8 +96,8 @@ export async function processGoogleCallback(code: string, state: string): Promis
   ) {
     redirectBase = decodedState.returnTo.trim();
   }
-  const sep = redirectBase.includes('?') ? '&' : '?';
-  const redirectUrl = `${redirectBase}${sep}token=${encodeURIComponent(token)}`;
+  const baseWithoutHash = redirectBase.split('#')[0];
+  const redirectUrl = `${baseWithoutHash}#token=${encodeURIComponent(token)}`;
 
   return { token, redirectUrl };
 }

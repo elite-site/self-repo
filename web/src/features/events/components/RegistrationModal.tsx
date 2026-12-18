@@ -78,7 +78,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                         onSelectedTeamChange(eligibleTeams[0].id);
                       }
                     }}
-                    className={`min-h-[40px] px-2 rounded-lg text-label-xs font-semibold border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                    className={`min-h-[44px] px-2 rounded-lg text-label-xs font-semibold border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                       teamMode === mode
                         ? 'bg-brand text-on-primary border-brand'
                         : 'bg-surface text-ink-secondary border-edge hover:border-brand'
@@ -101,7 +101,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                   >
                     {eligibleTeams.map((t) => (
                       <option key={t.id} value={t.id}>
-                        {t.name} ({t.members?.length ?? 1} members{t.eventId ? '' : ' · Standalone'})
+                        {t.name} ({t.members?.length ?? 0} members{t.eventId ? '' : ' · Standalone'})
                       </option>
                     ))}
                   </select>

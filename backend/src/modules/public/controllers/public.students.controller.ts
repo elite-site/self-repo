@@ -1,7 +1,6 @@
 import { Request, Response } from 'express';
 import crypto from 'crypto';
 import * as service from '../public.service';
-import { driveService } from '../../media';
 import { dbTimingStorage } from '../../../infrastructure/dbTiming';
 import { NotFoundError } from '../../../utils/appError';
 
@@ -251,16 +250,19 @@ export async function getPublicStudentByRollNo(req: Request, res: Response): Pro
     introVideo.driveFileId !== null
   );
 
-  const maskedProfile = student.profile ? {
-    ...student.profile,
-    photoDriveId: undefined,
-    photoUrl: (student.profile.photoDriveId || student.profile.photoUrl)
-      ? `/api/public/media/photo/${student.profile.id || student.id}`
-      : null,
-    viewUrl: (student.profile.photoDriveId || student.profile.photoUrl)
-      ? `/api/public/media/photo/${student.profile.id || student.id}`
-      : null,
-  } : null;
+  const maskedProfile = student.profile ? (() => {
+    const { photoDriveId: _photoDriveId, ...profileRest } = student.profile as any;
+    const hasPhoto = Boolean(student.profile.photoDriveId || student.profile.photoUrl);
+    return {
+      ...profileRest,
+      photoUrl: hasPhoto
+        ? `/api/public/media/photo/${student.profile.id || student.id}`
+        : null,
+      viewUrl: hasPhoto
+        ? `/api/public/media/photo/${student.profile.id || student.id}`
+        : null,
+    };
+  })() : null;
 
   const studentWithProofs = {
     ...student,
@@ -274,10 +276,8 @@ export async function getPublicStudentByRollNo(req: Request, res: Response): Pro
           sizeMb: introVideo!.sizeMb,
           streamUrl: `/api/public/videos/stream/${introVideo!.id}`,
           thumbnailUrl: introVideo!.driveFileId
-            ? `/api/public/media/thumbnail/video/${introVideo!.id}?v=${encodeURIComponent(introVideo!.driveFileId)}`
+            ? `/api/public/media/thumbnail/video/${introVideo!.id}?v=${encodeURIComponent(service.buildMediaVersionToken(introVideo!.driveFileId))}`
             : null,
-          driveFileId: introVideo!.driveFileId || null,
-          previewUrl: typeof driveService.getPreviewUrl === 'function' ? driveService.getPreviewUrl(introVideo!.driveFileId) : null,
         }
       : null,
     achievements: student.achievements.map((a: any) => {
@@ -285,16 +285,13 @@ export async function getPublicStudentByRollNo(req: Request, res: Response): Pro
       const viewUrl = a.proofDriveId
         ? `/api/public/media/achievement/${a.id}`
         : (a.proofUrl || null);
-      const previewUrl = typeof driveService.getPreviewUrl === 'function' ? driveService.getPreviewUrl(a.proofDriveId) : null;
       const thumbnailUrl = a.proofDriveId
-        ? `/api/public/media/thumbnail/achievement/${a.id}?v=${encodeURIComponent(a.proofDriveId)}`
+        ? `/api/public/media/thumbnail/achievement/${a.id}?v=${encodeURIComponent(service.buildMediaVersionToken(a.proofDriveId))}`
         : null;
       return {
         ...rest,
         viewUrl,
         proofUrl: viewUrl,
-        previewUrl,
-        driveFileId: a.proofDriveId || null,
         thumbnailUrl,
       };
     }),
@@ -377,33 +374,27 @@ export async function getPublicStudentByRollNo(req: Request, res: Response): Pro
     certificates: student.certificates.map((c: any) => {
       const { fileDriveId: _f, thumbnail: _thumb, ...rest } = c;
       const viewUrl = c.fileDriveId ? `/api/public/media/certificate/${c.id}` : null;
-      const previewUrl = typeof driveService.getPreviewUrl === 'function' ? driveService.getPreviewUrl(c.fileDriveId) : null;
       const thumbnailUrl = c.fileDriveId
-        ? `/api/public/media/thumbnail/certificate/${c.id}?v=${encodeURIComponent(c.fileDriveId)}`
+        ? `/api/public/media/thumbnail/certificate/${c.id}?v=${encodeURIComponent(service.buildMediaVersionToken(c.fileDriveId))}`
         : null;
       return {
         ...rest,
         issueDate: c.issuedAt || null,
         viewUrl,
         fileUrl: viewUrl,
-        previewUrl,
-        driveFileId: c.fileDriveId || null,
         thumbnailUrl,
       };
     }),
     resumes: student.resumes.map((r: any) => {
       const { driveFileId: _d, thumbnail: _thumb, ...rest } = r;
       const viewUrl = r.driveFileId ? `/api/public/media/resume/${r.id}` : null;
-      const previewUrl = typeof driveService.getPreviewUrl === 'function' ? driveService.getPreviewUrl(r.driveFileId) : null;
       const thumbnailUrl = r.driveFileId
-        ? `/api/public/media/thumbnail/resume/${r.id}?v=${encodeURIComponent(r.driveFileId)}`
+        ? `/api/public/media/thumbnail/resume/${r.id}?v=${encodeURIComponent(service.buildMediaVersionToken(r.driveFileId))}`
         : null;
       return {
         ...rest,
         viewUrl,
         fileUrl: viewUrl,
-        previewUrl,
-        driveFileId: r.driveFileId || null,
         thumbnailUrl,
       };
     }),

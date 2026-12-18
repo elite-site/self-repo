@@ -52,6 +52,8 @@ export function useVideoUpload() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const objectUrlRef = useRef<string | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const isMountedRef = useRef(true);
+  const uploadGenerationRef = useRef(0);
 
   const setLocalPreview = (url: string | null) => {
     if (objectUrlRef.current && objectUrlRef.current !== url) {
@@ -62,9 +64,13 @@ export function useVideoUpload() {
   };
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
+      uploadGenerationRef.current += 1;
       if (objectUrlRef.current) {
         URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = null;
       }
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
@@ -85,14 +91,14 @@ export function useVideoUpload() {
   const { data, isPending, isError, refetch } = useQuery<VideoMeData>({
     queryKey: videoKeys.me(),
     queryFn: async () => {
-      const res: any = await profileApi.getMe();
+      const res = await profileApi.getMe();
       const student = res?.student;
       if (!student) {
         throw new Error('Could not load your submission details.');
       }
       return {
-        video: student.video || null,
-        submission: student.submission || null,
+        video: (student.video as StudentIntroVideo | null | undefined) || null,
+        submission: (student.submission as StudentSubmission | null | undefined) || null,
         maxVideoSizeMb: student.maxVideoSizeMb || DEFAULT_MAX_VIDEO_MB,
       };
     },
@@ -202,8 +208,9 @@ export function useVideoUpload() {
       setPublishNotice(notice);
       showToast(notice);
       syncRelatedCaches();
-    } catch (err: any) {
-      const notice = err?.response?.data?.message || 'Could not update public visibility.';
+    } catch (err: unknown) {
+      const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      const notice = apiMsg || 'Could not update public visibility.';
       setPublishNotice(notice);
       showToast(notice, 'error');
     } finally {
@@ -235,8 +242,9 @@ export function useVideoUpload() {
       showToast(notice);
       await refetch();
       syncRelatedCaches();
-    } catch (err: any) {
-      const notice = err?.response?.data?.message || 'Could not delete your video. Please try again.';
+    } catch (err: unknown) {
+      const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      const notice = apiMsg || 'Could not delete your video. Please try again.';
       setActionError(notice);
       showToast(notice, 'error');
     } finally {
@@ -311,6 +319,7 @@ export function useVideoUpload() {
   };
 
   const handleCancelUpload = () => {
+    uploadGenerationRef.current += 1;
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
@@ -322,14 +331,13 @@ export function useVideoUpload() {
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (!file.type.startsWith('video/')) {
+  const processSelectedFile = async (file: File) => {
+    const hasVideoMime = file.type.startsWith('video/');
+    const hasVideoExt = /\.(mp4|m4v|webm|mov|ogv)$/i.test(file.name);
+    if (!hasVideoMime && !(file.type === '' && hasVideoExt)) {
       setActionError('Choose an MP4, WebM or MOV video.');
       showToast('Choose an MP4, WebM or MOV video.', 'error');
-      e.target.value = '';
+      if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
 
@@ -337,9 +345,11 @@ export function useVideoUpload() {
       const message = `This video is ${(file.size / (1024 * 1024)).toFixed(1)} MB. The limit is ${maxVideoSizeMb} MB.`;
       setActionError(message);
       showToast(message, 'error');
-      e.target.value = '';
+      if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
+
+    const generation = ++uploadGenerationRef.current;
 
     setActionError(null);
     setUploading(true);
@@ -349,13 +359,19 @@ export function useVideoUpload() {
 
     pauseNotificationPolling();
     const meta = await inspectVideoFile(file);
+    if (!isMountedRef.current || uploadGenerationRef.current !== generation) {
+      resumeNotificationPolling();
+      return;
+    }
     setVideoMeta(meta);
 
     const localUrl = URL.createObjectURL(file);
-    abortControllerRef.current = new AbortController();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
 
     try {
       const onProgressStats = (info: UploadProgressInfo) => {
+        if (!isMountedRef.current || uploadGenerationRef.current !== generation) return;
         setUploadProgress(info.pct);
         const loadedMb = parseFloat((info.loaded / (1024 * 1024)).toFixed(1));
         const totalMb = parseFloat((info.total / (1024 * 1024)).toFixed(1));
@@ -385,8 +401,10 @@ export function useVideoUpload() {
         success: boolean;
         id: string;
         driveFileId?: string | null;
+        videoDriveId?: string | null;
         previewUrl?: string | null;
         message?: string;
+        data?: { driveFileId?: string | null };
       };
       let directUploadFailed = false;
 
@@ -401,6 +419,11 @@ export function useVideoUpload() {
         directUploadFailed = true;
       }
 
+      if (!isMountedRef.current || uploadGenerationRef.current !== generation || controller.signal.aborted) {
+        URL.revokeObjectURL(localUrl);
+        return;
+      }
+
       if (uploadSession?.sessionUrl && !directUploadFailed) {
         try {
           const { driveFileId } = await videoApi.uploadDirectToDrive({
@@ -408,31 +431,37 @@ export function useVideoUpload() {
             file,
             chunkSize: uploadSession.chunkSize,
             onProgress: onProgressStats,
-            signal: abortControllerRef.current.signal,
+            signal: controller.signal,
           });
 
           res = await videoApi.completeVideoUpload({ driveFileId });
-        } catch (uploadErr: any) {
-          if (abortControllerRef.current?.signal.aborted || uploadErr.message?.includes('cancelled')) {
+        } catch (uploadErr: unknown) {
+          const msg = uploadErr instanceof Error ? uploadErr.message : '';
+          if (controller.signal.aborted || msg.includes('cancelled')) {
             throw uploadErr;
           }
           res = await videoApi.submitVideoStream(
             file,
             onProgressStats,
-            abortControllerRef.current.signal,
+            controller.signal,
           );
         }
       } else {
         res = await videoApi.submitVideoStream(
           file,
           onProgressStats,
-          abortControllerRef.current.signal,
+          controller.signal,
         );
+      }
+
+      if (!isMountedRef.current || uploadGenerationRef.current !== generation) {
+        URL.revokeObjectURL(localUrl);
+        return;
       }
 
       setUploadSuccess(true);
       showToast(res.message || 'Video uploaded. Faculty will review it next.');
-      const newDriveId = res.driveFileId || (res as any)?.data?.driveFileId;
+      const newDriveId = res.driveFileId || res.videoDriveId || res.data?.driveFileId || null;
       queryClient.setQueryData<VideoMeData>(videoKeys.me(), (prev) => ({
         maxVideoSizeMb: prev?.maxVideoSizeMb ?? DEFAULT_MAX_VIDEO_MB,
         submission: {
@@ -448,18 +477,19 @@ export function useVideoUpload() {
         video: {
           ...(prev?.video || {}),
           id: res.id || prev?.video?.id || 'submission',
-          driveFileId: newDriveId || (prev?.video as any)?.driveFileId || null,
+          driveFileId: newDriveId || prev?.video?.driveFileId || null,
           filename: file.name,
           sizeMb: parseFloat((file.size / (1024 * 1024)).toFixed(2)),
-          mimeType: file.type,
+          mimeType: file.type || 'video/mp4',
           hasFile: true,
           submittedAt: new Date().toISOString(),
           status: 'PENDING',
+          reviewNote: null,
           isPublic: false,
           publishedAt: null,
           changeRequestedAt: null,
           changeRequestNote: null,
-        } as any,
+        },
       }));
 
       if (newDriveId) {
@@ -470,19 +500,34 @@ export function useVideoUpload() {
       }
       void refetch();
       syncRelatedCaches();
-    } catch (err: any) {
+    } catch (err: unknown) {
       URL.revokeObjectURL(localUrl);
-      if (err.name !== 'AbortError' && !err.message?.includes('cancelled')) {
-        const notice = err.message || 'Failed to upload video. Please try again.';
+      if (!isMountedRef.current || uploadGenerationRef.current !== generation) return;
+      const errName = err instanceof Error ? err.name : '';
+      const errMsg = err instanceof Error ? err.message : '';
+      if (errName !== 'AbortError' && !errMsg.includes('cancelled')) {
+        const notice = errMsg || 'Failed to upload video. Please try again.';
         setActionError(notice);
         showToast(notice, 'error');
       }
     } finally {
       resumeNotificationPolling();
-      setUploading(false);
-      abortControllerRef.current = null;
-      if (fileInputRef.current) fileInputRef.current.value = '';
+      if (isMountedRef.current && uploadGenerationRef.current === generation) {
+        setUploading(false);
+        abortControllerRef.current = null;
+        if (fileInputRef.current) fileInputRef.current.value = '';
+      }
     }
+  };
+
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await processSelectedFile(file);
+  };
+
+  const handleFileDrop = async (file: File) => {
+    await processSelectedFile(file);
   };
 
   return {
@@ -512,5 +557,6 @@ export function useVideoUpload() {
     handleDelete,
     handleCancelUpload,
     handleFileSelect,
+    handleFileDrop,
   };
 }

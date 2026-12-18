@@ -11,31 +11,30 @@ Authoritative source: `backend/prisma/schema.prisma`. Migrations live in `backen
 | `DB_CONNECTION_LIMIT` | Prisma client | Default `5`. |
 | `SLOW_QUERY_THRESHOLD_MS` | Prisma timing logs | Default `500`; legacy alias `PRISMA_SLOW_QUERY_THRESHOLD_MS`. |
 
-Prisma uses `previewFeatures = ["relationJoins"]`. `server.ts` serializes `BigInt` as a decimal string in JSON responses so cache byte counts remain usable by clients.
+Prisma uses `previewFeatures = ["relationJoins"]`. `server.ts` serializes `BigInt` as a decimal string in JSON responses so byte counts (`VideoCache.sizeBytes`, `GithubStudentSkill.totalBytes`, etc.) remain usable by clients. `infrastructure/prisma.ts` emits model write events through `infrastructure/prismaMutationHook.ts` (`notifyModelMutation`) to invalidate in-memory `TtlCache` instances.
 
 ## Schema domains
 
-The schema has 57 models. Groups by responsibility:
+The schema defines 59 models (and 41 enums). Groups by responsibility:
 
-| Domain | Representative models |
-|---|---|
-| Core portal | `Event`, `Submission`, `AdminUser`, `Student`, `StudentProfile`, `Skill`, `StudentSkill`, `EmailLog`, `ActivityLog`, `DriveFolderCache` |
-| Student portfolio | `Project`, `Achievement`, `AchievementCategory`, `Certificate`, `IntroVideo`, `Resume`, `ChangeRequest` |
-| Events and participation | `RegistrationFormField`, `EventRegistration`, `RegistrationAnswer`, `Team`, `TeamMember`, `TeamInvitation`, `VotingCampaign`, `VotingCandidate`, `Vote` |
-| Communication and RBAC | `Notification`, `Announcement`, `EmailTemplate`, `EmailAutomation`, `EmailAutomationRun`, `Role`, `RolePermission`, `RoleAssignment`, `PortalSettings` |
-| Integrations | `GithubAccount`, `GithubRepo`, `SkillSourceMap`, `GithubStudentSkill`, `GithubSyncLog`, `GithubOAuthState`, `CodeChefAccount`, `CodeChefProfileData`, `CodeChefSyncLog` |
-| LearningHub | `Course`, `Lesson`, `CourseTarget`, `Enrollment`, `LessonProgress`, `Quiz`, `QuizQuestion`, `QuizOption`, `QuizAttempt`, `Resource` |
-| Video cache | `VideoCache`, `VideoLease` |
+| Domain | Models | Key schema notes |
+|---|---|---|
+| Core portal & onboarding | `Event`, `Submission`, `AdminUser`, `Student`, `StudentProfile`, `Skill`, `StudentSkill`, `SkillRequest`, `EmailLog`, `ActivityLog`, `DriveFolderCache` | `Student` tracks `semester`, `status` (`StudentStatus`), and Guided Intro Studio state (`onboardingStatus`, `onboardingStep`, `focusIntent`). `EmailLog` includes optional `resumeJobId` and `EmailTemplateType.RESUME`. |
+| Student portfolio & resume builder | `Project`, `Achievement`, `AchievementCategory`, `Certificate`, `IntroVideo`, `Resume`, `ResumeDraft`, `ResumeJob`, `ChangeRequest` | `Project` supports optional `githubRepoId` and `teamId` links (`onDelete: SetNull`). `ResumeDraft` stores autosaved steps (`@@unique([studentId, step])`). `ResumeJob` queues LaTeX PDF renders (`ResumeJobStatus`: `QUEUED`, `RENDERING`, `DONE`, `FAILED`, `DISCARDED`, `@@index([status, retryAt])`). |
+| Events, teams, and voting | `RegistrationFormField`, `EventRegistration`, `RegistrationAnswer`, `Team`, `TeamMember`, `TeamInvitation`, `VotingCampaign`, `VotingCandidate`, `Vote` | `Team.eventId` is nullable (`onDelete: SetNull`) with `minMembers`/`maxMembers` (`2`–`6` defaults) and a `projects` relation, supporting both standalone and event-linked teams. |
+| Communication and RBAC | `Notification`, `Announcement`, `EmailTemplate`, `EmailAutomation`, `EmailAutomationRun`, `Role`, `RolePermission`, `RoleAssignment`, `PortalSettings` | `AdminRole` includes `SUPER_ADMIN`, `ADMIN`, `EVENT_MANAGER`, `MODERATOR`, and `TEACHER`. `PortalModule` includes `LEARNING` and `RESOURCES`. |
+| Integrations | `GithubAccount`, `GithubRepo`, `SkillSourceMap`, `GithubStudentSkill`, `GithubSyncLog`, `GithubOAuthState`, `CodeChefAccount`, `CodeChefProfileData`, `CodeChefSyncLog` | `GithubRepo` enforces `@@unique([studentId, githubRepoId])` and `@@unique([studentId, showcaseRank])`; `GithubOAuthState` stores PKCE `codeVerifier` and `returnTo`. `CodeChefAccount` indexes `currentRating`, `[verified, currentRating]`, and `[status, lastSyncedAt]`. |
+| LearningHub | `Course`, `Lesson`, `CourseTarget`, `Enrollment`, `LessonProgress`, `Quiz`, `QuizQuestion`, `QuizOption`, `QuizAttempt`, `Resource` | `Course` holds server-only `driveFolderId`; `Lesson` supports `YOUTUBE`, `LINK`, `NOTES`, `QUIZ`, `VIDEO` (referencing `VideoCache` via `driveFileId`); `Resource` maps to `"resources"`. |
+| Video cache | `VideoCache`, `VideoLease` | `VideoCache` enforces unique `driveFileId` and `r2Key` (`VideoCacheStatus`: `COPYING`, `READY`, `FAILED`). `VideoLease` enforces the tab-scoped composite key `@@unique([studentId, lessonId, clientTabId])` and indexes `cacheId` and `expiresAt`. |
 
-Status and lifecycle values are enums (`EventStatus`, `ContentStatus`, `RegistrationStatus`, `VotingCampaignStatus`, `GithubSyncStatus`, `CodeChefStatus`, `VideoCacheStatus`, and others). Public visibility is represented by explicit fields such as `isPublic` and `status`, and is enforced in repository queries.
+Public visibility is represented by explicit fields such as `isPublic` and `status` (`ContentStatus`), and is enforced in repository queries.
 
 ## Query conventions
 
-- All Prisma access is inside repository files. Controllers and services do not call `prisma.*`.
-- Repository queries use explicit `select` projections, especially for wide tables and media rows. Binary content and raw storage identifiers are avoided in list responses wherever the code already does so.
-- Uniqueness and integrity live in the schema. Examples include `@@unique([eventId, rollNo, year, branch, section])` on `Submission`, `@@unique([profileId, skillId])` on `StudentSkill`, and the unique drive-file constraint used by video-cache claim rotation.
-- Hot paths have indexes for status, dates, roll number, event, GitHub/CodeChef sync state, course enrollment, and video-cache state. Add new indexes in a new migration only when a real query needs them.
-- Multi-step writes belong in `prisma.$transaction`. The video-cache claim/eviction flow is the clearest current example.
+- All Prisma access is inside repository files (and the resume worker queue helpers in `modules/resume/repository.ts`). Controllers and services do not call `prisma.*`.
+- Repository queries use explicit `select` projections, especially for wide tables and media rows. Binary thumbnail columns (`Bytes?`) and raw storage identifiers (`driveFileId`, `driveFolderId`, `r2Key`) are excluded from client list responses.
+- Uniqueness and integrity live in the schema: e.g., `@@unique([eventId, rollNo, year, branch, section])` on `Submission`, `@@unique([profileId, skillId])` on `StudentSkill`, `@@unique([studentId, lessonId, clientTabId])` on `VideoLease`, and `@@unique([studentId, step])` on `ResumeDraft`.
+- Multi-step writes and lock-safe claims belong in `prisma.$transaction` (e.g. `VideoCache` claim/eviction and `ResumeJob` `SELECT ... FOR UPDATE SKIP LOCKED` claiming).
 
 ## Retention
 
@@ -49,20 +48,19 @@ Status and lifecycle values are enums (`EventStatus`, `ContentStatus`, `Registra
 | GitHub sync logs | 60 days (`retention.githubSyncLog.days`) |
 | Email logs | 60 days (`retention.emailLog.days`) |
 
-Defaults may be overridden by portal settings. Cleanup runs in batches of 1000 with a 50 ms pause, enforces a 14-day minimum, and runs daily at `30 3 * * *` in `Asia/Kolkata` via `backend/src/jobs/retentionJob.ts`.
+Defaults may be overridden by `PortalSettings`. Cleanup runs in batches of 1000 with a 50 ms pause, enforces a 14-day minimum, and runs daily at `30 3 * * *` in `Asia/Kolkata` via `backend/src/jobs/retentionJob.ts`.
 
 ## Migration rules
 
 Migrations run during the backend build (`prebuild` calls `backend/scripts/migrate-if-configured.js`), so for a short time old code runs against the new schema. Use the expand/switch/contract sequence:
 
 1. **Expand (release N):** additive only — nullable/defaulted columns, new tables, new indexes. Code must still work when the new column is empty.
-2. **Switch (release N+1):** code starts reading and writing the new field; backfill if needed.
+2. **Switch (release N+1):** code reads and writes the new field and backfills if needed.
 3. **Contract (release N+2):** only now drop or rename the old field. Take a manual backup and record the time in the PR.
 
 CI enforces migration safety through `tools/check-migrations.mjs`: merged migrations may not be edited or deleted; `CONCURRENTLY` is forbidden inside Prisma's transaction; destructive or locking statements require `-- migration-safety: reviewed (<reason>)` in the same file. Fix a failed migration forward with a new migration; never hand-edit the applied ledger. See [operations](../operations.md).
 
 ## Review items left in place
 
-- `AchievementCategory`, `requiresProof`, and `requiresReview` have no application-code consumers. Removing them requires a human-owned migration, so no schema change was made here.
-- `backend/prisma/migration-diff.sql` is a generated artifact referenced by `FILE_GUIDE.md`; deletion needs a documentation decision.
-- No Prisma command, migration application, seed, or roster import was run while writing this document.
+- `AchievementCategory`, `requiresProof`, and `requiresReview` remain in `schema.prisma` with minimal/no active enforcement; removing them requires a human-owned migration.
+- No Prisma command, migration application, seed, or roster import was run while updating this document.

@@ -32,6 +32,11 @@ const ESCAPES = [
   'data:text/html,<script>alert(1)</script>',
   'vbscript:msgbox(1)',
   'file:///etc/passwd',
+  '/dashboard\u0000',
+  '/\nevil',
+  '/\revil',
+  '/\tevil',
+  'https://example.com/\u007Fpath',
 ];
 
 describe('isSafeInternalDestination', () => {
@@ -69,6 +74,8 @@ describe('isExternalNotificationDestination', () => {
     // let them through before.
     expect(isExternalNotificationDestination('//evil.example')).toBe(false);
     expect(isExternalNotificationDestination('/\\evil.example')).toBe(false);
+    expect(isExternalNotificationDestination('https://example.com/\u0000')).toBe(false);
+    expect(isExternalNotificationDestination('https://example.com/\n')).toBe(false);
   });
 });
 
@@ -171,6 +178,17 @@ describe('getNotificationDestination', () => {
     // harmless once the slashes they depended on are gone.
     expect(resolved).toBe('/announcements/..%2F..%2Fadmin');
     expect(resolved.slice('/announcements/'.length)).not.toContain('/');
+  });
+
+  it.each([
+    '/dashboard\u0000',
+    '\u0000/dashboard',
+    'https://example.com/\npath',
+    '/events\r\n/1',
+    '/teams\u007F',
+  ])('rejects control characters in explicit destination %j', (badUrl) => {
+    const resolved = getNotificationDestination({ actionUrl: badUrl, type: 'ANNOUNCEMENT', announcementId: 'a1' });
+    expect(resolved).toBe('/announcements/a1');
   });
 
   describe('structured routing', () => {

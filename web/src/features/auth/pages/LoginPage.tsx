@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, Code2, Github, Video } from 'lucide-react';
 import { StudentSession } from '@/shared/types';
 import { AsymGrid, AsymFeatured, AsymSide } from '@/shared/layout/AsymLayout';
@@ -29,6 +29,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   onRetry,
 }) => {
   const { hasShell } = usePublicShell();
+  const location = useLocation();
   const [sparkMood, setSparkMood] = useState<SparkMood>('greeting');
 
   useEffect(() => {
@@ -40,8 +41,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   }
 
   if (session) {
-    const target = session.student.onboardingStatus === 'PENDING' ? '/onboarding' : '/dashboard';
-    return <Navigate to={target} replace />;
+    const rawReturnTo = new URLSearchParams(location.search).get('returnTo');
+    const safeReturnTo =
+      rawReturnTo &&
+      rawReturnTo.startsWith('/') &&
+      !rawReturnTo.startsWith('//') &&
+      !rawReturnTo.startsWith('/\\')
+        ? rawReturnTo
+        : null;
+    const defaultTarget =
+      session.student.onboardingStatus === 'PENDING' ? '/onboarding' : '/dashboard';
+    return <Navigate to={safeReturnTo ?? defaultTarget} replace />;
   }
 
   if (sessionError) {

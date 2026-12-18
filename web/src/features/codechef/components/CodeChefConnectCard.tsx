@@ -49,7 +49,7 @@ export const CodeChefConnectCard: React.FC<CodeChefConnectCardProps> = ({ onConn
           <Terminal className="w-6 h-6" />
         </div>
         <div>
-          <h2 className="text-xl font-bold text-foreground">Connect CodeChef Profile</h2>
+          <h1 className="text-xl font-bold text-foreground">Connect CodeChef Profile</h1>
           <p className="text-sm text-foreground-muted">Track your competitive programming progress and contest ratings</p>
         </div>
       </div>

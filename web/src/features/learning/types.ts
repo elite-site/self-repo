@@ -166,6 +166,13 @@ export interface QuizAttemptResult {
   }>;
 }
 
+export interface QuizStartResponse {
+  attemptId: string;
+  startedAt: string;
+  timeLimitMin: number | null;
+  serverTime: string;
+}
+
 export interface TranscriptSegment {
   text: string;
   offset: number; // in seconds

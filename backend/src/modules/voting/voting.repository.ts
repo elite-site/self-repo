@@ -31,7 +31,7 @@ export async function findActiveCampaignsForStudent(studentId: string) {
       event: true,
       votes: {
         where: { voterId: studentId },
-        select: { id: true },
+        select: { id: true, candidateId: true },
       },
     },
     orderBy: { createdAt: 'desc' },
@@ -41,7 +41,7 @@ export async function findActiveCampaignsForStudent(studentId: string) {
 export async function findCampaignByIdWithDetails(campaignId: string, studentId?: string) {
   const includeQuery: any = { candidates: true, event: true };
   if (studentId) {
-    includeQuery.votes = { where: { voterId: studentId }, select: { id: true } };
+    includeQuery.votes = { where: { voterId: studentId }, select: { id: true, candidateId: true } };
   }
 
   return prisma.votingCampaign.findUnique({

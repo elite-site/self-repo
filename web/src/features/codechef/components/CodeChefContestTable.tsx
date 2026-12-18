@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { ArrowUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/shared/ui/Button';
 import { BentoCard, CountUpNumber } from '@/shared/motion';
@@ -12,6 +12,10 @@ export const CodeChefContestTable: React.FC<CodeChefContestTableProps> = ({ cont
   const [page, setPage] = useState(1);
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const pageSize = 10;
+
+  useEffect(() => {
+    setPage(1);
+  }, [sortOrder, contests.length]);
 
   const sorted = useMemo(() => {
     return [...(contests || [])].sort((a, b) => {

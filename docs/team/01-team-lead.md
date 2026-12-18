@@ -11,20 +11,21 @@ Your job is not just writing core code — it is making sure **Members 2, 3, 4, 
 ### Files You Exclusively Own (Team Asks You Before Editing)
 - **Database Schema & Migrations:** `backend/prisma/schema.prisma`, `backend/prisma/migrations/`
 - **Backend Composition & Core:**
-  - `backend/src/server.ts` (middleware order, route mounts, feature-flag guards, static SPA serving)
+  - `backend/src/server.ts` (middleware order, strict `ALLOWED_ORIGINS` CORS, Helmet CSP/`X-Frame-Options: DENY`, route mounts, feature-flag guards, static SPA serving)
+  - `backend/src/worker.ts` (standalone LaTeX resume worker entry point)
   - `backend/src/config/env.ts`, `backend/src/config/constants.ts`, `backend/src/config/staticAssets.ts`
-  - `backend/src/middleware/` (`requestId.ts`, `auth.ts`, `studentAuth.ts`, `rateLimiter.ts`, `upload.ts`, `errorHandler.ts`)
-  - `backend/src/infrastructure/` (`prisma.ts`, `health.ts`, `processGuards.ts`, `dbTiming.ts`, `email.ts`, `r2.ts`, `codechef.client.ts`)
+  - `backend/src/middleware/` (`requestId.ts`, `auth.ts`, `adminRoleGuard.ts`, `studentAuth.ts`, `rateLimiter.ts`, `upload.ts`, `errorHandler.ts`)
+  - `backend/src/infrastructure/` (`prisma.ts`, `prismaMutationHook.ts`, `health.ts`, `processGuards.ts`, `dbTiming.ts`, `email.ts`, `r2.ts`, `codechef.client.ts`)
   - `backend/src/services/` (`validation.service.ts`, `limits.service.ts`)
   - `backend/src/utils/` (`appError.ts`, `asyncHandler.ts`, `logger.ts`, `rangeParser.ts`, `ttlCache.ts`)
 - **Auth & Core Admin Modules:** `backend/src/modules/auth/`, `backend/src/modules/admin/` (`roles`, `settings`, `activity-log`, `retention`)
 - **App Shells & Shared Infrastructure:**
   - `web/src/App.tsx`, `web/src/shared/api/`, `web/src/shared/lib/`, `web/src/context/`
-  - `admin-client/src/App.tsx`, `admin-client/src/shared/api/`, `admin-client/src/shared/lib/`
-- **CI/CD, Scripts & Tooling:** `.github/workflows/` (`ci.yml`, `smoke.yml`, `video-cache-evict.yml`), `tools/`, `scripts/dev.js`, root `package.json`, `AGENTS.md`, `docs/`
+  - `admin-client/src/App.tsx`, `admin-client/src/shared/api/`, `admin-client/src/shared/lib/`, `admin-client/src/context/`
+- **CI/CD, Scripts & Tooling:** `.github/workflows/` (`ci.yml`, `smoke.yml`, `video-cache-evict.yml`), `vercel.json`, `web/vercel.json`, `tools/`, `scripts/dev.js`, root `package.json`, `docs/`
 
-### Strictly Off-Limits (Even for Lead Unless Explicitly Tasked)
-- **Frozen Portfolio:** `backend/src/modules/portfolio/`, `web/src/features/portfolio/`
+### Protected Boundaries
+- **Portfolio (`backend/src/modules/portfolio/`, `web/src/features/portfolio/`):** Keep untouched unless the task is explicitly scoped to portfolio/team-project work.
 - **Secrets & Real Student Data:** Never read/print `.env*` or `*.xlsx`; never edit merged SQL files in `backend/prisma/migrations/`.
 
 ---
@@ -33,10 +34,11 @@ Your job is not just writing core code — it is making sure **Members 2, 3, 4, 
 
 You must understand how **every** piece of the portal fits together so you can design contracts and review PRs across all 13 domains + cross-cutting systems:
 
-1. **Auth, SSO & RBAC (`auth`, `admin/roles`, `SessionContext`, `AuthProvider`):**
-   - **Students (`web/`):** Authenticate via Google SSO (`/api/student/google/authorize` -> `/callback`). Token arrives via `?token=` bootstrap (`web/src/shared/utils/sessionBootstrap.ts`) and is sent as `Authorization: Bearer` (plus `pc_student_session` cookie). Note: `localStorage`/`?token=` is a known `SEC-8` exception kept intentionally; do **not** copy it to new endpoints.
+1. **Auth, SSO, CORS & RBAC (`auth`, `admin/roles`, `adminRoleGuard`, `SessionContext`, `AuthContext`):**
+   - **Students (`web/`):** Authenticate via Google SSO (`/api/student/google/authorize` -> `/callback`). OAuth callback validates `returnTo` against strict `env.ALLOWED_ORIGINS` + allowed paths (`auth.schemas.ts`), delivers the signed JWT in the URL hash fragment (`#token=`, captured by `web/src/shared/utils/sessionBootstrap.ts` — never emit `?token=` query auth), and sends `Authorization: Bearer` (plus `pc_student_session` cookie). `<video src>` playback uses short-lived (60s) HMAC tickets (`requireStudentVideoAccess` via `?ticket=`), and page-teardown hooks use `fetch(..., { keepalive: true })` with `Authorization: Bearer` headers.
    - **Admins (`admin-client/`):** Authenticate via `/admin/login`, `/admin/logout`, `/admin/me` using `httpOnly` cookies (`ADMIN_SESSION_COOKIE_NAME`) with `sameSite: 'strict'`.
-   - **RBAC:** `Role`, `RolePermission`, `RoleAssignment` tables govern admin access. Never trust client-only role checks — enforce on the server (`SEC-1`).
+   - **CORS & Headers:** `backend/src/server.ts` enforces strict `env.ALLOWED_ORIGINS` (loopback allowed in non-production only), and Helmet + `vercel.json` / `web/vercel.json` enforce `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and CSP (`web/public/init-theme.js` externalized).
+   - **RBAC:** `AdminRole` (`SUPER_ADMIN`, `ADMIN`, `EVENT_MANAGER`, `MODERATOR`, `TEACHER`) plus `Role`, `RolePermission`, `RoleAssignment` govern admin access. `middleware/adminRoleGuard.ts` (`requireFullAdmin`, `requireSuperAdmin`) and `admin-client` (`TeacherRouteGuard`, `shared/lib/roles.ts`) enforce scoped `TEACHER` moderation access on the server (`SEC-1`).
 2. **Dark/Light Theme & Design Tokens (`shared/`):**
    - Master `shared/tokens.mjs` -> generates `shared/tokens.css` via `npm run tokens` -> consumed by `shared/tailwind-preset.mjs`.
    - Enforce: **no CSS gradients**, **ELITE red (`#E11D48`) brand**, **zero hardcoded hex/palette classes (`bg-slate-*`)**, and **WCAG contrast** via `npm run check:contrast`.
@@ -49,11 +51,12 @@ You must understand how **every** piece of the portal fits together so you can d
    - `requestIdMiddleware` attaches `req_<hex>` to `X-Request-Id`, logs, and error JSON: `{ error, message, details?, requestId }`.
    - Prisma `P2002`/`P2003` -> `409`, `P2025` -> `404`, pool errors -> `503`, JWT -> `401`, Multer -> `400`, unknown -> sanitized `500` in prod.
 5. **Media, Uploads & `SEC-4` Drive Isolation:**
-   - `validation.service.ts` validates uploads by **magic bytes** + Sharp decode (images), extension + magic bytes (videos), and rejects HTML/SVG/XML/script preambles in study resources.
-   - Clients must only receive app-owned URLs (`/api/public/media/...`), **never** raw Drive IDs. Keep track of the open `SEC-4` debt in `public.students.controller.ts` so new code never repeats it.
+   - `validation.service.ts` validates uploads by **magic bytes** + Sharp decode (images), PDF header checks, extension + magic bytes (videos, enforced in `video.service.ts` too), and rejects HTML/SVG/XML/script preambles in study resources.
+   - `SEC-4` is closed across public endpoints: `controllers/public.students.controller.ts` and `public.media.controller.ts` strip raw `driveFileId`/`previewUrl` and emit `/api/public/media/...` URLs with opaque SHA-256 `buildMediaVersionToken` ETags (`mediaStream.helper.ts`).
 6. **External Adapters & Internal Cron Routes:**
-   - Google Drive (`modules/media/drive/`), R2 (`infrastructure/r2.ts`), Email (`infrastructure/email.ts`), CodeChef (`infrastructure/codechef.client.ts`), GitHub (`github.api.service.ts`).
+   - Google Drive (`modules/media/drive/`), R2 (`infrastructure/r2.ts`), Email (`modules/email/email.adapter.ts` — Brevo HTTP API primary + Resend fallback), CodeChef (`infrastructure/codechef.client.ts`), GitHub (`github.api.service.ts`).
    - Internal ticks (`/api/internal/github-sync-tick`, `/api/internal/codechef-sync-tick`, `/api/internal/video-cache/evict`) require `INTERNAL_SYNC_SECRET`.
+   - Standalone worker (`backend/src/worker.ts` -> `jobs/resumeWorker.ts`) claims queued `ResumeJob` builds (`FOR UPDATE SKIP LOCKED`) for LaTeX PDF compilation.
 7. **Feature Flags (`config/env.ts` & `server.ts`):**
    - `FEATURE_GITHUB_PORTFOLIO` (default `false`), `FEATURE_VIDEO_CACHE` (default `false`), `FEATURE_LEARNINGHUB` (default `true`), `FEATURE_CODECHEF` (default `true`).
    - New features must merge **dark** (flag default `false`), with server-side guards returning `404` when disabled.
@@ -83,7 +86,7 @@ Fill this out in a ticket/issue and share it with Members 2–5:
 - If Member 3 (`web/`) and Member 4 (`admin-client/`) both need a new shared type or utility, lift it cleanly to `shared/` without creating `shared -> feature` imports.
 
 ### Step C: Review PRs & Run the Full Gate
-Review every PR using the checklist in [AGENTS.md §18](../../AGENTS.md#18-self-review-checklist):
+Review every PR using [docs/style-and-principles.md](../style-and-principles.md) and [docs/security.md](../security.md):
 - Backend deploys **before** web (`docs/operations.md`); API changes inside a release must be **additive** so live clients never break.
 - Run the full verification suite:
 ```sh

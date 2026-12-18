@@ -83,22 +83,38 @@ export const AchievementsTab: React.FC = () => {
   const [removedExistingProof, setRemovedExistingProof] = useState(false);
 
   const firstInputRef = useRef<HTMLInputElement>(null);
+  const loadControllerRef = useRef<AbortController | null>(null);
+  const isMountedRef = useRef(true);
 
   const loadAchievements = async () => {
+    loadControllerRef.current?.abort();
+    const controller = new AbortController();
+    loadControllerRef.current = controller;
+
     setLoading(true);
     setError(null);
     try {
-      const data = await portfolioApi.getAchievements();
+      const data = await portfolioApi.getAchievements(controller.signal);
+      if (controller.signal.aborted || !isMountedRef.current) return;
       if (Array.isArray(data)) setAchievements(data);
     } catch {
+      if (controller.signal.aborted || !isMountedRef.current) return;
       setError('We could not load your achievements. Check your connection and try again.');
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted && isMountedRef.current) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
+    isMountedRef.current = true;
     void loadAchievements();
+    return () => {
+      isMountedRef.current = false;
+      loadControllerRef.current?.abort();
+      loadControllerRef.current = null;
+    };
   }, []);
 
   const handleOpenCreateModal = () => {
@@ -149,7 +165,7 @@ export const AchievementsTab: React.FC = () => {
     setModalError(null);
 
     try {
-      if (editingAchievement) {
+      if (editingAchievement && !selectedFile) {
         const payload = {
           title: title.trim(),
           description: description.trim(),
@@ -166,9 +182,14 @@ export const AchievementsTab: React.FC = () => {
         formData.append('description', description.trim());
         formData.append('organization', organization.trim());
         formData.append('date', date || new Date().toISOString());
-        if (proofUrl.trim()) formData.append('proofUrl', proofUrl.trim());
+        if (!removedExistingProof && proofUrl.trim()) formData.append('proofUrl', proofUrl.trim());
         await portfolioApi.createAchievement(formData);
-        showToast('Achievement added.');
+        if (editingAchievement) {
+          await portfolioApi.deleteAchievement(editingAchievement.id);
+          showToast('Achievement and proof file updated.');
+        } else {
+          showToast('Achievement added.');
+        }
       }
       setSaveSuccess(true);
       setModalOpen(false);

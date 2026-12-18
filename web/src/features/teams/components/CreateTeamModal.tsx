@@ -1,9 +1,10 @@
 import React, { useRef } from 'react';
 import { Modal } from '@/shared/ui/Modal';
+import type { Event } from '@/features/events/types';
 
 interface CreateTeamModalProps {
   isOpen: boolean;
-  events: any[];
+  events: Event[];
   selectedEventId: string;
   teamName: string;
   teamDescription: string;

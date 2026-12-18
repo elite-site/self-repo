@@ -12,12 +12,14 @@ import { MOTION_SPRINGS, transitionReduced } from '@/shared/lib/motion';
 interface ResumeStatusCardProps {
   resume: ResumeData;
   deleting: boolean;
+  disabled?: boolean;
   onDelete: () => void;
 }
 
 export const ResumeStatusCard: React.FC<ResumeStatusCardProps> = ({
   resume,
   deleting,
+  disabled = false,
   onDelete,
 }) => {
   const shouldReduce = useReducedMotion();
@@ -78,7 +80,7 @@ export const ResumeStatusCard: React.FC<ResumeStatusCardProps> = ({
           <button
             type="button"
             onClick={onDelete}
-            disabled={deleting}
+            disabled={deleting || disabled}
             className="btn btn-ghost text-status-rejected hover:bg-status-bg-rejected inline-flex items-center gap-1.5 text-xs min-h-[44px]"
           >
             {deleting ? (

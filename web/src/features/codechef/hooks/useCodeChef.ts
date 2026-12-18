@@ -2,11 +2,23 @@ import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { invalidateApiCache } from '@/shared/api';
 import { ONBOARDING_QUERY_KEY } from '@/shared/lib/queryClient';
+import { useConfirm } from '@/shared/ui/ConfirmDialog';
 import { codechefApi } from '../api';
 import type { CodeChefStatus, CodeChefDetails } from '../types';
 
 export const CODECHEF_QUERY_KEY = ['codechef', 'status'];
 export const CODECHEF_DETAILS_KEY = ['codechef', 'details'];
+
+const MAX_SYNC_POLLS = 24;
+
+function extractCodeChefError(err: unknown, fallback: string): string {
+  if (typeof err === 'object' && err !== null) {
+    const resp = (err as { response?: { data?: { message?: string } } }).response;
+    if (resp?.data?.message) return resp.data.message;
+    if (err instanceof Error && err.message) return err.message;
+  }
+  return fallback;
+}
 
 const DISCONNECTED_CODECHEF_STATUS: CodeChefStatus = {
   connected: false,
@@ -40,15 +52,23 @@ const DISCONNECTED_CODECHEF_STATUS: CodeChefStatus = {
 
 export function useCodeChef() {
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
   const [actionError, setActionError] = useState<string | null>(null);
+  const syncPollCountRef = useRef(0);
+  const [syncTimedOut, setSyncTimedOut] = useState(false);
 
   const statusQuery = useQuery<CodeChefStatus>({
     queryKey: CODECHEF_QUERY_KEY,
     queryFn: () => codechefApi.getStatus(),
     staleTime: 60 * 1000,
     refetchInterval: (query) => {
+      if (syncTimedOut || syncPollCountRef.current >= MAX_SYNC_POLLS) return false;
       const s = query.state.data;
-      return s?.connected && !s.lastSyncedAt && s.status !== 'ERROR' ? 2500 : false;
+      if (!s?.connected || s.lastSyncedAt || s.status === 'ERROR') return false;
+      const count = syncPollCountRef.current;
+      if (count < 6) return 2500;
+      if (count < 14) return 5000;
+      return 10000;
     },
   });
 
@@ -56,6 +76,20 @@ export function useCodeChef() {
   const initialSyncPending = Boolean(
     isConnected && !statusQuery.data?.lastSyncedAt && statusQuery.data?.status !== 'ERROR',
   );
+
+  useEffect(() => {
+    if (!initialSyncPending) {
+      syncPollCountRef.current = 0;
+      setSyncTimedOut(false);
+      return;
+    }
+    if (statusQuery.dataUpdatedAt > 0) {
+      syncPollCountRef.current += 1;
+      if (syncPollCountRef.current >= MAX_SYNC_POLLS) {
+        setSyncTimedOut(true);
+      }
+    }
+  }, [initialSyncPending, statusQuery.dataUpdatedAt]);
 
   const detailsQuery = useQuery<CodeChefDetails>({
     queryKey: CODECHEF_DETAILS_KEY,
@@ -88,12 +122,14 @@ export function useCodeChef() {
     mutationFn: (handle: string) => codechefApi.connect({ handle }),
     onSuccess: (data) => {
       setActionError(null);
+      syncPollCountRef.current = 0;
+      setSyncTimedOut(false);
       queryClient.setQueryData(CODECHEF_QUERY_KEY, data);
       void queryClient.invalidateQueries({ queryKey: CODECHEF_DETAILS_KEY });
       syncRelatedCaches();
     },
-    onError: (err: any) => {
-      setActionError(err.response?.data?.message || err.message || 'Failed to link CodeChef handle');
+    onError: (err: unknown) => {
+      setActionError(extractCodeChefError(err, 'Failed to link CodeChef handle'));
     },
   });
 
@@ -101,12 +137,14 @@ export function useCodeChef() {
     mutationFn: () => codechefApi.sync(),
     onSuccess: (data) => {
       setActionError(null);
+      syncPollCountRef.current = 0;
+      setSyncTimedOut(false);
       queryClient.setQueryData(CODECHEF_QUERY_KEY, data);
       void queryClient.invalidateQueries({ queryKey: CODECHEF_DETAILS_KEY });
       syncRelatedCaches();
     },
-    onError: (err: any) => {
-      setActionError(err.response?.data?.message || err.message || 'Sync failed');
+    onError: (err: unknown) => {
+      setActionError(extractCodeChefError(err, 'Sync failed'));
     },
   });
 
@@ -125,23 +163,64 @@ export function useCodeChef() {
     onSuccess: () => {
       setActionError(null);
       prevSyncedAtRef.current = null;
+      syncPollCountRef.current = 0;
+      setSyncTimedOut(false);
       queryClient.setQueryData(CODECHEF_QUERY_KEY, DISCONNECTED_CODECHEF_STATUS);
       queryClient.removeQueries({ queryKey: CODECHEF_DETAILS_KEY });
       syncRelatedCaches();
     },
-    onError: (err: any) => {
-      setActionError(err.response?.data?.message || err.message || 'Failed to unlink account');
+    onError: (err: unknown) => {
+      setActionError(extractCodeChefError(err, 'Failed to unlink account'));
     },
   });
 
+  const nextSyncAllowedAt = statusQuery.data?.syncCooldown?.nextSyncAllowedAt ?? null;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!nextSyncAllowedAt) return;
+    const expiresAt = new Date(nextSyncAllowedAt).getTime();
+    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) return;
+    setNow(Date.now());
+    const interval = setInterval(() => {
+      const current = Date.now();
+      setNow(current);
+      if (current >= expiresAt) {
+        clearInterval(interval);
+      }
+    }, 15_000);
+    return () => clearInterval(interval);
+  }, [nextSyncAllowedAt]);
+
+  const cooldownRemainingMs = nextSyncAllowedAt
+    ? new Date(nextSyncAllowedAt).getTime() - now
+    : 0;
+  const isCooldownActive = Boolean(nextSyncAllowedAt && cooldownRemainingMs > 0);
+
   const cooldownText = useMemo(() => {
     const cd = statusQuery.data?.syncCooldown;
-    if (!cd || cd.canSync || !cd.nextSyncAllowedAt) return null;
-    const diffMs = new Date(cd.nextSyncAllowedAt).getTime() - Date.now();
-    if (diffMs <= 0) return null;
-    const mins = Math.ceil(diffMs / 60000);
+    if (!cd || cd.canSync || !isCooldownActive) return null;
+    const mins = Math.ceil(cooldownRemainingMs / 60000);
     return `Available in ${mins}m`;
-  }, [statusQuery.data?.syncCooldown]);
+  }, [statusQuery.data?.syncCooldown, isCooldownActive, cooldownRemainingMs]);
+
+  const canSync = Boolean(
+    statusQuery.data?.syncCooldown?.canSync ||
+      (statusQuery.data?.syncCooldown &&
+        statusQuery.data.syncCooldown.nextSyncAllowedAt &&
+        cooldownRemainingMs <= 0),
+  );
+
+  const handleDisconnect = useCallback(async () => {
+    const confirmed = await confirm({
+      title: 'Disconnect CodeChef Account?',
+      description:
+        'This will unlink your CodeChef handle and remove synced ratings and contest history from your profile.',
+      confirmLabel: 'Disconnect',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+    disconnectMutation.mutate();
+  }, [confirm, disconnectMutation]);
 
   return {
     status: statusQuery.data,
@@ -149,20 +228,25 @@ export function useCodeChef() {
     loading: statusQuery.isLoading,
     detailsLoading: detailsQuery.isLoading,
     initialSyncPending,
-    error: statusQuery.error ? ((statusQuery.error as any).message || 'Failed to load CodeChef') : null,
+    syncTimedOut,
+    error: statusQuery.error ? extractCodeChefError(statusQuery.error, 'Failed to load CodeChef') : null,
     actionError,
     setActionError,
     cooldownText,
-    canSync: Boolean(statusQuery.data?.syncCooldown?.canSync),
+    canSync,
     connect: (handle: string) => connectMutation.mutate(handle),
     connecting: connectMutation.isPending,
     sync: () => syncMutation.mutate(),
     syncing: syncMutation.isPending,
     setVisibility: (show: boolean) => visibilityMutation.mutate(show),
     updatingVisibility: visibilityMutation.isPending,
-    disconnect: () => disconnectMutation.mutate(),
+    disconnect: () => {
+      void handleDisconnect();
+    },
     disconnecting: disconnectMutation.isPending,
     refetch: () => {
+      syncPollCountRef.current = 0;
+      setSyncTimedOut(false);
       statusQuery.refetch();
       if (isConnected) detailsQuery.refetch();
     },

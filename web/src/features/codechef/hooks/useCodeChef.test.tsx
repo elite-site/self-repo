@@ -1,6 +1,6 @@
 import { createElement, type ReactNode } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const apiMock = vi.hoisted(() => ({
@@ -11,13 +11,19 @@ const apiMock = vi.hoisted(() => ({
   setVisibility: vi.fn(),
   disconnect: vi.fn(),
 }));
+const confirmMock = vi.hoisted(() => vi.fn().mockResolvedValue(true));
 vi.mock('../api', () => ({ codechefApi: apiMock }));
+vi.mock('@/shared/ui/ConfirmDialog', () => ({ useConfirm: () => confirmMock }));
 
 import { createQueryClient } from '@/shared/lib/queryClient';
 import { CODECHEF_DETAILS_KEY, CODECHEF_QUERY_KEY, useCodeChef } from './useCodeChef';
+import { CodeChefHeatmap, formatLocalDateKey } from '../components/CodeChefHeatmap';
+import { CodeChefRatingChart } from '../components/CodeChefRatingChart';
+import { CodeChefContestTable } from '../components/CodeChefContestTable';
 
 beforeEach(() => {
   vi.clearAllMocks();
+  confirmMock.mockResolvedValue(true);
 });
 
 describe('useCodeChef reconnect & polling', () => {
@@ -127,6 +133,83 @@ describe('useCodeChef reconnect & polling', () => {
     });
 
     await waitFor(() => expect(result.current.status?.connected).toBe(false));
+    expect(confirmMock).toHaveBeenCalledTimes(1);
     expect(client.getQueryData(CODECHEF_DETAILS_KEY)).toBeUndefined();
+  });
+
+  it('does not disconnect when user cancels confirmation dialog', async () => {
+    confirmMock.mockResolvedValueOnce(false);
+    const client = createQueryClient();
+    apiMock.getStatus.mockResolvedValue({
+      connected: true,
+      status: 'CONNECTED',
+      handle: 'coder_1',
+      lastSyncedAt: '2026-12-15T10:00:05.000Z',
+    });
+
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client }, children);
+
+    const { result } = renderHook(() => useCodeChef(), { wrapper });
+    await waitFor(() => expect(result.current.status?.connected).toBe(true));
+
+    await act(async () => {
+      result.current.disconnect();
+    });
+
+    expect(confirmMock).toHaveBeenCalledTimes(1);
+    expect(apiMock.disconnect).not.toHaveBeenCalled();
+  });
+
+  it('CodeChefHeatmap aligns columns to Sunday-Saturday using local dates', () => {
+    const todayKey = formatLocalDateKey(new Date());
+    const { container } = render(
+      createElement(CodeChefHeatmap, {
+        heatmap: {
+          totalSubmissions: 5,
+          currentStreak: 2,
+          longestStreak: 2,
+          dailyContributions: [{ date: todayKey, count: 5 }],
+        },
+      }),
+    );
+
+    const todayCell = container.querySelector(`[title="${todayKey}: 5 submissions"]`);
+    expect(todayCell).toBeInTheDocument();
+
+    const weekColumns = container.querySelectorAll('.grid-rows-7');
+    expect(weekColumns.length).toBeGreaterThanOrEqual(52);
+    // First column must have 7 cells starting on Sunday
+    expect(weekColumns[0].children).toHaveLength(7);
+  });
+
+  it('CodeChefRatingChart exposes focusable contest points and CodeChefContestTable resets page on sortOrder change', () => {
+    const contests = Array.from({ length: 12 }, (_, idx) => ({
+      name: `Contest ${idx + 1}`,
+      date: `2026-01-${String(idx + 1).padStart(2, '0')}`,
+      timestamp: 1700000000000 + idx * 86400000,
+      rating: 1500 + idx * 20,
+      ranking: 100 + idx,
+      problemsSolved: 3,
+      totalProblems: 5,
+    }));
+
+    render(
+      createElement('div', null, [
+        createElement(CodeChefRatingChart, { key: 'chart', contests }),
+        createElement(CodeChefContestTable, { key: 'table', contests }),
+      ]),
+    );
+
+    const pointBtn = screen.getByRole('button', { name: /Contest 1: rating 1500/i });
+    expect(pointBtn).toHaveAttribute('tabindex', '0');
+    fireEvent.focus(pointBtn);
+    expect(screen.getByText('(Contest 1)')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /next contest page/i }));
+    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /newest first/i }));
+    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
   });
 });

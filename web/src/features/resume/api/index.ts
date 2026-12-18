@@ -58,8 +58,8 @@ export const resumeBuilderApi = {
   },
 
   /** Poll job status + queue position. */
-  async getJobStatus(id: string): Promise<{ ok: boolean; job: ResumeJobDTO }> {
-    const res = await client.get(`/student/resume/jobs/${id}`);
+  async getJobStatus(id: string, signal?: AbortSignal): Promise<{ ok: boolean; job: ResumeJobDTO }> {
+    const res = await client.get(`/student/resume/jobs/${id}`, signal ? { signal } : undefined);
     return res.data;
   },
 
@@ -103,8 +103,15 @@ export const resumeApi = {
     return res.data;
   },
 
-  async uploadResume(formData: FormData, onProgress?: (ev: { loaded?: number; total?: number }) => void): Promise<{ success: boolean; resume?: unknown }> {
-    const res = await client.post('/student/resume', formData, { onUploadProgress: onProgress });
+  async uploadResume(
+    formData: FormData,
+    onProgress?: (ev: { loaded?: number; total?: number }) => void,
+    signal?: AbortSignal,
+  ): Promise<{ success: boolean; resume?: unknown }> {
+    const res = await client.post('/student/resume', formData, {
+      onUploadProgress: onProgress,
+      signal,
+    });
     return res.data;
   },
 

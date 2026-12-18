@@ -115,6 +115,7 @@ export interface UseResumeBuilderReturn {
 
 const AUTOSAVE_DEBOUNCE_MS = 1200;
 const POLL_INTERVAL_MS = 2500;
+const MAX_POLL_ERRORS = 5;
 
 export function useResumeBuilder(): UseResumeBuilderReturn {
   const [step, setStep] = useState(1);
@@ -134,6 +135,9 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
   const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const syncedNoticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isMountedRef = useRef(true);
+  const activeJobIdRef = useRef<string | null>(null);
+  const pollControllerRef = useRef<AbortController | null>(null);
 
   const dirtyRef = useRef(false);
   const dataRef = useRef(data);
@@ -304,10 +308,25 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
   const missing = computeMissing(data);
 
   const pollJob = useCallback((id: string) => {
-    if (pollTimer.current) clearTimeout(pollTimer.current);
+    if (pollTimer.current) {
+      clearTimeout(pollTimer.current);
+      pollTimer.current = null;
+    }
+    pollControllerRef.current?.abort();
+    activeJobIdRef.current = id;
+    let consecutiveErrors = 0;
+
     const fetchStatus = async () => {
+      if (!isMountedRef.current || activeJobIdRef.current !== id) return;
+      const controller = new AbortController();
+      pollControllerRef.current = controller;
+
       try {
-        const res = await resumeBuilderApi.getJobStatus(id);
+        const res = await resumeBuilderApi.getJobStatus(id, controller.signal);
+        if (!isMountedRef.current || activeJobIdRef.current !== id || controller.signal.aborted) {
+          return;
+        }
+        consecutiveErrors = 0;
         const j = res.job;
         setJob(j);
         if (j.status === 'QUEUED' || j.status === 'RENDERING') {
@@ -317,9 +336,32 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
         } else if (j.status === 'FAILED') {
           showToast('PDF build failed. We have emailed you what to do next.', 'error');
         }
-      } catch {
-        // Retry on next interval; network blips shouldn't kill the poll.
-        pollTimer.current = setTimeout(() => void fetchStatus(), POLL_INTERVAL_MS);
+      } catch (err: unknown) {
+        if (!isMountedRef.current || activeJobIdRef.current !== id || controller.signal.aborted) {
+          return;
+        }
+        const status =
+          (err as { status?: number; response?: { status?: number } })?.status ??
+          (err as { response?: { status?: number } })?.response?.status;
+
+        if (status === 401 || status === 403 || status === 404) {
+          activeJobIdRef.current = null;
+          setError('Unable to check PDF build status. Please generate again or refresh.');
+          showToast('PDF build status is unavailable.', 'error');
+          return;
+        }
+
+        consecutiveErrors += 1;
+        if (consecutiveErrors >= MAX_POLL_ERRORS) {
+          activeJobIdRef.current = null;
+          setError('Lost connection while checking PDF build status. Please try again.');
+          showToast('Could not check PDF build status.', 'error');
+          return;
+        }
+
+        const backoffMs =
+          consecutiveErrors === 1 ? POLL_INTERVAL_MS : consecutiveErrors === 2 ? 5000 : 10000;
+        pollTimer.current = setTimeout(() => void fetchStatus(), backoffMs);
       }
     };
     void fetchStatus();
@@ -369,9 +411,14 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
     }
   }, [data, pollJob, showToast]);
 
-  // Cleanup timers on unmount.
+  // Cleanup timers and active polling on unmount.
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
+      activeJobIdRef.current = null;
+      pollControllerRef.current?.abort();
+      pollControllerRef.current = null;
       if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
       if (pollTimer.current) clearTimeout(pollTimer.current);
       if (syncedNoticeTimer.current) clearTimeout(syncedNoticeTimer.current);
@@ -403,6 +450,12 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
 
   const discardGenerated = useCallback(async (): Promise<void> => {
     if (!job?.id) return;
+    activeJobIdRef.current = null;
+    if (pollTimer.current) {
+      clearTimeout(pollTimer.current);
+      pollTimer.current = null;
+    }
+    pollControllerRef.current?.abort();
     setJobLoading(true);
     try {
       await resumeBuilderApi.discardJob(job.id);

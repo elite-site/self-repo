@@ -147,8 +147,8 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
                 key={camp.id}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-edge bg-surface-inset px-4 py-3"
               >
-                <span className="min-w-0">
-                  <span className="block font-heading text-label-lg font-semibold text-ink">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-heading text-label-lg font-semibold text-ink">
                     {camp.title}
                   </span>
                   <span className="block truncate text-body-sm text-ink-secondary">

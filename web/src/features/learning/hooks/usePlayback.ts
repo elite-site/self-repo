@@ -115,7 +115,7 @@ function computeRateLimitDelayMs(err: unknown, attempt: number): number {
  * - Handles PREPARING status and 429 rate-limits with bounded backoff/Retry-After
  * - Maintains active lease with 60s heartbeat, pre-expiry refresh, and visibility recovery
  * - Transparently re-acquires lease if heartbeat returns 404 after mobile sleep
- * - Deduplicates pagehide sendBeacon (?token=&clientTabId=) vs React unmount DELETE
+ * - Deduplicates pagehide keepalive release (POST with Authorization Bearer + clientTabId body) vs React unmount DELETE
  */
 export function usePlayback(lessonId: string): UsePlaybackReturn {
   const [status, setStatus] = useState<PlaybackHookStatus>('IDLE');
@@ -124,8 +124,9 @@ export function usePlayback(lessonId: string): UsePlaybackReturn {
   const [leaseId, setLeaseId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const activeLessonIdRef = useRef(lessonId);
+  const activeLessonIdRef = useRef<string | undefined>(lessonId);
   const isMountedRef = useRef(true);
+  const abortControllerRef = useRef<AbortController | null>(null);
   const statusRef = useRef<PlaybackHookStatus>('IDLE');
   const expiresAtRef = useRef<string | null>(null);
   const clientTabIdRef = useRef<string | null>(null);
@@ -159,28 +160,34 @@ export function usePlayback(lessonId: string): UsePlaybackReturn {
     }
   }, []);
 
-  const sendBeaconRelease = useCallback(
+  const sendKeepaliveRelease = useCallback(
     (id: string) => {
-      if (!id || typeof navigator === 'undefined' || typeof navigator.sendBeacon !== 'function') {
+      if (!id || typeof fetch !== 'function') {
         return;
       }
       try {
-        const tabId = getClientTabId();
-        const queryParts: string[] = [`clientTabId=${encodeURIComponent(tabId)}`];
+        const clientTabId = getClientTabId();
+        const url = `${getApiBaseUrl()}/student/learning/lessons/${id}/playback/release`;
+        let token: string | null = null;
         try {
-          const token =
+          token =
             typeof window !== 'undefined' ? window.localStorage.getItem('student_token') : null;
-          if (token) {
-            queryParts.push(`token=${encodeURIComponent(token)}`);
-          }
         } catch {
           // Ignore storage access errors
         }
-        const beaconUrl = `${getApiBaseUrl()}/student/learning/lessons/${id}/playback/release?${queryParts.join('&')}`;
-        navigator.sendBeacon(beaconUrl);
+        void fetch(url, {
+          method: 'POST',
+          keepalive: true,
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ clientTabId }),
+        })?.catch?.(() => {});
       } catch (err) {
-        // Non-fatal: sendBeacon may fail during teardown
-        console.warn('usePlayback: sendBeacon release failed non-fatally:', err);
+        // Non-fatal: keepalive fetch may fail during teardown
+        console.warn('usePlayback: keepalive release failed non-fatally:', err);
       }
     },
     [getClientTabId],
@@ -210,9 +217,11 @@ export function usePlayback(lessonId: string): UsePlaybackReturn {
   const doHeartbeat = useCallback(
     async (id: string) => {
       if (!id) return;
+      const signal = abortControllerRef.current?.signal;
+      if (signal?.aborted) return;
       try {
-        const res = await learningApi.heartbeatPlayback(id, getClientTabId());
-        if (!isMountedRef.current || activeLessonIdRef.current !== id) return;
+        const res = await learningApi.heartbeatPlayback(id, getClientTabId(), signal);
+        if (signal?.aborted || !isMountedRef.current || activeLessonIdRef.current !== id) return;
 
         setUrl(res.url);
         setExpiresAt(res.expiresAt);
@@ -224,13 +233,12 @@ export function usePlayback(lessonId: string): UsePlaybackReturn {
         // Re-schedule pre-expiry refresh based on new expiresAt
         scheduleExpiryRefresh(id, res.expiresAt);
       } catch (err) {
+        if (signal?.aborted || !isMountedRef.current || activeLessonIdRef.current !== id) return;
         if (getErrorStatus(err) === 404) {
-          if (isMountedRef.current && activeLessonIdRef.current === id) {
-            preparingStartedAtRef.current = null;
-            rateLimitAttemptRef.current = 0;
-            releasedRef.current = false;
-            void requestPlaybackRef.current(id);
-          }
+          preparingStartedAtRef.current = null;
+          rateLimitAttemptRef.current = 0;
+          releasedRef.current = false;
+          void requestPlaybackRef.current(id);
           return;
         }
         // Non-fatal: heartbeat may fail on momentary glitch; refreshUrl can recover
@@ -246,6 +254,11 @@ export function usePlayback(lessonId: string): UsePlaybackReturn {
     async (id: string) => {
       if (!id) return;
       clearAllTimers();
+      abortControllerRef.current?.abort();
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+      const { signal } = controller;
+
       if (preparingStartedAtRef.current === null) {
         preparingStartedAtRef.current = Date.now();
       }
@@ -254,8 +267,8 @@ export function usePlayback(lessonId: string): UsePlaybackReturn {
       statusRef.current = 'PREPARING';
 
       try {
-        const res = await learningApi.getPlayback(id, getClientTabId());
-        if (!isMountedRef.current || activeLessonIdRef.current !== id) return;
+        const res = await learningApi.getPlayback(id, getClientTabId(), signal);
+        if (signal.aborted || !isMountedRef.current || activeLessonIdRef.current !== id) return;
 
         if (res.status === 'PREPARING') {
           rateLimitAttemptRef.current = 0;
@@ -288,8 +301,8 @@ export function usePlayback(lessonId: string): UsePlaybackReturn {
           setErrorMessage(null);
           scheduleExpiryRefresh(id, res.expiresAt);
         }
-      } catch (err: any) {
-        if (!isMountedRef.current || activeLessonIdRef.current !== id) return;
+      } catch (err: unknown) {
+        if (signal.aborted || !isMountedRef.current || activeLessonIdRef.current !== id) return;
 
         if (isRateLimitError(err)) {
           const delayMs = computeRateLimitDelayMs(err, rateLimitAttemptRef.current);
@@ -317,7 +330,8 @@ export function usePlayback(lessonId: string): UsePlaybackReturn {
         rateLimitAttemptRef.current = 0;
         setStatus('ERROR');
         statusRef.current = 'ERROR';
-        setErrorMessage(err?.message || 'Unable to load video playback');
+        const message = err instanceof Error ? err.message : undefined;
+        setErrorMessage(message || 'Unable to load video playback');
       }
     },
     [clearAllTimers, getClientTabId, scheduleExpiryRefresh],
@@ -357,7 +371,7 @@ export function usePlayback(lessonId: string): UsePlaybackReturn {
     const handlePageHide = () => {
       if (!lessonId || releasedRef.current) return;
       releasedRef.current = true;
-      sendBeaconRelease(lessonId);
+      sendKeepaliveRelease(lessonId);
     };
 
     const handleVisibilityChange = () => {
@@ -371,7 +385,7 @@ export function usePlayback(lessonId: string): UsePlaybackReturn {
       const expiryMs = new Date(currentExpiresAt).getTime();
       if (!Number.isFinite(expiryMs)) return;
       if (Date.now() >= expiryMs - VISIBILITY_REFRESH_BUFFER_MS) {
-        void doHeartbeat(lessonId);
+        void doHeartbeatRef.current(lessonId);
       }
     };
 
@@ -380,6 +394,9 @@ export function usePlayback(lessonId: string): UsePlaybackReturn {
 
     return () => {
       isMountedRef.current = false;
+      activeLessonIdRef.current = undefined;
+      abortControllerRef.current?.abort();
+      abortControllerRef.current = null;
       window.removeEventListener('pagehide', handlePageHide);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       clearAllTimers();
@@ -390,14 +407,14 @@ export function usePlayback(lessonId: string): UsePlaybackReturn {
         learningApi.releasePlayback(lessonId, getClientTabId()).catch(() => {});
       }
     };
-  }, [lessonId, requestPlayback, clearAllTimers, sendBeaconRelease, doHeartbeat, getClientTabId]);
+  }, [lessonId, requestPlayback, clearAllTimers, sendKeepaliveRelease, getClientTabId]);
 
   // 60-second periodic heartbeat while READY
   useEffect(() => {
     if (status !== 'READY' || !lessonId) return;
 
     const interval = setInterval(() => {
-      void doHeartbeat(lessonId);
+      void doHeartbeatRef.current(lessonId);
     }, HEARTBEAT_INTERVAL_MS);
     heartbeatTimerRef.current = interval;
 
@@ -407,7 +424,7 @@ export function usePlayback(lessonId: string): UsePlaybackReturn {
         heartbeatTimerRef.current = null;
       }
     };
-  }, [status, lessonId, doHeartbeat]);
+  }, [status, lessonId]);
 
   return {
     status,

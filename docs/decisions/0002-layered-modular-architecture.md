@@ -43,8 +43,8 @@ Sub-areas with multiple distinct functional surfaces (such as `admin`, `public`,
 - Direct imports into another module's internals (e.g. `import from '../x/x.repository'`) are forbidden (`ARCH-3`).
 - Inter-domain communication occurs service-to-service via public module exports (`ARCH-5`).
 
-### 3. External Infrastructure Encapsulation (`infrastructure/`)
-- External providers (Database client, Prisma, Google Drive, GitHub API, Resend Email) are wrapped in adapter interfaces located under `backend/src/infrastructure/` or dedicated domain adapters (`modules/media/drive/`).
+### 3. External Infrastructure Encapsulation (`infrastructure/` and module adapters)
+- External providers (Database client, Prisma, Cloudflare R2, Google Drive, GitHub API, Brevo/Resend Email) are wrapped in single adapter interfaces located under `backend/src/infrastructure/` or dedicated domain adapters (`modules/media/drive/`, `modules/email/email.adapter.ts`).
 - Database client instantiation is unified into a single Prisma client instance (`infrastructure/prisma.ts`), eliminating multiple client singletons (`ARCH-10`).
 
 ### 4. Application Composition (`server.ts`)

@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Plus, FileText, Trash2, ExternalLink, Globe, EyeOff, Eye } from 'lucide-react';
 import { portfolioApi } from '../api';
 import { invalidateApiCache, resolveMediaUrl } from '@/shared/api';
+import { safeUrl } from '@/shared/utils/safeUrl';
 import { Certificate } from '@/shared/types';
 import { useToast } from '@/shared/ui/Toast';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
@@ -46,6 +47,12 @@ function extractApiMessage(err: unknown, fallback: string): string {
   return fallback;
 }
 
+function safeCertificateMediaUrl(url: string | null | undefined): string | undefined {
+  const preSanitized = safeUrl(url, { allowRelative: true, allowMailto: false });
+  if (!preSanitized) return undefined;
+  return safeUrl(resolveMediaUrl(preSanitized), { allowRelative: true, allowMailto: false });
+}
+
 const FormSection: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <fieldset className="space-y-3">
     <legend className="text-label-sm uppercase tracking-wider text-ink-muted">{title}</legend>
@@ -78,22 +85,38 @@ export const CertificatesTab: React.FC = () => {
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const firstInputRef = useRef<HTMLInputElement>(null);
+  const loadControllerRef = useRef<AbortController | null>(null);
+  const isMountedRef = useRef(true);
 
   const loadCertificates = async () => {
+    loadControllerRef.current?.abort();
+    const controller = new AbortController();
+    loadControllerRef.current = controller;
+
     setLoading(true);
     setError(null);
     try {
-      const data = await portfolioApi.getCertificates();
+      const data = await portfolioApi.getCertificates(controller.signal);
+      if (controller.signal.aborted || !isMountedRef.current) return;
       if (Array.isArray(data)) setCertificates(data);
     } catch {
+      if (controller.signal.aborted || !isMountedRef.current) return;
       setError('We could not load your certificates. Check your connection and try again.');
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted && isMountedRef.current) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
+    isMountedRef.current = true;
     void loadCertificates();
+    return () => {
+      isMountedRef.current = false;
+      loadControllerRef.current?.abort();
+      loadControllerRef.current = null;
+    };
   }, []);
 
   const handleOpenModal = () => {
@@ -394,17 +417,20 @@ export const CertificatesTab: React.FC = () => {
                 </div>
 
                 <div className="mt-2 flex items-center justify-between gap-2">
-                  {c.viewUrl || c.fileUrl ? (
-                    <a
-                      href={resolveMediaUrl(c.viewUrl || c.fileUrl)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex min-h-[44px] items-center gap-1 text-label-md font-semibold text-ink-brand hover:text-brand-hover"
-                    >
-                      <span>View file</span>
-                      <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
-                    </a>
-                  ) : null}
+                  {(() => {
+                    const safeHref = safeCertificateMediaUrl(c.viewUrl || c.fileUrl);
+                    return safeHref ? (
+                      <a
+                        href={safeHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[44px] items-center gap-1 text-label-md font-semibold text-ink-brand hover:text-brand-hover"
+                      >
+                        <span>View file</span>
+                        <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
+                      </a>
+                    ) : null;
+                  })()}
                 </div>
               </BentoCard>
             </MasonryItem>
@@ -428,32 +454,40 @@ export const CertificatesTab: React.FC = () => {
               >
                 Close
               </button>
-              {(previewCert.viewUrl || previewCert.fileUrl) && (
-                <a
-                  href={resolveMediaUrl(previewCert.viewUrl || previewCert.fileUrl)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn btn-primary inline-flex min-h-[44px] items-center gap-1.5"
-                >
-                  <span>Open Certificate</span>
-                  <ExternalLink size={14} aria-hidden="true" />
-                </a>
-              )}
+              {(() => {
+                const safePreviewHref = safeCertificateMediaUrl(
+                  previewCert.viewUrl || previewCert.fileUrl,
+                );
+                return safePreviewHref ? (
+                  <a
+                    href={safePreviewHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-primary inline-flex min-h-[44px] items-center gap-1.5"
+                  >
+                    <span>Open Certificate</span>
+                    <ExternalLink size={14} aria-hidden="true" />
+                  </a>
+                ) : null;
+              })()}
             </>
           ) : null
         }
       >
         {previewCert && (
           <div className="space-y-4">
-            {previewCert.thumbnailUrl && (
-              <div className="overflow-hidden rounded-xl border border-edge bg-surface-sunken">
-                <img
-                  src={resolveMediaUrl(previewCert.thumbnailUrl)}
-                  alt={`Preview of ${previewCert.title}`}
-                  className="max-h-72 w-full object-contain"
-                />
-              </div>
-            )}
+            {(() => {
+              const safeThumbUrl = safeCertificateMediaUrl(previewCert.thumbnailUrl);
+              return safeThumbUrl ? (
+                <div className="overflow-hidden rounded-xl border border-edge bg-surface-sunken">
+                  <img
+                    src={safeThumbUrl}
+                    alt={`Preview of ${previewCert.title}`}
+                    className="max-h-72 w-full object-contain"
+                  />
+                </div>
+              ) : null;
+            })()}
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-edge bg-surface-sunken/60 p-3.5 text-label-xs text-ink-secondary">
               <span className="font-mono">
                 {previewCert.issueDate || previewCert.date

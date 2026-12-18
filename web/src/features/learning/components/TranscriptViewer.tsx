@@ -123,6 +123,16 @@ export const TranscriptViewer: React.FC<TranscriptViewerProps> = ({
   const itemRefs = useRef<Map<number, HTMLElement>>(new Map());
   // Tracks whether the next scroll event is ours (triggered by scrollWithin).
   const internalScrollRef = useRef(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = null;
+      }
+    };
+  }, []);
 
   // Binary search for the active segment index.
   const activeIndex = useMemo(
@@ -206,7 +216,13 @@ export const TranscriptViewer: React.FC<TranscriptViewerProps> = ({
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(fullText);
         setIsCopied(true);
-        setTimeout(() => setIsCopied(false), 2000);
+        if (copyTimerRef.current !== null) {
+          clearTimeout(copyTimerRef.current);
+        }
+        copyTimerRef.current = setTimeout(() => {
+          copyTimerRef.current = null;
+          setIsCopied(false);
+        }, 2000);
       }
     } catch (err) {
       // Non-fatal: clipboard API may be unavailable in some browser contexts
@@ -427,12 +443,12 @@ export const TranscriptViewer: React.FC<TranscriptViewerProps> = ({
             </Button>
           </div>
         ) : (
-          filteredSegments.map((seg) => {
+          filteredSegments.map((seg, idx) => {
             const isActive =
               activeSegment !== null && seg.offset === activeSegment.offset;
             return (
               <SegmentRow
-                key={seg.offset}
+                key={`${seg.offset}-${idx}`}
                 seg={seg}
                 isActive={isActive}
                 query={searchQuery}

@@ -6,6 +6,7 @@ import {
   getProfile,
   updateProfile,
   uploadPhoto,
+  getPhotoMedia,
   deletePhoto,
   getSkills,
   updateSkills,
@@ -18,6 +19,7 @@ router.use(requireStudentAuth);
 
 router.get('/', asyncHandler(getProfile));
 router.put('/', asyncHandler(updateProfile));
+router.get('/photo/media', asyncHandler(getPhotoMedia));
 router.post('/photo', profilePhotoUpload, asyncHandler(uploadPhoto));
 router.delete('/photo', asyncHandler(deletePhoto));
 router.get('/skills', asyncHandler(getSkills));

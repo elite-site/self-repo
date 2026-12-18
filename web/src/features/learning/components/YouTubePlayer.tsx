@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useId, useRef, useState, useCallback, useMemo } from 'react';
 import {
   Play,
   Pause,
@@ -15,7 +15,7 @@ import {
   Loader2,
   ChevronRight,
 } from 'lucide-react';
-import { Button } from '@/shared/ui/Button';
+import { buttonVariants } from '@/shared/ui/Button';
 import { cn } from '@/shared/lib/cn';
 import { getApiBaseUrl } from '@/shared/api/client';
 import { useAutoHideControls } from '@/shared/hooks/useAutoHideControls';
@@ -176,6 +176,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
     return /^[A-Za-z0-9_-]{3,20}$/.test(trimmed) ? trimmed : null;
   }, [videoId]);
 
+  const iframeId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const playerRef = useRef<YTPlayer | null>(null);
@@ -187,9 +188,9 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
   const warnedRef = useRef<Set<string>>(new Set());
 
   const lessonIdRef = useRef(lessonId);
-  useEffect(() => {
-    lessonIdRef.current = lessonId;
-  }, [lessonId]);
+  const prevLessonIdRef = useRef(lessonId);
+  const prevOnProgressRef = useRef(onProgress);
+  const pageUnloadingRef = useRef(false);
 
   const currentTimeRef = useRef(initialSeconds);
   const durationRef = useRef(0);
@@ -241,6 +242,39 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
     onEndedRef.current = onEnded;
   });
 
+  const sendKeepaliveProgressForLesson = useCallback((targetLessonId?: string) => {
+    const activeLessonId = targetLessonId ?? lessonIdRef.current;
+    if (!activeLessonId || typeof fetch !== 'function') return;
+    try {
+      const payload = {
+        secondsWatched: Math.floor(currentTimeRef.current),
+        maxPositionSec: Math.floor(currentTimeRef.current),
+        completed: isCompletedRef.current,
+      };
+      const url = `${getApiBaseUrl()}/student/learning/lessons/${activeLessonId}/progress`;
+      let token: string | null = null;
+      try {
+        token = typeof window !== 'undefined' ? window.localStorage.getItem('student_token') : null;
+      } catch {
+        // Ignore storage access errors
+      }
+      void fetch(url, {
+        method: 'POST',
+        keepalive: true,
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(payload),
+      })?.catch?.(() => {});
+    } catch (err) {
+      // Non-fatal: keepalive fetch may be unavailable during SSR or teardown.
+      // The progress mutation covers this case on normal unmount.
+      console.warn('YouTubePlayer: keepalive progress failed non-fatally:', err);
+    }
+  }, []);
+
   const reportProgress = useCallback((seconds: number, completed: boolean) => {
     currentTimeRef.current = seconds;
     lastReportedTimeRef.current = seconds;
@@ -248,39 +282,22 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
     onProgressRef.current?.(Math.floor(seconds), completed);
   }, []);
 
-  const sendBeaconProgress = useCallback(() => {
-    const activeLessonId = lessonIdRef.current;
-    if (
-      !activeLessonId ||
-      typeof navigator === 'undefined' ||
-      typeof navigator.sendBeacon !== 'function'
-    )
-      return;
-    try {
-      const body = JSON.stringify({
-        secondsWatched: Math.floor(currentTimeRef.current),
-        maxPositionSec: Math.floor(currentTimeRef.current),
-        completed: isCompletedRef.current,
-      });
-      const baseUrl = `${getApiBaseUrl()}/student/learning/lessons/${activeLessonId}/progress`;
-      const token =
-        typeof window !== 'undefined' ? window.localStorage.getItem('student_token') : null;
-      const url = token ? `${baseUrl}?token=${encodeURIComponent(token)}` : baseUrl;
-      navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }));
-    } catch (err) {
-      // Non-fatal: sendBeacon may be unavailable (e.g. in older browsers or
-      // during SSR). The progress mutation covers this case on normal unmount.
-      console.warn('YouTubePlayer: sendBeacon failed non-fatally:', err);
-    }
-  }, []);
-
   // Cleanup exclusively on component unmount.
   useEffect(() => {
-    const handleBeforeUnload = () => sendBeaconProgress();
-    window.addEventListener('beforeunload', handleBeforeUnload);
+    pageUnloadingRef.current = false;
+    const handleUnload = () => {
+      if (pageUnloadingRef.current) return;
+      pageUnloadingRef.current = true;
+      sendKeepaliveProgressForLesson(lessonIdRef.current);
+    };
+    window.addEventListener('pagehide', handleUnload);
+    window.addEventListener('beforeunload', handleUnload);
     return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-      sendBeaconProgress();
+      window.removeEventListener('pagehide', handleUnload);
+      window.removeEventListener('beforeunload', handleUnload);
+      if (!pageUnloadingRef.current && currentTimeRef.current > 0) {
+        prevOnProgressRef.current?.(Math.floor(currentTimeRef.current), isCompletedRef.current);
+      }
       if (timerRef.current) {
         clearInterval(timerRef.current);
         timerRef.current = null;
@@ -291,7 +308,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
       }
       isReadyRef.current = false;
     };
-  }, [sendBeaconProgress]);
+  }, [sendKeepaliveProgressForLesson]);
 
   // Trigger auto-hide whenever play state changes.
   useEffect(() => {
@@ -706,28 +723,43 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
 
     if (window.YT?.Player) {
       initPlayer();
-    } else {
-      const prevReady = window.onYouTubeIframeAPIReady;
-      window.onYouTubeIframeAPIReady = () => {
-        prevReady?.();
-        initPlayer();
-      };
-      if (!document.getElementById('youtube-iframe-api')) {
-        const tag = document.createElement('script');
-        tag.id = 'youtube-iframe-api';
-        tag.src = 'https://www.youtube.com/iframe_api';
-        document.body.appendChild(tag);
-      }
+      return undefined;
     }
+
+    const prevReady = window.onYouTubeIframeAPIReady;
+    const ourReady = () => {
+      prevReady?.();
+      initPlayer();
+    };
+    window.onYouTubeIframeAPIReady = ourReady;
+
+    if (!document.getElementById('youtube-iframe-api')) {
+      const tag = document.createElement('script');
+      tag.id = 'youtube-iframe-api';
+      tag.src = 'https://www.youtube.com/iframe_api';
+      document.body.appendChild(tag);
+    }
+
+    return () => {
+      if (window.onYouTubeIframeAPIReady === ourReady) {
+        window.onYouTubeIframeAPIReady = prevReady;
+      }
+    };
   }, [initPlayer]);
 
   // Video-change effect: swap video without destroying the player.
   useEffect(() => {
     if (prevVideoIdRef.current !== cleanVideoId) {
       if (prevVideoIdRef.current && currentTimeRef.current > 0) {
-        reportProgress(currentTimeRef.current, isCompletedRef.current);
+        // Flush the previous lesson's progress using its captured callback (not the new lesson's).
+        if (prevLessonIdRef.current === lessonIdRef.current || prevOnProgressRef.current) {
+          prevOnProgressRef.current?.(Math.floor(currentTimeRef.current), isCompletedRef.current);
+        }
       }
       prevVideoIdRef.current = cleanVideoId;
+      prevLessonIdRef.current = lessonId;
+      lessonIdRef.current = lessonId;
+      prevOnProgressRef.current = onProgress;
       currentTimeRef.current = initialSeconds;
       lastReportedTimeRef.current = initialSeconds;
       isCompletedRef.current = Boolean(initialCompleted);
@@ -769,8 +801,12 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
         pendingVideoRef.current = { videoId: cleanVideoId, startSeconds: initialSeconds };
         initialVideoIdRef.current = cleanVideoId;
       }
+    } else {
+      lessonIdRef.current = lessonId;
+      prevLessonIdRef.current = lessonId;
+      prevOnProgressRef.current = onProgress;
     }
-  }, [cleanVideoId, initialSeconds, initialCompleted, reportProgress, initPlayer]);
+  }, [cleanVideoId, lessonId, onProgress, initialSeconds, initialCompleted, initPlayer]);
 
   // ─── Keyboard shortcuts ────────────────────────────────────────────────────
 
@@ -864,13 +900,10 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
             href={`https://www.youtube.com/watch?v=${encodeURIComponent(cleanVideoId)}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-4"
+            className={buttonVariants({ variant: 'primary', className: 'mt-4 gap-1.5' })}
           >
-            <Button variant="primary">
-              <span className="inline-flex items-center gap-1.5">
-                Open on YouTube <ExternalLink className="size-4" aria-hidden="true" />
-              </span>
-            </Button>
+            <span>Open on YouTube</span>
+            <ExternalLink className="size-4" aria-hidden="true" />
           </a>
         )}
       </div>
@@ -916,7 +949,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
       >
         <iframe
           ref={iframeRef}
-          id="yt-player-iframe"
+          id={`yt-player-${iframeId}`}
           src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(embedVideoId)}?enablejsapi=1&origin=${encodeURIComponent(
             typeof window !== 'undefined' ? window.location.origin : '',
           )}&rel=0&iv_load_policy=3&playsinline=1&controls=0`}

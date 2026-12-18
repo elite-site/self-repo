@@ -27,7 +27,7 @@ All operational errors are modeled as typed subclasses of `AppError` defined in 
 - `NotFoundError` (HTTP 404, code `NOT_FOUND`): Target resource does not exist.
 - `ConflictError` (HTTP 409, code `CONFLICT`): Duplicate resource or state conflict (including Prisma `P2002`).
 - `RateLimitError` (HTTP 429, code `RATE_LIMITED`): Operation exceeded rate limits.
-- `UpstreamError` (HTTP 502/503, code `UPSTREAM_FAILURE`): Failures from external integrations (Drive, Resend, GitHub).
+- `UpstreamError` (HTTP 502/503, code `UPSTREAM_FAILURE`): Failures from external integrations (Drive, Cloudflare R2, Brevo/Resend, GitHub).
 
 Domain-specific codes (`ALREADY_VOTED`, `EVENT_CLOSED`) use `UPPER_SNAKE_CASE` constants declared in module-scoped error files.
 

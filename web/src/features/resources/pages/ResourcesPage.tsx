@@ -131,7 +131,7 @@ export const ResourcesPage: React.FC = () => {
               </MasonryItem>
             ))}
           </MasonryGrid>
-        ) : (
+        ) : !isError ? (
           <EmptyState
             icon={FolderOpen}
             title="No materials uploaded yet for this semester"
@@ -155,7 +155,7 @@ export const ResourcesPage: React.FC = () => {
               ) : undefined
             }
           />
-        )}
+        ) : null}
       </div>
     </div>
   );

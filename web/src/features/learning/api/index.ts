@@ -5,6 +5,7 @@ import {
   CourseDetailResponse,
   LessonDetailResponse,
   QuizDetailResponse,
+  QuizStartResponse,
   QuizAttemptResult,
   LessonTranscriptResponse,
   PlaybackResponse,
@@ -47,6 +48,8 @@ export const learningApi = {
   }> {
     if (isMock()) {
       const filtered = mockCourses.filter((c) => {
+        if (params?.filter === 'assigned' && !c.isAssigned) return false;
+        if (params?.filter === 'top' && !c.featured) return false;
         if (params?.category && params.category !== 'All' && c.category?.toLowerCase() !== params.category.toLowerCase()) {
           return false;
         }
@@ -69,8 +72,9 @@ export const learningApi = {
     const res = await client.get('/student/learning/courses', { params });
     const raw = res.data;
     const courses: CourseCardSummary[] = Array.isArray(raw?.courses) ? raw.courses : [];
-    // Ensure client-side category/level/search consistency if an upstream mock returns unfiltered rows
     const filtered = courses.filter((c) => {
+      if (params?.filter === 'assigned' && !c.isAssigned) return false;
+      if (params?.filter === 'top' && !c.featured) return false;
       if (params?.category && params.category !== 'All' && c.category && c.category.toLowerCase() !== params.category.toLowerCase()) {
         return false;
       }
@@ -85,12 +89,16 @@ export const learningApi = {
       }
       return true;
     });
-    const pagination = raw?.pagination ?? {
-      page: raw?.page ?? 1,
-      limit: params?.limit ?? 12,
-      total: filtered.length,
-      totalPages: raw?.totalPages ?? 1,
-    };
+    const limit = params?.limit ?? raw?.pagination?.limit ?? 12;
+    const clientDroppedRows = filtered.length < courses.length;
+    const pagination = raw?.pagination && !clientDroppedRows
+      ? raw.pagination
+      : {
+          page: raw?.pagination?.page ?? raw?.page ?? 1,
+          limit,
+          total: filtered.length,
+          totalPages: Math.max(1, Math.ceil(filtered.length / limit)),
+        };
     return { courses: filtered, pagination };
   },
 
@@ -152,6 +160,19 @@ export const learningApi = {
     return res.data;
   },
 
+  async startQuiz(quizId: string): Promise<QuizStartResponse> {
+    if (isMock()) {
+      return {
+        attemptId: `attempt-${quizId}`,
+        startedAt: new Date().toISOString(),
+        timeLimitMin: mockQuizDetail.timeLimitMin,
+        serverTime: new Date().toISOString(),
+      };
+    }
+    const res = await client.post(`/student/learning/quizzes/${quizId}/start`);
+    return res.data;
+  },
+
   async submitQuiz(
     quizId: string,
     data: { attemptId: string; answers: Array<{ questionId: string; selectedOptionIds: string[] }> }
@@ -173,7 +194,11 @@ export const learningApi = {
     return res.data;
   },
 
-  async getPlayback(lessonId: string, clientTabId?: string): Promise<PlaybackResponse> {
+  async getPlayback(
+    lessonId: string,
+    clientTabId?: string,
+    signal?: AbortSignal,
+  ): Promise<PlaybackResponse> {
     if (isMock()) {
       return {
         status: 'READY',
@@ -186,11 +211,16 @@ export const learningApi = {
     const res = await client.post(
       `/student/learning/lessons/${lessonId}/playback`,
       clientTabId ? { clientTabId } : undefined,
+      signal ? { signal } : undefined,
     );
     return res.data;
   },
 
-  async heartbeatPlayback(lessonId: string, clientTabId?: string): Promise<PlaybackHeartbeatResponse> {
+  async heartbeatPlayback(
+    lessonId: string,
+    clientTabId?: string,
+    signal?: AbortSignal,
+  ): Promise<PlaybackHeartbeatResponse> {
     if (isMock()) {
       return {
         url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
@@ -201,6 +231,7 @@ export const learningApi = {
     const res = await client.post(
       `/student/learning/lessons/${lessonId}/playback/heartbeat`,
       clientTabId ? { clientTabId } : undefined,
+      signal ? { signal } : undefined,
     );
     return res.data;
   },

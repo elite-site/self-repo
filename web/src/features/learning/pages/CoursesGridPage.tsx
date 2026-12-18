@@ -36,7 +36,9 @@ export const CoursesGridPage: React.FC = () => {
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const category = searchParams.get('category') || 'All';
   const level = searchParams.get('level') || 'All';
-  const page = Number(searchParams.get('page') || '1');
+  const filter = searchParams.get('filter') || '';
+  const parsedPage = Number.parseInt(searchParams.get('page') || '1', 10);
+  const page = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
   const [searchInput, setSearchInput] = useState(searchParams.get('search') || '');
 
   const updateParam = (key: string, val: string) => {
@@ -52,6 +54,7 @@ export const CoursesGridPage: React.FC = () => {
     limit: 12,
     category: category !== 'All' ? category : undefined,
     level: level !== 'All' ? level : undefined,
+    filter: filter || undefined,
     search: searchParams.get('search') || undefined,
   });
 
@@ -104,6 +107,7 @@ export const CoursesGridPage: React.FC = () => {
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Search courses by topic, skill, or keyword..."
+                  aria-label="Search courses"
                   className="input pl-10 min-h-[44px]"
                 />
               </form>
@@ -213,7 +217,7 @@ export const CoursesGridPage: React.FC = () => {
           title="No courses found"
           description="Try loosening your filters or searching with different keywords."
           action={
-            category !== 'All' || level !== 'All' || Boolean(searchParams.get('search')) ? (
+            category !== 'All' || level !== 'All' || Boolean(filter) || Boolean(searchParams.get('search')) ? (
               <Button variant="secondary" size="sm" onClick={clearAllFilters}>
                 Clear filters
               </Button>

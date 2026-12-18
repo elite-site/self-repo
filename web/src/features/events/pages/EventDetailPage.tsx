@@ -21,6 +21,11 @@ import {
   type MorphAccordionItemData,
 } from '@/shared/motion';
 import { useEventDetail } from '../hooks/useEventDetail';
+import {
+  DEFAULT_TEAM_MAX,
+  DEFAULT_TEAM_MIN,
+  classifyEventState,
+} from '../types';
 import { RegistrationModal, EventTeamModal } from '../components';
 
 export const EventDetailPage: React.FC = () => {
@@ -45,7 +50,6 @@ export const EventDetailPage: React.FC = () => {
     regError,
     cancelling,
     teamModalOpen,
-    setTeamModalOpen,
     teamActionMode,
     setTeamActionMode,
     attachTeamId,
@@ -60,6 +64,8 @@ export const EventDetailPage: React.FC = () => {
     openTeamModal,
     handleCreateTeam,
     handleDetachTeam,
+    closeTeamModal,
+    undersizedTeamCount,
   } = useEventDetail(id);
 
   if (loading) {
@@ -79,10 +85,13 @@ export const EventDetailPage: React.FC = () => {
     );
   }
 
-  const formatDate = (d?: string) => (d ? new Date(d).toLocaleDateString() : 'TBA');
-  const maxTeam = event.teamMax ?? event.maxTeamSize ?? 1;
-  const minTeam = event.teamMin ?? event.minTeamSize ?? 1;
-  const isTeamEvent = Boolean(event.teamEnabled || maxTeam > 1);
+  const formatDate = (d?: string | null) => (d ? new Date(d).toLocaleDateString() : 'TBA');
+  const isTeamEvent = Boolean(
+    event.teamEnabled || (event.teamMax ?? event.maxTeamSize ?? 1) > 1,
+  );
+  const maxTeam = event.teamMax ?? event.maxTeamSize ?? (isTeamEvent ? DEFAULT_TEAM_MAX : 1);
+  const minTeam = event.teamMin ?? event.minTeamSize ?? (isTeamEvent ? DEFAULT_TEAM_MIN : 1);
+  const eventState = classifyEventState(event);
 
   const faqItems: MorphAccordionItemData[] = [
     {
@@ -146,7 +155,7 @@ export const EventDetailPage: React.FC = () => {
                 <KineticHeading
                   as="h1"
                   indexLabel={event.type || 'EVENT'}
-                  kicker={event.status || 'Active'}
+                  kicker={eventState.isOpenForRegistration ? event.status || 'Active' : eventState.badgeLabel}
                   className="text-xl sm:text-3xl font-bold text-ink"
                 >
                   {event.title}
@@ -177,13 +186,24 @@ export const EventDetailPage: React.FC = () => {
                   <MorphActionButton
                     status={submitting ? 'loading' : 'idle'}
                     onClick={() => setModalOpen(true)}
-                    label="Register now"
+                    disabled={!eventState.isOpenForRegistration}
+                    label={eventState.isOpenForRegistration ? 'Register now' : eventState.badgeLabel}
                     loadingLabel="Opening"
                     className="px-6"
                   />
                 )}
               </div>
             </div>
+
+            {!registration && !eventState.isOpenForRegistration && (
+              <div
+                className="flex items-start gap-2.5 rounded-xl border border-status-rejected/30 bg-status-bg-rejected px-4 py-3 text-body-sm text-status-rejected"
+                role="status"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{eventState.reason || 'Registrations are closed for this event.'}</span>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 tabular-nums">
               <div className="bg-surface-sunken p-4 rounded-xl border border-edge flex items-center gap-3">
@@ -232,18 +252,33 @@ export const EventDetailPage: React.FC = () => {
               <p className="text-body-xs text-ink-secondary leading-relaxed">
                 {registration
                   ? `You are registered for this event. Status: ${registration.status}.`
-                  : 'Registrations are currently open. Reserve your spot before the deadline.'}
+                  : eventState.isOpenForRegistration
+                    ? 'Registrations are currently open. Reserve your spot before the deadline.'
+                    : eventState.reason || 'Registrations are currently closed for this event.'}
               </p>
               <div className="space-y-1.5 pt-1 text-label-xs font-mono text-ink-secondary">
                 <div>Type: <span className="text-ink">{event.type || 'Event'}</span></div>
-                <div>Status: <span className="text-ink">{event.status || 'Active'}</span></div>
+                <div>
+                  Status:{' '}
+                  <span className="text-ink">
+                    {eventState.isOpenForRegistration ? event.status || 'Open' : eventState.badgeLabel}
+                  </span>
+                </div>
                 {registration?.team && (
                   <div>
                     Team:{' '}
-                    <Link to="/teams" className="text-ink-brand font-bold hover:underline">
+                    <Link
+                      to={`/teams?teamId=${encodeURIComponent(registration.team.id)}`}
+                      className="text-ink-brand font-bold hover:underline"
+                    >
                       {registration.team.name}
                     </Link>
                   </div>
+                )}
+                {isTeamEvent && undersizedTeamCount > 0 && eligibleTeams.length === 0 && (
+                  <p className="font-sans text-label-xs text-ink-muted pt-1">
+                    Note: Existing teams need at least {minTeam} members to be attached here.
+                  </p>
                 )}
               </div>
             </div>
@@ -305,7 +340,7 @@ export const EventDetailPage: React.FC = () => {
         onSelectedTeamChange={setAttachTeamId}
         onTeamNameChange={setTeamName}
         onDetachTeam={handleDetachTeam}
-        onClose={() => setTeamModalOpen(false)}
+        onClose={closeTeamModal}
         onSubmit={handleCreateTeam}
       />
     </div>

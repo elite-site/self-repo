@@ -13,6 +13,7 @@ import {
   useLessonProgressMutation,
   useLessonTranscriptQuery,
   useQuizQuery,
+  useStartQuizMutation,
   useSubmitQuizMutation,
   useNextLessonPrewarm,
 } from '../hooks';
@@ -29,7 +30,7 @@ import {
   LessonNavigator,
 } from '../components';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/shared/ui/Tabs';
-import { Button } from '@/shared/ui/Button';
+import { Button, buttonVariants } from '@/shared/ui/Button';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { SparkMascot } from '@/shared/mascot';
@@ -48,22 +49,33 @@ export const LessonPlayerPage: React.FC = () => {
   const queryClient = useQueryClient();
 
   const {
-    data: lesson,
+    data: rawLesson,
     isLoading,
     isError,
     error,
     refetch,
   } = useLessonQuery(lessonId);
+  const lesson = rawLesson && rawLesson.id === lessonId ? rawLesson : undefined;
   const { data: courseData } = useCourseDetailQuery(
     lesson?.courseSlug || lesson?.courseId || '',
   );
+  const supportsTranscriptFetch = lesson?.type === 'YOUTUBE' || lesson?.type === 'VIDEO';
   const { data: transcriptData, isLoading: isTranscriptLoading } =
-    useLessonTranscriptQuery(lesson?.type === 'YOUTUBE' ? lessonId : '');
+    useLessonTranscriptQuery(supportsTranscriptFetch ? lessonId : '');
   const progressMutation = useLessonProgressMutation(
     lesson?.courseSlug || lesson?.courseId,
   );
   const { data: quizData } = useQuizQuery(lesson?.quizId || '');
+  const startQuizMutation = useStartQuizMutation();
   const submitQuizMutation = useSubmitQuizMutation(lesson?.quizId || undefined);
+
+  const [quizAttempt, setQuizAttempt] = useState<{
+    quizId: string;
+    attemptId: string;
+    startedAt: string;
+  } | null>(null);
+  const [quizStartError, setQuizStartError] = useState<string | null>(null);
+  const startedQuizForRef = useRef<string | null>(null);
 
   const [currentTime, setCurrentTime] = useState(0);
   const [playbackState, setPlaybackState] = useState<{
@@ -73,6 +85,7 @@ export const LessonPlayerPage: React.FC = () => {
   }>({ currentTime: 0, durationSec: 0, isEnded: false });
   const [isTheater, setIsTheater] = useState(false);
   const [activeTab, setActiveTab] = useState('transcript');
+  const userPickedTabForLessonRef = useRef<string | null>(null);
   const playerRef = useRef<YouTubePlayerHandle | null>(null);
 
   const allLessons = courseData?.course?.lessons ?? [];
@@ -147,19 +160,63 @@ export const LessonPlayerPage: React.FC = () => {
     }
   }, [lesson, nextLessonSummary?.type, queryClient]);
 
-  // Adjust active tab if current lesson is not a video or transcript is unavailable
+  // Reset activeTab cleanly when lesson.id changes
   useEffect(() => {
-    if (lesson && lesson.type !== 'YOUTUBE' && activeTab === 'transcript') {
-      setActiveTab('syllabus');
-    } else if (
+    if (!lesson) return;
+    userPickedTabForLessonRef.current = null;
+    setActiveTab(lesson.type === 'YOUTUBE' ? 'transcript' : 'syllabus');
+  }, [lesson?.id, lesson?.type]);
+
+  const hasVideoTranscript =
+    lesson?.type === 'VIDEO' &&
+    Boolean(transcriptData?.available && (transcriptData.segments?.length ?? 0) > 0);
+  const showTranscriptTab = lesson?.type === 'YOUTUBE' || hasVideoTranscript;
+
+  // Adjust active tab if transcript is unavailable on YouTube or becomes available on VIDEO
+  useEffect(() => {
+    if (!lesson) return;
+    if (
+      lesson.type === 'YOUTUBE' &&
       !isTranscriptLoading &&
       transcriptData &&
       !transcriptData.available &&
       activeTab === 'transcript'
     ) {
       setActiveTab('syllabus');
+    } else if (
+      hasVideoTranscript &&
+      userPickedTabForLessonRef.current !== lesson.id &&
+      activeTab !== 'transcript'
+    ) {
+      setActiveTab('transcript');
     }
-  }, [lesson, activeTab, isTranscriptLoading, transcriptData]);
+  }, [lesson, activeTab, isTranscriptLoading, transcriptData, hasVideoTranscript]);
+
+  // Start a server quiz attempt when opening a quiz lesson
+  const startQuizAttempt = useCallback(
+    (quizId: string) => {
+      setQuizStartError(null);
+      startQuizMutation
+        .mutateAsync(quizId)
+        .then((res) => {
+          setQuizAttempt({ quizId, attemptId: res.attemptId, startedAt: res.startedAt });
+        })
+        .catch((err) => {
+          setQuizStartError(
+            err instanceof Error ? err.message : 'Unable to start quiz attempt.',
+          );
+        });
+    },
+    [startQuizMutation],
+  );
+
+  useEffect(() => {
+    if (lesson?.type !== 'QUIZ' || !quizData) return;
+    if (startedQuizForRef.current === quizData.id) return;
+    if (quizData.attemptsUsed >= quizData.maxAttempts) return;
+    startedQuizForRef.current = quizData.id;
+    startQuizAttempt(quizData.id);
+  }, [lesson?.type, quizData, startQuizAttempt]);
 
   const handleProgress = useCallback(
     (
@@ -214,7 +271,7 @@ export const LessonPlayerPage: React.FC = () => {
     [],
   );
 
-  if (isLoading && !lesson) {
+  if ((isLoading || (Boolean(lessonId) && !lesson)) && !isError) {
     return (
       <div
         className="grid grid-cols-1 gap-6 p-4 lg:grid-cols-12 lg:p-8"
@@ -248,18 +305,21 @@ export const LessonPlayerPage: React.FC = () => {
   const renderTabs = (tabClassName?: string) => (
     <Tabs
       value={activeTab}
-      onValueChange={setActiveTab}
-      defaultValue={lesson.type === 'YOUTUBE' ? 'transcript' : 'syllabus'}
+      onValueChange={(val) => {
+        userPickedTabForLessonRef.current = lesson.id;
+        setActiveTab(val);
+      }}
+      defaultValue={showTranscriptTab ? 'transcript' : 'syllabus'}
     >
       <TabsList label="Lesson content tabs" variant="line" className="mb-3">
-        {lesson.type === 'YOUTUBE' && (
+        {showTranscriptTab && (
           <TabsTrigger value="transcript">Transcript</TabsTrigger>
         )}
         <TabsTrigger value="syllabus">Syllabus</TabsTrigger>
         <TabsTrigger value="notes">Notes</TabsTrigger>
       </TabsList>
 
-      {lesson.type === 'YOUTUBE' && (
+      {showTranscriptTab && (
         <TabsContent value="transcript">
           <TranscriptViewer
             segments={transcriptData?.segments || []}
@@ -311,6 +371,7 @@ export const LessonPlayerPage: React.FC = () => {
     <div className="overflow-hidden rounded-xl bg-surface">
       {lesson.type === 'VIDEO' && (
         <VideoLessonPlayer
+          key={lesson.id}
           lessonId={lesson.id}
           initialSeconds={lesson.progress.secondsWatched}
           initialCompleted={lesson.progress.completed}
@@ -327,6 +388,7 @@ export const LessonPlayerPage: React.FC = () => {
       )}
       {lesson.type === 'YOUTUBE' && lesson.youtubeVideoId && (
         <YouTubePlayer
+          key={lesson.id}
           videoId={lesson.youtubeVideoId}
           lessonId={lesson.id}
           initialSeconds={lesson.progress.secondsWatched}
@@ -355,12 +417,26 @@ export const LessonPlayerPage: React.FC = () => {
       )}
       {lesson.type === 'NOTES' && <NotesView notes={lesson.notes} />}
       {lesson.type === 'QUIZ' && quizData && (
-        <QuizView
-          quiz={quizData}
-          onSubmit={(answers) =>
-            submitQuizMutation.mutateAsync({ attemptId: 'attempt-quiz', answers })
-          }
-        />
+        quizStartError ? (
+          <ErrorState
+            title="Could not start quiz"
+            message={quizStartError}
+            onRetry={() => startQuizAttempt(quizData.id)}
+          />
+        ) : (
+          <QuizView
+            key={quizData.id}
+            quiz={quizData}
+            startedAt={quizAttempt?.quizId === quizData.id ? quizAttempt.startedAt : undefined}
+            onSubmit={(answers) =>
+              submitQuizMutation.mutateAsync({
+                attemptId:
+                  quizAttempt?.quizId === quizData.id ? quizAttempt.attemptId : `attempt-${quizData.id}`,
+                answers,
+              })
+            }
+          />
+        )
       )}
       {lesson.type === 'LINK' && lesson.url && (() => {
         const safeLessonHref = safeUrl(lesson.url, { allowMailto: false });
@@ -371,10 +447,13 @@ export const LessonPlayerPage: React.FC = () => {
                 <p className="mb-4 text-body-sm text-ink-secondary">
                   This lesson references an external resource.
                 </p>
-                <a href={safeLessonHref} target="_blank" rel="noopener noreferrer">
-                  <Button variant="primary" className="gap-2">
-                    <span>Open External Resource</span>
-                  </Button>
+                <a
+                  href={safeLessonHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonVariants({ variant: 'primary', className: 'gap-2' })}
+                >
+                  <span>Open External Resource</span>
                 </a>
               </>
             ) : (

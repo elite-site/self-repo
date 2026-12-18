@@ -64,6 +64,7 @@ export const VideoPage: React.FC = () => {
     handleDelete,
     handleCancelUpload,
     handleFileSelect,
+    handleFileDrop,
   } = useVideoUpload();
 
   if (loading) {
@@ -231,6 +232,7 @@ export const VideoPage: React.FC = () => {
                 fileInputRef={fileInputRef}
                 onCancelUpload={handleCancelUpload}
                 onSelectClick={() => fileInputRef.current?.click()}
+                onFileDrop={(file) => void handleFileDrop(file)}
               />
             )}
           </BentoCard>

@@ -73,7 +73,7 @@ describe('Resources Feature — Frontend Unit Tests', () => {
     expect(getAllowedSemesters({ year: 4 })).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   });
 
-  it('SemesterTabs includes Semester 7 and Semester 8 with YEAR 4 subtext following Semester 6', () => {
+  it('SemesterTabs renders strictly allowed semesters matching access policy and supports ArrowLeft/ArrowRight navigation', () => {
     const onSelect = vi.fn();
     render(
       <SemesterTabs
@@ -83,30 +83,25 @@ describe('Resources Feature — Frontend Unit Tests', () => {
       />
     );
 
-    // Should see Sem 1 through 6
+    // Should see Sem 1 through 6 and NOT future semesters 7 & 8
     expect(screen.getByText('Semester 1')).toBeInTheDocument();
     expect(screen.getByText('Semester 6')).toBeInTheDocument();
+    expect(screen.queryByText('Semester 7')).not.toBeInTheDocument();
+    expect(screen.queryByText('Semester 8')).not.toBeInTheDocument();
 
-    // Should include Semester 7 and Semester 8 pills with YEAR 4 subtext
-    expect(screen.getByText('Semester 7')).toBeInTheDocument();
-    expect(screen.getByText('Semester 8')).toBeInTheDocument();
-    const year4Badges = screen.getAllByText('YEAR 4');
-    expect(year4Badges).toHaveLength(2);
+    const sem5Tab = screen.getByRole('tab', { name: /semester 5/i });
+    fireEvent.keyDown(sem5Tab, { key: 'ArrowRight' });
+    expect(onSelect).toHaveBeenCalledWith(6);
 
-    // Clicking Semester 7 triggers the onSelectSemester callback
-    fireEvent.click(screen.getByText('Semester 7'));
-    expect(onSelect).toHaveBeenCalledWith(7);
-
-    // Clicking Semester 8 triggers the onSelectSemester callback
-    fireEvent.click(screen.getByText('Semester 8'));
-    expect(onSelect).toHaveBeenCalledWith(8);
+    fireEvent.keyDown(sem5Tab, { key: 'ArrowLeft' });
+    expect(onSelect).toHaveBeenCalledWith(4);
   });
 
-  it('SemesterTabs renders active and inactive states correctly for Semester 7 and 8', () => {
+  it('SemesterTabs renders active and inactive states correctly when Semester 7 and 8 are allowed (Year 4)', () => {
     const onSelect = vi.fn();
     const { rerender } = render(
       <SemesterTabs
-        allowedSemesters={[1, 2, 3, 4, 5, 6]}
+        allowedSemesters={[1, 2, 3, 4, 5, 6, 7, 8]}
         selectedSemester={7}
         onSelectSemester={onSelect}
       />
@@ -119,10 +114,11 @@ describe('Resources Feature — Frontend Unit Tests', () => {
     const sem8Button = screen.getByRole('tab', { name: /semester 8/i });
     expect(sem8Button).toHaveAttribute('aria-selected', 'false');
     expect(sem8Button.className).toContain('bg-surface');
+    expect(screen.getAllByText('YEAR 4')).toHaveLength(2);
 
     rerender(
       <SemesterTabs
-        allowedSemesters={[1, 2, 3, 4, 5, 6]}
+        allowedSemesters={[1, 2, 3, 4, 5, 6, 7, 8]}
         selectedSemester={8}
         onSelectSemester={onSelect}
       />
@@ -159,6 +155,38 @@ describe('Resources Feature — Frontend Unit Tests', () => {
       '_blank',
       'noopener,noreferrer'
     );
+  });
+
+  it('ResourceItem blocks javascript:, mailto:, and relative URLs via strict safeUrl options', () => {
+    window.open = vi.fn();
+    const unsafeCases = [
+      'javascript:alert(1)',
+      'mailto:admin@example.com',
+      '/relative/bypass',
+      '//evil.example/file.pdf',
+    ];
+
+    for (const badUrl of unsafeCases) {
+      const { unmount } = render(
+        <ResourceItem
+          resource={{
+            ...mockResource,
+            driveLink: badUrl,
+            previewUrl: badUrl,
+            downloadUrl: badUrl,
+          }}
+        />
+      );
+
+      const previewBtn = screen.getByRole('button', { name: /preview/i });
+      const downloadBtn = screen.getByRole('button', { name: /download/i });
+      expect(previewBtn).toBeDisabled();
+      expect(downloadBtn).toBeDisabled();
+      fireEvent.click(previewBtn);
+      fireEvent.click(downloadBtn);
+      expect(window.open).not.toHaveBeenCalled();
+      unmount();
+    }
   });
 
   it('ResourcesPage renders grouped subject cards and handles empty states', async () => {

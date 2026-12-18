@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ProgressService } from '../src/modules/learning-progress/progress.service';
 import { ProgressRepository } from '../src/modules/learning-progress/progress.repository';
-import { LessonType, EnrollmentStatus } from '@prisma/client';
+import { LessonType, EnrollmentStatus, CourseStatus, EnrolmentType } from '@prisma/client';
 
 describe('D1 Optimization: Lesson Progress Write Amplification & Query Counts', () => {
   let mockRepo: Partial<Record<keyof ProgressRepository, any>>;
@@ -30,11 +30,16 @@ describe('D1 Optimization: Lesson Progress Write Amplification & Query Counts', 
     const lessonId = 'lesson_1';
     const courseId = 'course_1';
 
-    mockRepo.findLessonMetadata.mockResolvedValue({
+    mockRepo.findLessonWithCourse.mockResolvedValue({
       id: lessonId,
       type: LessonType.YOUTUBE,
       durationSec: 1000,
       courseId,
+      course: {
+        id: courseId,
+        status: CourseStatus.PUBLISHED,
+        enrolment: EnrolmentType.OPEN,
+      },
     });
 
     mockRepo.findLessonProgress.mockResolvedValue({
@@ -70,16 +75,12 @@ describe('D1 Optimization: Lesson Progress Write Amplification & Query Counts', 
     // Reset counts on spies
     mockRepo.countCourseLessons.mockClear();
     mockRepo.countCompletedLessons.mockClear();
-    mockRepo.findLessonMetadata.mockClear();
 
     // Second heartbeat 30 seconds later (incomplete, secondsWatched: 160/1000)
     const res = await service.updateProgress(lessonId, studentId, { secondsWatched: 160, maxPositionSec: 160 });
 
     expect(res.completed).toBe(false);
     expect(res.courseProgressPercent).toBe(20);
-
-    // Assert: metadata was served from cache
-    expect(mockRepo.findLessonMetadata).not.toHaveBeenCalled();
 
     // Assert: normal heartbeat makes NO count queries!
     expect(mockRepo.countCourseLessons).not.toHaveBeenCalled();
@@ -94,11 +95,16 @@ describe('D1 Optimization: Lesson Progress Write Amplification & Query Counts', 
     const lessonId = 'lesson_2';
     const courseId = 'course_2';
 
-    mockRepo.findLessonMetadata.mockResolvedValue({
+    mockRepo.findLessonWithCourse.mockResolvedValue({
       id: lessonId,
       type: LessonType.YOUTUBE,
       durationSec: 100,
       courseId,
+      course: {
+        id: courseId,
+        status: CourseStatus.PUBLISHED,
+        enrolment: EnrolmentType.OPEN,
+      },
     });
 
     // Incomplete previously

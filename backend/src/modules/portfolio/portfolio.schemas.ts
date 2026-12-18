@@ -5,7 +5,18 @@ export const SAFE_LINK_RE = /^https?:\/\/[^\s<>"'`\\]+$/i;
 export function assertSafeLink(field: string, value: unknown): string {
   const raw = typeof value === 'string' ? value.trim() : '';
   if (!raw) return '';
-  if (!SAFE_LINK_RE.test(raw)) {
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001F\u007F]/.test(raw) || !SAFE_LINK_RE.test(raw)) {
+    throw new AppError('VALIDATION_ERROR', `${field} must be an absolute http:// or https:// link.`, 400, 'portfolio.schema:assertSafeLink');
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new AppError('VALIDATION_ERROR', `${field} must be an absolute http:// or https:// link.`, 400, 'portfolio.schema:assertSafeLink');
+  }
+  const protocol = parsed.protocol.toLowerCase();
+  if (protocol !== 'http:' && protocol !== 'https:') {
     throw new AppError('VALIDATION_ERROR', `${field} must be an absolute http:// or https:// link.`, 400, 'portfolio.schema:assertSafeLink');
   }
   return raw;
@@ -87,6 +98,7 @@ export function validateCreateAchievementInput(body: any) {
   if (!title || !title.trim()) {
     throw new AppError('INVALID_INPUT', 'Title is required', 400, 'portfolio.schema:validateCreateAchievementInput');
   }
+  const validatedProofUrl = proofUrl ? assertSafeLink('proofUrl', String(proofUrl)) : null;
   return {
     title: title.trim(),
     description: description ? description.trim() : null,
@@ -94,7 +106,7 @@ export function validateCreateAchievementInput(body: any) {
     organization: organization || organizationName || null,
     categoryId: categoryId || null,
     proofDriveId: proofDriveId || null,
-    proofUrl: proofUrl ? String(proofUrl).trim() : null,
+    proofUrl: validatedProofUrl || null,
   };
 }
 

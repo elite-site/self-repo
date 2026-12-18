@@ -1,12 +1,14 @@
 import { Request } from 'express';
 import path from 'path';
+import { PassThrough, Readable } from 'stream';
 import * as repo from '../students.repository';
 import { env } from '../../../config/env';
 import { INTERNAL_EVENT_ID } from '../../../config/constants';
 import { driveService } from '../../media';
 import { ActivityService } from '../../admin/services/activity.service';
 import { getMaxVideoSizeMb } from '../../../services/limits.service';
-import { AppError } from '../../../utils/appError';
+import { ValidationService } from '../../../services/validation.service';
+import { AppError, ValidationError } from '../../../utils/appError';
 import { deleteStoredFile, recordStudentVideoSubmission } from './videoRecord.service';
 import { invalidateAllVideoCaches } from './videoStream.service';
 import {
@@ -195,6 +197,66 @@ export async function completeVideoUpload(studentId: string, driveFileId: string
   };
 }
 
+async function bufferLeadingStreamBytes(
+  stream: Readable,
+  maxBytes: number = 4100,
+): Promise<{ head: Buffer; replay: Readable; ended: boolean }> {
+  const chunks: Buffer[] = [];
+  let totalBytes = 0;
+  let ended = false;
+
+  await new Promise<void>((resolve, reject) => {
+    const cleanup = () => {
+      stream.off('data', onData);
+      stream.off('end', onEnd);
+      stream.off('error', onError);
+    };
+
+    const onData = (chunk: Buffer | string) => {
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      chunks.push(buf);
+      totalBytes += buf.length;
+      if (totalBytes >= maxBytes) {
+        stream.pause();
+        cleanup();
+        resolve();
+      }
+    };
+
+    const onEnd = () => {
+      ended = true;
+      cleanup();
+      resolve();
+    };
+
+    const onError = (err: Error) => {
+      cleanup();
+      reject(err);
+    };
+
+    stream.on('data', onData);
+    stream.on('end', onEnd);
+    stream.on('error', onError);
+  });
+
+  const buffered = Buffer.concat(chunks);
+  const head = buffered.subarray(0, maxBytes);
+
+  if (ended) {
+    return { head, replay: Readable.from([buffered]), ended: true };
+  }
+
+  const replay = new PassThrough();
+  if (buffered.length > 0) {
+    replay.write(buffered);
+  }
+  stream.on('error', (err) => {
+    if (!replay.destroyed) replay.destroy(err);
+  });
+  stream.pipe(replay);
+  return { head, replay, ended: false };
+}
+
 export async function streamVideoUpload(studentId: string, req: Request) {
   const student = await repo.findStudentForSession(studentId);
 
@@ -214,6 +276,16 @@ export async function streamVideoUpload(studentId: string, req: Request) {
   }
 
   const { contentLength, rawMime, origFilename } = parsedHeaders;
+
+  const { head, replay, ended } = await bufferLeadingStreamBytes(req, 4100);
+  const magicCheck = await ValidationService.validateVideoBuffer(head, origFilename, contentLength);
+  if (!magicCheck.valid) {
+    if (!ended) {
+      replay.destroy();
+      req.resume();
+    }
+    throw new ValidationError(magicCheck.error || 'Unsupported video file format.');
+  }
 
   const { folderId, relativePath } = await driveService.resolveStudentFolder({
     eventName: EVENT_NAME,
@@ -240,7 +312,7 @@ export async function streamVideoUpload(studentId: string, req: Request) {
     sessionUrl,
     rawMime,
     contentLength,
-    req,
+    replay,
     { relativePath, fileName: videoFileName },
   );
 

@@ -3,21 +3,21 @@
 The codebase is judged by how easy it is to read, change and delete. The rules
 below are the project-specific form of the principles in
 [style-and-principles.md](../style-and-principles.md). They are enforced by
-review and by the ESLint/dependency-cruiser configs in the frontends.
+review and by the ESLint and `.dependency-cruiser.cjs` rules.
 
 ## Backend
 
-```
+```text
 route → controller → service → repository → database
 ```
 
 | Layer | May do | Must not |
 |---|---|---|
-| `*.routes.ts` | Map paths to controllers, attach middleware | Contain logic |
+| `*.routes.ts` | Map paths to controllers, attach middleware (`requireStudentAuth`, `requireAdminAuth`, `requireFullAdmin`, `requireSuperAdmin`) | Contain logic |
 | `*.controller.ts` | Parse request, call one service method, shape response | Touch Prisma or own business rules |
 | `*.service.ts` | Rules, orchestration, transactions, cross-module calls | Import `express`, read `req`/`res` |
 | `*.repository.ts` | All Prisma queries for the module | Contain business rules |
-| `*.schemas.ts` | Validate input at the boundary | Import services |
+| `*.schemas.ts` | Validate input at the boundary (e.g. `assertSafeLink`, `isAllowedRedirectUrl`) | Import services |
 | `index.ts` | Define the module's public surface | Re-export everything by default |
 
 Other modules import only from `modules/<name>/index.ts`; deep imports such as
@@ -27,16 +27,24 @@ A circular import is a defect: extract the shared piece into a third module or
 
 `server.ts` composes the app. It holds middleware order, route mounting and
 startup only. Prisma appears only in repositories and the single client in
-`infrastructure/prisma.ts`. Configuration comes only from `config/env.ts`,
-validated at startup; no other file reads `process.env` for application config.
+`infrastructure/prisma.ts` (which hooks `infrastructure/prismaMutationHook.ts`
+for automatic `TtlCache` invalidation). External integrations live behind
+adapters (`modules/email/email.adapter.ts` for Brevo/Resend,
+`modules/media/drive/` for Google Drive, `infrastructure/r2.ts` for Cloudflare
+R2, `infrastructure/codechef.client.ts` for CodeChef). Shared magic-byte upload
+validation lives in `services/validation.service.ts`, and safe media streaming
+lives in `modules/public/mediaStream.helper.ts`. Configuration comes only from
+`config/env.ts`, validated at startup; no other file reads `process.env` for
+application config.
 
-Known exception: `server.ts` and `infrastructure/health.ts` still import media
-helpers by path. Routing them through `media/index.ts` would create a cycle, so
-the direct import is kept deliberately (`ARCH-5`). Portfolio files are frozen.
+Known exception: `server.ts`, `worker.ts`, and `infrastructure/health.ts` import
+`media/drive` by path. Routing them through `media/index.ts` would create a
+cycle, so the direct import is kept deliberately (`ARCH-5`). Portfolio files
+remain generally frozen against unrelated refactoring.
 
 ## Frontend
 
-```
+```text
 page → component → hook → API client → shared primitives / tokens
 ```
 
@@ -52,6 +60,8 @@ page → component → hook → API client → shared primitives / tokens
   by moving the helper to `shared/api` and having the feature delegate to it.
 - Colours, spacing, radii and typography come from `shared/tokens.*`. No raw
   palette classes or hex values in components.
+- Untrusted URLs are sanitized through `shared/utils/safeUrl.ts` in both
+  frontends, and PDF previews use sandboxed `<iframe>` attributes.
 
 ## Cohesion over line count
 
@@ -66,20 +76,19 @@ Prefer many small pure functions, early returns and short functions whose names
 say what they do. `utils.ts`, `helpers.ts` and `common.ts` are not dumping
 grounds; group helpers by subject.
 
-## What the cleanup changed and why
+## What the architecture cleanups established
 
-- Frontend: seven components/pages were moved off direct API calls onto React
-  Query hooks; six `shared → feature` imports were inverted; a 13-file web
-  import cycle was broken by moving route-prefetch loaders into an App-owned
-  registry; eleven one-line admin `api.ts` barrels were replaced with direct
-  imports of their `api/index` public path.
-- Backend: public controllers now call `public.service` instead of repositories;
-  GitHub Prisma access moved into `github.repository.ts`; `process.env` reads
-  were centralised in `config/env.ts`; auth middlewares throw typed errors
-  handled centrally; the internal CodeChef tick was protected.
-- Dead code was removed only after repo-wide proof, including dynamic, string,
-  route, query-key and barrel usage. Items that could be external contracts or
-  operational tools were kept and listed for human review.
+- Frontend: components/pages use React Query hooks rather than direct API
+  calls; `shared → feature` imports were inverted; route-prefetch loaders live
+  in `router/routePrefetch.ts`; one-line admin `api.ts` barrels were replaced
+  with direct imports of `api/index`.
+- Backend: public controllers delegate to `public.service`; GitHub Prisma access
+  lives in `github.repository.ts`; `process.env` reads are centralised in
+  `config/env.ts`; auth and RBAC middlewares (`requireFullAdmin`,
+  `requireSuperAdmin`) throw typed errors handled centrally; internal sync/eviction
+  ticks require `INTERNAL_SYNC_SECRET`.
+- Dead code is removed only after repo-wide proof, including dynamic, string,
+  route, query-key and barrel usage.
 
 When a rule cannot be followed without changing behaviour or creating a cycle,
 stop and document the exception rather than forcing the change.

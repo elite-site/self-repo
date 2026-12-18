@@ -8,107 +8,105 @@ Two React clients share a token system and folder conventions but ship as separa
 | Stack | React 18, Vite 6, React Router 7, TanStack Query 5, strict TypeScript, Tailwind 3 | same |
 | Entry | `src/main.tsx` → `src/App.tsx` | `src/main.tsx` → `src/App.tsx` |
 | Alias | `@/*` → `src/*` | `@/*` → `src/*` |
-| Session | student token (Bearer) | httpOnly cookie (`withCredentials`) |
+| Session | student token (Bearer + `pc_student_session` cookie) | httpOnly cookie (`withCredentials`) |
 | Base URL | `VITE_API_BASE_URL`, normalized to end in `/api` in `shared/api/client.ts` | relative `/admin/api/...` paths via `shared/api/client.ts` |
-| Tests | Vitest + jsdom, plus one local Playwright smoke | Vitest + jsdom |
+| Tests | Vitest + jsdom, plus local Playwright smoke | Vitest + jsdom |
 
 ## Folder conventions
 
-```
+```text
 web/src/
   features/<name>/    pages, components, hooks, api/, utils/, tests/ for one domain
-  shared/             api client, ui primitives, layout, hooks, lib, utils, types
-  context/            ThemeContext, SessionContext (web only)
+  shared/             api client, ui primitives, layout, motion, mascot, hooks, lib, utils, types
+  context/            ThemeContext, SessionContext
   pages/public/       public home page (outside features)
   router/             routePrefetch.ts
   test/setup.ts
 admin-client/src/
   features/<name>/    pages, components, hooks, api/ for one domain
-  shared/             api client, ui, layout, lib, types, test/setup.ts
-  context/            ThemeContext; AuthProvider lives in App.tsx
+  shared/             api client, ui, layout, lib, mascot, utils, types
+  context/            ThemeContext, AuthContext
+  router/             routePrefetch.ts
+  test/setup.ts
 ```
 
-Pages compose feature components and hooks; hooks own server state and logic; components render markup. A component does not call the HTTP client or fetch in `useEffect`. Anything used by two features belongs in `shared/`; `shared/` never imports from a feature. Feature APIs import the shared client. The Phase 2 cleanup inverted six `shared/`→feature imports and broke a web import cycle; the Phase 4 cleanup removed one-line `api.ts` barrels that only re-exported `api/index`, so import the concrete `api/index` path.
+- **Web features (17):** `auth`, `codechef`, `dashboard`, `directory`, `events`, `github`, `learning`, `notifications`, `onboarding`, `portfolio`, `profile`, `public-profile`, `resources`, `resume`, `teams`, `video`, `voting`.
+- **Admin features (16):** `activity-log`, `analytics`, `announcements`, `codechef`, `email-automation`, `events`, `github`, `learning`, `moderation`, `registrations`, `resources`, `resumes`, `roles`, `settings`, `storage`, `students`.
+
+Pages compose feature components and hooks; hooks own server state and logic; components render markup. A component does not call the HTTP client or fetch in `useEffect`. Anything used by two features belongs in `shared/`; `shared/` never imports from a feature. Feature APIs import the shared client directly from `api/index`.
 
 ## Routing and guards
 
 ### `web/src/App.tsx`
 
-All pages are `React.lazy` with a `SkeletonPage` fallback inside one `ErrorBoundary`. BrowserRouter wraps `ToastProvider` → `ConfirmProvider` → `SessionProvider` → `AuthWrapper`.
+All pages are `React.lazy` with a `SkeletonPage` fallback inside `ErrorBoundary`. `BrowserRouter` wraps `ToastProvider` → `ConfirmProvider` → `SessionProvider` → `AuthWrapper`.
 
-- Public, `PublicThemeProvider`: `/`, `/login`, `/students`, `/students/:rollNo`, `/students/:rollNo/resume`.
-- Hybrid (public when signed out, student app when signed in): `/events`, `/events/:id`. The enclosing route picks `StudentThemeProvider` + `AppLayout` for a session and `PublicThemeProvider` + `<Outlet />` otherwise. Public pages render immediately when no token exists.
-- Protected (`protectedShell()` → `StudentThemeProvider` + `AppLayout`): `/dashboard`, `/resources`, `/profile`, `/profile/edit`, `/portfolio/*`, `/github`, `/intro-video` (with `/video` redirect), `/resume`, `/registrations`, `/teams`, `/voting`, `/voting/:campaignId`, `/notifications`, `/announcements/:id`, `/settings`, and `/learning`, `/learning/courses`, `/learning/courses/:slugOrId`, `/learning/lessons/:id`, `/learning/my-learning`.
+- Public (`PublicLayout`): `/`, `/login`, `/students`, `/students/:rollNo`, `/students/:rollNo/resume`.
+- Hybrid (public when signed out, `PortalShell` with `StudentThemeProvider` + `AppLayout` + `MascotCompanion` when signed in): `/events`, `/events/:id`. Public pages render immediately when no token exists.
+- Protected (`protectedShell()` → `PortalShell`): `/dashboard`, `/onboarding`, `/resources`, `/profile`, `/profile/edit`, `/portfolio/*`, `/github`, `/codechef`, `/intro-video` (with `/video` redirect), `/resume`, `/registrations`, `/teams`, `/voting`, `/voting/:campaignId`, `/notifications`, `/announcements/:id`, `/settings`, and `/learning`, `/learning/courses`, `/learning/courses/:slugOrId`, `/learning/lessons/:id`, `/learning/my-learning`.
 - Gate behavior: while `authChecking`, protected routes show the loading fallback; a session error without a session shows a retry screen; no session redirects to `/`. Unknown paths inside the protected group redirect to `/dashboard`.
-- Feature gates (default on): `VITE_FEATURE_CODECHEF !== 'false'` registers `/codechef`; `VITE_FEATURE_LEARNINGHUB !== 'false'` registers the `/learning/*` routes. The nav items apply the same flags (`shared/layout/NavItem.tsx`).
-- `shared/utils/prefetch.ts` registers hover/intent prefetch loaders for common routes via `router/routePrefetch.ts`.
+- Feature gates (default on): `VITE_FEATURE_CODECHEF !== 'false'` registers `/codechef`; `VITE_FEATURE_LEARNINGHUB !== 'false'` registers `/learning/*`. Nav items apply the same flags (`shared/layout/NavItem.tsx`).
+- `shared/utils/prefetch.ts` and `router/routePrefetch.ts` prefetch the app shell and active route chunk in parallel with `/student/me` when a stored token exists.
 
 ### `admin-client/src/App.tsx`
 
 `createBrowserRouter` with all pages `React.lazy`, a `RootRouterError` `errorElement`, and a top-level `ErrorBoundary`.
 
-- `/` and any unknown path redirect to `/admin`; `/submissions` and `/moderation` redirect to `/admin/moderation`.
-- `/admin` is the single guarded shell: `AuthProvider` + `ProtectedLayout`, with a nested `ErrorBoundary` around `<Outlet />`.
-- `AuthProvider` calls `authApi.getMe()` (`/admin/me`) on mount. `authChecking` shows `BrandedLoading`; 401/403 means signed out (login page), other failures show a retry screen; `retryAuthCheck` re-runs the check.
-- Routes inside the shell: `dashboard`, `submissions` (redirect), `students`, `students/:studentId`, `github`, `codechef`, `activity` (legacy redirect to `audit-logs`), `moderation`, `learning`, `learning/courses/:id`, `learning/courses/:id/edit`, `learning/courses/:id/enrollments`, `learning/courses/:id/reports`, `learning/reports/:id`, `events`, `event-registrations`, `voting`, `voting-results`, `communications`, `email-automation`, `email-history`, `analytics`, `exports`, `storage`, `resources`, `roles`, `audit-logs`, `settings`, and a catch-all redirect to `/admin/dashboard`. `adminRoutes` is exported so the navigation contract can be tested without mounting the app.
+- `/` and any unknown top-level path redirect to `/admin`; `/submissions` and `/moderation` redirect to `/admin/moderation`.
+- `/admin` is the single guarded shell: `AuthProvider` (`context/AuthContext.tsx`) + `ProtectedLayout`, with `TeacherRouteGuard` and a nested `ErrorBoundary` around `<Outlet />`.
+- `AuthProvider` calls `authApi.getMe()` (`/admin/me`) on mount. `authChecking` shows `BrandedLoading`; 401/403 means signed out (`LoginPage`), other failures show a retry screen; `retryAuthCheck` re-runs the check.
+- Routes inside the shell: `dashboard`, `submissions` (redirect to `moderation`), `students`, `students/:studentId`, `github`, `codechef`, `activity` (legacy redirect to `audit-logs`), `moderation`, `learning`, `learning/courses/:id`, `learning/courses/:id/edit`, `learning/courses/:id/enrollments`, `learning/courses/:id/reports`, `learning/reports/:id`, `events`, `event-registrations`, `teams`, `voting`, `voting-results`, `communications`, `email-automation`, `email-history`, `analytics`, `exports`, `storage`, `resources`, `roles`, `audit-logs`, `resume-jobs`, `settings`, and a catch-all redirect to `/admin/dashboard`. `adminRoutes` is exported so route contracts can be tested without mounting the whole app.
+- **Role-scoped `TEACHER` shell (`shared/lib/roles.ts`):** `TeacherRouteGuard` restricts `TEACHER` accounts to `/admin/moderation`, `/admin/submissions`, and `/admin/students` (redirecting other paths to `/admin/moderation`). `Sidebar.tsx` (`filterNavGroupsForRole`) and `AdminBottomTabBar.tsx` (`filterPrimaryMobileTabsForRole`) hide disallowed tabs and show the "Teacher reviewer" role indicator; `AdminHeader` and `AdminSparkCompanion` also adapt for `TEACHER` sessions.
 - `VITE_FEATURE_CODECHEF !== 'false'` hides the CodeChef sidebar item; the route itself is registered unconditionally.
-- `Sidebar`/`AdminHeader` are in `shared/layout`; the mobile sidebar is an overlay with a scrim.
 
-## Data flow
+## Data flow and QueryClient defaults
 
 `page → feature hook → feature API → shared HTTP client → backend`.
 
-Example: `features/resources/pages/...` → `useResources()` (`useQuery`) → `features/resources/api/index.ts` → `shared/api/client.ts` → `GET /student/resources`. Admin equivalents call `/admin/api/...` through `shared/api/client.ts`.
+Both shared clients normalize failures into `ApiError` with `code`, `status`, `details?`, `requestId?`. Cross-cutting keys (`SESSION_QUERY_KEY`, `PUBLIC_VIDEOS_QUERY_KEY`, `UNREAD_COUNT_QUERY_KEY`, `ONBOARDING_QUERY_KEY`) live in `web/src/shared/lib/queryClient.ts`; `ADMIN_SESSION_QUERY_KEY` lives in `admin-client/src/shared/lib/queryClient.ts`. Feature keys are exported next to their hooks.
 
-Both shared clients normalize every failure into one `ApiError` with `code`, `status`, `details?`, `requestId?` (field details map to inline errors; other errors use a toast). Retry policy is set once in each `QueryClient`, not per component. Mutations disable the button while pending and report success/failure through the shared toast.
-
-Query keys are contracts shared by fetch, invalidation and logout. Cross-cutting keys (`SESSION_QUERY_KEY`, `PUBLIC_VIDEOS_QUERY_KEY`) live in `shared/lib/queryClient.ts`; feature keys are exported next to their hooks (`CODECHEF_QUERY_KEY`, `STUDENT_INDEX_QUERY_KEY`, `STUDENTS_QUERY_KEY`, `MODERATION_QUEUE_QUERY_KEY`, ...). There is no single generated key factory; when adding a key, export it from the owning hook and reuse that constant everywhere.
-
-### QueryClient defaults
-
-| Setting | `web` | `admin-client` |
+| Setting | `web` (`web/src/shared/lib/queryClient.ts`) | `admin-client` (`admin-client/src/shared/lib/queryClient.ts`) |
 |---|---|---|
-| `staleTime` | 60 s | 30 s |
-| `gcTime` | 15 min | 5 min |
-| `refetchOnWindowFocus` | off (session query opts in) | off |
-| Query/mutation retries | no retry on 4xx, at most one otherwise; mutations never retry | same |
-| 401 handling | clears `student_token` and persisted cache, fires `elite-session-expired` | fires `admin-session-expired`, redirects to `/admin` unless already there |
-| Persistence | dehydrate to `localStorage` key `elite_query_cache_v1`, max age 24 h, session entries excluded | none |
+| `staleTime` | 60 s | 5 min |
+| `gcTime` | 15 min | 30 min |
+| `refetchOnWindowFocus` | off | off |
+| Query/mutation retries | no retry on 4xx, at most 1 otherwise; mutations never retry | same |
+| 401 handling | clears `student_token` and persisted cache, dispatches `elite-session-expired` | clears persisted cache, dispatches `admin-session-expired` |
+| Persistence | `localStorage` key `elite_query_cache_v1` (24 h max age); **anonymous public-only isolation**: when no `student_token` is stored, dehydration persists only `['public', ...]` queries and hydration drops non-public entries | `localStorage` key `elite_admin_query_cache_v1` (24 h max age, `persist: true`) |
 
 Both clients mount once in `main.tsx` under `QueryClientProvider`.
 
-## Session handling
+## Session handling and playback beacons
 
-**Web.** `context/SessionContext.tsx` owns the single `/student/me` verification under `SESSION_QUERY_KEY` (`retry: false`, `staleTime: Infinity`, window-focus refetch enabled only for this query). Bootstrap happens synchronously in a state initializer: `sessionBootstrap.ts` reads `?token=`, persists it, strips it from the address bar, then checks storage. With no token the app renders public pages without a request; with a token the protected subtree waits. Only explicit 401/403 means signed out; other failures produce a retry screen. Logout clears the token, `removeQueries()` and the persisted cache. The shared client attaches the token as `Bearer` on every request and handles 401 for non-`/me` student calls.
+- **Web (`context/SessionContext.tsx` & `shared/utils/sessionBootstrap.ts`):**
+  - Owns the single `/student/me` query under `SESSION_QUERY_KEY` (`retry: false`, `staleTime: 60_000`, `refetchOnWindowFocus: false`).
+  - `captureTokenFromUrl()` reads `#token=` from the URL hash fragment first (keeping tokens out of server logs and `Referer` headers) with `?token=` fallback, persists `student_token` in `localStorage`, and cleans the URL via `history.replaceState`. Fresh OAuth callback tokens purge non-public queries, `elite:completion:*` keys, and persisted cache before verifying.
+  - With no token, public pages render immediately without a `/student/me` request; only 401/403 means signed out (other failures show a retry screen).
+  - **Cross-tab synchronization:** a `window` `storage` listener on `student_token` logs out and purges private queries when another tab signs out, or purges private caches and refetches `/student/me` when another tab signs in as a different user.
+  - **Keepalive playback beacons (`usePlayback.ts`, `YouTubePlayer.tsx`, `VideoLessonPlayer.tsx`):** on browser `pagehide`/`beforeunload`, active lessons send `fetch(..., { method: 'POST', keepalive: true, credentials: 'include', headers: { Authorization: Bearer ... } })` to release playback leases or flush progress without putting tokens in query strings, deduplicated against React route unmount cleanup.
+- **Admin (`context/AuthContext.tsx`):** holds `user`, `authChecking`, `authError`, `completeLogin`, `logout`, and `retryAuthCheck`; credentials live in an httpOnly cookie (`withCredentials: true`).
 
-**Admin.** `AuthProvider` in `App.tsx` holds `user`, `authChecking`, `authError` and the login/logout/retry callbacks; the credential is the httpOnly cookie, not `localStorage`. The shared client dispatches `admin-session-expired` on 401, except for `/admin/me` and `/admin/login`.
+## Styling, theme parity, security, and accessibility
 
-## Styling and shared primitives
+- **Tokens & pre-paint theme:** `shared/tokens.mjs` is the source of colors, typography, radii, elevation, motion, and layers; `shared/tokens.css` exposes them as CSS custom properties; `shared/tailwind-preset.mjs` exports `eliteTheme`.
+  - `web/index.html` loads the externalized `web/public/init-theme.js` before first paint (`<script src="/init-theme.js" data-api-base="%VITE_API_BASE_URL%">`) to resolve `elite-theme` (`data-theme` + `.dark` class) without a flash of wrong theme and fire a non-blocking `no-cors` `/health` wake-up ping.
+  - `admin-client` shares the same token system and motion primitives (`admin-client/src/shared/lib/motion.ts` mirroring `web/src/shared/lib/motion.ts`) and implements compositor-synchronized theme switching in `admin-client/src/context/ThemeContext.tsx` (`startViewTransition` + `data-theme-transitioning` with reduced-motion fallback and per-admin storage keys).
+- **URL sanitization & iframe sandboxing:**
+  - Both `web/src/shared/utils/safeUrl.ts` and `admin-client/src/shared/utils/safeUrl.ts` reject `javascript:`, `data:`, `vbscript:`, control characters, protocol-relative `//`, and `/\` paths, permitting only `http:`, `https:`, optional `mailto:`, and safe root-relative paths.
+  - PDF iframes in `PublicResumeViewerPage.tsx`, `ModerationPreview.tsx`, and `ModerationItemPreview.tsx` set `referrerPolicy="no-referrer"` and `sandbox="allow-same-origin"` for same-origin `/api/...` streams (or `sandbox="allow-scripts allow-same-origin"` for external Google Drive previews).
+  - `NotesView.tsx` renders lesson markdown through `react-markdown` with `remark-gfm` and `rehype-sanitize`.
+- **Accessibility & UI primitives:**
+  - `web/src/shared/ui/Button.tsx` enforces `min-h-[44px]` touch targets on mobile (`size="sm"` uses `min-h-[44px] sm:min-h-[36px] sm:h-9`, `md` is `h-11`, `lg` is `h-12`; `iconOnly` `sm` is `size-11 sm:size-9`), requires `aria-label` on icon-only buttons at the type level, uses `ring-offset-surface` for dark-mode focus rings, and disables active scale animations when `useReducedMotion()` is active.
+  - `web/src/shared/ui/Modal.tsx` (Radix `Dialog` + Framer Motion `AnimatePresence`) supports `initialFocusRef`, restores focus to the trigger element (`restoreFocusRef`) on close, honors `disableClose` during in-flight mutations, renders as a bottom sheet on `<sm` viewports, and provides a 44×44 px (`size-11`) close button. `ConfirmDialog.tsx` (`ConfirmProvider`) wraps `Modal` with `initialFocusRef={cancelRef}` so Cancel is focused first.
+  - `web/src/main.tsx` wraps the app in `<MotionConfig reducedMotion="user">`.
 
-`shared/tokens.mjs` is the source of colors, type scale, radius, elevation, motion and layers; `shared/tokens.css` exposes them as CSS custom properties; `shared/tailwind-preset.mjs` exports `eliteTheme`. Both `tailwind.config.js` files are thin wrappers around that preset and enable `darkMode: ['class', '[data-theme="dark"]']`. Light and dark both resolve through tokens — do not add a second theme mechanism or raw palette values. Token drift is checked by `npm run tokens:check`, `npm run check:contrast` and `npm run check:utilities` at the repo root.
+## Performance & frozen portfolio
 
-`web/src/shared/ui` exports Button, Input, Textarea, Select, Card, Badge, Chip, Modal, ConfirmDialog, ToastProvider, Skeleton/SkeletonPage, EmptyState, ErrorState, ProgressBar, FileUploadZone and more. `admin-client/src/shared/ui` has a smaller surface: Dialog, ConfirmDialog, BrandedLoading, LoginPage and PlatformIcons. Reuse these before writing local markup; where the admin app lacks a primitive, its pages currently supply their own equivalent (known debt).
-
-Every data view renders four explicit states: loading (`SkeletonPage`/`Skeleton`), error (`ErrorState` with message + retry), empty (`EmptyState` with a next action), success. `ErrorBoundary` wraps the app and each route outlet so a crash keeps the shell alive. `web/src/shared/ui/Toast.tsx` and `ToastProvider.tsx` provide non-field feedback; field validation errors render inline.
-
-## Accessibility, responsiveness, motion
-
-- Mobile-first layouts; no fixed page widths or horizontal page scroll; wide tables scroll in their own container. Dialogs are bottom sheets on small screens and centered panels on larger ones; touch targets are at least 44 px.
-- Every interactive element has an accessible name, a visible focus state and keyboard support; icon-only buttons need labels.
-- Motion is short, functional and state-driven, never decorative. Web wraps the app in `MotionConfig reducedMotion="user"` and exposes `useReducedMotion`; token-defined durations/easings come from the preset. No animation library should be added to a view that does not need one.
-- Dark and light themes must both work; a component that only looks right in one is a defect.
-
-## Performance
-
-Routes are code-split in both apps, and public pages are kept out of authenticated bundles. Web adds route prefetch registrations for likely next navigations. Images use correct dimensions, lazy loading below the fold and async decoding; lists use thumbnails; video/PDF loads on demand with `preload="none"` and a poster. Independent requests run in parallel. Search inputs are debounced with a minimum length. CI enforces a web bundle budget with `node tools/check-bundle-size.mjs web/dist`.
-
-## Frozen portfolio
-
-`web/src/features/portfolio/` and `backend/src/modules/portfolio/` are frozen: no edits unless the task is exclusively about the portfolio feature. Existing portfolio debt (including deep imports) is documented, not refactored as a side effect.
+- Routes are code-split in both apps, keeping public pages out of authenticated chunks. Images use explicit dimensions, lazy loading below the fold, and async decoding; lists use thumbnails; video/PDF loads on demand with `preload="none"` and posters. CI enforces a web bundle budget via `node tools/check-bundle-size.mjs web/dist`.
+- `web/src/features/portfolio/` and `backend/src/modules/portfolio/` are generally frozen against unrelated refactoring by `AGENTS.md`.
 
 ## Known exceptions left for human review
 
-- **Student token in `localStorage` / `?token=` bootstrap.** `sessionBootstrap.ts` and `shared/api/client.ts` store `student_token` in `localStorage` and attach it as a Bearer header; the Google callback delivers the token in the URL. This conflicts with SEC-8 (httpOnly, secure, sameSite cookies; no tokens in URLs or `localStorage`). It is left in place because replacing it changes the SSO callback contract and cross-domain/iOS Safari behavior — an auth-flow decision, not a safe mechanical cleanup.
-- CodeChef mocks are now gated by `import.meta.env.DEV` in both apps; production reads the API. Feature flags default to enabled.
-- Some local helpers still use `as any` / `console.error` for non-fatal paths (e.g. `queryClient.ts`, `SessionContext.tsx`, admin `AuthProvider`); these are pre-existing STYLE-3/DEAD-7 debt.
-- The Playwright SSO smoke reads a local backend secret and includes identity-shaped fixture values; it is local-only and needs human review before any fixture change (see `docs/testing.md`).
+- **Student token in `localStorage`:** `sessionBootstrap.ts` and `web/src/shared/api/client.ts` still persist `student_token` in `localStorage` alongside the `pc_student_session` httpOnly cookie and attach it as a `Bearer` header for cross-domain / iOS Safari support (see `docs/security.md`). OAuth callbacks now deliver the token via `#token=` hash fragments rather than query parameters.
+- CodeChef mocks are gated by `import.meta.env.DEV` in both apps; production always reads the API.
+- The Playwright SSO smoke (`web/tests/sso-smoke.spec.ts`) is local-only and requires human review before fixture changes (see `docs/testing.md`).

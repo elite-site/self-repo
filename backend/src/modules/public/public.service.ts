@@ -1,9 +1,15 @@
 import * as repo from './public.repository';
 import { TtlCache } from '../../utils/ttlCache';
 import { onPrismaModelMutation } from '../../infrastructure/prismaMutationHook';
-import { driveService } from '../media';
 import { isInternalEvent } from '../../config/constants';
 import { AppError } from '../../utils/appError';
+import {
+  SAFE_INLINE_MIMES,
+  buildMediaVersionToken,
+  streamSafeDriveMedia,
+} from './mediaStream.helper';
+
+export { SAFE_INLINE_MIMES, buildMediaVersionToken, streamSafeDriveMedia };
 
 export const mediaDriveIdCache = new TtlCache<string>(300_000, 1000);
 export const videoFileIdCache = new TtlCache<string>(300_000, 500);
@@ -108,7 +114,7 @@ export async function getPublicEventsList() {
       date: eventDate,
       type: e.type || 'GENERAL',
       eligibility,
-      deadline: e.registrationEnd || e.createdAt,
+      deadline: e.registrationEnd || null,
       status,
       isPast,
     };
@@ -147,7 +153,7 @@ export async function getPublicEventDetail(id: string) {
     date: eventDate,
     type: event.type || 'GENERAL',
     eligibility,
-    deadline: event.registrationEnd || event.createdAt,
+    deadline: event.registrationEnd || null,
     status,
     isPast,
     registrationFields: event.formFields,
@@ -177,11 +183,9 @@ export function serializePublicVideo(video: {
     sizeMb: video.sizeMb,
     streamUrl: `/api/public/videos/stream/${encodeURIComponent(video.id)}`,
     thumbnailUrl: video.driveFileId
-      ? `/api/public/media/thumbnail/video/${encodeURIComponent(video.id)}?v=${encodeURIComponent(video.driveFileId)}`
+      ? `/api/public/media/thumbnail/video/${encodeURIComponent(video.id)}?v=${encodeURIComponent(buildMediaVersionToken(video.driveFileId))}`
       : null,
     profileUrl: `/students/${encodeURIComponent(video.student.rollNo)}`,
-    driveFileId: video.driveFileId || null,
-    previewUrl: typeof driveService.getPreviewUrl === 'function' ? driveService.getPreviewUrl(video.driveFileId) : null,
   };
 }
 
@@ -208,6 +212,7 @@ export const findAchievementById = delegateToRepository(repo.findAchievementById
 export const findResumeById = delegateToRepository(repo.findResumeById);
 export const findIntroVideoById = delegateToRepository(repo.findIntroVideoById);
 export const findIntroVideoByStudent = delegateToRepository(repo.findIntroVideoByStudent);
+export const findIntroVideoByRollNo = delegateToRepository(repo.findIntroVideoByRollNo);
 export const findIntroVideoForPublicMedia = delegateToRepository(repo.findIntroVideoForPublicMedia);
 export const findSubmissionByIdOrRollNo = delegateToRepository(repo.findSubmissionByIdOrRollNo);
 export const findStudentProfileByIdOrStudent = delegateToRepository(repo.findStudentProfileByIdOrStudent);

@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { FileText, UploadCloud, X, ExternalLink } from 'lucide-react';
+import { safeUrl } from '@/shared/utils/safeUrl';
 
 export interface FileFieldProps {
   id?: string;
@@ -48,6 +49,9 @@ export const FileField: React.FC<FileFieldProps> = ({
     }
   };
 
+  const safeExistingUrl = existingFileUrl
+    ? safeUrl(existingFileUrl, { allowRelative: true, allowMailto: false })
+    : null;
   const hasFile = Boolean(selectedFile || existingFileUrl);
 
   return (
@@ -91,9 +95,9 @@ export const FileField: React.FC<FileFieldProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            {!selectedFile && existingFileUrl && (
+            {!selectedFile && safeExistingUrl && (
               <a
-                href={existingFileUrl}
+                href={safeExistingUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-ghost px-2 py-1 text-xs inline-flex items-center gap-1 text-ink-brand hover:text-brand-hover"

@@ -28,6 +28,8 @@ beforeAll(() => {
 });
 
 describe('VideoLessonPlayer component', () => {
+  const originalFetch = globalThis.fetch;
+
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
@@ -35,6 +37,7 @@ describe('VideoLessonPlayer component', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    globalThis.fetch = originalFetch;
   });
 
   it('renders PREPARING state with elapsed timer and transitions to slow-sync escape hatch after 15s', async () => {
@@ -358,14 +361,10 @@ describe('VideoLessonPlayer component', () => {
     expect(window.HTMLMediaElement.prototype.play).toHaveBeenCalled();
   });
 
-  it('sendBeacon appends ?token= when student_token exists in localStorage', async () => {
+  it('uses fetch keepalive with Bearer header (and no ?token=) on pagehide and does not fire duplicate request on unmount', async () => {
     window.localStorage.setItem('student_token', 'tok+abc/123');
-    const sendBeaconSpy = vi.fn().mockReturnValue(true);
-    Object.defineProperty(navigator, 'sendBeacon', {
-      value: sendBeaconSpy,
-      configurable: true,
-      writable: true,
-    });
+    const fetchSpy = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
+    globalThis.fetch = fetchSpy as unknown as typeof fetch;
 
     vi.mocked(learningApi.getPlayback).mockResolvedValueOnce({
       status: 'READY',
@@ -377,12 +376,83 @@ describe('VideoLessonPlayer component', () => {
     const { unmount } = render(<VideoLessonPlayer lessonId="lesson-beacon" durationSec={100} />);
     await screen.findByLabelText(/Lesson video content/i);
 
-    unmount();
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
 
-    expect(sendBeaconSpy).toHaveBeenCalledWith(
-      expect.stringContaining('/student/learning/lessons/lesson-beacon/progress?token=tok%2Babc%2F123'),
-      expect.any(Blob),
+    const progressCallsAfterPageHide = fetchSpy.mock.calls.filter(([url]) =>
+      String(url).includes('/progress'),
     );
+    expect(progressCallsAfterPageHide).toHaveLength(1);
+    const [calledUrl, calledInit] = progressCallsAfterPageHide[0];
+    expect(String(calledUrl)).toMatch(/\/student\/learning\/lessons\/lesson-beacon\/progress$/);
+    expect(String(calledUrl)).not.toContain('?token=');
+    expect(calledInit).toMatchObject({
+      method: 'POST',
+      keepalive: true,
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer tok+abc/123',
+      },
+    });
+    expect(JSON.parse(String(calledInit?.body))).toEqual({
+      secondsWatched: 0,
+      maxPositionSec: 0,
+      completed: false,
+    });
+
+    unmount();
+    const progressCallsAfterUnmount = fetchSpy.mock.calls.filter(([url]) =>
+      String(url).includes('/progress'),
+    );
+    expect(progressCallsAfterUnmount).toHaveLength(1);
+  });
+
+  it('attributes lesson A final progress strictly to lesson A on rapid switch to lesson B', async () => {
+    vi.mocked(learningApi.getPlayback).mockResolvedValue({
+      status: 'READY',
+      url: 'https://r2.example.com/switch.mp4',
+      expiresAt: new Date(Date.now() + 300_000).toISOString(),
+      leaseId: 'lease-switch',
+    });
+
+    const onProgressA = vi.fn();
+    const onProgressB = vi.fn();
+
+    const { rerender } = render(
+      <VideoLessonPlayer
+        lessonId="lesson-A"
+        initialSeconds={0}
+        durationSec={100}
+        onProgress={onProgressA}
+      />,
+    );
+
+    const video = (await screen.findByLabelText(/Lesson video content/i)) as HTMLVideoElement;
+    Object.defineProperty(video, 'duration', { value: 100, configurable: true, writable: true });
+
+    act(() => {
+      fireEvent.loadedMetadata(video);
+      video.currentTime = 2;
+      fireEvent.timeUpdate(video);
+      video.currentTime = 4;
+      fireEvent.timeUpdate(video);
+    });
+
+    rerender(
+      <VideoLessonPlayer
+        lessonId="lesson-B"
+        initialSeconds={0}
+        durationSec={100}
+        onProgress={onProgressB}
+      />,
+    );
+
+    expect(onProgressA).toHaveBeenCalledWith(
+      expect.objectContaining({ secondsWatched: 4, maxPositionSec: 4 }),
+    );
+    expect(onProgressB).not.toHaveBeenCalled();
   });
 
   it('auto-next countdown triggers, emits onPlaybackProgress, and can be cancelled', async () => {

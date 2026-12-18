@@ -11,7 +11,7 @@ While Members 2, 3, and 4 build features, you master **every test suite, securit
 ### Files You Edit Directly
 - **`backend/tests/`** — Backend unit, service, and HTTP API integration tests (Vitest + Supertest)
 - **`web/src/**/*.test.{ts,tsx}`** — Web component, hook, API client, and utility tests (Vitest + Testing Library)
-- **`web/tests/`** — Local Playwright end-to-end browser specs (`sso-smoke.spec.ts`)
+- **`web/tests/`** — Playwright end-to-end browser specs (`onboarding-studio.spec.ts`, `sso-smoke.spec.ts`)
 - **`admin-client/src/**/*.test.{ts,tsx}`** — Admin component, hook, API client, and routing tests (Vitest + Testing Library)
 
 ### Read & Execute Access
@@ -19,8 +19,8 @@ While Members 2, 3, and 4 build features, you master **every test suite, securit
 - Run all verification tools in `tools/` (`check-contrast.mjs`, `check-utilities.mjs`, `check-bundle-size.mjs`, `check-migrations.mjs`, `build-tokens.mjs --check`).
 - When helping Member 2, 3, or 4 fix a failing test or bug, coordinate with the Team Lead before editing production source files.
 
-### Strictly Off-Limits
-- **`backend/src/modules/portfolio/` & `web/src/features/portfolio/`** — **FROZEN**.
+### Protected & Off-Limits
+- **`backend/src/modules/portfolio/` & `web/src/features/portfolio/`** — Avoid unrequested edits outside explicitly scoped portfolio/team-project tasks.
 - **Real student data & secrets (`SEC-5`):** Never open `.env*` or `*.xlsx`. **Never** copy real student names, roll numbers, emails, or tokens into any test fixture or screenshot. Use synthetic values only (e.g., `22TEST001`, `synthetic@example.edu`). *(Note: `web/tests/sso-smoke.spec.ts` is local-only and flagged for human review; never copy its fixture pattern.)*
 
 ---
@@ -33,8 +33,12 @@ While Members 2, 3, and 4 build features, you master **every test suite, securit
   - `backend/tests/codechef.test.ts` (service + `INTERNAL_SYNC_SECRET` tick tests)
   - `backend/tests/auth.error-envelope.test.ts` (`requestId` + typed auth errors)
   - `backend/tests/errorHandler.sanitization.test.ts` (never leaking SQL/stack traces)
-  - `backend/tests/public.controller.delegation.test.ts` (controllers delegate to `public.service.ts`)
-  - `backend/tests/student.video.lifecycle.test.ts` (upload & streaming lifecycle)
+  - `backend/tests/public.controller.delegation.test.ts` & `public.media.security.test.ts` (`SEC-4` closed via `/api/public/media/*` + `buildMediaVersionToken`)
+  - `backend/tests/security.origin-headers.test.ts` (strict `ALLOWED_ORIGINS` CORS, OAuth `returnTo`, Helmet/CSP headers)
+  - `backend/tests/admin.teacher-rbac.test.ts` (`TEACHER` RBAC under `SUPER_ADMIN`)
+  - `backend/tests/email.adapter.test.ts` (Brevo HTTP API primary + Resend fallback)
+  - `backend/tests/resume.builder.test.ts` & `resume.prefill.test.ts` (8-step drafts, prefill, job lifecycle)
+  - `backend/tests/video-cache-prewarm.test.ts` & `student.video.lifecycle.test.ts` (pre-warming, upload & streaming lifecycle)
 - **Command:** `cd backend && npx vitest run` (or single file: `npx vitest run tests/codechef.test.ts`)
 
 ### Layer 2: Student Web Tests (`web/src/**/*.test.{ts,tsx}` — Vitest + jsdom + RTL)
@@ -60,20 +64,20 @@ Use this checklist whenever a feature is built or modified:
 
 | Feature / System | Mandatory Test Cases & Edge Cases You Verify |
 |---|---|
-| **1. Auth & Sessions** | Unauthenticated -> `401` with `requestId`; student calling admin route -> `403`; `500` from `/student/me` or `/admin/me` shows retry screen instead of silently logging user out; cookie `httpOnly`/`sameSite` intact. |
-| **2. Dark / Light Theme & Tokens** | Toggle light <-> dark <-> system in both `web` and `admin-client`; reload page (no white flash in `web` dark mode); run `npm run tokens:check` & `npm run check:contrast`; grep diff for forbidden CSS gradients (`bg-gradient-`, `linear-gradient`) or raw palette classes (`bg-slate-`, `text-rose-`). |
-| **3. Shared UI & `Button`** | `Button` disabled & `aria-busy` while mutation `isPending` (cannot double-submit!); icon-only buttons have `aria-label`; inline field errors render from `ApiError.details`; non-field errors trigger `Toast`; loading/error+retry/empty/success states all exist; keyboard Tab/Enter/Escape work. |
-| **4. Dashboard, Profile, Directory, Search** | Profile completion % accurate; search debounced with min length; directory pagination `page` & `limit` bounded; public profile respects `isPublic` visibility in DB query (`SEC-9`). |
-| **5. Media, Video & Resume** | Invalid file type / spoofed extension rejected (`400`, magic-byte check); oversized file rejected; range requests (`Range: bytes=0-...`) return `206`; **NO raw Drive IDs or `drive.google.com` URLs** in any API response (`SEC-4`). |
+| **1. Auth, CORS, Headers & `TEACHER` RBAC** | Unauthenticated -> `401` with `requestId`; student calling admin route -> `403`; `TEACHER` hitting non-moderation admin route -> `403` (`TeacherRouteGuard` + `adminRoleGuard`); OAuth callback delivers `#token=` hash (never `?token=`) and rejects untrusted `returnTo`; CORS enforces `ALLOWED_ORIGINS`; `vercel.json` & `web/vercel.json` enforce `X-Frame-Options: DENY` & CSP `frame-ancestors 'none'`; multi-tab logout clears persisted query cache (`removeQueries()`); `500` from `/student/me` or `/admin/me` shows retry screen instead of signing user out. |
+| **2. Dark / Light Theme & Tokens** | Toggle light <-> dark <-> system in both `web` and `admin-client`; reload page (no white flash via `web/public/init-theme.js`); run `npm run tokens:check` & `npm run check:contrast`; grep diff for forbidden CSS gradients (`bg-gradient-`, `linear-gradient`) or raw palette classes (`bg-slate-`, `text-rose-`). |
+| **3. Shared UI & `Button`** | `Button` disabled & `aria-busy` while mutation `isPending` (cannot double-submit!); icon-only buttons have `aria-label`; inline field errors render from `ApiError.details`; non-field errors trigger `Toast`; loading/error+retry/empty/success states all exist; keyboard Tab/Enter/Escape work; `safeUrl()` sanitizes all external links & iframes. |
+| **4. Dashboard, Onboarding, Profile & Directory** | Profile completion % accurate (pending video not counted as 100%); search debounced with min length; directory pagination `page` & `limit` bounded; public profile respects `isPublic` visibility in DB query (`SEC-9`). |
+| **5. Media, Video, Resume Builder & `SEC-4`** | Invalid file type / spoofed extension rejected (`400`, magic-byte check on images, PDFs, videos, certs, achievements); oversized file rejected; `<video src>` uses 60s `?ticket=` playback ticket (never long-lived JWT); range requests (`Range: bytes=0-...`) return `206`; **NO raw Drive IDs or `drive.google.com` URLs** in any public API response (`SEC-4` closed via `/api/public/media/*` + SHA-256 `buildMediaVersionToken`); resume drafts/prefill/adoption tested (`resume.builder.test.ts`). |
 | **6. GitHub Integration** | Invalid/reused PKCE OAuth state rejected; linking already-linked GitHub ID to second student rejected (`409`); student token NOT stored; client-submitted skills ignored; cooldown & daily cap return `429`; disconnect deletes `GITHUB` skills but keeps `LEGACY`. |
 | **7. CodeChef Integration** | Invalid handle rejected (`400`); internal `/api/internal/codechef-sync-tick` rejects missing/bad `INTERNAL_SYNC_SECRET`; prod API ignores `VITE_CODECHEF_MOCK=true`; `FEATURE_CODECHEF=false` returns `404`. |
-| **8. Learning Hub** | Enrolled vs non-enrolled access enforced server-side; quiz attempt ownership verified (`studentId`); `FEATURE_LEARNINGHUB=false` returns `404`. |
-| **9. Video Cache (R2)** | Concurrent play triggers only one copy (`claimOrFind` -> winner copies, concurrent callers get `PREPARING`); stale `COPYING` > 15 min recovers; active `VideoLease` prevents eviction; `/api/internal/video-cache/evict` requires `INTERNAL_SYNC_SECRET`; no R2 key or Drive ID in playback response. |
-| **10. Study Resources** | 1st/2nd year student requesting semester 7 returns `403 Forbidden`; HTML/SVG/script resource uploads rejected; list only shows allowed semesters. |
-| **11. Events & Teams** | Public `/api/public/events` only returns `OPEN` events (excludes internal test events); team capacity & duplicate invite/join handled cleanly. |
-| **12. Voting** | Closed campaign rejects vote; duplicate vote prevented by DB unique constraint (`409 Conflict`, never two votes even under concurrent requests); results match counts. |
-| **13. Announcements, Email & Retention** | Scheduled announcement only visible after publish time; failed email send logs `warn` without crashing request; retention cleanup keeps at least 14 days minimum. |
-| **14. Moderation & Admin Logs** | Approve/reject/request-changes updates status + writes `ActivityLog`; CSV exports escape safely; wide tables scroll inside container without horizontal page scroll. |
+| **8. Learning Hub** | Enrolled vs non-enrolled access enforced server-side (`assertLessonAccess` in `ProgressService.updateProgress`); quiz attempt ownership verified (`studentId`); tear-down uses `fetch keepalive` with `Authorization: Bearer` (no `?token=`); `FEATURE_LEARNINGHUB=false` returns `404`. |
+| **9. Video Cache (R2) & Pre-Warming** | Concurrent play triggers only one copy (`claimOrFind` -> winner copies, concurrent callers get `PREPARING`); stale `COPYING` > 15 min recovers; active per-tab `VideoLease` prevents eviction; `useNextLessonPrewarm` pre-warms next `VIDEO` lesson without creating a `VideoLease`; `/api/internal/video-cache/evict` requires `INTERNAL_SYNC_SECRET`; no R2 key or Drive ID in playback response. |
+| **10. Study Resources** | 1st/2nd year student requesting semester 7 returns `403 Forbidden`; HTML/SVG/script resource uploads rejected; list only shows allowed semesters; `safeUrl()` blocks `javascript:`/`data:`. |
+| **11. Events, Teams & Team Projects** | Public `/api/public/events` only returns `OPEN` events (excludes internal test events); deadline/capacity/eligibility enforced; standalone & event-linked team capacity (`min`/`max`), double-submit-guarded invites, and team-linked project permissions verified. |
+| **12. Voting** | Closed campaign rejects vote; irreversible ballot confirmation shown; duplicate vote prevented by DB unique constraint (`409 Conflict`, never two votes even under concurrent requests); results match counts. |
+| **13. Announcements, Email & Retention** | Scheduled announcement only visible after publish time; Brevo HTTP API primary + Resend fallback (`email.adapter.test.ts`); failed email send logs `warn` without crashing request; retention cleanup keeps at least 14 days minimum. |
+| **14. Moderation & Admin Logs** | Approve/reject/request-changes updates status + writes `ActivityLog`; `TEACHER` reviewer access scoped properly; CSV exports escape safely; wide tables scroll inside container without horizontal page scroll. |
 
 ---
 
@@ -87,7 +91,7 @@ Use this checklist whenever a feature is built or modified:
 ### B. Minimal Backend Supertest Template (Synthetic Data Only)
 ```ts
 import { describe, it, expect, vi } from 'vitest';
-// Mock external adapters (never hit live Google Drive, GitHub, CodeChef, or Resend)
+// Mock external adapters (never hit live Google Drive, GitHub, CodeChef, Brevo, or Resend)
 // Assert status codes (401, 403, 400, 404, 409, 200), response DTO shape, and `requestId` on errors.
 ```
 *(Read `backend/tests/codechef.test.ts` and `backend/tests/auth.error-envelope.test.ts` to copy the exact app/supertest setup.)*

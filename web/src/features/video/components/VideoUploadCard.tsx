@@ -15,6 +15,7 @@ interface VideoUploadCardProps {
   fileInputRef: React.RefObject<HTMLInputElement | null>;
   onCancelUpload: () => void;
   onSelectClick: () => void;
+  onFileDrop?: (file: File) => void;
 }
 
 export const VideoUploadCard: React.FC<VideoUploadCardProps> = ({
@@ -25,6 +26,7 @@ export const VideoUploadCard: React.FC<VideoUploadCardProps> = ({
   maxVideoSizeMb,
   onCancelUpload,
   onSelectClick,
+  onFileDrop,
 }) => {
   const shouldReduce = useReducedMotion();
   const [isDragOver, setIsDragOver] = useState(false);
@@ -137,8 +139,12 @@ export const VideoUploadCard: React.FC<VideoUploadCardProps> = ({
           onDragLeave={() => setIsDragOver(false)}
           onDrop={(e) => {
             e.preventDefault();
+            e.stopPropagation();
             setIsDragOver(false);
-            onSelectClick();
+            const file = e.dataTransfer?.files?.[0];
+            if (file && onFileDrop) {
+              onFileDrop(file);
+            }
           }}
           role="button"
           tabIndex={0}

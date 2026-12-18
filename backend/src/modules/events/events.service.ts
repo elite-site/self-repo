@@ -27,7 +27,7 @@ function mapStudentEvent(e: any) {
     title: e.name,
     date: e.eventDate || e.createdAt,
     eligibility: formatEligibilityLabel(e.eligibilityYears, e.year),
-    deadline: e.registrationEnd || e.createdAt,
+    deadline: e.registrationEnd || null,
     teamEnabled,
     teamMin,
     teamMax,

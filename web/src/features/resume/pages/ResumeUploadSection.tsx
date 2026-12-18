@@ -36,12 +36,15 @@ export const ResumeUploadSection: React.FC = () => {
     resumeData,
     loading,
     uploading,
+    uploadProgress,
     deleting,
     error,
     fileInputRef,
     loadResume,
     handleDelete,
+    handleCancelUpload,
     handleFileSelect,
+    handleFileDrop,
   } = useResume();
 
   if (loading) {
@@ -90,14 +93,19 @@ export const ResumeUploadSection: React.FC = () => {
               <ResumeStatusCard
                 resume={resumeData}
                 deleting={deleting}
+                disabled={uploading}
                 onDelete={handleDelete}
               />
             )}
 
             <ResumeUploadCard
               uploading={uploading}
+              uploadProgress={uploadProgress}
+              disabled={deleting}
               fileInputRef={fileInputRef}
               onFileSelect={handleFileSelect}
+              onFileDrop={(file) => void handleFileDrop(file)}
+              onCancelUpload={handleCancelUpload}
               hasResume={Boolean(resumeData)}
             />
           </div>

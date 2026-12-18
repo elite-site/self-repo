@@ -15,6 +15,7 @@ import {
   type ViewMode,
 } from '@/shared/motion';
 import { useEvents } from '../hooks/useEvents';
+import { classifyEventState } from '../types';
 import { EventCard } from '../components';
 
 type EventTab = 'All' | 'Open' | 'Registered';
@@ -48,8 +49,12 @@ export const EventsPage: React.FC = () => {
     );
   }
 
-  const spotlightEvent = filteredEvents.find((e) => e.status === 'PUBLISHED') || filteredEvents[0];
-  const openCount = events.filter((e) => !registeredEventIds.has(e.id)).length;
+  const spotlightEvent =
+    filteredEvents.find((e) => classifyEventState(e).isOpenForRegistration) ||
+    filteredEvents[0];
+  const openCount = events.filter(
+    (e) => classifyEventState(e).isOpenForRegistration && !registeredEventIds.has(e.id),
+  ).length;
   const filterItems: MorphFilterItem<EventTab>[] = [
     { value: 'All', label: 'All', count: events.length },
     { value: 'Open', label: 'Open', count: openCount },

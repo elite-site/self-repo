@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -69,9 +69,33 @@ export const PublicResumeViewerPage: React.FC<PublicResumeViewerProps> = ({
   const [pageNumber, setPageNumber] = useState(1);
   const [canvasReady, setCanvasReady] = useState(false);
   const [downloadStatus, setDownloadStatus] = useState<'idle' | 'loading' | 'success'>('idle');
+  const isMountedRef = useRef(true);
+  const fetchAbortRef = useRef<AbortController | null>(null);
+  const downloadTimersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      fetchAbortRef.current?.abort();
+      fetchAbortRef.current = null;
+      downloadTimersRef.current.forEach((id) => window.clearTimeout(id));
+      downloadTimersRef.current = [];
+    };
+  }, []);
+
+  // Reset pageNumber and zoom whenever rollNo changes
+  useEffect(() => {
+    setPageNumber(1);
+    setZoom('100');
+  }, [rollNo]);
 
   const loadResume = useCallback(() => {
     if (!rollNo) return;
+    fetchAbortRef.current?.abort();
+    const controller = new AbortController();
+    fetchAbortRef.current = controller;
+
     setLoading(true);
     setError(null);
     setCanvasReady(false);
@@ -79,30 +103,35 @@ export const PublicResumeViewerPage: React.FC<PublicResumeViewerProps> = ({
     directoryApi
       .getPublicStudent(rollNo)
       .then((student) => {
+        if (!isMountedRef.current || controller.signal.aborted) return;
         if (student) {
           setStudentName(student.name || rollNo);
           if (student.resumes && student.resumes.length > 0) {
             const res = student.resumes[0] as ResumeRecordShape;
-            const drivePreview =
-              res.previewUrl ||
-              (res.driveFileId && !res.driveFileId.startsWith('mock_')
-                ? `https://drive.google.com/file/d/${encodeURIComponent(res.driveFileId)}/preview`
-                : null);
-            const raw =
-              drivePreview ||
-              res.viewUrl ||
-              (res.id ? `/api/public/media/resume/${encodeURIComponent(res.id)}` : res.fileUrl);
-            const rawDownload =
-              (res.id ? `/api/public/media/resume/${encodeURIComponent(res.id)}` : null) ||
-              res.viewUrl ||
-              res.fileUrl ||
-              drivePreview;
-            setResumeUrl(raw ? (raw.startsWith('http') ? raw : resolveMediaUrl(raw)) : null);
+            const proxyPath = res.id
+              ? `/api/public/media/resume/${encodeURIComponent(res.id)}`
+              : null;
+            const raw = proxyPath || res.viewUrl || res.fileUrl || null;
+            const rawDownload = proxyPath || res.viewUrl || res.fileUrl || null;
+            const safeRaw = safeUrl(raw, { allowRelative: true, allowMailto: false });
+            const safeRawDownload = safeUrl(rawDownload, {
+              allowRelative: true,
+              allowMailto: false,
+            });
+            setResumeUrl(
+              safeRaw
+                ? safeUrl(resolveMediaUrl(safeRaw), {
+                    allowRelative: true,
+                    allowMailto: false,
+                  }) ?? null
+                : null,
+            );
             setDownloadUrl(
-              rawDownload
-                ? rawDownload.startsWith('http')
-                  ? rawDownload
-                  : resolveMediaUrl(rawDownload)
+              safeRawDownload
+                ? safeUrl(resolveMediaUrl(safeRawDownload), {
+                    allowRelative: true,
+                    allowMailto: false,
+                  }) ?? null
                 : null,
             );
           } else {
@@ -115,6 +144,7 @@ export const PublicResumeViewerPage: React.FC<PublicResumeViewerProps> = ({
         }
       })
       .catch((err: unknown) => {
+        if (!isMountedRef.current || controller.signal.aborted) return;
         const status =
           typeof err === 'object' && err !== null
             ? (err as { status?: number; response?: { status?: number } }).status ??
@@ -132,12 +162,16 @@ export const PublicResumeViewerPage: React.FC<PublicResumeViewerProps> = ({
         }
       })
       .finally(() => {
+        if (!isMountedRef.current || controller.signal.aborted) return;
         setLoading(false);
       });
   }, [rollNo]);
 
   useEffect(() => {
     loadResume();
+    return () => {
+      fetchAbortRef.current?.abort();
+    };
   }, [loadResume]);
 
   // Safety fallback so lazy canvas reveal never hangs if an embedded viewer suppresses onLoad.
@@ -162,19 +196,29 @@ export const PublicResumeViewerPage: React.FC<PublicResumeViewerProps> = ({
     /iPad|iPhone|iPod/.test(navigator.userAgent) &&
     !(window as Window & { MSStream?: unknown }).MSStream;
 
-  const safeResumeHref = resumeUrl ? safeUrl(resumeUrl) : undefined;
+  const safeResumeHref = resumeUrl
+    ? safeUrl(resumeUrl, { allowRelative: true, allowMailto: false })
+    : undefined;
   const safeDownloadHref = downloadUrl
-    ? safeUrl(`${downloadUrl}${downloadUrl.includes('?') ? '&' : '?'}download=1`)
+    ? safeUrl(`${downloadUrl}${downloadUrl.includes('?') ? '&' : '?'}download=1`, {
+        allowRelative: true,
+        allowMailto: false,
+      })
     : undefined;
 
   const handleDownload = () => {
     if (!safeDownloadHref) return;
     setDownloadStatus('loading');
     window.open(safeDownloadHref, '_blank', 'noopener,noreferrer');
-    window.setTimeout(() => {
+    const t1 = window.setTimeout(() => {
+      if (!isMountedRef.current) return;
       setDownloadStatus('success');
-      window.setTimeout(() => setDownloadStatus('idle'), 1500);
+      const t2 = window.setTimeout(() => {
+        if (isMountedRef.current) setDownloadStatus('idle');
+      }, 1500);
+      downloadTimersRef.current.push(t2);
     }, 350);
+    downloadTimersRef.current.push(t1);
   };
 
   const stepZoom = (delta: -1 | 1) => {
@@ -184,8 +228,28 @@ export const PublicResumeViewerPage: React.FC<PublicResumeViewerProps> = ({
     if (next) setZoom(next);
   };
 
+  const isSameOriginApi = (() => {
+    if (!safeResumeHref) return true;
+    const proxyPrefix = resolveMediaUrl('/api/public/media/');
+    if (safeResumeHref.startsWith('/api/public/media/') || safeResumeHref.startsWith(proxyPrefix)) {
+      return true;
+    }
+    if (safeResumeHref.startsWith('/')) return true;
+    if (typeof window === 'undefined') return false;
+    try {
+      return new URL(safeResumeHref, window.location.origin).origin === window.location.origin;
+    } catch {
+      return false;
+    }
+  })();
+
+  const isDrivePreview = Boolean(
+    safeResumeHref && /drive\.google\.com\/file\/.*\/preview/i.test(safeResumeHref),
+  );
   const iframeSrc = safeResumeHref
-    ? `${safeResumeHref}#toolbar=0&page=${pageNumber}&zoom=${zoom}`
+    ? isDrivePreview
+      ? safeResumeHref
+      : `${safeResumeHref}#toolbar=0&page=${pageNumber}&zoom=${zoom}`
     : undefined;
 
   return (
@@ -223,33 +287,36 @@ export const PublicResumeViewerPage: React.FC<PublicResumeViewerProps> = ({
 
           {safeResumeHref && (
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              {/* Page Counter & Step Controls */}
-              <div
-                className="inline-flex items-center gap-1 rounded-xl border border-edge bg-surface-sunken p-1"
-                role="group"
-                aria-label="Resume page navigation"
-              >
-                <button
-                  type="button"
-                  onClick={() => setPageNumber((p) => Math.max(1, p - 1))}
-                  disabled={pageNumber <= 1}
-                  aria-label="Previous page"
-                  className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg text-ink-secondary transition-colors hover:bg-surface hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+              {/* Page Counter & Step Controls (only for direct PDF renderers that support #page=) */}
+              {!isDrivePreview && (
+                <div
+                  className="inline-flex items-center gap-1 rounded-xl border border-edge bg-surface-sunken p-1"
+                  role="group"
+                  aria-label="Resume page navigation"
                 >
-                  <ChevronLeft size={16} aria-hidden="true" />
-                </button>
-                <span className="px-2 font-mono text-xs font-semibold tabular-nums text-ink">
-                  PG {String(pageNumber).padStart(2, '0')}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setPageNumber((p) => Math.min(10, p + 1))}
-                  aria-label="Next page"
-                  className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg text-ink-secondary transition-colors hover:bg-surface hover:text-ink"
-                >
-                  <ChevronRight size={16} aria-hidden="true" />
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => setPageNumber((p) => Math.max(1, p - 1))}
+                    disabled={pageNumber <= 1}
+                    aria-label="Previous page"
+                    className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg text-ink-secondary transition-colors hover:bg-surface hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <ChevronLeft size={16} aria-hidden="true" />
+                  </button>
+                  <span className="px-2 font-mono text-xs font-semibold tabular-nums text-ink">
+                    PG {String(pageNumber).padStart(2, '0')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPageNumber((p) => Math.min(10, p + 1))}
+                    disabled={pageNumber >= 10}
+                    aria-label="Next page"
+                    className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg text-ink-secondary transition-colors hover:bg-surface hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
 
               {/* Morphing Zoom Controls */}
               <div className="hidden items-center gap-1.5 md:flex">
@@ -375,6 +442,8 @@ export const PublicResumeViewerPage: React.FC<PublicResumeViewerProps> = ({
                   <iframe
                     src={iframeSrc}
                     onLoad={() => setCanvasReady(true)}
+                    sandbox={isSameOriginApi ? 'allow-same-origin' : 'allow-scripts allow-same-origin'}
+                    referrerPolicy="no-referrer"
                     className="min-h-[75vh] w-full flex-1 border-0"
                     title={`${studentName}'s Resume`}
                   />

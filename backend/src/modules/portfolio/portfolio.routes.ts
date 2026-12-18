@@ -39,12 +39,14 @@ router.delete('/projects/:id', asyncHandler(controller.deleteProjectById));
 
 // --- Achievements ---
 router.get('/achievements', asyncHandler(controller.getAchievements));
+router.get('/achievements/:id/media', asyncHandler(controller.getAchievementMedia));
 router.post('/achievements', submissionRateLimiter, handleProofUpload, asyncHandler(controller.postAchievement));
 router.put('/achievements/:id', asyncHandler(controller.putAchievement));
 router.delete('/achievements/:id', asyncHandler(controller.deleteAchievementById));
 
 // --- Certificates ---
 router.get('/certificates', asyncHandler(controller.getCertificates));
+router.get('/certificates/:id/media', asyncHandler(controller.getCertificateMedia));
 router.post('/certificates', submissionRateLimiter, certificateUpload, asyncHandler(controller.postCertificate));
 router.patch('/certificates/:id/visibility', asyncHandler(controller.patchCertificateVisibility));
 router.delete('/certificates/:id', asyncHandler(controller.deleteCertificateById));

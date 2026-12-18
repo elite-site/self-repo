@@ -62,7 +62,7 @@ describe('student google oauth', () => {
     expect(setCookie).toBeDefined();
     expect(setCookie!.some((c) => c.includes('pc_student_session='))).toBe(true);
     expect(setCookie!.some((c) => c.includes('HttpOnly'))).toBe(true);
-    expect(res.headers.location).toMatch(/token=/);
+    expect(res.headers.location).toMatch(/#token=/);
     expect(prisma.student.findUnique).toHaveBeenCalledWith(
       expect.objectContaining({ where: { email: 'aakhila251201@sasi.ac.in' } })
     );
@@ -114,7 +114,7 @@ describe('student google oauth', () => {
       .get('/api/student/google/callback')
       .query({ code: 'c1', state: vercelState });
     expect(res.status).toBe(302);
-    expect(res.headers.location).toMatch(/^https:\/\/self-repo\.vercel\.app\/login\?token=/);
+    expect(res.headers.location).toMatch(/^https:\/\/self-repo\.vercel\.app\/login#token=/);
   });
 
   it('callback ignores malicious return_to and falls back to STUDENT_APP_LOGIN_URL', async () => {

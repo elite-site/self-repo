@@ -1,10 +1,12 @@
-import { Request, Response } from 'express';
+import { NextFunction, Request, Response } from 'express';
 import {
   listStudentResumes,
   uploadStudentResume,
   withdrawStudentResume,
+  getResumeMediaForOwner,
 } from '../services/resume.service';
 import { validateResumeFile } from '../schemas/resume.schema';
+import { streamSafeDriveMedia } from '../../public/mediaStream.helper';
 
 export async function getResumes(req: Request, res: Response): Promise<void> {
   const studentId = req.studentId ?? req.student?.studentId;
@@ -27,4 +29,14 @@ export async function deleteResume(req: Request, res: Response): Promise<void> {
   const studentId = req.student!.studentId;
   await withdrawStudentResume(studentId);
   res.json({ success: true, message: 'Your resume has been deleted.' });
+}
+
+export async function getResumeMedia(req: Request, res: Response, next: NextFunction): Promise<void> {
+  const studentId = req.studentId ?? req.student?.studentId;
+  const { driveFileId, id } = await getResumeMediaForOwner(studentId);
+  await streamSafeDriveMedia(req, res, next, {
+    driveFileId,
+    downloadBaseName: `resume-${id}`,
+    cacheControl: 'private, no-store',
+  });
 }

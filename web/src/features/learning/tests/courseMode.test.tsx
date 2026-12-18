@@ -86,7 +86,7 @@ describe('LearningHub Enroll vs Direct Play & Video Mark Cache', () => {
     renderCourseDetail('claude-code-full-course');
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /Watch Now/i })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /Watch Now/i })).toBeInTheDocument();
     });
     expect(screen.queryByRole('button', { name: /Enroll in Course/i })).not.toBeInTheDocument();
   });
@@ -135,7 +135,7 @@ describe('LearningHub Enroll vs Direct Play & Video Mark Cache', () => {
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /Enroll in Course/i })).toBeInTheDocument();
     });
-    expect(screen.queryByRole('button', { name: /Watch Now/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Watch Now/i })).not.toBeInTheDocument();
   });
 
   it('marks lesson completed in React Query cache when backend auto-completes at 90%', async () => {

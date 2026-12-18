@@ -93,6 +93,7 @@ export function isGoogleDriveUrl(url: string): boolean {
   const trimmed = url.trim();
   try {
     const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:') return false;
     const host = parsed.hostname.toLowerCase();
     return host === 'drive.google.com' || host === 'docs.google.com';
   } catch {

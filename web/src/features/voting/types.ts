@@ -4,6 +4,7 @@ export interface VotingCandidate {
   rollNo?: string;
   bio?: string;
   photoUrl?: string | null;
+  voteCount?: number;
   student?: {
     id?: string;
     name?: string;
@@ -20,7 +21,14 @@ export interface VotingCampaign {
   title: string;
   description?: string;
   startDate?: string;
+  startsAt?: string;
   endDate?: string;
+  endsAt?: string;
   status?: string;
+  computedStatus?: 'ACTIVE' | 'NOT_STARTED' | 'CLOSED' | (string & {});
+  statusMessage?: string;
+  hasVoted?: boolean;
+  votedCandidateId?: string | null;
+  totalVotes?: number;
   candidates?: VotingCandidate[];
 }

@@ -23,8 +23,14 @@ const TYPE_CONFIG: Record<
 export const ResourceItem: React.FC<ResourceItemProps> = ({ resource }) => {
   const config = TYPE_CONFIG[resource.type] || TYPE_CONFIG.OTHER;
   const TypeIcon = config.icon;
-  const previewHref = safeUrl(resource.previewUrl || resource.driveLink);
-  const downloadHref = safeUrl(resource.downloadUrl || resource.driveLink);
+  const previewHref = safeUrl(resource.previewUrl || resource.driveLink, {
+    allowRelative: false,
+    allowMailto: false,
+  });
+  const downloadHref = safeUrl(resource.downloadUrl || resource.driveLink, {
+    allowRelative: false,
+    allowMailto: false,
+  });
 
   const handlePreview = (e: React.MouseEvent) => {
     e.stopPropagation();

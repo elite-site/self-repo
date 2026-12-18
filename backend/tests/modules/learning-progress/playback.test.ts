@@ -486,6 +486,11 @@ describe('Playback & Leases (learning-progress)', () => {
         type: LessonType.VIDEO,
         durationSec: 120,
         driveFileId: 'drive_file_video_90',
+        course: {
+          id: 'course_1',
+          status: CourseStatus.PUBLISHED,
+          enrolment: EnrolmentType.OPEN,
+        },
       });
       mockPrisma.lessonProgress.findUnique.mockResolvedValue({
         studentId: student1.studentId,
@@ -549,6 +554,11 @@ describe('Playback & Leases (learning-progress)', () => {
         type: LessonType.VIDEO,
         durationSec: 100,
         driveFileId: 'drive_file_video_under',
+        course: {
+          id: 'course_1',
+          status: CourseStatus.PUBLISHED,
+          enrolment: EnrolmentType.OPEN,
+        },
       });
       mockPrisma.lessonProgress.findUnique.mockResolvedValue(null);
       mockPrisma.enrollment.findUnique.mockResolvedValue({

@@ -73,29 +73,27 @@ app.use(
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        scriptSrc: ["'self'", 'https://www.youtube.com'],
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
         mediaSrc: mediaSrcDirectives,
         connectSrc: ["'self'", 'https:'],
         fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
-        frameAncestors: [
-          "'self'",
-          'https://*.netlify.app',
-          'https://*.onrender.com',
-          'https://*.vercel.app',
-          'http://localhost:*',
-          'http://127.0.0.1:*',
-        ],
+        frameSrc: ['https://www.youtube-nocookie.com', 'https://drive.google.com'],
+        frameAncestors: ["'none'"],
       },
     },
-    xFrameOptions: false,
+    xFrameOptions: { action: 'deny' },
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   })
 );
 
-// Configure CORS for Netlify frontend & local development
+// Configure CORS for explicit allowed origins & non-production local development
 const allowedOrigins = env.ALLOWED_ORIGINS;
+const isLoopbackOrigin = (candidate: string): boolean =>
+  /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(candidate);
 
 app.use(
   cors({
@@ -107,10 +105,14 @@ app.use(
 
       // Normalize incoming request origin (strip trailing slashes)
       const normalizedOrigin = origin.trim().replace(/\/$/, '');
+      const isNonProdLoopback =
+        env.NODE_ENV !== 'production' &&
+        /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(normalizedOrigin);
 
       if (
-        allowedOrigins.includes(normalizedOrigin) ||
-        /^https:\/\/[a-z0-9_.-]+(\.netlify\.app|\.onrender\.com|\.vercel\.app)$/i.test(normalizedOrigin)
+        isNonProdLoopback ||
+        (allowedOrigins.includes(normalizedOrigin) &&
+          (env.NODE_ENV !== 'production' || !isLoopbackOrigin(normalizedOrigin)))
       ) {
         return callback(null, true);
       }

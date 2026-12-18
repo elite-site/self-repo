@@ -35,14 +35,35 @@ export function hasStoredToken(storage: TokenStorage = localStorage): boolean {
 /**
  * Pull a token out of the URL and persist it, then hand back the clean URL.
  *
- * The Google redirect comes back as `?token=...` on the page the student was
- * originally trying to reach, so the token is stripped from the address bar
- * before anything else reads it.
+ * Checks the URL hash fragment (`#token=...`) first so long-lived tokens stay
+ * out of server logs and `Referer` headers, falling back to `?token=...` in
+ * the query string for backwards compatibility. Strips `token` from whichever
+ * location it came from while preserving remaining query/hash parameters.
  */
 export function captureTokenFromUrl(
   search: string,
   storage: TokenStorage = localStorage,
+  hash: string = typeof window !== 'undefined' ? window.location.hash : '',
 ): { token: string | null; cleanUrl: string } {
+  const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+  const hashParams = new URLSearchParams(hash.replace(/^#/, ''));
+  const hashToken = hashParams.get('token');
+
+  if (hashToken) {
+    storage.setItem(TOKEN_STORAGE_KEY, hashToken);
+    hashParams.delete('token');
+    const remainingHash = hashParams.toString();
+    const normalizedSearch = search
+      ? search.startsWith('?')
+        ? search
+        : `?${search}`
+      : '';
+    return {
+      token: hashToken,
+      cleanUrl: `${pathname}${normalizedSearch}${remainingHash ? `#${remainingHash}` : ''}`,
+    };
+  }
+
   const params = new URLSearchParams(search);
   const token = params.get('token');
   if (!token) return { token: null, cleanUrl: '' };
@@ -50,30 +71,35 @@ export function captureTokenFromUrl(
   storage.setItem(TOKEN_STORAGE_KEY, token);
   params.delete('token');
   const remaining = params.toString();
+  const normalizedHash = hash ? (hash.startsWith('#') ? hash : `#${hash}`) : '';
 
   return {
     token,
-    cleanUrl: `${window.location.pathname}${remaining ? `?${remaining}` : ''}${window.location.hash}`,
+    cleanUrl: `${pathname}${remaining ? `?${remaining}` : ''}${normalizedHash}`,
   };
 }
 
 /**
  * Bootstrap the token synchronously on app init.
  *
- * Checks window.location.search for a fresh OAuth callback token,
- * persists it immediately into storage, cleans the address bar, and determines
- * if the app needs to verify an existing or fresh session.
+ * Checks window.location.hash and window.location.search for a fresh OAuth
+ * callback token, persists it immediately into storage, cleans the address bar,
+ * and determines if the app needs to verify an existing or fresh session.
  *
  * Running this synchronously BEFORE React routes mount prevents child redirects
- * (like navigating from /login) from stripping ?token=... before it is saved.
+ * (like navigating from /login) from stripping the token before it is saved.
  */
 export function bootstrapToken(storage: TokenStorage = localStorage): {
   token: string | null;
   needsVerification: boolean;
 } {
   let urlToken: string | null = null;
-  if (typeof window !== 'undefined' && window.location.search) {
-    const { token, cleanUrl } = captureTokenFromUrl(window.location.search, storage);
+  if (typeof window !== 'undefined' && (window.location.hash || window.location.search)) {
+    const { token, cleanUrl } = captureTokenFromUrl(
+      window.location.search,
+      storage,
+      window.location.hash,
+    );
     if (token) {
       urlToken = token;
       if (cleanUrl) {

@@ -111,7 +111,10 @@ describe('Student Video Upload & Playback Lifecycle Flow', () => {
       driveFileId: 'drive_video_permanent_id_123',
     });
 
-    const videoBuffer = Buffer.from('mock video bytes for streaming test');
+    const videoBuffer = Buffer.concat([
+      Buffer.from('000000186674797069736f6d000000006d703432', 'hex'),
+      Buffer.from('mock video bytes for streaming test'),
+    ]);
 
     const res = await request(app)
       .post('/api/student/submission/video-stream')
@@ -221,10 +224,15 @@ describe('Student Video Upload & Playback Lifecycle Flow', () => {
     expect(invalidRangeRes.status).toBe(416);
     expect(invalidRangeRes.headers['content-range']).toBe('bytes */5000');
 
-    // Token query param support (for HTML5 <video src="...">)
-    const tokenQueryRes = await request(app)
+    // Legacy ?token= query param is rejected; Bearer header and short-lived ?ticket= are accepted
+    const rejectedTokenQueryRes = await request(app)
       .get(`/api/student/submission/media/video?token=${token}`);
-    expect(tokenQueryRes.status).toBe(200);
+    expect(rejectedTokenQueryRes.status).toBe(401);
+
+    const bearerRes = await request(app)
+      .get('/api/student/submission/media/video')
+      .set('Authorization', `Bearer ${token}`);
+    expect(bearerRes.status).toBe(200);
 
     // Download own video (?download=1)
     const downloadRes = await request(app)

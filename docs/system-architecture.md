@@ -22,10 +22,10 @@ flowchart TB
   end
 
   DB[("Postgres via Prisma<br/>pooled URL at runtime,<br/>direct URL for migrations")]
-  EXT["external adapters<br/>Google Drive, Cloudflare R2 video cache,<br/>Resend email, GitHub API,<br/>CodeChef stats, YouTube"]
+  EXT["external adapters<br/>Google Drive, Cloudflare R2 video cache,<br/>Brevo / Resend email, GitHub API,<br/>CodeChef stats, YouTube"]
   ST["static SPA assets<br/>web dist + backend/public/admin"]
 
-  W -->|"REST /api<br/>student Bearer session"| MW
+  W -->|"REST /api<br/>Bearer + cookie session"| MW
   A -->|"REST /admin/api<br/>httpOnly cookie session"| MW
   MW --> ST
   RP --> DB
@@ -54,17 +54,52 @@ and critical dependencies. Both are deliberately cheap and unauthenticated.
 ## Two frontends, one backend
 
 `web/` serves public pages (home, student directory, public profiles, public
-events and videos) and the signed-in student app. Public routes must not pull
-in authenticated application code. It identifies students with a token obtained
-through SSO bootstrap and sends it as a Bearer header.
+events, resumes, and videos) and the signed-in student app. Public routes must
+not pull in authenticated application code. `web/` can be deployed standalone
+on Vercel (configured via root `vercel.json` and `web/vercel.json`) or served
+by the backend from `web/dist` / `backend/public/web`. Students authenticate
+via Google Workspace SSO (`#token=` hash fragment bootstrap + `pc_student_session`
+httpOnly cookie) and send `Authorization: Bearer` headers.
 
 `admin-client/` is built into `backend/public/admin` and served under `/admin`.
 It authenticates through `/admin/login`, `/admin/logout` and `/admin/me` using
-httpOnly cookies.
+httpOnly cookies (`ADMIN_SESSION_COOKIE_NAME`) and supports role-tiered RBAC
+(`SUPER_ADMIN`, `ADMIN`, `EVENT_MANAGER`, `MODERATOR`, and scoped `TEACHER`
+reviewers enforced via `requireFullAdmin` and `requireSuperAdmin`).
 
 Both apps use React Query for server state and share theme tokens from
 `shared/tokens.mjs` / `shared/tokens.css`. Shared UI code may never import a
 feature; see [architecture/layers.md](./architecture/layers.md).
+
+## Key domain capabilities
+
+- **Email adapter (`backend/src/modules/email/email.adapter.ts`)**: Single
+  transactional email adapter using the Brevo HTTP API (`BREVO_API_KEY`) as
+  primary provider with Resend (`RESEND_API_KEY`, `RESEND_FROM`) as fallback,
+  configured via `MAIL_FROM`, `EMAIL_FROM_ADDRESS`, `MAIL_RATE_PER_MINUTE`,
+  and optional `SMTP_*` variables (`infrastructure/email.ts` exposes `emailEnabled`).
+- **Google Drive organization & R2 video cache**: Student uploads are organized
+  under `Students/<ROLLNO>` and course assets under `Courses/<courseKey>`
+  (`modules/media/drive/folders.ts`). Hosted LearningHub `VIDEO` lessons stream
+  through Cloudflare R2 (`infrastructure/r2.ts`, `modules/video-cache/`) using
+  ephemeral multi-tab `VideoLease` records keyed on `(studentId, lessonId, clientTabId)`
+  and idempotent pre-warming (`/lessons/:id/prewarm`, `/video-cache/prewarm`).
+- **Single-flight caches & ETags**: Public read endpoints (`public.service.ts`,
+  `public.students.controller.ts`) use bounded `TtlCache` instances with
+  single-flight `wrap()` deduplication, automatic invalidation via
+  `onPrismaModelMutation`, `ETag` / `If-None-Match` 304 responses, and
+  `Server-Timing` metrics.
+- **Standalone Teams & Project Linking**: Students can form standalone or
+  event-bound teams (`teams.service.ts`) and link portfolio projects to a team
+  they belong to (`teamId` validated in `project.service.ts`).
+- **Resume Builder**: `modules/resume/` provides profile/portfolio/GitHub/CodeChef
+  auto-prefill (`/prefill`), multi-step drafts, rate-limited LaTeX PDF job
+  generation, and adopt/discard workflows into the student's showcase resume.
+- **Owner-preview media routes**: Signed-in students preview their own
+  unapproved or private media via `/api/student/profile/photo/media`,
+  `/api/student/resume/media`, `/api/student/portfolio/achievements/:id/media`,
+  `/api/student/portfolio/certificates/:id/media`, and
+  `/api/student/submission/media/video`.
 
 ## Scheduled and internal work
 
@@ -76,16 +111,20 @@ now follows the same pattern. See [operations.md](./operations.md).
 
 ## Data boundaries
 
-- Clients receive app-owned URLs such as `/api/public/media/<type>/<id>`;
-  Google Drive file and folder ids are resolved on the server.
+- Clients receive app-owned URLs such as `/api/public/media/<type>/<id>` (with
+  SHA-256 version tokens `?v=`), `/api/public/videos/stream/:id`, and
+  authenticated owner-preview `/api/student/.../media` routes; Google Drive file
+  IDs, folder paths, and R2 object keys stay on the server.
 - Responses are explicit DTOs, never raw database rows.
 - Student personal data stays out of logs, fixtures and documentation.
-- External providers sit behind one adapter each, so a provider can be replaced
-  without changing business rules.
+- External providers sit behind one adapter each (`email.adapter.ts`,
+  `r2Adapter`, `driveService`), so a provider can be replaced without changing
+  business rules.
 
 ## Frozen area
 
 The portfolio feature (`web/src/features/portfolio/` and
-`backend/src/modules/portfolio/`) is frozen. It is deliberately excluded from
-general refactors and cleanup, even where it has known deviations from the
-layer rules.
+`backend/src/modules/portfolio/`) is frozen against general refactors and
+cleanup, even where it has known deviations from the layer rules (only targeted
+security/feature fixes such as link validation, upload verification, team
+linking, and owner-preview routes touch it).

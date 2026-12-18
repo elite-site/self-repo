@@ -7,7 +7,9 @@ function formatCampaign(c: any, studentMap: Map<string, any>) {
   const endsAt = c.endsAt ? new Date(c.endsAt) : null;
   const notStarted = c.status === 'SCHEDULED' || Boolean(startsAt && startsAt > now);
   const isClosed = c.status === 'CLOSED' || c.status === 'FINALIZED' || Boolean(endsAt && endsAt < now);
-  const hasVoted = Boolean((c as any).votes && (c as any).votes.length > 0);
+  const userVote = Array.isArray((c as any).votes) ? (c as any).votes[0] : undefined;
+  const hasVoted = Boolean(userVote);
+  const votedCandidateId = userVote?.candidateId ?? null;
 
   let computedStatus = 'ACTIVE';
   let statusMessage = 'Voting Active';
@@ -26,6 +28,7 @@ function formatCampaign(c: any, studentMap: Map<string, any>) {
     computedStatus,
     statusMessage,
     hasVoted,
+    votedCandidateId,
     candidates: candidates.map((cand) => ({
       ...cand,
       student: studentMap.get(cand.studentId) || null,

@@ -3,6 +3,7 @@ import request from 'supertest';
 import app from '../src/server';
 import { prisma } from '../src/infrastructure/prisma';
 import { driveService } from '../src/modules/media/drive';
+import { buildMediaVersionToken, clearPublicStudentCaches, clearVideoListCache } from '../src/modules/public';
 
 vi.mock('../src/infrastructure/prisma', () => ({
   prisma: {
@@ -12,25 +13,24 @@ vi.mock('../src/infrastructure/prisma', () => ({
       findMany: vi.fn(),
     },
     certificate: {
-      findUnique: vi.fn(),
+      findFirst: vi.fn(),
       findMany: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
     },
     achievement: {
-      findUnique: vi.fn(),
+      findFirst: vi.fn(),
       findMany: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
     },
     resume: {
-      findUnique: vi.fn(),
+      findFirst: vi.fn(),
       findMany: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
     },
     introVideo: {
-      findUnique: vi.fn(),
       findFirst: vi.fn(),
       findMany: vi.fn(),
       count: vi.fn(),
@@ -59,13 +59,15 @@ vi.mock('../src/modules/media/drive', () => ({
 describe('WebP Thumbnails and Cache Invalidation', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearPublicStudentCaches();
+    clearVideoListCache();
   });
 
   const mockWebpBuffer = Buffer.from('RIFF....WEBPVP8 ...fake-webp-bytes...');
 
   describe('GET /api/media/thumbnail/:type/:id', () => {
-    it('serves stored WebP thumbnail with versioned ETag and immutable Cache-Control', async () => {
-      vi.mocked(prisma.certificate.findUnique).mockResolvedValue({
+    it('serves stored WebP thumbnail with opaque versioned ETag and must-revalidate Cache-Control', async () => {
+      vi.mocked(prisma.certificate.findFirst).mockResolvedValue({
         id: 'cert_101',
         title: 'AWS Certified Cloud Practitioner',
         fileDriveId: 'drive_file_abc123',
@@ -80,30 +82,32 @@ describe('WebP Thumbnails and Cache Invalidation', () => {
       // come back and pick up the new thumbnail instead of trusting a week of
       // `immutable` caching on the stale image.
       expect(res.headers['cache-control']).toBe('public, max-age=60, must-revalidate');
-      expect(res.headers['etag']).toBe('"drive_file_abc123"');
+      expect(res.headers['etag']).toBe(`"${buildMediaVersionToken('drive_file_abc123')}"`);
+      expect(res.headers['etag']).not.toContain('drive_file_abc123');
       expect(res.body).toEqual(mockWebpBuffer);
     });
 
-    it('returns 304 Not Modified when If-None-Match matches the versioned ETag', async () => {
-      vi.mocked(prisma.certificate.findUnique).mockResolvedValue({
+    it('returns 304 Not Modified when If-None-Match matches the opaque versioned ETag', async () => {
+      vi.mocked(prisma.certificate.findFirst).mockResolvedValue({
         id: 'cert_101',
         title: 'AWS Certified Cloud Practitioner',
         fileDriveId: 'drive_file_abc123',
         thumbnail: mockWebpBuffer,
       } as any);
 
+      const expectedEtag = `"${buildMediaVersionToken('drive_file_abc123')}"`;
       const res = await request(app)
         .get('/api/media/thumbnail/certificate/cert_101')
-        .set('If-None-Match', '"drive_file_abc123"');
+        .set('If-None-Match', expectedEtag);
 
       expect(res.status).toBe(304);
       expect(res.headers['cache-control']).toBe('public, max-age=60, must-revalidate');
-      expect(res.headers['etag']).toBe('"drive_file_abc123"');
+      expect(res.headers['etag']).toBe(expectedEtag);
       expect(res.text).toBe('');
     });
 
     it('buses cache when file is reuploaded (different driveFileId produces new ETag)', async () => {
-      vi.mocked(prisma.certificate.findUnique).mockResolvedValue({
+      vi.mocked(prisma.certificate.findFirst).mockResolvedValue({
         id: 'cert_101',
         title: 'AWS Certified Cloud Practitioner',
         fileDriveId: 'drive_file_NEW999',
@@ -112,19 +116,19 @@ describe('WebP Thumbnails and Cache Invalidation', () => {
 
       // Client sends old cached ETag
       const res = await request(app)
-        .get('/api/media/thumbnail/certificate/cert_101?v=drive_file_NEW999')
-        .set('If-None-Match', '"drive_file_abc123"');
+        .get(`/api/media/thumbnail/certificate/cert_101?v=${buildMediaVersionToken('drive_file_NEW999')}`)
+        .set('If-None-Match', `"${buildMediaVersionToken('drive_file_abc123')}"`);
 
       // Must NOT return 304; must return fresh 200 with new ETag
       expect(res.status).toBe(200);
-      expect(res.headers['etag']).toBe('"drive_file_NEW999"');
+      expect(res.headers['etag']).toBe(`"${buildMediaVersionToken('drive_file_NEW999')}"`);
       expect(res.headers['cache-control']).toBe('public, max-age=60, must-revalidate');
     });
 
     it('triggers lazy fallback generation if thumbnail is null in DB and stores it', async () => {
       const generatedWebp = Buffer.from('generated-webp-buffer');
 
-      vi.mocked(prisma.achievement.findUnique).mockResolvedValue({
+      vi.mocked(prisma.achievement.findFirst).mockResolvedValue({
         id: 'ach_55',
         title: 'Hackathon 1st Place',
         proofDriveId: 'drive_ach_proof_777',
@@ -138,7 +142,7 @@ describe('WebP Thumbnails and Cache Invalidation', () => {
 
       expect(res.status).toBe(200);
       expect(res.headers['content-type']).toContain('image/webp');
-      expect(res.headers['etag']).toBe('"drive_ach_proof_777"');
+      expect(res.headers['etag']).toBe(`"${buildMediaVersionToken('drive_ach_proof_777')}"`);
       expect(driveService.generateThumbnail).toHaveBeenCalledWith('drive_ach_proof_777', 'achievement');
       expect(prisma.achievement.update).toHaveBeenCalledWith({
         where: { id: 'ach_55' },
@@ -147,7 +151,7 @@ describe('WebP Thumbnails and Cache Invalidation', () => {
     });
 
     it('returns branded SVG fallback when thumbnail generation fails', async () => {
-      vi.mocked(prisma.introVideo.findUnique).mockResolvedValue({
+      vi.mocked(prisma.introVideo.findFirst).mockResolvedValue({
         id: 'vid_fail',
         driveFileId: 'drive_corrupt_file',
         thumbnail: null,
@@ -231,35 +235,39 @@ describe('WebP Thumbnails and Cache Invalidation', () => {
       // Intro video assertions
       expect(res.body.introVideo).toBeDefined();
       expect(res.body.introVideo.thumbnailUrl).toBe(
-        '/api/public/media/thumbnail/video/vid_1?v=drive_vid_123'
+        `/api/public/media/thumbnail/video/vid_1?v=${buildMediaVersionToken('drive_vid_123')}`
       );
       expect(res.body.introVideo.thumbnail).toBeUndefined();
+      expect(res.body.introVideo.driveFileId).toBeUndefined();
 
       // Certificate assertions
       expect(res.body.certificates).toHaveLength(1);
       expect(res.body.certificates[0].thumbnailUrl).toBe(
-        '/api/public/media/thumbnail/certificate/cert_1?v=drive_cert_123'
+        `/api/public/media/thumbnail/certificate/cert_1?v=${buildMediaVersionToken('drive_cert_123')}`
       );
       expect(res.body.certificates[0].thumbnail).toBeUndefined();
+      expect(res.body.certificates[0].driveFileId).toBeUndefined();
 
       // Achievement assertions
       expect(res.body.achievements).toHaveLength(1);
       expect(res.body.achievements[0].thumbnailUrl).toBe(
-        '/api/public/media/thumbnail/achievement/ach_1?v=drive_ach_123'
+        `/api/public/media/thumbnail/achievement/ach_1?v=${buildMediaVersionToken('drive_ach_123')}`
       );
       expect(res.body.achievements[0].thumbnail).toBeUndefined();
+      expect(res.body.achievements[0].driveFileId).toBeUndefined();
 
       // Resume assertions
       expect(res.body.resumes).toHaveLength(1);
       expect(res.body.resumes[0].thumbnailUrl).toBe(
-        '/api/public/media/thumbnail/resume/res_1?v=drive_res_123'
+        `/api/public/media/thumbnail/resume/res_1?v=${buildMediaVersionToken('drive_res_123')}`
       );
       expect(res.body.resumes[0].thumbnail).toBeUndefined();
+      expect(res.body.resumes[0].driveFileId).toBeUndefined();
     });
   });
 
   describe('Public Video Showcase Serialisation (GET /api/public/videos)', () => {
-    it('returns versioned thumbnailUrl with ?v= parameter in video showcase items', async () => {
+    it('returns versioned thumbnailUrl with opaque ?v= parameter in video showcase items', async () => {
       vi.mocked(prisma.introVideo.findMany).mockResolvedValue([
         {
           id: 'iv_public_1',
@@ -278,9 +286,10 @@ describe('WebP Thumbnails and Cache Invalidation', () => {
       expect(res.status).toBe(200);
       expect(res.body.items).toHaveLength(1);
       expect(res.body.items[0].thumbnailUrl).toBe(
-        '/api/public/media/thumbnail/video/iv_public_1?v=drive_video_public_xyz'
+        `/api/public/media/thumbnail/video/iv_public_1?v=${buildMediaVersionToken('drive_video_public_xyz')}`
       );
       expect(res.body.items[0].thumbnail).toBeUndefined();
+      expect(res.body.items[0].driveFileId).toBeUndefined();
     });
   });
 });

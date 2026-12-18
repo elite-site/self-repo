@@ -102,11 +102,6 @@ export const videoApi = {
 
   uploadDirectToDrive,
 
-  async getVideoBlobUrl(): Promise<string> {
-    const res = await client.get(`/student/submission/media/video?t=${Date.now()}`, { responseType: 'blob' });
-    return URL.createObjectURL(res.data as Blob);
-  },
-
   async getVideoTicket(): Promise<{ ticket: string; expiresIn: number }> {
     const res = await client.post('/student/submission/media/video-ticket');
     return res.data;

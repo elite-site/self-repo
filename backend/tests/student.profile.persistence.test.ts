@@ -240,6 +240,11 @@ describe('Student Profile Data Persistence', () => {
   });
 
   describe('4. Profile Photo Storage', () => {
+    const validPngBuffer = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      'base64',
+    );
+
     it('stores the photo in Drive and returns a resolvable media path', async () => {
       (driveService.uploadFile as unknown as ReturnType<typeof vi.fn>).mockResolvedValue('drive_photo_1');
       (prisma.studentProfile.upsert as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
@@ -255,7 +260,7 @@ describe('Student Profile Data Persistence', () => {
       const res = await request(app)
         .post('/api/student/profile/photo')
         .set('Cookie', `pc_student_session=${token}`)
-        .attach('photo', Buffer.from('fake-jpeg-bytes'), 'me.jpg');
+        .attach('photo', validPngBuffer, 'me.png');
 
       expect(res.status).toBe(200);
       expect(driveService.uploadFile).toHaveBeenCalled();
@@ -272,7 +277,7 @@ describe('Student Profile Data Persistence', () => {
       const res = await request(app)
         .post('/api/student/profile/photo')
         .set('Cookie', `pc_student_session=${token}`)
-        .attach('photo', Buffer.from('fake-jpeg-bytes'), 'me.jpg');
+        .attach('photo', validPngBuffer, 'me.png');
 
       expect(res.status).toBe(502);
       expect(res.body.photoUrl).toBeUndefined();

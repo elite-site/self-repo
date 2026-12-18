@@ -13,7 +13,7 @@ export const DashboardGithubBanner: React.FC<DashboardGithubBannerProps> = ({ on
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface border border-edge text-ink">
           <Github size={20} aria-hidden="true" />
         </span>
-        <div className="space-y-0.5">
+        <div className="min-w-0 flex-1 space-y-0.5">
           <p className="font-heading text-label-md font-bold text-ink">
             Build your portfolio with GitHub
           </p>

@@ -1,4 +1,5 @@
 import type { OnboardingStatus, StudentStatus } from '@prisma/client';
+import { buildMediaVersionToken } from '../../public/mediaStream.helper';
 
 export interface StudentProfileData {
   id: string;
@@ -84,9 +85,8 @@ export function serializeStudentView(
           mimeType: introVideo.mimeType || null,
           sizeMb: introVideo.sizeMb ?? null,
           hasFile: Boolean(introVideo.driveFileId && introVideo.driveFileId.trim() !== ''),
-          driveFileId: (introVideo.driveFileId && introVideo.driveFileId.trim() !== '') ? introVideo.driveFileId.trim() : null,
           thumbnailUrl: (introVideo.driveFileId && introVideo.driveFileId.trim() !== '')
-            ? `/api/public/media/thumbnail/video/${introVideo.id}?v=${encodeURIComponent(introVideo.driveFileId.trim())}`
+            ? `/api/public/media/thumbnail/video/${introVideo.id}?v=${encodeURIComponent(buildMediaVersionToken(introVideo.driveFileId.trim()))}`
             : null,
         }
       : null,

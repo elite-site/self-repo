@@ -128,12 +128,26 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
   const onPlaybackProgressRef = useRef(onPlaybackProgress);
   const onNextLessonRef = useRef(onNextLesson);
 
+  const metricsByLessonRef = useRef<
+    Map<string, { secondsWatched: number; maxPositionSec: number; completed: boolean }>
+  >(new Map());
+  const progressCbByLessonRef = useRef<
+    Map<string, NonNullable<VideoLessonPlayerProps['onProgress']>>
+  >(new Map());
+  const pageUnloadingRef = useRef(false);
+
   useEffect(() => {
     onProgressRef.current = onProgress;
     onTimeUpdateRef.current = onTimeUpdate;
     onPlaybackProgressRef.current = onPlaybackProgress;
     onNextLessonRef.current = onNextLesson;
   });
+
+  useEffect(() => {
+    if (lessonId && onProgress) {
+      progressCbByLessonRef.current.set(lessonId, onProgress);
+    }
+  }, [lessonId, onProgress]);
 
   const { visible: controlsVisible, reveal, scheduleHide } = useAutoHideControls();
   const prefersReducedMotion = useReducedMotion();
@@ -167,6 +181,13 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
     maxPosRef.current = Math.max(start, maxPositionSec || 0);
     secondsWatchedRef.current = Math.max(0, initialSeconds || 0);
     setCurrentTime(start);
+    if (lessonId) {
+      metricsByLessonRef.current.set(lessonId, {
+        secondsWatched: Math.floor(secondsWatchedRef.current),
+        maxPositionSec: Math.floor(maxPosRef.current),
+        completed: Boolean(initialCompleted),
+      });
+    }
 
     if (durationSec && durationSec > 0) {
       setDuration(durationSec);
@@ -209,70 +230,116 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
   }, [status, currentTime, duration, isEnded]);
 
   // Report progress callback
-  const reportProgress = useCallback(() => {
-    const video = videoRef.current;
-    const cur = video && Number.isFinite(video.currentTime) ? video.currentTime : currentTimeRef.current;
-    const maxPos = Math.max(maxPosRef.current, cur);
-    maxPosRef.current = maxPos;
-
-    const dur = durationRef.current || durationSec || 0;
-    const secWatched = dur > 0 ? Math.min(dur, secondsWatchedRef.current) : secondsWatchedRef.current;
-    secondsWatchedRef.current = secWatched;
-    const completed = isCompletedRef.current || (dur > 0 && secWatched / dur >= COMPLETION_THRESHOLD);
-    if (completed) {
-      isCompletedRef.current = true;
-    }
-
-    onProgressRef.current?.({
-      secondsWatched: Math.floor(secWatched),
-      maxPositionSec: Math.floor(maxPos),
-      completed,
-    });
-  }, [durationSec]);
-
-  const sendBeaconProgress = useCallback(() => {
-    if (!lessonId || typeof navigator === 'undefined' || typeof navigator.sendBeacon !== 'function') {
-      return;
-    }
-    try {
-      const cur =
-        videoRef.current && Number.isFinite(videoRef.current.currentTime)
-          ? videoRef.current.currentTime
-          : currentTimeRef.current;
+  const syncLessonMetrics = useCallback(
+    (targetLessonId: string) => {
+      const video = videoRef.current;
+      const cur = video && Number.isFinite(video.currentTime) ? video.currentTime : currentTimeRef.current;
       const maxPos = Math.max(maxPosRef.current, cur);
+      maxPosRef.current = maxPos;
+
       const dur = durationRef.current || durationSec || 0;
       const secWatched = dur > 0 ? Math.min(dur, secondsWatchedRef.current) : secondsWatchedRef.current;
+      secondsWatchedRef.current = secWatched;
       const completed = isCompletedRef.current || (dur > 0 && secWatched / dur >= COMPLETION_THRESHOLD);
+      if (completed) {
+        isCompletedRef.current = true;
+      }
 
-      const body = JSON.stringify({
+      const payload = {
         secondsWatched: Math.floor(secWatched),
         maxPositionSec: Math.floor(maxPos),
         completed,
-      });
-      const baseEndpoint = `${getApiBaseUrl()}/student/learning/lessons/${lessonId}/progress`;
-      const token =
-        typeof window !== 'undefined' ? window.localStorage.getItem('student_token') : null;
-      const endpoint = token ? `${baseEndpoint}?token=${encodeURIComponent(token)}` : baseEndpoint;
-      navigator.sendBeacon(endpoint, new Blob([body], { type: 'application/json' }));
-    } catch (err) {
-      console.warn('VideoLessonPlayer: sendBeacon failed non-fatally:', err);
-    }
-  }, [lessonId, durationSec]);
+      };
+      if (targetLessonId) {
+        metricsByLessonRef.current.set(targetLessonId, payload);
+      }
+      return payload;
+    },
+    [durationSec],
+  );
 
-  // Cleanup & send progress on unmount
+  const reportProgress = useCallback(() => {
+    const payload = syncLessonMetrics(lessonId);
+    const cb = progressCbByLessonRef.current.get(lessonId) ?? onProgressRef.current;
+    cb?.(payload);
+  }, [lessonId, syncLessonMetrics]);
+
+  const sendKeepaliveProgressForLesson = useCallback(
+    (targetLessonId: string) => {
+      if (!targetLessonId || typeof fetch !== 'function') {
+        return;
+      }
+      try {
+        const payload =
+          targetLessonId === lessonId
+            ? syncLessonMetrics(targetLessonId)
+            : metricsByLessonRef.current.get(targetLessonId) ?? {
+                secondsWatched: 0,
+                maxPositionSec: 0,
+                completed: false,
+              };
+        const url = `${getApiBaseUrl()}/student/learning/lessons/${targetLessonId}/progress`;
+        let token: string | null = null;
+        try {
+          token =
+            typeof window !== 'undefined' ? window.localStorage.getItem('student_token') : null;
+        } catch {
+          // Ignore storage access errors
+        }
+        void fetch(url, {
+          method: 'POST',
+          keepalive: true,
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify(payload),
+        })?.catch?.(() => {});
+      } catch (err) {
+        console.warn('VideoLessonPlayer: keepalive progress failed non-fatally:', err);
+      }
+    },
+    [lessonId, syncLessonMetrics],
+  );
+
+  // Flush progress strictly to capturedLessonId:
+  // - keepalive fetch only on browser pagehide/beforeunload
+  // - reportProgress (axios mutation) only on SPA unmount/lesson transition
   useEffect(() => {
-    const handleBeforeUnload = () => sendBeaconProgress();
-    window.addEventListener('beforeunload', handleBeforeUnload);
+    const capturedLessonId = lessonId;
+    const capturedOnProgress = onProgress;
+    pageUnloadingRef.current = false;
+
+    const handlePageUnload = () => {
+      if (pageUnloadingRef.current) return;
+      pageUnloadingRef.current = true;
+      sendKeepaliveProgressForLesson(capturedLessonId);
+    };
+
+    window.addEventListener('pagehide', handlePageUnload);
+    window.addEventListener('beforeunload', handlePageUnload);
 
     return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-      sendBeaconProgress();
-      reportProgress();
+      window.removeEventListener('pagehide', handlePageUnload);
+      window.removeEventListener('beforeunload', handlePageUnload);
+
+      const isUnloading =
+        pageUnloadingRef.current ||
+        (typeof document !== 'undefined' && document.visibilityState === 'hidden');
+      if (!isUnloading && capturedLessonId) {
+        const metrics = metricsByLessonRef.current.get(capturedLessonId);
+        const cb = progressCbByLessonRef.current.get(capturedLessonId) ?? capturedOnProgress;
+        if (cb && metrics && (metrics.secondsWatched > 0 || metrics.maxPositionSec > 0 || metrics.completed)) {
+          cb(metrics);
+        }
+      }
       if (countdownTimerRef.current) {
         clearInterval(countdownTimerRef.current);
+        countdownTimerRef.current = null;
       }
     };
-  }, [sendBeaconProgress, reportProgress]);
+  }, [lessonId]);
 
   // Periodic 10s progress reporter while playing
   useEffect(() => {
@@ -423,6 +490,15 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
     lastTickTimeRef.current = cur;
     currentTimeRef.current = cur;
     maxPosRef.current = Math.max(maxPosRef.current, cur);
+    if (lessonId) {
+      const dur = durationRef.current || durationSec || 0;
+      const secWatched = dur > 0 ? Math.min(dur, secondsWatchedRef.current) : secondsWatchedRef.current;
+      metricsByLessonRef.current.set(lessonId, {
+        secondsWatched: Math.floor(secWatched),
+        maxPositionSec: Math.floor(maxPosRef.current),
+        completed: isCompletedRef.current,
+      });
+    }
     if (!isDraggingRef.current) {
       setCurrentTime(cur);
     }

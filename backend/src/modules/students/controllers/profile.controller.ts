@@ -1,4 +1,4 @@
-import { Request, Response } from 'express';
+import { NextFunction, Request, Response } from 'express';
 import {
   getStudentProfile,
   updateStudentProfile,
@@ -6,7 +6,9 @@ import {
 import {
   uploadProfilePhoto,
   deleteProfilePhoto,
+  getProfilePhotoMediaForOwner,
 } from '../services/profilePhoto.service';
+import { streamSafeDriveMedia } from '../../public/mediaStream.helper';
 import {
   getActiveSkills,
   updateStudentSkills,
@@ -72,4 +74,14 @@ export async function getChangeRequests(req: Request, res: Response): Promise<vo
   const studentId = req.studentId ?? req.student?.studentId;
   const result = await getStudentChangeRequests(studentId);
   res.json(result);
+}
+
+export async function getPhotoMedia(req: Request, res: Response, next: NextFunction): Promise<void> {
+  const studentId = req.studentId ?? req.student?.studentId;
+  const driveFileId = await getProfilePhotoMediaForOwner(studentId);
+  await streamSafeDriveMedia(req, res, next, {
+    driveFileId,
+    downloadBaseName: `photo-${studentId}`,
+    cacheControl: 'private, no-store',
+  });
 }

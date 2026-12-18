@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useCourseDetailQuery, useEnrollCourseMutation } from '../hooks';
 import { Badge } from '@/shared/ui/Badge';
-import { Button } from '@/shared/ui/Button';
+import { Button, buttonVariants } from '@/shared/ui/Button';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { EmptyState } from '@/shared/ui/EmptyState';
@@ -64,8 +64,8 @@ export const CourseDetailPage: React.FC = () => {
             {error instanceof Error ? error.message : 'We were unable to load this course. Please try again.'}
           </p>
           <div className="flex justify-center gap-2 pt-2">
-            <Link to="/learning/courses">
-              <Button variant="secondary" size="sm">Browse Courses</Button>
+            <Link to="/learning/courses" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+              Browse Courses
             </Link>
             <Button variant="primary" size="sm" onClick={() => refetch()}>Retry</Button>
           </div>
@@ -230,19 +230,22 @@ export const CourseDetailPage: React.FC = () => {
                       to={`/learning/lessons/${firstUnfinishedLesson.id}`}
                       onMouseEnter={() => prefetchRoute(`/learning/lessons/${firstUnfinishedLesson.id}`)}
                       onFocus={() => prefetchRoute(`/learning/lessons/${firstUnfinishedLesson.id}`)}
+                      className={buttonVariants({
+                        variant: 'primary',
+                        size: 'md',
+                        className: 'gap-2 min-h-[44px] font-ui',
+                      })}
                     >
-                      <Button variant="primary" size="md" className="gap-2 min-h-[44px] font-ui">
-                        <Play className="size-4 fill-current" aria-hidden="true" />
-                        <span>
-                          {enrollment.progressPercent > 0
-                            ? enrollment.enrolled
-                              ? 'Continue Learning'
-                              : 'Continue Watching'
-                            : enrollment.enrolled
-                              ? 'Start Course'
-                              : 'Watch Now'}
-                        </span>
-                      </Button>
+                      <Play className="size-4 fill-current" aria-hidden="true" />
+                      <span>
+                        {enrollment.progressPercent > 0
+                          ? enrollment.enrolled
+                            ? 'Continue Learning'
+                            : 'Continue Watching'
+                          : enrollment.enrolled
+                            ? 'Start Course'
+                            : 'Watch Now'}
+                      </span>
                     </Link>
                   )}
                 </div>

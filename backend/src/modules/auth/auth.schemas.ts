@@ -1,17 +1,45 @@
 import { env } from '../../config/env';
 import { AppError } from '../../utils/appError';
 
+const LOOPBACK_ORIGIN_RE = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
+const ANY_LOOPBACK_HOST_RE = /^(localhost|127\.0\.0\.1|\[::1\])$/i;
+const ALLOWED_RETURN_PATH_RE = /^\/(?:login|events(?:\/[A-Za-z0-9][A-Za-z0-9._-]*)?)$/;
+
 export function isAllowedRedirectUrl(candidateUrl: string): boolean {
+  if (typeof candidateUrl !== 'string') {
+    return false;
+  }
+
+  const trimmed = candidateUrl.trim();
+  if (!trimmed || trimmed.includes('\\')) {
+    return false;
+  }
+
   try {
-    const parsed = new URL(candidateUrl);
-    const origin = parsed.origin.trim().replace(/\/$/, '');
-    if (
-      env.ALLOWED_ORIGINS.includes(origin) ||
-      /^https:\/\/[a-z0-9_.-]+(\.netlify\.app|\.onrender\.com|\.vercel\.app)$/i.test(origin) ||
-      /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
-    ) {
-      return true;
+    const parsed = new URL(trimmed);
+    if (parsed.username || parsed.password) {
+      return false;
     }
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return false;
+    }
+
+    const origin = parsed.origin.trim().replace(/\/$/, '');
+    const isLoopbackHost = ANY_LOOPBACK_HOST_RE.test(parsed.hostname);
+
+    const originAllowed = isLoopbackHost
+      ? env.NODE_ENV !== 'production' && LOOPBACK_ORIGIN_RE.test(origin)
+      : env.ALLOWED_ORIGINS.includes(origin);
+
+    if (!originAllowed) {
+      return false;
+    }
+
+    if (parsed.pathname.includes('//') || parsed.pathname.includes('..')) {
+      return false;
+    }
+
+    return ALLOWED_RETURN_PATH_RE.test(parsed.pathname);
   } catch {
     // Malformed URL
   }

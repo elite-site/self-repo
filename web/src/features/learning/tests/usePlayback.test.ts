@@ -12,7 +12,7 @@ vi.mock('../api', () => ({
 }));
 
 describe('usePlayback hook (Plan 2 lifecycle)', () => {
-  const originalSendBeacon = navigator.sendBeacon;
+  const originalFetch = globalThis.fetch;
   const originalRandom = Math.random;
 
   beforeEach(() => {
@@ -29,11 +29,7 @@ describe('usePlayback hook (Plan 2 lifecycle)', () => {
   afterEach(() => {
     vi.useRealTimers();
     Math.random = originalRandom;
-    Object.defineProperty(navigator, 'sendBeacon', {
-      value: originalSendBeacon,
-      configurable: true,
-      writable: true,
-    });
+    globalThis.fetch = originalFetch;
   });
 
   it('initializes in IDLE when no lessonId is provided', () => {
@@ -63,13 +59,13 @@ describe('usePlayback hook (Plan 2 lifecycle)', () => {
 
     const tabId = sessionStorage.getItem('elite_playback_tab_id');
     expect(tabId).toBeTruthy();
-    expect(learningApi.getPlayback).toHaveBeenCalledWith('lesson-tab', tabId);
+    expect(learningApi.getPlayback).toHaveBeenCalledWith('lesson-tab', tabId, expect.any(AbortSignal));
 
     await act(async () => {
       vi.advanceTimersByTime(60_000);
       await Promise.resolve();
     });
-    expect(learningApi.heartbeatPlayback).toHaveBeenCalledWith('lesson-tab', tabId);
+    expect(learningApi.heartbeatPlayback).toHaveBeenCalledWith('lesson-tab', tabId, expect.any(AbortSignal));
 
     unmount();
     expect(learningApi.releasePlayback).toHaveBeenCalledWith('lesson-tab', tabId);
@@ -261,13 +257,9 @@ describe('usePlayback hook (Plan 2 lifecycle)', () => {
     expect(result.current.leaseId).toBe('lease-new');
   });
 
-  it('appends ?clientTabId & ?token= to sendBeacon on pagehide and deduplicates unmount DELETE', async () => {
-    const sendBeaconMock = vi.fn().mockReturnValue(true);
-    Object.defineProperty(navigator, 'sendBeacon', {
-      value: sendBeaconMock,
-      configurable: true,
-      writable: true,
-    });
+  it('uses fetch keepalive with Bearer header and JSON clientTabId (no ?token=) on pagehide and deduplicates unmount DELETE', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
     localStorage.setItem('student_token', 'jwt.token+value==');
 
     vi.mocked(learningApi.getPlayback).mockResolvedValueOnce({
@@ -289,25 +281,30 @@ describe('usePlayback hook (Plan 2 lifecycle)', () => {
       window.dispatchEvent(new Event('pagehide'));
     });
 
-    expect(sendBeaconMock).toHaveBeenCalledTimes(1);
-    const calledUrl = sendBeaconMock.mock.calls[0][0] as string;
-    expect(calledUrl).toContain('/student/learning/lessons/lesson-beacon/playback/release');
-    expect(calledUrl).toContain(`clientTabId=${encodeURIComponent(tabId)}`);
-    expect(calledUrl).toContain(`token=${encodeURIComponent('jwt.token+value==')}`);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [calledUrl, calledInit] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(calledUrl).toMatch(/\/student\/learning\/lessons\/lesson-beacon\/playback\/release$/);
+    expect(calledUrl).not.toContain('?token=');
+    expect(calledInit).toMatchObject({
+      method: 'POST',
+      keepalive: true,
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer jwt.token+value==',
+      },
+    });
+    expect(JSON.parse(String(calledInit.body))).toEqual({ clientTabId: tabId });
 
-    // Unmount after pagehide should NOT fire duplicate DELETE or second sendBeacon
+    // Unmount after pagehide should NOT fire duplicate DELETE or second keepalive fetch
     unmount();
     expect(learningApi.releasePlayback).not.toHaveBeenCalled();
-    expect(sendBeaconMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('fires DELETE (and not sendBeacon) on normal React route unmount', async () => {
-    const sendBeaconMock = vi.fn().mockReturnValue(true);
-    Object.defineProperty(navigator, 'sendBeacon', {
-      value: sendBeaconMock,
-      configurable: true,
-      writable: true,
-    });
+  it('fires DELETE (and not keepalive fetch) on normal React route unmount', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     vi.mocked(learningApi.getPlayback).mockResolvedValueOnce({
       status: 'READY',
@@ -325,8 +322,42 @@ describe('usePlayback hook (Plan 2 lifecycle)', () => {
     const tabId = sessionStorage.getItem('elite_playback_tab_id')!;
     unmount();
 
-    expect(sendBeaconMock).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(learningApi.releasePlayback).toHaveBeenCalledTimes(1);
     expect(learningApi.releasePlayback).toHaveBeenCalledWith('lesson-unmount', tabId);
+  });
+
+  it('aborts in-flight getPlayback and stops timers when unmounted', async () => {
+    let capturedSignal: AbortSignal | undefined;
+    let resolvePlayback!: (v: any) => void;
+    vi.mocked(learningApi.getPlayback).mockImplementationOnce((_id, _tab, signal) => {
+      capturedSignal = signal;
+      return new Promise((resolve) => {
+        resolvePlayback = resolve;
+      });
+    });
+
+    const { unmount } = renderHook(() => usePlayback('lesson-abort'));
+    expect(capturedSignal?.aborted).toBe(false);
+
+    unmount();
+    expect(capturedSignal?.aborted).toBe(true);
+
+    // Resolving late after unmount must not schedule further getPlayback/heartbeat calls
+    await act(async () => {
+      resolvePlayback({
+        status: 'PREPARING',
+        retryAfterSec: 1,
+      });
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      vi.advanceTimersByTime(5_000);
+      await Promise.resolve();
+    });
+
+    expect(learningApi.getPlayback).toHaveBeenCalledTimes(1);
+    expect(learningApi.heartbeatPlayback).not.toHaveBeenCalled();
   });
 });

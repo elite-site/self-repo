@@ -1,5 +1,6 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import rehypeSanitize from 'rehype-sanitize';
 import { BookOpen } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
@@ -40,7 +41,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ notes, className }) => {
         className,
       )}
     >
-      <ReactMarkdown rehypePlugins={[rehypeSanitize]}>{notes}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]}>{notes}</ReactMarkdown>
     </div>
   );
 };

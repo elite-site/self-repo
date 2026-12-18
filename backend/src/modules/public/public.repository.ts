@@ -91,30 +91,70 @@ export async function createIntroVideoRecord(data: any) {
   return prisma.introVideo.create({ data });
 }
 
+const PUBLIC_STUDENT_STATUS_FILTER = { in: ['ACTIVE', 'GRADUATED'] as ('ACTIVE' | 'GRADUATED')[] };
+
+export async function findIntroVideoByRollNo(rollNo: string) {
+  return prisma.introVideo.findFirst({
+    where: { student: { rollNo } },
+    orderBy: { submittedAt: 'desc' },
+  });
+}
+
 // Media
 export async function findCertificateById(id: string) {
-  return prisma.certificate.findUnique({ where: { id } });
+  return prisma.certificate.findFirst({
+    where: {
+      id,
+      status: 'APPROVED',
+      isPublic: true,
+      student: { status: PUBLIC_STUDENT_STATUS_FILTER },
+    },
+  });
 }
 
 export async function findAchievementById(id: string) {
-  return prisma.achievement.findUnique({ where: { id } });
+  return prisma.achievement.findFirst({
+    where: {
+      id,
+      status: 'APPROVED',
+      isPublic: true,
+      student: { status: PUBLIC_STUDENT_STATUS_FILTER },
+    },
+  });
 }
 
 export async function findResumeById(id: string) {
-  return prisma.resume.findUnique({ where: { id } });
+  return prisma.resume.findFirst({
+    where: {
+      id,
+      status: 'APPROVED',
+      student: { status: PUBLIC_STUDENT_STATUS_FILTER },
+    },
+  });
 }
 
 export async function findIntroVideoById(id: string) {
-  return prisma.introVideo.findUnique({ where: { id } });
+  return prisma.introVideo.findFirst({
+    where: {
+      id,
+      status: 'APPROVED',
+      isPublic: true,
+      isActive: true,
+      student: { status: PUBLIC_STUDENT_STATUS_FILTER },
+    },
+  });
 }
 
 export async function findIntroVideoForPublicMedia(idOrRoll: string) {
   return prisma.introVideo.findFirst({
     where: {
+      status: 'APPROVED',
+      isPublic: true,
+      isActive: true,
+      student: { status: PUBLIC_STUDENT_STATUS_FILTER },
       OR: [
         { id: idOrRoll },
         { studentId: idOrRoll },
-        { driveFileId: idOrRoll },
         { student: { rollNo: idOrRoll } },
       ],
     },
@@ -123,13 +163,20 @@ export async function findIntroVideoForPublicMedia(idOrRoll: string) {
 
 export async function findStudentProfileByIdOrStudent(id: string) {
   return prisma.studentProfile.findFirst({
-    where: { OR: [{ id }, { studentId: id }] },
+    where: {
+      isPublic: true,
+      student: { status: PUBLIC_STUDENT_STATUS_FILTER },
+      OR: [{ id }, { studentId: id }],
+    },
   });
 }
 
 export async function findSubmissionByIdOrRollNo(id: string) {
   return prisma.submission.findFirst({
-    where: { OR: [{ id }, { rollNo: id }, { videoDriveId: id }] },
+    where: {
+      status: { in: ['REVIEWED', 'WINNER'] },
+      OR: [{ id }, { rollNo: id }],
+    },
   });
 }
 
@@ -333,7 +380,7 @@ export async function loadPublicProfile(rollNo: string) {
         },
       },
       achievements: {
-        where: { status: 'APPROVED' },
+        where: { status: 'APPROVED', isPublic: true },
         orderBy: { achievedAt: 'desc' },
         take: 100,
         select: {

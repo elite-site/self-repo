@@ -1,4 +1,4 @@
-import { Request, Response } from 'express';
+import { NextFunction, Request, Response } from 'express';
 import {
   getUnifiedPortfolio,
   togglePortfolioItemVisibility,
@@ -11,11 +11,14 @@ import {
   createAchievement,
   updateAchievement,
   deleteAchievement,
+  getAchievementMediaForOwner,
   listCertificates,
   createCertificate,
   updateCertificateVisibility,
   deleteCertificate,
+  getCertificateMediaForOwner,
 } from './portfolio.service';
+import { streamSafeDriveMedia } from '../public/mediaStream.helper';
 import {
   validateCreateProjectInput,
   validateReorderProjectsInput,
@@ -116,4 +119,22 @@ export async function patchItemVisibility(req: Request, res: Response): Promise<
   const isPublic = validateVisibilityPayload(req.body);
   const result = await togglePortfolioItemVisibility(getStudentId(req), kind, req.params.id, isPublic);
   res.json(result);
+}
+
+export async function getAchievementMedia(req: Request, res: Response, next: NextFunction): Promise<void> {
+  const driveFileId = await getAchievementMediaForOwner(getStudentId(req), req.params.id);
+  await streamSafeDriveMedia(req, res, next, {
+    driveFileId,
+    downloadBaseName: `achievement-${req.params.id}`,
+    cacheControl: 'private, no-store',
+  });
+}
+
+export async function getCertificateMedia(req: Request, res: Response, next: NextFunction): Promise<void> {
+  const driveFileId = await getCertificateMediaForOwner(getStudentId(req), req.params.id);
+  await streamSafeDriveMedia(req, res, next, {
+    driveFileId,
+    downloadBaseName: `certificate-${req.params.id}`,
+    cacheControl: 'private, no-store',
+  });
 }

@@ -87,6 +87,34 @@ const VARIANT: Record<Exclude<ButtonVariant, 'icon-only'>, string> = {
   danger: 'bg-danger text-on-brand enabled:hover:bg-status-solid-rejected',
 };
 
+/**
+ * Computes Button CSS classes for link elements (`<Link>` / `<a>`) that need
+ * button styling without nesting a `<button>` inside an `<a>`.
+ */
+export function buttonVariants({
+  variant = 'primary',
+  size = 'md',
+  iconOnly,
+  loading = false,
+  className,
+}: {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  iconOnly?: boolean;
+  loading?: boolean;
+  className?: string;
+} = {}): string {
+  const isIconOnly = iconOnly ?? variant === 'icon-only';
+  const colour = variant === 'icon-only' ? 'secondary' : variant;
+  return cn(
+    BASE,
+    isIconOnly ? `${ICON_ONLY_SIZE[size]} p-0` : SIZE[size],
+    VARIANT[colour],
+    loading && 'opacity-80',
+    className,
+  );
+}
+
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   {
     variant = 'primary',

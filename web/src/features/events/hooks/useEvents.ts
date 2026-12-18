@@ -1,7 +1,13 @@
 import { useState, useCallback, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { eventsApi } from '../api';
-import { Event, EventRegistration, isActiveRegistration } from '../types';
+import {
+  Event,
+  EventRegistration,
+  classifyEventState,
+  isActiveRegistration,
+  sortEvents,
+} from '../types';
 
 export const eventsKeys = {
   all: ['events'] as const,
@@ -34,7 +40,10 @@ export function useEvents() {
     staleTime: 2 * 60_000,
   });
 
-  const events = useMemo(() => data?.events ?? [], [data?.events]);
+  const events = useMemo(
+    () => sortEvents(data?.events ?? []),
+    [data?.events],
+  );
   const registrations = useMemo(() => data?.registrations ?? [], [data?.registrations]);
 
   const loadEventsData = useCallback(async (_isInitial = true) => {
@@ -62,7 +71,9 @@ export function useEvents() {
       }
 
       if (activeTab === 'Registered') return registeredEventIds.has(e.id);
-      if (activeTab === 'Open') return !registeredEventIds.has(e.id);
+      if (activeTab === 'Open') {
+        return classifyEventState(e).isOpenForRegistration && !registeredEventIds.has(e.id);
+      }
       return true;
     });
   }, [events, search, activeTab, registeredEventIds]);

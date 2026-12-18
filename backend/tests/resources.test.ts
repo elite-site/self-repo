@@ -98,6 +98,8 @@ describe('Resources Module — Step 1: Student year/semester logic', () => {
   it('validates Google Drive URLs and parses preview and download links', () => {
     expect(isGoogleDriveUrl('https://drive.google.com/file/d/12345/view')).toBe(true);
     expect(isGoogleDriveUrl('https://docs.google.com/presentation/d/12345/edit')).toBe(true);
+    expect(isGoogleDriveUrl('http://drive.google.com/file/d/12345/view')).toBe(false);
+    expect(isGoogleDriveUrl('http://docs.google.com/presentation/d/12345/edit')).toBe(false);
     expect(isGoogleDriveUrl('https://malicious-site.com/file.pdf')).toBe(false);
     expect(isGoogleDriveUrl('not-a-url')).toBe(false);
 

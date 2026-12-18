@@ -72,8 +72,7 @@ export default function ExperienceStep({
             <button
               type="button"
               onClick={() => removeItem(i)}
-              disabled={items.length === 1}
-              className="ml-auto text-xs text-ink-muted hover:text-status-rejected"
+              className="ml-auto text-xs text-ink-muted hover:text-status-rejected min-h-[36px] px-2"
               aria-label="Remove experience"
             >
               Remove

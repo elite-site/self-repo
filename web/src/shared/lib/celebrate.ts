@@ -18,6 +18,14 @@ const hasCanvasSupport = (): boolean => {
   }
 };
 
+const activeTimers = new Set<number>();
+
+export function clearCelebrationTimers(): void {
+  if (typeof window === 'undefined') return;
+  activeTimers.forEach((id) => window.clearTimeout(id));
+  activeTimers.clear();
+}
+
 export async function celebrate(kind: CelebrateKind = 'success'): Promise<void> {
   if (prefersReducedMotion() || !hasCanvasSupport()) return;
   try {
@@ -36,9 +44,11 @@ export async function celebrate(kind: CelebrateKind = 'success'): Promise<void> 
 
     confetti({ ...base, particleCount: 90, spread: 65, angle: 60, startVelocity: 48, origin: { x: 0.05, y: 0.7 } });
     confetti({ ...base, particleCount: 90, spread: 65, angle: 120, startVelocity: 48, origin: { x: 0.95, y: 0.7 } });
-    window.setTimeout(() => {
+    const timerId = window.setTimeout(() => {
+      activeTimers.delete(timerId);
       confetti({ ...base, particleCount: 60, spread: 100, origin: { x: 0.5, y: 0.4 } });
     }, 250);
+    activeTimers.add(timerId);
   } catch {
     // Non-fatal if canvas or confetti is unavailable in current environment
   }

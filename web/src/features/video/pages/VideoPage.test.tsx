@@ -15,7 +15,12 @@ vi.mock('@/features/video/api', () => ({
   videoApi: {
     setVideoPublic: vi.fn(),
     deleteVideo: vi.fn(),
-    getVideoBlobUrl: vi.fn(),
+    createVideoUploadSession: vi.fn().mockResolvedValue({ sessionUrl: null, chunkSize: 0 }),
+    submitVideoStream: vi.fn().mockResolvedValue({
+      success: true,
+      id: 'vid-new',
+      message: 'Uploaded',
+    }),
   },
 }));
 
@@ -114,5 +119,38 @@ describe('VideoPage video playback and proxy fallback', () => {
       expect(retriedVideo?.getAttribute('src')).not.toContain('&proxy=1');
       expect(screen.queryByText(/This video won't play right now/i)).not.toBeInTheDocument();
     }, { timeout: 4000 });
+  });
+
+  it('dropping a video file onto VideoUploadCard triggers handleFileDrop and starts upload', async () => {
+    const { VideoUploadCard } = await import('../components/VideoUploadCard');
+    const onFileDrop = vi.fn();
+    const onSelectClick = vi.fn();
+
+    render(
+      <VideoUploadCard
+        uploading={false}
+        uploadProgress={0}
+        uploadStats={null}
+        videoMeta={null}
+        maxVideoSizeMb={25}
+        fileInputRef={{ current: null }}
+        onCancelUpload={vi.fn()}
+        onSelectClick={onSelectClick}
+        onFileDrop={onFileDrop}
+      />,
+    );
+
+    const dropzone = screen.getByRole('button', { name: /upload introduction video/i });
+    const file = new File(['video-bytes'], 'intro.mp4', { type: 'video/mp4' });
+
+    fireEvent.drop(dropzone, {
+      dataTransfer: {
+        files: [file],
+      },
+    });
+
+    expect(onFileDrop).toHaveBeenCalledTimes(1);
+    expect(onFileDrop).toHaveBeenCalledWith(file);
+    expect(onSelectClick).not.toHaveBeenCalled();
   });
 });

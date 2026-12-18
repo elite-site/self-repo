@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LayoutGroup } from 'framer-motion';
-import { CalendarX2, AlertCircle, CalendarCheck2, ArrowRight } from 'lucide-react';
+import { CalendarX2, CalendarCheck2, ArrowRight } from 'lucide-react';
+import { EmptyState } from '@/shared/ui/EmptyState';
+import { ErrorState } from '@/shared/ui/ErrorState';
 import { SkeletonListPage } from '@/shared/ui/Skeleton';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
 import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryLayout';
@@ -81,37 +83,32 @@ export const RegistrationsPage: React.FC = () => {
         </AsymSide>
       </AsymGrid>
 
-      {error && (
-        <div
-          className="p-4 bg-status-bg-rejected border border-edge-strong rounded-2xl text-status-rejected text-body-sm flex items-center justify-between gap-3"
-          role="alert"
-        >
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>{error}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => loadRegistrations(true)}
-            className="font-bold underline cursor-pointer min-h-[44px] px-2"
-          >
-            Retry
-          </button>
-        </div>
+      {error && regs.length > 0 && (
+        <ErrorState
+          bare
+          message={error}
+          onRetry={() => loadRegistrations(true)}
+        />
       )}
 
       {/* 2. MORPHING REGISTRATIONS GRID / LIST */}
-      {regs.length === 0 ? (
-        <div className="surface text-center py-20 px-4 rounded-2xl border border-edge" role="status">
-          <CalendarX2 className="w-12 h-12 text-ink-muted mx-auto mb-3" aria-hidden="true" />
-          <h3 className="text-body-md font-bold text-ink font-heading">No active registrations</h3>
-          <p className="text-body-sm text-ink-muted mt-1 max-w-sm mx-auto mb-4">
-            You haven't registered for any department events, hackathons, or workshops yet.
-          </p>
-          <Link to="/events" className="btn btn-primary inline-flex items-center gap-1.5 min-h-[44px] px-5">
-            Explore Events
-          </Link>
-        </div>
+      {error && regs.length === 0 ? (
+        <ErrorState
+          title="Unable to load registrations"
+          message={error}
+          onRetry={() => loadRegistrations(true)}
+        />
+      ) : regs.length === 0 ? (
+        <EmptyState
+          icon={CalendarX2}
+          title="No active registrations"
+          description="You haven't registered for any department events, hackathons, or workshops yet."
+          action={
+            <Link to="/events" className="btn btn-primary inline-flex items-center gap-1.5 min-h-[44px] px-5">
+              Explore Events
+            </Link>
+          }
+        />
       ) : (
         <LayoutGroup>
           {viewMode === 'list' ? (

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -6,12 +6,13 @@ import {
   CalendarX2,
   ChevronRight,
   Clock,
+  Lock,
   Search,
   ShieldCheck,
   Users,
 } from 'lucide-react';
 import { eventsApi } from '../api';
-import { Event } from '../types';
+import { Event, classifyEventState, sortEvents } from '../types';
 import { StudentSession } from '@/shared/types';
 import { Navbar } from '@/shared/layout/Navbar';
 import { FooterReveal } from '@/shared/layout/FooterReveal';
@@ -58,23 +59,37 @@ export const PublicEventsPage: React.FC<PublicEventsPageProps> = ({ session, onL
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('ALL');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const mountedRef = useRef(true);
+  const requestSeqRef = useRef(0);
 
-  const loadEvents = () => {
+  const loadEvents = useCallback(() => {
+    const seq = ++requestSeqRef.current;
     setLoading(true);
     setError(null);
     eventsApi
       .getPublicEvents()
       .then((data) => {
-        if (Array.isArray(data)) setEvents(data);
+        if (!mountedRef.current || requestSeqRef.current !== seq) return;
+        if (Array.isArray(data)) setEvents(sortEvents(data));
       })
-      .catch(() => setError('We could not load department events right now.'))
-      .finally(() => setLoading(false));
-  };
+      .catch(() => {
+        if (!mountedRef.current || requestSeqRef.current !== seq) return;
+        setError('We could not load department events right now.');
+      })
+      .finally(() => {
+        if (!mountedRef.current || requestSeqRef.current !== seq) return;
+        setLoading(false);
+      });
+  }, []);
 
   useEffect(() => {
+    mountedRef.current = true;
     document.title = 'Department Events — ELITE Portal';
     loadEvents();
-  }, []);
+    return () => {
+      mountedRef.current = false;
+    };
+  }, [loadEvents]);
 
   const typeOptions = useMemo(() => {
     const uniqueTypes = Array.from(
@@ -106,6 +121,13 @@ export const PublicEventsPage: React.FC<PublicEventsPageProps> = ({ session, onL
   const renderEventCard = (e: Event, index: number) => {
     const parts = formatEventDateParts(e.date);
     const isList = viewMode === 'list';
+    const eventState = classifyEventState(e);
+    const statusBadgeClass =
+      eventState.badgeLabel === 'Open'
+        ? 'badge badge-pending'
+        : eventState.badgeLabel === 'Closed'
+          ? 'badge badge-draft'
+          : 'badge badge-rejected';
 
     return (
       <motion.article
@@ -141,9 +163,13 @@ export const PublicEventsPage: React.FC<PublicEventsPageProps> = ({ session, onL
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="badge badge-brand">{e.type || 'EVENT'}</span>
-                <span className="badge badge-pending inline-flex items-center gap-1">
-                  <Clock size={12} strokeWidth={2} aria-hidden="true" />
-                  Open
+                <span className={cn(statusBadgeClass, 'inline-flex items-center gap-1')}>
+                  {eventState.isOpenForRegistration ? (
+                    <Clock size={12} strokeWidth={2} aria-hidden="true" />
+                  ) : (
+                    <Lock size={12} strokeWidth={2} aria-hidden="true" />
+                  )}
+                  {eventState.badgeLabel}
                 </span>
                 {e.maxTeamSize && e.maxTeamSize > 1 && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-edge bg-surface-sunken px-2.5 py-0.5 font-mono text-label-xs font-semibold tabular-nums text-ink-secondary">

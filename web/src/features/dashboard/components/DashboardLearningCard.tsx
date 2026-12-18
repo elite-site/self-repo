@@ -3,14 +3,14 @@ import { Link } from 'react-router-dom';
 import { GraduationCap, Play, ArrowRight, BookOpen, Clock, Sparkles, ChevronRight } from 'lucide-react';
 import { Card } from '@/shared/ui/Card';
 import { Badge } from '@/shared/ui/Badge';
+import { ErrorState } from '@/shared/ui/ErrorState';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { useLearningHomeQuery } from '@/features/learning/hooks/useLearningHome';
 import { cn } from '@/shared/lib/cn';
+import { safeUrl } from '@/shared/utils/safeUrl';
 
-const isLearningHubEnabled =
-  (import.meta as any).env?.VITE_FEATURE_LEARNINGHUB !== 'false' &&
-  (import.meta as any).env?.FEATURE_LEARNINGHUB !== 'false';
+const isLearningHubEnabled = import.meta.env.VITE_FEATURE_LEARNINGHUB !== 'false';
 
 export interface DashboardLearningCardProps {
   className?: string;
@@ -19,7 +19,7 @@ export interface DashboardLearningCardProps {
 
 export const DashboardLearningCard: React.FC<DashboardLearningCardProps> = ({ className, bare = false }) => {
   const [imageError, setImageError] = useState(false);
-  const { data, isLoading, isError } = useLearningHomeQuery({ enabled: isLearningHubEnabled });
+  const { data, isLoading, isError, refetch } = useLearningHomeQuery({ enabled: isLearningHubEnabled });
 
   if (!isLearningHubEnabled) {
     return null;
@@ -45,7 +45,22 @@ export const DashboardLearningCard: React.FC<DashboardLearningCardProps> = ({ cl
   }
 
   if (isError || !data) {
-    return null;
+    return (
+      <Card
+        className={cn(
+          bare
+            ? 'border-0 bg-transparent p-0 shadow-none'
+            : 'p-5 sm:p-6 border border-edge bg-surface shadow-none',
+          className,
+        )}
+      >
+        <ErrorState
+          bare
+          message="We could not load LearningHub right now."
+          onRetry={() => refetch()}
+        />
+      </Card>
+    );
   }
 
   // 1. Determine if student has content to resume
@@ -95,12 +110,13 @@ export const DashboardLearningCard: React.FC<DashboardLearningCardProps> = ({ cl
     const courseSlug = inProgressCourse?.slug || historyItem?.courseSlug || inProgressCourse?.id || '';
     const lastLessonTitle = historyItem?.lastLessonTitle || null;
     const lastLessonId = historyItem?.lastLessonId || null;
-    const progressPercent = inProgressCourse?.progressPercent ?? (historyItem?.completedAt ? 100 : 35);
-    const thumbnailUrl = inProgressCourse?.thumbnailUrl || historyItem?.thumbnailUrl || null;
+    const progressPercent = inProgressCourse?.progressPercent ?? (historyItem?.completedAt ? 100 : 0);
+    const thumbnailUrl = safeUrl(inProgressCourse?.thumbnailUrl || historyItem?.thumbnailUrl || null);
 
+    const coursePath = courseSlug ? `/learning/courses/${encodeURIComponent(courseSlug)}` : '/learning';
     const resumeLink = lastLessonId
-      ? `/learning/lessons/${lastLessonId}`
-      : `/learning/courses/${courseSlug}`;
+      ? `/learning/lessons/${encodeURIComponent(lastLessonId)}`
+      : coursePath;
 
     return (
       <Card
@@ -160,9 +176,9 @@ export const DashboardLearningCard: React.FC<DashboardLearningCardProps> = ({ cl
                 {courseTitle}
               </h3>
               {lastLessonTitle ? (
-                <p className="text-body-xs text-ink-secondary mt-0.5 flex items-center gap-1.5">
-                  <span className="font-medium text-brand">Next up:</span>
-                  <span className="truncate">{lastLessonTitle}</span>
+                <p className="text-body-xs text-ink-secondary mt-0.5 flex min-w-0 items-center gap-1.5">
+                  <span className="shrink-0 font-medium text-brand">Next up:</span>
+                  <span className="min-w-0 truncate">{lastLessonTitle}</span>
                 </p>
               ) : (
                 <p className="text-body-xs text-ink-muted mt-0.5">Pick up where you left off</p>
@@ -182,7 +198,7 @@ export const DashboardLearningCard: React.FC<DashboardLearningCardProps> = ({ cl
                 <span>Resume lesson</span>
               </Link>
               <Link
-                to={`/learning/courses/${courseSlug}`}
+                to={coursePath}
                 className="btn btn-secondary min-h-[44px] text-xs sm:text-sm px-3.5 py-2 shrink-0"
               >
                 Course syllabus
@@ -196,7 +212,9 @@ export const DashboardLearningCard: React.FC<DashboardLearningCardProps> = ({ cl
 
   // 3. Fallback: Student has NEVER watched anything — show one to try!
   const course = recommendedCourse;
-  const coursePath = `/learning/courses/${course.slug || course.id}`;
+  const courseSlugOrId = course.slug || course.id;
+  const coursePath = courseSlugOrId ? `/learning/courses/${encodeURIComponent(courseSlugOrId)}` : '/learning';
+  const safeCourseThumbnailUrl = safeUrl(course.thumbnailUrl);
 
   return (
     <Card
@@ -230,9 +248,9 @@ export const DashboardLearningCard: React.FC<DashboardLearningCardProps> = ({ cl
 
       <div className="mt-4 flex flex-col sm:flex-row gap-4 sm:gap-5 items-start">
         <div className="relative aspect-video w-full sm:w-44 lg:w-48 rounded-lg overflow-hidden bg-surface-sunken shrink-0 border border-edge">
-          {course.thumbnailUrl && !imageError ? (
+          {safeCourseThumbnailUrl && !imageError ? (
             <img
-              src={course.thumbnailUrl}
+              src={safeCourseThumbnailUrl}
               alt={course.title}
               loading="lazy"
               onError={() => setImageError(true)}
@@ -247,7 +265,7 @@ export const DashboardLearningCard: React.FC<DashboardLearningCardProps> = ({ cl
 
         <div className="min-w-0 flex-1 space-y-2 w-full">
           <div>
-            <h3 className="font-heading text-headline-sm font-bold text-ink">
+            <h3 className="font-heading text-headline-sm font-bold text-ink truncate">
               {course.title}
             </h3>
             <div className="flex flex-wrap items-center gap-2 mt-1">

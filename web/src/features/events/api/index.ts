@@ -2,7 +2,7 @@ import { client, cachedFetch } from '@/shared/api/client';
 import { Event, EventRegistration, PublicEventDetail } from '../types';
 
 export const eventsApi = {
-  async getEvents(filters?: any): Promise<Event[]> {
+  async getEvents(filters?: Record<string, string | number | boolean | undefined>): Promise<Event[]> {
     const res = await client.get('/student/events', { params: filters });
     return res.data;
   },
@@ -12,7 +12,7 @@ export const eventsApi = {
     return res.data;
   },
 
-  async registerForEvent(id: string, data: any): Promise<EventRegistration> {
+  async registerForEvent(id: string, data: Record<string, unknown>): Promise<EventRegistration> {
     const res = await client.post(`/student/events/${id}/register`, data);
     return res.data;
   },

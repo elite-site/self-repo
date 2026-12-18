@@ -71,7 +71,10 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
           {r.team && (
             <div>
               <span className="text-ink-muted font-sans">Team:</span>{' '}
-              <Link to="/teams" className="font-medium text-ink-brand font-sans hover:underline">
+              <Link
+                to={`/teams?teamId=${encodeURIComponent(r.team.id)}`}
+                className="font-medium text-ink-brand font-sans hover:underline"
+              >
                 {r.team.name}
               </Link>
             </div>

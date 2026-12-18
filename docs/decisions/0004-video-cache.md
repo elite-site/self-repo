@@ -33,11 +33,12 @@ Video copying is executed without buffering complete files in memory:
 - **Stream-to-Stream Pipe**: Data streams from Google Drive through a transform stream that calculates MD5 checksums on the fly, directly piped into Cloudflare R2 via multipart upload (`r2Adapter.putObjectStream`). Memory footprint remains constant (< 15 MB) regardless of video length.
 - **Concurrency Limiting**: Background copying is metered by an in-process semaphore bounded by `VIDEO_COPY_CONCURRENCY` (default: 2), preventing socket starvation or CPU overload on shared cores.
 
-### 3. Ephemeral Student Leases (`VideoLease`) & URL Refresh
+### 3. Ephemeral Student Leases (`VideoLease`), Multi-Tab Isolation & Pre-Warming
 Direct bucket URLs and storage identifiers are never exposed (`SEC-4`):
-- Playback requests issue a short-lived `VideoLease` (TTL: 180s) and an R2 presigned GET URL (TTL: 600s).
-- Video player components maintain continuous playback by pinging a lightweight heartbeat endpoint (`POST /lessons/:id/playback/heartbeat`) before URL expiration.
-- Explicit playback releases (`DELETE /lessons/:id/playback` or `sendBeacon`) discard leases immediately upon navigation or tab closure.
+- Playback requests issue a short-lived `VideoLease` (TTL: 180s) scoped by the composite unique key `@@unique([studentId, lessonId, clientTabId])` so concurrent browser tabs do not collide, plus an R2 presigned GET URL (TTL: 600s).
+- Video player components maintain continuous playback by pinging a lightweight heartbeat endpoint (`POST /lessons/:id/playback/heartbeat` with `clientTabId`) before URL expiration.
+- Explicit playback releases discard leases immediately upon navigation or tab closure: normal React unmounts call `DELETE /lessons/:id/playback`, while browser `pagehide`/`beforeunload` handlers use `fetch(..., { keepalive: true })` with an `Authorization: Bearer` header to `POST /lessons/:id/playback/release` (no `?token=` in URLs).
+- Students and admins can idempotently pre-warm upcoming `VIDEO` lessons into R2 via `POST /lessons/:id/prewarm` and `POST /video-cache/prewarm` without creating a `VideoLease` or updating `lastUrlIssuedAt`.
 
 ### 4. Transactional Cache Eviction & Automated Cron Rotation
 Cache footprint is strictly bounded by `VIDEO_CACHE_MAX_BYTES` (default: 9 GB):

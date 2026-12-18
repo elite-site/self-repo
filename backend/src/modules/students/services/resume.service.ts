@@ -4,8 +4,10 @@ import { env } from '../../../config/env';
 import { INTERNAL_EVENT_ID } from '../../../config/constants';
 import { driveService } from '../../media';
 import { ActivityService } from '../../admin/services/activity.service';
-import { AppError } from '../../../utils/appError';
+import { AppError, NotFoundError, ValidationError } from '../../../utils/appError';
 import { logger } from '../../../utils/logger';
+import { ValidationService } from '../../../services/validation.service';
+import { buildMediaVersionToken } from '../../public/mediaStream.helper';
 
 const EVENT_ID = INTERNAL_EVENT_ID;
 
@@ -16,7 +18,7 @@ export async function listStudentResumes(studentId: string) {
     const { driveFileId: _d, ...rest } = r;
     const viewUrl = r.id ? `/api/public/media/resume/${r.id}` : null;
     const thumbnailUrl = r.driveFileId
-      ? `/api/public/media/thumbnail/resume/${r.id}?v=${encodeURIComponent(r.driveFileId)}`
+      ? `/api/public/media/thumbnail/resume/${r.id}?v=${encodeURIComponent(buildMediaVersionToken(r.driveFileId))}`
       : null;
     return {
       ...rest,
@@ -32,6 +34,15 @@ export async function adoptStudentResumeBuffer(
   studentId: string,
   input: { buffer: Buffer; originalname: string; mimetype?: string; size: number },
 ) {
+  const validation = await ValidationService.validatePdf(
+    input.buffer,
+    input.originalname,
+    input.size,
+  );
+  if (!validation.valid) {
+    throw new ValidationError(validation.error || 'Resume must be a valid PDF document.');
+  }
+
   const [student, existingResume] = await Promise.all([
     repo.findStudentById(studentId),
     repo.findStudentResume(studentId),
@@ -110,7 +121,7 @@ export async function adoptStudentResumeBuffer(
   const { driveFileId: _d, thumbnail: _t, ...rest } = resume;
   const viewUrl = `/api/public/media/resume/${resume.id}`;
   const thumbnailUrl = driveFileId
-    ? `/api/public/media/thumbnail/resume/${resume.id}?v=${encodeURIComponent(driveFileId)}`
+    ? `/api/public/media/thumbnail/resume/${resume.id}?v=${encodeURIComponent(buildMediaVersionToken(driveFileId))}`
     : null;
 
   ActivityService.logNonBlocking({
@@ -187,4 +198,12 @@ export async function withdrawStudentResume(studentId: string): Promise<void> {
     userEmail: student.rollNo,
     status: 'SUCCESS',
   });
+}
+
+export async function getResumeMediaForOwner(studentId: string): Promise<{ driveFileId: string; id: string }> {
+  const resume = await repo.findStudentResume(studentId);
+  if (!resume?.driveFileId) {
+    throw new NotFoundError('Resume file not found.', 'MEDIA_NOT_FOUND');
+  }
+  return { driveFileId: resume.driveFileId, id: resume.id };
 }

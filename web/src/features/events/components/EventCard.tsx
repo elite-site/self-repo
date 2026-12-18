@@ -1,11 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Clock, CheckCircle2, ChevronRight } from 'lucide-react';
+import { Clock, CheckCircle2, ChevronRight, Lock } from 'lucide-react';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { MOTION_SPRINGS, transitionReduced } from '@/shared/lib/motion';
 import { cn } from '@/shared/lib/cn';
-import { Event } from '../types';
+import { Event, classifyEventState } from '../types';
 
 interface EventCardProps {
   event: Event;
@@ -32,6 +32,13 @@ export const EventCard: React.FC<EventCardProps> = ({
   const shouldReduce = useReducedMotion();
   const parts = eventDateParts(e.date);
   const isList = layoutMode === 'list';
+  const eventState = classifyEventState(e);
+  const statusBadgeClass =
+    eventState.badgeLabel === 'Open'
+      ? 'badge badge-pending'
+      : eventState.badgeLabel === 'Closed'
+        ? 'badge badge-draft'
+        : 'badge badge-rejected';
 
   return (
     <motion.article
@@ -57,9 +64,13 @@ export const EventCard: React.FC<EventCardProps> = ({
                 Registered
               </span>
             ) : (
-              <span className="badge badge-pending inline-flex items-center gap-1">
-                <Clock size={12} strokeWidth={2} aria-hidden="true" />
-                Open
+              <span className={cn(statusBadgeClass, 'inline-flex items-center gap-1')}>
+                {eventState.isOpenForRegistration ? (
+                  <Clock size={12} strokeWidth={2} aria-hidden="true" />
+                ) : (
+                  <Lock size={12} strokeWidth={2} aria-hidden="true" />
+                )}
+                {eventState.badgeLabel}
               </span>
             )}
           </div>
@@ -77,8 +88,11 @@ export const EventCard: React.FC<EventCardProps> = ({
         </div>
 
         <div>
-          <h2 className="font-heading text-headline-sm-mobile font-bold text-ink group-hover:text-ink-brand transition-colors">
-            <Link to={`/events/${e.id}`} className="focus:outline-hidden">
+          <h2 className="font-heading text-headline-sm-mobile sm:text-headline-sm font-bold text-ink group-hover:text-ink-brand transition-colors">
+            <Link
+              to={`/events/${e.id}`}
+              className="line-clamp-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring"
+            >
               {e.title}
             </Link>
           </h2>

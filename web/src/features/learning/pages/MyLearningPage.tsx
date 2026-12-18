@@ -5,7 +5,7 @@ import { AlertCircle, BookOpen, CheckCircle2, Clock, Sparkles } from 'lucide-rea
 import { useMyLearningQuery } from '../hooks';
 import { CourseCard } from '../components';
 import { Skeleton } from '@/shared/ui/Skeleton';
-import { Button } from '@/shared/ui/Button';
+import { Button, buttonVariants } from '@/shared/ui/Button';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
 import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryLayout';
@@ -149,7 +149,7 @@ export const MyLearningPage: React.FC = () => {
             icon={BookOpen}
             title="No courses in progress"
             description="You don't have any courses in progress right now. Explore the catalog to start learning."
-            action={<Link to="/learning/courses"><Button variant="secondary" size="sm">Browse Courses</Button></Link>}
+            action={<Link to="/learning/courses" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>Browse Courses</Link>}
           />
         )
       ) : activeTab === 'completed' ? (
@@ -176,7 +176,7 @@ export const MyLearningPage: React.FC = () => {
             icon={CheckCircle2}
             title="No completed courses yet"
             description="Complete all lessons in a course to record your achievements here."
-            action={<Link to="/learning/courses"><Button variant="secondary" size="sm">Browse Courses</Button></Link>}
+            action={<Link to="/learning/courses" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>Browse Courses</Link>}
           />
         )
       ) : data?.deadlines?.length ? (
@@ -194,8 +194,11 @@ export const MyLearningPage: React.FC = () => {
                   Due {new Date(item.dueAt).toLocaleDateString()}
                 </p>
               </div>
-              <Link to={`/learning/courses/${item.courseSlug || item.courseId}`} className="shrink-0">
-                <Button variant="secondary" size="sm" className="min-h-[44px]">Go to Course</Button>
+              <Link
+                to={`/learning/courses/${item.courseSlug || item.courseId}`}
+                className={buttonVariants({ variant: 'secondary', size: 'sm', className: 'shrink-0 min-h-[44px]' })}
+              >
+                Go to Course
               </Link>
             </div>
           ))}

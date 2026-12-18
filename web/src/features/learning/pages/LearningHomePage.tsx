@@ -4,7 +4,7 @@ import { Play, Sparkles, BookOpen, AlertCircle, ArrowRight, GraduationCap } from
 import { useLearningHomeQuery } from '../hooks';
 import { CourseRow, RowSkeleton } from '../components';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
-import { Button } from '@/shared/ui/Button';
+import { Button, buttonVariants } from '@/shared/ui/Button';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymLayout';
 import { BentoCard, CountUpNumber, KineticHeading } from '@/shared/motion';
@@ -128,11 +128,14 @@ export const LearningHomePage: React.FC = () => {
                     to={`/learning/courses/${hero.slug || hero.id}`}
                     onMouseEnter={() => prefetchRoute(`/learning/courses/${hero.slug || hero.id}`)}
                     onFocus={() => prefetchRoute(`/learning/courses/${hero.slug || hero.id}`)}
+                    className={buttonVariants({
+                      variant: 'primary',
+                      size: 'lg',
+                      className: 'gap-2 min-h-[44px] font-ui',
+                    })}
                   >
-                    <Button variant="primary" size="lg" className="gap-2 min-h-[44px] font-ui">
-                      <Play className="size-4 fill-current" aria-hidden="true" />
-                      <span>{hero.isEnrolled ? 'Continue Learning' : requiresEnrollment(hero) ? 'Start Course' : 'Watch Now'}</span>
-                    </Button>
+                    <Play className="size-4 fill-current" aria-hidden="true" />
+                    <span>{hero.isEnrolled ? 'Continue Learning' : requiresEnrollment(hero) ? 'Start Course' : 'Watch Now'}</span>
                   </Link>
                 </div>
               </BentoCard>

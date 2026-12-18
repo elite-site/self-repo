@@ -21,8 +21,8 @@ export const portfolioApi = {
   },
 
   // Achievements
-  async getAchievements(): Promise<Achievement[]> {
-    const res = await client.get('/student/portfolio/achievements');
+  async getAchievements(signal?: AbortSignal): Promise<Achievement[]> {
+    const res = await client.get('/student/portfolio/achievements', signal ? { signal } : undefined);
     return res.data;
   },
   async createAchievement(data: any): Promise<Achievement> {
@@ -39,8 +39,8 @@ export const portfolioApi = {
   },
 
   // Certificates
-  async getCertificates(): Promise<Certificate[]> {
-    const res = await client.get('/student/portfolio/certificates');
+  async getCertificates(signal?: AbortSignal): Promise<Certificate[]> {
+    const res = await client.get('/student/portfolio/certificates', signal ? { signal } : undefined);
     return res.data;
   },
   async uploadCertificate(formData: FormData): Promise<Certificate> {
@@ -64,8 +64,8 @@ export const portfolioApi = {
     return res.data;
   },
 
-  async getStudentPortfolio(): Promise<StudentPortfolioResponse> {
-    const res = await client.get('/student/portfolio');
+  async getStudentPortfolio(signal?: AbortSignal): Promise<StudentPortfolioResponse> {
+    const res = await client.get('/student/portfolio', signal ? { signal } : undefined);
     return res.data;
   },
 };

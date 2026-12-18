@@ -52,14 +52,14 @@ export const GithubRepoRow: React.FC<GithubRepoRowProps> = ({
                   href={safeRepoHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 font-heading text-body-md font-bold text-ink transition-colors hover:text-ink-brand"
+                  className="inline-flex min-w-0 max-w-full items-center gap-1.5 font-heading text-body-md font-bold text-ink transition-colors hover:text-ink-brand"
                 >
-                  <span>{r.name}</span>
-                  <ExternalLink size={13} className="text-ink-muted" aria-hidden="true" />
+                  <span className="truncate">{r.name}</span>
+                  <ExternalLink size={13} className="shrink-0 text-ink-muted" aria-hidden="true" />
                 </a>
               ) : (
-                <span className="inline-flex items-center gap-1.5 font-heading text-body-md font-bold text-ink">
-                  {r.name}
+                <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 font-heading text-body-md font-bold text-ink">
+                  <span className="truncate">{r.name}</span>
                 </span>
               );
             })()}

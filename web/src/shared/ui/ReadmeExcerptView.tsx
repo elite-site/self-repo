@@ -3,6 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import rehypeSanitize from 'rehype-sanitize';
 import { ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
 import { getGithubRepoReadme } from '@/shared/api';
+import { safeUrl } from '@/shared/utils/safeUrl';
 
 interface ReadmeExcerptViewProps {
   excerpt?: string | null;
@@ -93,15 +94,24 @@ export const ReadmeExcerptView: React.FC<ReadmeExcerptViewProps> = ({
           <ReactMarkdown
             rehypePlugins={[rehypeSanitize]}
             components={{
-              a: ({ node: _node, ...props }) => (
-                <a
-                  {...props}
-                  target="_blank"
-                  rel="noopener noreferrer nofollow"
-                  className="text-brand hover:underline"
-                  onClick={(e) => e.stopPropagation()}
-                />
-              ),
+              a: ({ node: _node, children, href, ...props }) => {
+                const safeHref = safeUrl(href, { allowRelative: false, allowMailto: true });
+                if (!safeHref) {
+                  return <span>{children}</span>;
+                }
+                return (
+                  <a
+                    {...props}
+                    href={safeHref}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    className="text-brand hover:underline"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {children}
+                  </a>
+                );
+              },
               img: () => null, // Never hotlink images in excerpt view
             }}
           >

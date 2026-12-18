@@ -1,13 +1,15 @@
 import path from 'path';
 import { driveService } from '../../media/drive';
 import { env } from '../../../config/env';
-import { AppError } from '../../../utils/appError';
+import { AppError, NotFoundError, ValidationError } from '../../../utils/appError';
+import { ValidationService } from '../../../services/validation.service';
 import {
   findAchievementsByStudent,
   findStudentIdentity,
   createAchievementRecord,
   updateStudentAchievement,
   findAchievementForDeletion,
+  findPortfolioItem,
   deleteAchievementRecord,
 } from '../portfolio.repository';
 
@@ -18,16 +20,13 @@ export async function listAchievements(studentId: string) {
     return achievements.map((a) => {
       const { proofDriveId: _p, ...rest } = a;
       const proofUrl = a.proofDriveId ? `/api/public/media/achievement/${a.id}` : a.proofUrl || null;
-      const previewUrl = driveService.getPreviewUrl(a.proofDriveId);
       return {
         ...rest,
         date: a.achievedAt,
         organizationName: a.organization,
         hasProof: Boolean(a.proofDriveId || a.proofUrl),
-        viewUrl: previewUrl || proofUrl,
-        proofUrl: previewUrl || proofUrl,
-        previewUrl,
-        driveFileId: a.proofDriveId || null,
+        viewUrl: proofUrl,
+        proofUrl,
         thumbnailUrl: null,
       };
     });
@@ -51,7 +50,16 @@ export async function createAchievement(
 
     let proofDriveId: string | null = null;
     if (file) {
-      const ext = path.extname(file.originalname) || (file.mimetype === 'application/pdf' ? '.pdf' : '.jpg');
+      const validation = await ValidationService.validateDocumentOrImage(
+        file.buffer,
+        file.originalname,
+        file.size,
+      );
+      if (!validation.valid) {
+        throw new ValidationError(validation.error || 'Achievement proof must be a valid PDF, JPG, PNG, or WebP.');
+      }
+
+      const ext = path.extname(file.originalname) || (validation.detectedMime === 'application/pdf' ? '.pdf' : '.jpg');
       const cleanRollNo = student?.rollNo ? student.rollNo.toUpperCase().replace(/[^a-zA-Z0-9]/g, '') : 'STUDENT';
       const cleanTitle = data.title.replace(/[^a-zA-Z0-9]/g, '_');
       const fileName = `${cleanRollNo}_achievement_${cleanTitle}_${Date.now()}${ext}`;
@@ -127,4 +135,12 @@ export async function deleteAchievement(studentId: string, id: string) {
     console.error(`[achievement.service:deleteAchievement] Failed id=${id}, studentId=${studentId}:`, err);
     throw err;
   }
+}
+
+export async function getAchievementMediaForOwner(studentId: string, id: string): Promise<string> {
+  const item = await findPortfolioItem('achievement', id, studentId) as { proofDriveId?: string | null } | null;
+  if (!item?.proofDriveId) {
+    throw new NotFoundError('Achievement proof file not found.', 'MEDIA_NOT_FOUND');
+  }
+  return item.proofDriveId;
 }

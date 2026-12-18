@@ -4,8 +4,9 @@ import * as repo from '../students.repository';
 import { driveService } from '../../media';
 import { env } from '../../../config/env';
 import { invalidateMediaDriveIdCache, clearPublicStudentCaches } from '../../public';
-import { AppError } from '../../../utils/appError';
+import { AppError, NotFoundError, ValidationError } from '../../../utils/appError';
 import { logger } from '../../../utils/logger';
+import { ValidationService } from '../../../services/validation.service';
 
 export interface CropData {
   photoOffsetX?: number;
@@ -18,6 +19,15 @@ export async function uploadProfilePhoto(
   file: Express.Multer.File,
   cropData: CropData
 ) {
+  const validation = await ValidationService.validateImage(
+    file.buffer,
+    file.originalname,
+    file.size,
+  );
+  if (!validation.valid) {
+    throw new ValidationError(validation.error || 'Profile photo must be a valid JPG, PNG, or WebP image.');
+  }
+
   let driveFileId: string;
   let photoUrl: string;
 
@@ -127,4 +137,12 @@ export async function deleteProfilePhoto(studentId: string) {
     logger.error(`[profilePhoto.service:deleteProfilePhoto] Internal server error for studentId=${studentId}:`, { error: err });
     throw new AppError('SERVER_ERROR', 'An unexpected error occurred. Please try again later.', 500, 'profilePhoto.service:deleteProfilePhoto');
   }
+}
+
+export async function getProfilePhotoMediaForOwner(studentId: string): Promise<string> {
+  const student = await repo.findStudentPhotoProfile(studentId);
+  if (!student?.profile?.photoDriveId) {
+    throw new NotFoundError('Profile photo not found.', 'MEDIA_NOT_FOUND');
+  }
+  return student.profile.photoDriveId;
 }

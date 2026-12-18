@@ -1,8 +1,13 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { teamsApi } from '../api';
-import { Team, TeamInvitation } from '../types';
+import {
+  DEFAULT_TEAM_MAX,
+  Team,
+  TeamInvitation,
+} from '../types';
 import { client } from '@/shared/api/client';
+import type { Event } from '@/features/events/types';
 import { useToast } from '@/shared/ui/Toast';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
 
@@ -14,7 +19,15 @@ export const teamsKeys = {
 interface TeamsQueryData {
   teams: Team[];
   invitations: TeamInvitation[];
-  events: any[];
+  events: Event[];
+}
+
+function getApiErrorMessage(err: unknown, fallback: string): string {
+  if (typeof err === 'object' && err !== null) {
+    const msg = (err as { response?: { data?: { message?: unknown } } }).response?.data?.message;
+    if (typeof msg === 'string' && msg.trim()) return msg;
+  }
+  return fallback;
 }
 
 export function useTeams() {
@@ -23,8 +36,22 @@ export function useTeams() {
   const queryClient = useQueryClient();
 
   const [removingTeamId, setRemovingTeamId] = useState<string | null>(null);
+  const [removingMemberKey, setRemovingMemberKey] = useState<string | null>(null);
+  const [respondingInviteId, setRespondingInviteId] = useState<string | null>(null);
+  const [respondingAction, setRespondingAction] = useState<'accept' | 'decline' | null>(null);
   const [teamError, setTeamError] = useState<string | null>(null);
   const [teamNotice, setTeamNotice] = useState<string | null>(null);
+
+  const removingMemberRef = useRef<string | null>(null);
+  const respondingInviteRef = useRef<string | null>(null);
+  const inviteCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearInviteCloseTimer = useCallback(() => {
+    if (inviteCloseTimerRef.current !== null) {
+      clearTimeout(inviteCloseTimerRef.current);
+      inviteCloseTimerRef.current = null;
+    }
+  }, []);
 
   // Create modal state (standalone by default, event optional)
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -42,16 +69,24 @@ export function useTeams() {
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [inviteSuccess, setInviteSuccess] = useState(false);
 
+  useEffect(() => {
+    if (!inviteModalOpen) {
+      clearInviteCloseTimer();
+    }
+  }, [inviteModalOpen, clearInviteCloseTimer]);
+
+  useEffect(() => () => clearInviteCloseTimer(), [clearInviteCloseTimer]);
+
   const { data, isPending, isError, refetch } = useQuery<TeamsQueryData>({
     queryKey: teamsKeys.overview(),
     queryFn: async () => {
       const [tData, iData, eRes] = await Promise.all([
-        teamsApi.getMyTeams().catch(() => []),
+        teamsApi.getMyTeams(),
         teamsApi.getTeamInvitations().catch(() => []),
-        client.get('/student/events').then((r) => r.data).catch(() => []),
+        client.get<Event[]>('/student/events').then((r) => r.data).catch(() => []),
       ]);
       const eventsList = (Array.isArray(eRes) ? eRes : []).filter(
-        (ev: any) => ev.teamEnabled !== false
+        (ev: Event) => ev.teamEnabled !== false
       );
       return {
         teams: Array.isArray(tData) ? tData : [],
@@ -90,8 +125,8 @@ export function useTeams() {
       setTeamNotice(res?.message || `Team "${name}" has been removed.`);
       void queryClient.invalidateQueries({ queryKey: teamsKeys.overview() });
       void queryClient.invalidateQueries({ queryKey: ['portfolio'] });
-    } catch (err: any) {
-      setTeamError(err?.response?.data?.message || 'Could not remove the team. Please try again.');
+    } catch (err: unknown) {
+      setTeamError(getApiErrorMessage(err, 'Could not remove the team. Please try again.'));
     } finally {
       setRemovingTeamId(null);
     }
@@ -111,14 +146,17 @@ export function useTeams() {
       const res = await teamsApi.leaveTeam(team.id);
       showToast(res?.message || `You left ${team.name}.`);
       void queryClient.invalidateQueries({ queryKey: teamsKeys.overview() });
-    } catch (err: any) {
-      setTeamError(err?.response?.data?.message || 'Failed to leave team.');
+    } catch (err: unknown) {
+      setTeamError(getApiErrorMessage(err, 'Failed to leave team.'));
     } finally {
       setRemovingTeamId(null);
     }
   };
 
   const handleRemoveMember = async (teamId: string, studentId: string, memberName: string) => {
+    const memberKey = `${teamId}:${studentId}`;
+    if (removingMemberRef.current === memberKey) return;
+
     const confirmed = await confirm({
       title: `Remove ${memberName}?`,
       description: 'They will be removed from the team roster.',
@@ -126,13 +164,19 @@ export function useTeams() {
       tone: 'danger',
     });
     if (!confirmed) return;
+
+    removingMemberRef.current = memberKey;
+    setRemovingMemberKey(memberKey);
     setTeamError(null);
     try {
       const res = await teamsApi.removeMember(teamId, studentId);
       showToast(res?.message || `${memberName} removed from team.`);
       void queryClient.invalidateQueries({ queryKey: teamsKeys.overview() });
-    } catch (err: any) {
-      setTeamError(err?.response?.data?.message || 'Failed to remove member.');
+    } catch (err: unknown) {
+      setTeamError(getApiErrorMessage(err, 'Failed to remove member.'));
+    } finally {
+      removingMemberRef.current = null;
+      setRemovingMemberKey(null);
     }
   };
 
@@ -154,8 +198,8 @@ export function useTeams() {
       setSelectedEventId('');
       showToast('Team created.');
       void queryClient.invalidateQueries({ queryKey: teamsKeys.overview() });
-    } catch (err: any) {
-      setCreateError(err.response?.data?.message || 'Failed to create team.');
+    } catch (err: unknown) {
+      setCreateError(getApiErrorMessage(err, 'Failed to create team.'));
     } finally {
       setCreating(false);
     }
@@ -163,43 +207,100 @@ export function useTeams() {
 
   const handleInvite = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedTeamId || !inviteRollNo.trim()) return;
+    const normalizedRollNo = inviteRollNo.trim().toUpperCase();
+    if (!selectedTeamId || !normalizedRollNo) {
+      setInviteError('Please enter a valid student roll number.');
+      return;
+    }
+
+    const targetTeam = teams.find((t) => t.id === selectedTeamId);
+    if (targetTeam) {
+      const members = targetTeam.members ?? [];
+      const pendingInvites = targetTeam.invitations ?? [];
+      const alreadyMember = members.some(
+        (m) => (m.student?.rollNo || m.rollNo || '').trim().toUpperCase() === normalizedRollNo,
+      );
+      if (alreadyMember) {
+        setInviteError(`${normalizedRollNo} is already a member of this team.`);
+        return;
+      }
+
+      const alreadyInvited = pendingInvites.some(
+        (inv) => (inv.student?.rollNo || '').trim().toUpperCase() === normalizedRollNo,
+      );
+      if (alreadyInvited) {
+        setInviteError(`An invitation is already pending for ${normalizedRollNo}.`);
+        return;
+      }
+
+      const maxMembers =
+        targetTeam.maxMembers ?? targetTeam.event?.teamMax ?? DEFAULT_TEAM_MAX;
+      if (members.length >= maxMembers) {
+        setInviteError(`This team has reached its maximum size of ${maxMembers} members.`);
+        return;
+      }
+      if (members.length + pendingInvites.length >= maxMembers) {
+        setInviteError(
+          `Team capacity reached (${members.length} members and ${pendingInvites.length} pending invites, max ${maxMembers}).`,
+        );
+        return;
+      }
+    }
+
+    clearInviteCloseTimer();
     setInviting(true);
     setInviteError(null);
 
     try {
-      await teamsApi.inviteToTeam(selectedTeamId, inviteRollNo.trim());
+      await teamsApi.inviteToTeam(selectedTeamId, normalizedRollNo);
       setInviteSuccess(true);
       void queryClient.invalidateQueries({ queryKey: teamsKeys.overview() });
-      setTimeout(() => {
+      inviteCloseTimerRef.current = setTimeout(() => {
+        inviteCloseTimerRef.current = null;
         setInviteModalOpen(false);
         setInviteRollNo('');
         setInviteSuccess(false);
       }, 1200);
-    } catch (err: any) {
-      setInviteError(err.response?.data?.message || 'Student not found or already invited.');
+    } catch (err: unknown) {
+      setInviteError(getApiErrorMessage(err, 'Student not found or already invited.'));
     } finally {
       setInviting(false);
     }
   };
 
   const handleAcceptInvite = async (id: string) => {
+    if (respondingInviteRef.current === id) return;
+    respondingInviteRef.current = id;
+    setRespondingInviteId(id);
+    setRespondingAction('accept');
     try {
       await teamsApi.acceptInvitation(id);
       showToast('Invitation accepted.');
       void queryClient.invalidateQueries({ queryKey: teamsKeys.overview() });
-    } catch (err: any) {
-      showToast(err?.response?.data?.message || 'Failed to accept invitation.', 'error');
+    } catch (err: unknown) {
+      showToast(getApiErrorMessage(err, 'Failed to accept invitation.'), 'error');
+    } finally {
+      respondingInviteRef.current = null;
+      setRespondingInviteId(null);
+      setRespondingAction(null);
     }
   };
 
   const handleDeclineInvite = async (id: string) => {
+    if (respondingInviteRef.current === id) return;
+    respondingInviteRef.current = id;
+    setRespondingInviteId(id);
+    setRespondingAction('decline');
     try {
       await teamsApi.declineInvitation(id);
       showToast('Invitation declined.');
       void queryClient.invalidateQueries({ queryKey: teamsKeys.overview() });
     } catch {
       showToast('Failed to decline invitation.', 'error');
+    } finally {
+      respondingInviteRef.current = null;
+      setRespondingInviteId(null);
+      setRespondingAction(null);
     }
   };
 
@@ -212,6 +313,7 @@ export function useTeams() {
   };
 
   const openInviteModal = (teamId: string) => {
+    clearInviteCloseTimer();
     setSelectedTeamId(teamId);
     setInviteRollNo('');
     setInviteError(null);
@@ -226,6 +328,9 @@ export function useTeams() {
     loading: isPending && !data,
     error: isError && !data ? 'Could not load teams information.' : null,
     removingTeamId,
+    removingMemberKey,
+    respondingInviteId,
+    respondingAction,
     teamError,
     teamNotice,
     createModalOpen,

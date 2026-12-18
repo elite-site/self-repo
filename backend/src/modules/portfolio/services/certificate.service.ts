@@ -1,7 +1,9 @@
 import path from 'path';
 import { driveService } from '../../media/drive';
 import { env } from '../../../config/env';
-import { AppError } from '../../../utils/appError';
+import { AppError, NotFoundError, ValidationError } from '../../../utils/appError';
+import { ValidationService } from '../../../services/validation.service';
+import { buildMediaVersionToken } from '../../public/mediaStream.helper';
 import {
   findCertificatesByStudent,
   findStudentIdentity,
@@ -19,17 +21,14 @@ export async function listCertificates(studentId: string) {
     return certificates.map((c) => {
       const { fileDriveId: _f, ...rest } = c;
       const viewUrl = c.fileDriveId ? `/api/public/media/certificate/${c.id}` : null;
-      const previewUrl = driveService.getPreviewUrl(c.fileDriveId);
       const thumbnailUrl = c.fileDriveId
-        ? `/api/public/media/thumbnail/certificate/${c.id}?v=${encodeURIComponent(c.fileDriveId)}` : null;
+        ? `/api/public/media/thumbnail/certificate/${c.id}?v=${encodeURIComponent(buildMediaVersionToken(c.fileDriveId))}` : null;
       return {
         ...rest,
         issueDate: c.issuedAt,
         hasFile: Boolean(c.fileDriveId),
-        viewUrl: previewUrl || viewUrl,
-        fileUrl: previewUrl || viewUrl,
-        previewUrl,
-        driveFileId: c.fileDriveId || null,
+        viewUrl,
+        fileUrl: viewUrl,
         thumbnailUrl,
       };
     });
@@ -45,7 +44,16 @@ export async function createCertificate(studentId: string, data: { title: string
 
     let driveFileId: string | null = null;
     if (file) {
-      const ext = path.extname(file.originalname) || (file.mimetype === 'application/pdf' ? '.pdf' : '.jpg');
+      const validation = await ValidationService.validateDocumentOrImage(
+        file.buffer,
+        file.originalname,
+        file.size,
+      );
+      if (!validation.valid) {
+        throw new ValidationError(validation.error || 'Certificate file must be a valid PDF, JPG, PNG, or WebP.');
+      }
+
+      const ext = path.extname(file.originalname) || (validation.detectedMime === 'application/pdf' ? '.pdf' : '.jpg');
       const cleanRollNo = student?.rollNo ? student.rollNo.toUpperCase().replace(/[^a-zA-Z0-9]/g, '') : 'STUDENT';
       const cleanTitle = (data.title || 'Certificate').replace(/[^a-zA-Z0-9]/g, '_');
       const fileName = `${cleanRollNo}_cert_${cleanTitle}_${Date.now()}${ext}`;
@@ -76,7 +84,7 @@ export async function createCertificate(studentId: string, data: { title: string
       viewUrl,
       fileUrl: viewUrl,
       thumbnailUrl: certificate.fileDriveId
-        ? `/api/public/media/thumbnail/certificate/${certificate.id}?v=${encodeURIComponent(certificate.fileDriveId)}` : null,
+        ? `/api/public/media/thumbnail/certificate/${certificate.id}?v=${encodeURIComponent(buildMediaVersionToken(certificate.fileDriveId))}` : null,
     };
   } catch (err: any) {
     if (err instanceof AppError) throw err;
@@ -129,4 +137,12 @@ export async function deleteCertificate(studentId: string, id: string) {
     console.error(`[certificate.service:deleteCertificate] Failed id=${id}, studentId=${studentId}:`, err);
     throw err;
   }
+}
+
+export async function getCertificateMediaForOwner(studentId: string, id: string): Promise<string> {
+  const cert = await findCertificateByStudent(studentId, id);
+  if (!cert?.fileDriveId) {
+    throw new NotFoundError('Certificate file not found.', 'MEDIA_NOT_FOUND');
+  }
+  return cert.fileDriveId;
 }

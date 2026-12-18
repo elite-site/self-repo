@@ -43,8 +43,8 @@ export const certificateUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    if (['application/pdf','image/jpeg','image/png'].includes(file.mimetype)) cb(null, true);
-    else cb(new UploadValidationError('Only PDF, JPG, PNG allowed'));
+    if (['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)) cb(null, true);
+    else cb(new UploadValidationError('Only PDF, JPG, PNG, and WebP allowed'));
   }
 }).single('file');
 

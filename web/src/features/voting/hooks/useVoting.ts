@@ -8,7 +8,10 @@ export const votingKeys = {
   campaigns: () => [...votingKeys.all, 'campaigns'] as const,
 };
 
-export function useVoting(initialCampaignId?: string) {
+export function useVoting(
+  initialCampaignId?: string,
+  onCloseDeepLink?: () => void,
+) {
   const queryClient = useQueryClient();
 
   const [activeCampaign, setActiveCampaign] = useState<VotingCampaign | null>(null);
@@ -17,7 +20,17 @@ export function useVoting(initialCampaignId?: string) {
   const [voteSuccess, setVoteSuccess] = useState(false);
   const [voteError, setVoteError] = useState<string | null>(null);
 
-  const deepLinkHandled = useRef(false);
+  const lastHandledCampaignIdRef = useRef<string | undefined>(undefined);
+  const castCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearCastCloseTimer = useCallback(() => {
+    if (castCloseTimerRef.current !== null) {
+      clearTimeout(castCloseTimerRef.current);
+      castCloseTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => () => clearCastCloseTimer(), [clearCastCloseTimer]);
 
   const { data, isPending, isError, refetch } = useQuery<VotingCampaign[]>({
     queryKey: votingKeys.campaigns(),
@@ -36,45 +49,97 @@ export function useVoting(initialCampaignId?: string) {
   }, [refetch]);
 
   useEffect(() => {
-    if (!initialCampaignId || loading || deepLinkHandled.current) return;
-    const match = campaigns.find((c) => c.id === initialCampaignId);
-    if (!match) return;
-    deepLinkHandled.current = true;
+    if (!initialCampaignId) {
+      if (lastHandledCampaignIdRef.current !== undefined) {
+        lastHandledCampaignIdRef.current = undefined;
+        clearCastCloseTimer();
+        setActiveCampaign(null);
+        setSelectedCandidateId(null);
+        setVoteSuccess(false);
+        setVoteError(null);
+      }
+      return;
+    }
+    if (loading || isError) return;
+    if (lastHandledCampaignIdRef.current === initialCampaignId) return;
+
+    clearCastCloseTimer();
+    lastHandledCampaignIdRef.current = initialCampaignId;
+    const match = campaigns.find((c) => c.id === initialCampaignId) ?? null;
     setActiveCampaign(match);
-    setSelectedCandidateId(null);
+    setSelectedCandidateId(match?.votedCandidateId ?? null);
     setVoteSuccess(false);
     setVoteError(null);
-  }, [initialCampaignId, campaigns, loading]);
+  }, [initialCampaignId, campaigns, loading, isError, clearCastCloseTimer]);
+
+  const campaignNotFound = Boolean(
+    initialCampaignId &&
+      !loading &&
+      !isError &&
+      !campaigns.some((c) => c.id === initialCampaignId),
+  );
 
   const handleOpenVote = (campaign: VotingCampaign) => {
-    deepLinkHandled.current = true;
+    clearCastCloseTimer();
+    lastHandledCampaignIdRef.current = campaign.id;
     setActiveCampaign(campaign);
-    setSelectedCandidateId(null);
+    setSelectedCandidateId(campaign.votedCandidateId ?? null);
     setVoteSuccess(false);
     setVoteError(null);
   };
 
   const handleCloseVote = () => {
-    if (!submittingVote) {
-      setActiveCampaign(null);
+    if (submittingVote) return;
+    clearCastCloseTimer();
+    setActiveCampaign(null);
+    setSelectedCandidateId(null);
+    setVoteSuccess(false);
+    setVoteError(null);
+    if (initialCampaignId) {
+      onCloseDeepLink?.();
     }
   };
 
   const handleCastVote = async () => {
-    if (!activeCampaign || !selectedCandidateId) return;
+    if (!activeCampaign || !selectedCandidateId || activeCampaign.hasVoted) return;
+    clearCastCloseTimer();
     setSubmittingVote(true);
     setVoteError(null);
 
+    const campaignId = activeCampaign.id;
+    const candidateId = selectedCandidateId;
+
     try {
-      await votingApi.castVote(activeCampaign.id, selectedCandidateId);
+      await votingApi.castVote(campaignId, candidateId);
       setVoteSuccess(true);
-      setTimeout(() => {
+      queryClient.setQueryData<VotingCampaign[]>(votingKeys.campaigns(), (prev) =>
+        prev
+          ? prev.map((c) =>
+              c.id === campaignId
+                ? { ...c, hasVoted: true, votedCandidateId: candidateId }
+                : c,
+            )
+          : prev,
+      );
+      castCloseTimerRef.current = setTimeout(() => {
+        castCloseTimerRef.current = null;
         setActiveCampaign(null);
+        if (initialCampaignId) {
+          onCloseDeepLink?.();
+        }
         void queryClient.invalidateQueries({ queryKey: votingKeys.campaigns() });
         void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       }, 1500);
-    } catch (err: any) {
-      setVoteError(err.response?.data?.message || 'Failed to submit vote. You may have already voted.');
+    } catch (err: unknown) {
+      const apiMessage =
+        typeof err === 'object' && err !== null
+          ? (err as { response?: { data?: { message?: unknown } } }).response?.data?.message
+          : undefined;
+      setVoteError(
+        typeof apiMessage === 'string' && apiMessage.trim()
+          ? apiMessage
+          : 'Failed to submit vote. You may have already voted.',
+      );
     } finally {
       setSubmittingVote(false);
     }
@@ -84,6 +149,7 @@ export function useVoting(initialCampaignId?: string) {
     campaigns,
     loading,
     error: isError && !data ? 'Could not load active voting campaigns.' : null,
+    campaignNotFound,
     activeCampaign,
     selectedCandidateId,
     setSelectedCandidateId,

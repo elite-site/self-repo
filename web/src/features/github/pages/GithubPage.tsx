@@ -32,6 +32,7 @@ export const GithubPage: React.FC = () => {
     includeForks,
     setIncludeForks,
     isSyncActive,
+    syncTimedOut,
     isCooldown,
     cooldownText,
     isShowcaseDirty,
@@ -302,9 +303,18 @@ export const GithubPage: React.FC = () => {
               GitHub sync failed: {account.syncError}
             </div>
           )}
+          {syncTimedOut && (
+            <div className="mb-4">
+              <ErrorState
+                bare
+                message="GitHub sync is taking longer than expected."
+                onRetry={() => void fetchStatus()}
+              />
+            </div>
+          )}
           {filteredRepos.length === 0 ? (
             <div className="surface rounded-2xl border border-edge px-4 py-12 text-center">
-              {isSyncActive && (statusData?.repos?.length ?? 0) === 0 ? (
+              {isSyncActive && !syncTimedOut && (statusData?.repos?.length ?? 0) === 0 ? (
                 <>
                   <RefreshCw className="mx-auto mb-2 h-8 w-8 animate-spin text-brand" aria-hidden="true" />
                   <p className="font-heading text-body-md font-semibold text-ink">
@@ -314,6 +324,23 @@ export const GithubPage: React.FC = () => {
                     Fetching public repos, languages, and stars from GitHub. This usually takes a few seconds.
                   </p>
                 </>
+              ) : (statusData?.repos?.length ?? 0) === 0 ? (
+                <div className="space-y-3">
+                  <FolderGit2 className="mx-auto h-10 w-10 text-ink-muted" aria-hidden="true" />
+                  <p className="text-body-sm font-medium text-ink">No repositories synced yet</p>
+                  <p className="text-body-xs text-ink-muted">
+                    Sync your GitHub account to import your public repositories.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleSync}
+                    disabled={syncing || isCooldown}
+                    className="btn btn-secondary min-h-[44px] text-xs"
+                  >
+                    <RefreshCw size={14} aria-hidden="true" />
+                    <span>Sync Repos</span>
+                  </button>
+                </div>
               ) : (
                 <>
                   <Code2 className="mx-auto mb-2 h-10 w-10 text-ink-muted" aria-hidden="true" />

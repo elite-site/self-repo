@@ -163,9 +163,14 @@ export const CodeChefRatingChart: React.FC<CodeChefRatingChartProps> = ({ contes
                 cy={p.y}
                 r={hoveredIndex === idx ? 5.5 : 3.4}
                 fill="var(--brand)"
-                className="cursor-pointer transition-all duration-200 ease-in-out"
+                tabIndex={0}
+                role="button"
+                aria-label={`${p.contest.name}: rating ${p.contest.rating}`}
+                className="cursor-pointer transition-all duration-200 ease-in-out focus:outline-none focus-visible:stroke-ink focus-visible:stroke-2"
                 onMouseEnter={() => setHoveredIndex(idx)}
                 onMouseLeave={() => setHoveredIndex(null)}
+                onFocus={() => setHoveredIndex(idx)}
+                onBlur={() => setHoveredIndex(null)}
               />
             ))}
           </g>

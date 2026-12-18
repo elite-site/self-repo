@@ -232,7 +232,7 @@ export const SettingsPage: React.FC = () => {
                 <span>Session Security</span>
               </div>
               <p className="text-body-sm leading-relaxed text-ink-secondary">
-                Your session is stored in an httpOnly institutional cookie. Sign out anytime when using shared lab workstations.
+                Your session token is stored in this browser&apos;s storage and clears automatically across tabs on sign-out or session expiration. Sign out anytime when using shared lab workstations.
               </p>
             </div>
 

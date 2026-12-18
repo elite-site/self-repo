@@ -41,12 +41,14 @@ export const EventTeamModal: React.FC<EventTeamModalProps> = ({
   onSubmit,
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
+  const clampedTitle =
+    eventTitle.length > 48 ? `${eventTitle.slice(0, 45).trimEnd()}…` : eventTitle;
 
   return (
     <Modal
       open={isOpen}
       onClose={onClose}
-      title={`Team for ${eventTitle}`}
+      title={`Team for ${clampedTitle}`}
       size="sm"
       disableClose={creatingTeam}
       initialFocusRef={mode === 'new' ? inputRef : undefined}
@@ -102,11 +104,11 @@ export const EventTeamModal: React.FC<EventTeamModalProps> = ({
                 required
                 className="select min-h-[44px]"
               >
-                {eligibleTeams.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name} ({t.members?.length ?? 1} members{t.eventId ? '' : ' · Standalone'})
-                  </option>
-                ))}
+                    {eligibleTeams.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name} ({t.members?.length ?? 0} members{t.eventId ? '' : ' · Standalone'})
+                      </option>
+                    ))}
               </select>
             </div>
           ) : (

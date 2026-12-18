@@ -1,6 +1,6 @@
 import { QueryClient, QueryCache, MutationCache, dehydrate, hydrate } from '@tanstack/react-query';
 import { invalidateApiCache } from '@/shared/api/client';
-import { hasStoredToken } from '@/shared/utils/sessionBootstrap';
+import { TOKEN_STORAGE_KEY, hasStoredToken } from '@/shared/utils/sessionBootstrap';
 
 /**
  * The query cache and the keys that name its entries.
@@ -52,10 +52,20 @@ export function restoreQueryCache(client: QueryClient): void {
       clearPersistedQueryCache();
       return;
     }
-    hydrate(client, clientState);
     if (!hasStoredToken()) {
-      client.removeQueries({ queryKey: SESSION_QUERY_KEY });
+      // Never hydrate or retain private student queries without an active token.
+      clearPersistedQueryCache();
+      if (clientState && Array.isArray(clientState.queries)) {
+        const publicQueries = clientState.queries.filter(
+          (q: { queryKey?: unknown }) => Array.isArray(q?.queryKey) && q.queryKey[0] === 'public',
+        );
+        if (publicQueries.length > 0) {
+          hydrate(client, { ...clientState, mutations: [], queries: publicQueries });
+        }
+      }
+      return;
     }
+    hydrate(client, clientState);
   } catch {
     clearPersistedQueryCache();
   }
@@ -72,12 +82,15 @@ export function setupQueryCachePersistence(client: QueryClient): () => void {
       const clientState = dehydrate(client, {
         shouldDehydrateQuery: (query) => {
           const firstKey = query.queryKey[0];
-          // Only persist the session snapshot while a token exists so reloads
-          // paint the portal shell immediately while `/me` verifies in the background.
-          if (firstKey === 'session' && !tokenPresent) return false;
+          // Without an active token, never persist private student data (only `['public', ...]`).
+          if (!tokenPresent && firstKey !== 'public') return false;
           return query.state.status === 'success';
         },
       });
+      if (clientState.queries.length === 0 && clientState.mutations.length === 0) {
+        window.localStorage.removeItem(CACHE_STORAGE_KEY);
+        return;
+      }
       window.localStorage.setItem(
         CACHE_STORAGE_KEY,
         JSON.stringify({ timestamp: Date.now(), clientState })
@@ -125,7 +138,7 @@ function handleGlobalAuthError(error: unknown): void {
   const status = (error as any)?.status ?? (error as any)?.response?.status;
   if ((status === 401 || status === 403) && typeof window !== 'undefined') {
     if (status === 401) {
-      localStorage.removeItem('student_token');
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
       clearPersistedQueryCache();
       window.dispatchEvent(new CustomEvent('elite-session-expired'));
     }

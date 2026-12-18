@@ -2,7 +2,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Calendar, Clock, Users, ArrowLeft, ShieldCheck, AlertCircle, Timer } from 'lucide-react';
 import { eventsApi } from '../api';
-import { PublicEventDetail } from '../types';
+import {
+  DEFAULT_TEAM_MAX,
+  DEFAULT_TEAM_MIN,
+  PublicEventDetail,
+  classifyEventState,
+} from '../types';
 import { StudentSession } from '@/shared/types';
 import { Navbar } from '@/shared/layout/Navbar';
 import { FooterReveal } from '@/shared/layout/FooterReveal';
@@ -81,8 +86,14 @@ export const PublicEventDetailPage: React.FC<PublicEventDetailPageProps> = ({
 
   const formatDate = (val?: string | null) => (val ? new Date(val).toLocaleDateString() : 'TBA');
   const daysUntil = getDaysUntil(event?.date);
-  const teamMax = event?.maxTeamSize || 1;
-  const teamMin = event?.minTeamSize || 1;
+  const isTeamEvent = Boolean(
+    event?.teamEnabled || (event?.teamMax ?? event?.maxTeamSize ?? 1) > 1,
+  );
+  const teamMax =
+    event?.teamMax ?? event?.maxTeamSize ?? (isTeamEvent ? DEFAULT_TEAM_MAX : 1);
+  const teamMin =
+    event?.teamMin ?? event?.minTeamSize ?? (isTeamEvent ? DEFAULT_TEAM_MIN : 1);
+  const eventState = event ? classifyEventState(event) : null;
 
   const scheduleAndFaqItems = useMemo<MorphAccordionItemData[]>(() => {
     if (!event) return [];
@@ -143,7 +154,8 @@ export const PublicEventDetailPage: React.FC<PublicEventDetailPageProps> = ({
 
   const handleRegisterSignIn = () => {
     setSsoStatus('loading');
-    window.location.href = authApi.getOAuthAuthorizeUrl();
+    const returnToPath = id ? `/events/${encodeURIComponent(id)}` : undefined;
+    window.location.href = authApi.getOAuthAuthorizeUrl(returnToPath);
   };
 
   return (
@@ -278,10 +290,17 @@ export const PublicEventDetailPage: React.FC<PublicEventDetailPageProps> = ({
                     <div className="space-y-4">
                       <h2 className="font-display text-lg font-bold text-ink">Registration</h2>
                       <p className="text-body-xs leading-relaxed text-ink-secondary">
-                        Registration is open exclusively to SASI students. Sign in to submit your
-                        entry or invite teammates to your squad.
+                        {eventState && !eventState.isOpenForRegistration
+                          ? eventState.reason || 'Registrations are currently closed for this event.'
+                          : 'Registration is open exclusively to SASI students. Sign in to submit your entry or invite teammates to your squad.'}
                       </p>
                       <div className="space-y-2.5 border-t border-edge pt-4 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-ink-muted">Status</span>
+                          <span className="font-semibold text-ink">
+                            {eventState?.badgeLabel ?? 'Open'}
+                          </span>
+                        </div>
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-ink-muted">Eligibility</span>
                           <span className="font-semibold text-ink">
@@ -310,7 +329,12 @@ export const PublicEventDetailPage: React.FC<PublicEventDetailPageProps> = ({
                       <MorphActionButton
                         variant="primary"
                         status={ssoStatus}
-                        label="Sign in to register"
+                        disabled={Boolean(eventState && !eventState.isOpenForRegistration)}
+                        label={
+                          eventState && !eventState.isOpenForRegistration
+                            ? eventState.badgeLabel
+                            : 'Sign in to register'
+                        }
                         loadingLabel="Connecting"
                         compactOnLoading={false}
                         icon={<ShieldCheck className="h-4 w-4" aria-hidden="true" />}

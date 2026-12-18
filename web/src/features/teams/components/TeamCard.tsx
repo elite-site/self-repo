@@ -18,11 +18,18 @@ import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { MOTION_SPRINGS, transitionReduced } from '@/shared/lib/motion';
 import { cn } from '@/shared/lib/cn';
 import { safeUrl } from '@/shared/utils/safeUrl';
-import { Team, TeamMember } from '../types';
+import {
+  DEFAULT_TEAM_MAX,
+  DEFAULT_TEAM_MIN,
+  Team,
+  TeamMember,
+} from '../types';
 
 interface TeamCardProps {
   team: Team;
   removing: boolean;
+  removingMemberKey?: string | null;
+  highlighted?: boolean;
   onInvite: (teamId: string) => void;
   onRemove: (team: Team) => void;
   onLeave: (team: Team) => void;
@@ -33,6 +40,8 @@ interface TeamCardProps {
 export const TeamCard: React.FC<TeamCardProps> = ({
   team: t,
   removing,
+  removingMemberKey = null,
+  highlighted = false,
   onInvite,
   onRemove,
   onLeave,
@@ -41,19 +50,22 @@ export const TeamCard: React.FC<TeamCardProps> = ({
 }) => {
   const shouldReduce = useReducedMotion();
   const memberList: TeamMember[] = t.members ?? [];
-  const memberCount = memberList.length || 1;
-  const minMembers = t.minMembers ?? t.event?.teamMin ?? 2;
-  const maxMembers = t.maxMembers ?? t.event?.teamMax ?? 6;
+  const memberCount = memberList.length;
+  const minMembers = t.minMembers ?? t.event?.teamMin ?? DEFAULT_TEAM_MIN;
+  const maxMembers = t.maxMembers ?? t.event?.teamMax ?? DEFAULT_TEAM_MAX;
   const eventLabel = t.event?.name || t.event?.title;
+  const isStandalone = t.isStandalone ?? (!t.eventId && !t.event);
   const projects = t.projects ?? [];
   const pendingInvites = t.invitations ?? [];
 
   return (
     <motion.div
+      id={`team-${t.id}`}
       layout={!shouldReduce}
       transition={shouldReduce ? transitionReduced : MOTION_SPRINGS.spring}
       className={cn(
-        'surface rounded-2xl border border-edge overflow-hidden hover:border-brand-hover hover:shadow-card-hover transition-colors flex flex-col justify-between',
+        'surface rounded-2xl border overflow-hidden hover:border-brand-hover hover:shadow-card-hover transition-colors flex flex-col justify-between',
+        highlighted ? 'border-brand ring-2 ring-brand' : 'border-edge',
         layoutMode === 'list' && 'w-full',
       )}
       role="listitem"
@@ -61,8 +73,8 @@ export const TeamCard: React.FC<TeamCardProps> = ({
       <div className="p-5 border-b border-edge flex items-start justify-between gap-2 bg-surface-sunken">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className={cn('badge text-label-xs', eventLabel ? 'badge-brand' : 'badge-approved')}>
-              {eventLabel ? eventLabel : 'Standalone Project Team'}
+            <span className={cn('badge text-label-xs', isStandalone ? 'badge-approved' : 'badge-brand')}>
+              {eventLabel ? eventLabel : isStandalone ? 'Standalone Project Team' : 'Event Team'}
             </span>
             {t.status && (
               <span className="badge badge-draft text-label-xs font-mono">
@@ -156,12 +168,17 @@ export const TeamCard: React.FC<TeamCardProps> = ({
                       {t.isLeader && sid && !isMemberLeader && (
                         <button
                           type="button"
+                          disabled={removingMemberKey === `${t.id}:${sid}`}
                           onClick={() => onRemoveMember(t.id, sid, name)}
-                          className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-ink-muted hover:text-status-rejected rounded-lg cursor-pointer transition-colors"
+                          className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-ink-muted hover:text-status-rejected rounded-lg cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                           title={`Remove ${name}`}
                           aria-label={`Remove ${name} from ${t.name}`}
                         >
-                          <UserMinus className="w-3.5 h-3.5" aria-hidden="true" />
+                          {removingMemberKey === `${t.id}:${sid}` ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                          ) : (
+                            <UserMinus className="w-3.5 h-3.5" aria-hidden="true" />
+                          )}
                         </button>
                       )}
                     </div>
@@ -208,28 +225,34 @@ export const TeamCard: React.FC<TeamCardProps> = ({
 
           {projects.length > 0 ? (
             <ul className="space-y-1.5">
-              {projects.map((p) => (
-                <li
-                  key={p.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-edge bg-surface-sunken px-2.5 py-1.5 text-label-xs"
-                >
-                  <div className="min-w-0">
-                    <div className="font-semibold text-ink truncate">{p.title}</div>
-                    <div className="text-label-xs font-mono text-ink-muted">{p.status}</div>
-                  </div>
-                  {safeUrl(p.githubUrl) && (
-                    <a
-                      href={safeUrl(p.githubUrl)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-ink-brand hover:underline shrink-0 inline-flex items-center gap-0.5"
-                      aria-label={`Open ${p.title} repository`}
-                    >
-                      <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                    </a>
-                  )}
-                </li>
-              ))}
+              {projects.map((p) => {
+                const safeGithubUrl = safeUrl(p.githubUrl, {
+                  allowRelative: false,
+                  allowMailto: false,
+                });
+                return (
+                  <li
+                    key={p.id}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-edge bg-surface-sunken px-2.5 py-1.5 text-label-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-semibold text-ink truncate">{p.title}</div>
+                      <div className="text-label-xs font-mono text-ink-muted">{p.status}</div>
+                    </div>
+                    {safeGithubUrl && (
+                      <a
+                        href={safeGithubUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="min-h-[44px] min-w-[44px] text-ink-brand hover:underline shrink-0 inline-flex items-center justify-center"
+                        aria-label={`Open ${p.title} repository`}
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                      </a>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="text-label-xs text-ink-muted">No projects linked to this team yet.</p>

@@ -88,7 +88,14 @@ export class ValidationService {
     fileName: string,
     fileSize: number
   ): Promise<FileValidationResult> {
-    // 1. Check size limit (10MB for images)
+    // 1. Check empty / size limit (10MB for images)
+    if (fileSize <= 0 || fileBuffer.length === 0) {
+      return {
+        valid: false,
+        error: `Image "${fileName}" is empty.`,
+      };
+    }
+
     const maxSizeBytes = env.MAX_IMAGE_SIZE_MB * 1024 * 1024;
     if (fileSize > maxSizeBytes) {
       const mbSize = (fileSize / (1024 * 1024)).toFixed(1);
@@ -313,6 +320,87 @@ export class ValidationService {
       return {
         valid: false,
         error: `Could not verify the PDF content of "${fileName}".`,
+      };
+    }
+  }
+
+  /**
+   * Validates a certificate or achievement proof file: PDF, JPG, PNG, or WebP only.
+   * Rejects HTML, SVG, plain text, and any polyglot or mismatched content.
+   */
+  public static async validateDocumentOrImage(
+    fileBuffer: Buffer,
+    fileName: string,
+    fileSize: number
+  ): Promise<FileValidationResult> {
+    if (fileSize <= 0 || fileBuffer.length === 0) {
+      return {
+        valid: false,
+        error: `File "${fileName}" is empty.`,
+      };
+    }
+
+    const type = await this.sniffMime(fileBuffer);
+    if (!type) {
+      return {
+        valid: false,
+        error: `File "${fileName}" is not a valid PDF or image (JPG, PNG, WebP).`,
+      };
+    }
+
+    if (type.mime === 'application/pdf') {
+      return this.validatePdf(fileBuffer, fileName, fileSize);
+    }
+
+    if (this.ALLOWED_IMAGE_MIMES.includes(type.mime)) {
+      return this.validateImage(fileBuffer, fileName, fileSize);
+    }
+
+    return {
+      valid: false,
+      error: `File "${fileName}" has unsupported type "${type.mime}". Accepted formats: PDF, JPG, PNG, WebP.`,
+    };
+  }
+
+  /**
+   * Validates leading bytes of a streamed video upload via magic-byte sniffing.
+   * Rejects HTML, SVG, plain text, and non-video polyglots before streaming to storage.
+   */
+  public static async validateVideoBuffer(
+    headBuffer: Buffer,
+    fileName: string,
+    fileSize: number
+  ): Promise<FileValidationResult> {
+    if (fileSize <= 0 || headBuffer.length === 0) {
+      return {
+        valid: false,
+        error: `Video "${fileName}" is empty.`,
+      };
+    }
+
+    const allowedStreamMimes = [
+      ...this.ALLOWED_VIDEO_MIMES,
+      'video/x-msvideo',
+      'video/vnd.avi',
+    ];
+
+    try {
+      const type = await this.sniffMime(headBuffer);
+      if (!type || !allowedStreamMimes.includes(type.mime)) {
+        return {
+          valid: false,
+          error: `Unsupported video content for "${fileName}". Detected: ${type?.mime || 'unknown'}`,
+        };
+      }
+
+      return {
+        valid: true,
+        detectedMime: type.mime,
+      };
+    } catch {
+      return {
+        valid: false,
+        error: `Could not verify video content for "${fileName}".`,
       };
     }
   }

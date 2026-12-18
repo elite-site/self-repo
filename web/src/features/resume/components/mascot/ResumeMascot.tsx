@@ -34,12 +34,20 @@ const TIPS: Record<number, string> = {
   8: 'Pick the template, preview, then Generate PDF.',
 };
 
-const MOOD_CLASS: Record<ResumeMascotProps['mood'], string> = {
-  idle: 'text-brand',
-  saving: 'animate-pulse text-brand',
-  happy: 'animate-bounce text-status-approved',
-  worried: 'animate-pulse text-warning',
-  celebrating: 'animate-bounce text-status-approved',
+const MOOD_EYE_BG: Record<ResumeMascotProps['mood'], string> = {
+  idle: 'bg-brand',
+  saving: 'bg-brand',
+  happy: 'bg-status-approved',
+  worried: 'bg-warning',
+  celebrating: 'bg-status-approved',
+};
+
+const MOOD_ANIMATION: Record<ResumeMascotProps['mood'], string> = {
+  idle: '',
+  saving: 'animate-pulse',
+  happy: 'animate-bounce',
+  worried: 'animate-pulse',
+  celebrating: 'animate-bounce',
 };
 
 export function ResumeMascot({
@@ -57,7 +65,8 @@ export function ResumeMascot({
   }, [message]);
 
   const currentTip = tip ?? TIPS[step] ?? 'Fill in each step at your own pace.';
-  const faceClass = shouldReduce ? '' : MOOD_CLASS[mood];
+  const eyeBgClass = MOOD_EYE_BG[mood];
+  const eyeAnimationClass = shouldReduce ? '' : MOOD_ANIMATION[mood];
 
   return (
     <section
@@ -91,17 +100,14 @@ export function ResumeMascot({
         />
         <div className="relative z-10 flex flex-col items-center gap-1">
           <div
-            className={[
-              'flex gap-1',
-              shouldReduce ? '' : `animate-${faceClass.split(' ')[0] || 'none'}`,
-            ].join(' ')}
+            className={['flex gap-1', eyeAnimationClass].filter(Boolean).join(' ')}
           >
             <div
-              className={`w-2.5 h-2.5 rounded-full ${faceClass}`}
+              className={`w-2.5 h-2.5 rounded-full ${eyeBgClass}`}
               aria-hidden="true"
             />
             <div
-              className={`w-2.5 h-2.5 rounded-full ${faceClass}`}
+              className={`w-2.5 h-2.5 rounded-full ${eyeBgClass}`}
               aria-hidden="true"
             />
           </div>

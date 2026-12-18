@@ -1,6 +1,6 @@
 /**
  * Targeted tests for Plan 2 Subagent B3 deliverables:
- * - Multi-tab VideoLease composite key (studentId_lessonId_clientTabId) + ?token= sendBeacon auth
+ * - Multi-tab VideoLease composite key (studentId_lessonId_clientTabId) + keepalive Bearer auth
  * - Idempotent student & admin pre-warm endpoints + skip guards
  * - CacheService ensureCached({ force: true }) duplicate-copy guard + pipeline stream destruction
  * - Admin DELETE /video-cache/:id (409 on active leases, 404, 200) & enriched ?search= listing (SEC-4)
@@ -164,9 +164,9 @@ describe('B3: R2 Cache, Multi-Tab Leases, Pre-Warm, Tier-2 Eviction & CSP', () =
     (env as any).VIDEO_COPY_CONCURRENCY = originalCopyConcurrency;
   });
 
-  // ── 1. Multi-tab VideoLease composite key & sendBeacon auth ────────────────
+  // ── 1. Multi-tab VideoLease composite key & keepalive Bearer auth ───────────
 
-  describe('1. Multi-tab VideoLease composite key & sendBeacon auth', () => {
+  describe('1. Multi-tab VideoLease composite key & keepalive Bearer auth', () => {
     const lessonReady = {
       id: 'lesson_tab_1',
       title: 'Multi-Tab Lecture',
@@ -270,10 +270,12 @@ describe('B3: R2 Cache, Multi-Tab Leases, Pre-Warm, Tier-2 Eviction & CSP', () =
         }),
       );
 
-      // Release tab-alpha via query ?token= (sendBeacon auth) and X-Client-Tab-Id / query clientTabId
+      // Release tab-alpha via POST + Authorization Bearer + JSON body { clientTabId }
       mockPrisma.videoLease.deleteMany.mockResolvedValueOnce({ count: 1 });
       const relRes = await request(testApp)
-        .post(`/api/student/learning/lessons/lesson_tab_1/playback/release?token=${encodeURIComponent(studentToken)}&clientTabId=tab-alpha`);
+        .post('/api/student/learning/lessons/lesson_tab_1/playback/release')
+        .set('Authorization', `Bearer ${studentToken}`)
+        .send({ clientTabId: 'tab-alpha' });
 
       expect(relRes.status).toBe(200);
       expect(relRes.body).toEqual({ released: true });
@@ -290,7 +292,8 @@ describe('B3: R2 Cache, Multi-Tab Leases, Pre-Warm, Tier-2 Eviction & CSP', () =
       mockPrisma.videoLease.deleteMany.mockResolvedValueOnce({ count: 1 });
 
       const res = await request(testApp)
-        .delete(`/api/student/learning/lessons/lesson_tab_1/playback?token=${encodeURIComponent(studentToken)}`);
+        .delete('/api/student/learning/lessons/lesson_tab_1/playback')
+        .set('Authorization', `Bearer ${studentToken}`);
 
       expect(res.status).toBe(200);
       expect(mockPrisma.videoLease.deleteMany).toHaveBeenCalledWith({

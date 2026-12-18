@@ -97,10 +97,6 @@ export const requireStudentAuth = (req: Request, _res: Response, next: NextFunct
     token = req.headers.authorization.split(' ')[1].trim();
   }
 
-  if (!token && typeof req.query?.token === 'string') {
-    token = req.query.token.trim();
-  }
-
   if (!token) {
     next(new UnauthorizedError('Student authentication required. Please log in.'));
     return;

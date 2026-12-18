@@ -141,40 +141,40 @@ export class ProgressService {
   }
 
   async updateProgress(lessonId: string, studentId: string, payload: LessonProgressPayload) {
-    const lesson = await this.lessonMetadataCache.wrap(lessonId, async () => {
-      const meta = await this.repo.findLessonMetadata(lessonId);
-      if (!meta) throw new NotFoundError('Lesson not found');
-      return meta;
-    });
+    const { lesson, enrollment } = await this.assertLessonAccess(lessonId, studentId);
+    const courseId = lesson.course.id;
 
-    const [existing, enrollment] = await Promise.all([
-      this.repo.findLessonProgress(studentId, lessonId),
-      this.repo.findEnrollment(studentId, lesson.courseId),
-    ]);
+    const existing = await this.repo.findLessonProgress(studentId, lessonId);
 
     const secondsWatched = Math.max(existing?.secondsWatched || 0, payload.secondsWatched);
     const maxPositionSec = Math.max(existing?.maxPositionSec || 0, payload.maxPositionSec);
 
+    const isVideoLesson = lesson.type === LessonType.YOUTUBE || lesson.type === LessonType.VIDEO;
     const isVideoComplete =
-      (lesson.type === 'YOUTUBE' || lesson.type === 'VIDEO') &&
+      isVideoLesson &&
       !!lesson.durationSec &&
       lesson.durationSec > 0 &&
       secondsWatched / lesson.durationSec >= 0.9;
-    const isCompleted = existing?.completed || isVideoComplete || Boolean(payload.completed);
+    // Derive completion server-side for video and quiz lessons; only non-video/non-quiz lessons accept client completed flag.
+    const isCompleted = isVideoLesson
+      ? Boolean(existing?.completed || isVideoComplete)
+      : lesson.type === LessonType.QUIZ
+        ? Boolean(existing?.completed)
+        : Boolean(existing?.completed || payload.completed);
     const completedAt = isCompleted ? (existing?.completedAt || new Date()) : null;
     const justCompleted = isCompleted && !existing?.completed;
 
     await this.repo.upsertLessonProgress({
       studentId,
       lessonId,
-      courseId: lesson.courseId,
+      courseId,
       secondsWatched,
       maxPositionSec,
       completed: isCompleted,
       completedAt,
     });
 
-    const cacheKey = `${studentId}:${lesson.courseId}`;
+    const cacheKey = `${studentId}:${courseId}`;
     let courseProgressPercent: number;
 
     const shouldCheckCourseCompletion =
@@ -182,8 +182,8 @@ export class ProgressService {
 
     if (shouldCheckCourseCompletion) {
       const [totalLessons, completedLessons] = await Promise.all([
-        this.repo.countCourseLessons(lesson.courseId),
-        this.repo.countCompletedLessons(studentId, lesson.courseId),
+        this.repo.countCourseLessons(courseId),
+        this.repo.countCompletedLessons(studentId, courseId),
       ]);
 
       courseProgressPercent = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
@@ -191,7 +191,7 @@ export class ProgressService {
 
       if (enrollment) {
         if (totalLessons > 0 && completedLessons >= totalLessons) {
-          await this.repo.updateEnrollment(studentId, lesson.courseId, {
+          await this.repo.updateEnrollment(studentId, courseId, {
             status: EnrollmentStatus.COMPLETED,
             completedAt: new Date(),
             lastAccessedAt: new Date(),
@@ -199,7 +199,7 @@ export class ProgressService {
         } else {
           const fiveMinutesAgo = Date.now() - 5 * 60 * 1000;
           if (!enrollment.lastAccessedAt || enrollment.lastAccessedAt.getTime() < fiveMinutesAgo) {
-            await this.repo.updateEnrollment(studentId, lesson.courseId, { lastAccessedAt: new Date() });
+            await this.repo.updateEnrollment(studentId, courseId, { lastAccessedAt: new Date() });
           }
         }
       }
@@ -209,8 +209,8 @@ export class ProgressService {
         courseProgressPercent = cached;
       } else {
         const [totalLessons, completedLessons] = await Promise.all([
-          this.repo.countCourseLessons(lesson.courseId),
-          this.repo.countCompletedLessons(studentId, lesson.courseId),
+          this.repo.countCourseLessons(courseId),
+          this.repo.countCompletedLessons(studentId, courseId),
         ]);
         courseProgressPercent = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
         this.courseProgressCache.set(cacheKey, courseProgressPercent);
@@ -219,7 +219,7 @@ export class ProgressService {
       if (enrollment) {
         const fiveMinutesAgo = Date.now() - 5 * 60 * 1000;
         if (!enrollment.lastAccessedAt || enrollment.lastAccessedAt.getTime() < fiveMinutesAgo) {
-          await this.repo.updateEnrollment(studentId, lesson.courseId, { lastAccessedAt: new Date() });
+          await this.repo.updateEnrollment(studentId, courseId, { lastAccessedAt: new Date() });
         }
       }
     }

@@ -175,9 +175,64 @@ describe('captureTokenFromUrl', () => {
     expect(hasStoredToken(storage)).toBe(true);
     expect(planSessionBootstrap({ storedToken: storage.getItem(TOKEN_STORAGE_KEY) }).needsVerification).toBe(true);
   });
+
+  it('captures #token=... from hash fragment and strips it while preserving query and remaining hash params', () => {
+    window.history.replaceState({}, '', '/dashboard?tab=portfolio#token=hash-jwt&section=projects');
+    const storage = fakeStorage();
+
+    const { token, cleanUrl } = captureTokenFromUrl(
+      window.location.search,
+      storage,
+      window.location.hash,
+    );
+
+    expect(token).toBe('hash-jwt');
+    expect(storage.data[TOKEN_STORAGE_KEY]).toBe('hash-jwt');
+    expect(cleanUrl).toBe('/dashboard?tab=portfolio#section=projects');
+    expect(cleanUrl).not.toContain('hash-jwt');
+  });
+
+  it('cleans hash completely when #token=... is the only hash parameter', () => {
+    window.history.replaceState({}, '', '/dashboard#token=hash-only-jwt');
+    const storage = fakeStorage();
+
+    const { token, cleanUrl } = captureTokenFromUrl('', storage, window.location.hash);
+
+    expect(token).toBe('hash-only-jwt');
+    expect(cleanUrl).toBe('/dashboard');
+  });
+
+  it('prefers #token=... in hash over legacy ?token=... in search', () => {
+    window.history.replaceState({}, '', '/dashboard?token=legacy-jwt#token=preferred-hash-jwt');
+    const storage = fakeStorage();
+
+    const { token, cleanUrl } = captureTokenFromUrl(
+      window.location.search,
+      storage,
+      window.location.hash,
+    );
+
+    expect(token).toBe('preferred-hash-jwt');
+    expect(storage.data[TOKEN_STORAGE_KEY]).toBe('preferred-hash-jwt');
+    expect(cleanUrl).toBe('/dashboard?token=legacy-jwt');
+  });
 });
 
 describe('bootstrapToken', () => {
+  it('synchronously captures token from hash fragment, persists it, and cleans window.location', () => {
+    window.history.replaceState({}, '', '/login?tab=sso#token=hash-oauth-token&step=1');
+    const storage = fakeStorage();
+
+    const result = bootstrapToken(storage);
+
+    expect(result.token).toBe('hash-oauth-token');
+    expect(result.needsVerification).toBe(true);
+    expect(storage.getItem(TOKEN_STORAGE_KEY)).toBe('hash-oauth-token');
+    expect(window.location.hash).toBe('#step=1');
+    expect(window.location.search).toBe('?tab=sso');
+    expect(window.location.pathname).toBe('/login');
+  });
+
   it('synchronously captures token from search query, persists it, and marks needsVerification true', () => {
     window.history.replaceState({}, '', '/login?token=fresh-oauth-token');
     const storage = fakeStorage();

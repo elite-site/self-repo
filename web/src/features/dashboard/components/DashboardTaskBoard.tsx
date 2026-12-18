@@ -1,5 +1,5 @@
-import React, { useState, useId } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useId, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, Check, CheckCircle2, CircleDashed, Clock, type LucideIcon } from 'lucide-react';
 import { Skeleton } from '@/shared/ui/Skeleton';
@@ -35,25 +35,14 @@ const STATE_ICON_TONE: Record<DashboardTaskState, string> = {
 const EASE_IN_OUT = { duration: 0.28, ease: [0.4, 0, 0.2, 1] } as const;
 
 const TaskRow: React.FC<{ task: DashboardTask }> = ({ task }) => {
-  const navigate = useNavigate();
   const StateIcon = STATE_ICON[task.state];
   const Icon = task.icon;
   const isDone = task.state === 'done';
   const action = task.state === 'todo' ? task.cta : task.state === 'progress' ? 'Check status' : 'View';
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      navigate(task.to);
-    }
-  };
-
   return (
-    <div
-      role="link"
-      tabIndex={0}
-      onKeyDown={handleKeyDown}
-      onClick={() => navigate(task.to)}
+    <Link
+      to={task.to}
       className="group flex cursor-pointer flex-col justify-between gap-3 rounded-2xl px-3 py-3.5 transition-colors duration-normal ease-in-out hover:bg-surface-sunken/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring sm:flex-row sm:items-center sm:gap-4"
     >
       <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
@@ -115,7 +104,7 @@ const TaskRow: React.FC<{ task: DashboardTask }> = ({ task }) => {
           <ArrowRight size={12} aria-hidden="true" />
         </span>
       </div>
-    </div>
+    </Link>
   );
 };
 
@@ -127,6 +116,7 @@ export const DashboardTaskBoard: React.FC<DashboardTaskBoardProps> = ({ tasks })
   const [selectedFilter, setSelectedFilter] = useState<'all' | DashboardTaskState>('all');
   const shouldReduce = useReducedMotion();
   const tabLayoutId = useId();
+  const filterTabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const doneCount = tasks.filter((task) => task.state === 'done').length;
 
   const visibleColumns = selectedFilter === 'all'
@@ -165,15 +155,29 @@ export const DashboardTaskBoard: React.FC<DashboardTaskBoardProps> = ({ tasks })
           role="tablist"
           aria-label="Filter tasks by status"
         >
-          {filterTabs.map((tab) => {
+          {filterTabs.map((tab, index) => {
             const isSelected = selectedFilter === tab.id;
+            const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+              if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+              event.preventDefault();
+              const delta = event.key === 'ArrowRight' ? 1 : -1;
+              const nextTab = filterTabs[(index + delta + filterTabs.length) % filterTabs.length];
+              setSelectedFilter(nextTab.id);
+              filterTabRefs.current[nextTab.id]?.focus();
+            };
             return (
               <button
                 key={tab.id}
+                ref={(el) => {
+                  filterTabRefs.current[tab.id] = el;
+                }}
+                id={`${tabLayoutId}-tab-${tab.id}`}
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
+                aria-controls={`${tabLayoutId}-panel`}
                 onClick={() => setSelectedFilter(tab.id)}
+                onKeyDown={handleTabKeyDown}
                 className={cn(
                   'relative rounded-full px-3.5 py-2 min-h-[40px] inline-flex items-center gap-1.5 font-medium transition-colors duration-normal ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring',
                   isSelected ? 'text-on-primary font-semibold' : 'text-ink-secondary hover:text-ink',
@@ -211,7 +215,12 @@ export const DashboardTaskBoard: React.FC<DashboardTaskBoardProps> = ({ tasks })
         </div>
       </div>
 
-      <div className="space-y-5">
+      <div
+        role="tabpanel"
+        id={`${tabLayoutId}-panel`}
+        aria-labelledby={`${tabLayoutId}-tab-${selectedFilter}`}
+        className="space-y-5"
+      >
         {visibleColumns.map((column) => {
           const columnTasks = tasks.filter((task) => task.state === column.id);
 

@@ -12,6 +12,7 @@ import {
 import { UnifiedModerationItem } from '../../types';
 import { DocumentOrImagePreview, VideoPreviewPlayer } from '../ModerationPreview';
 import { MorphAccordion } from '@/shared/motion';
+import { safeUrl } from '@/shared/utils/safeUrl';
 
 interface ModerationItemPreviewProps {
   selectedItem: UnifiedModerationItem;
@@ -22,6 +23,19 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
   selectedItem,
   driveWatchUrl,
 }) => {
+  const safeDriveWatchUrl = safeUrl(driveWatchUrl, { allowRelative: true, allowMailto: false });
+  const safeFileUrl = safeUrl(selectedItem.fileUrl, { allowRelative: true, allowMailto: false });
+  const safeThumbnailUrl = safeUrl(selectedItem.thumbnailUrl, { allowRelative: true, allowMailto: false });
+  const safeGithubUrl = safeUrl(selectedItem.githubUrl, { allowRelative: true, allowMailto: false });
+  const safeDriveVideoUrl = safeUrl(selectedItem.driveVideoUrl, { allowRelative: true, allowMailto: false });
+  const safeProofUrl = safeUrl(selectedItem.proofUrl, { allowRelative: true, allowMailto: false });
+  const isSameOriginResumeApi = Boolean(
+    safeFileUrl &&
+      (safeFileUrl.startsWith('/api/') ||
+        (typeof window !== 'undefined' &&
+          safeFileUrl.startsWith(`${window.location.origin}/api/`))),
+  );
+
   return (
     <div className="w-full flex flex-col justify-center items-center bg-surface-sunken rounded-xl p-4 min-h-[400px] border border-edge">
       {/* Media Action Strip */}
@@ -38,9 +52,9 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
             : 'Achievement Proof'}
         </span>
         <div className="flex flex-wrap items-center gap-2">
-          {driveWatchUrl && (
+          {safeDriveWatchUrl && (
             <a
-              href={driveWatchUrl}
+              href={safeDriveWatchUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-ghost text-label-sm min-h-[44px] py-1 px-2.5 inline-flex items-center gap-1.5"
@@ -49,9 +63,9 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
               <span>Open in Drive</span>
             </a>
           )}
-          {selectedItem.fileUrl && (
+          {safeFileUrl && (
             <a
-              href={selectedItem.fileUrl}
+              href={safeFileUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-ghost text-label-sm min-h-[44px] py-1 px-2.5 inline-flex items-center gap-1.5"
@@ -60,9 +74,9 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
               <span>Open in new tab</span>
             </a>
           )}
-          {selectedItem.fileUrl && (
+          {safeFileUrl && (
             <a
-              href={`${selectedItem.fileUrl}${selectedItem.fileUrl.includes('?') ? '&' : '?'}download=1`}
+              href={`${safeFileUrl}${safeFileUrl.includes('?') ? '&' : '?'}download=1`}
               className="btn btn-ghost text-label-sm min-h-[44px] py-1 px-2.5 inline-flex items-center gap-1.5"
             >
               <Download className="w-3.5 h-3.5 text-brand" />
@@ -78,7 +92,7 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
         {selectedItem.itemType === 'video' && (
           <div className="w-full flex flex-col items-center justify-center space-y-3">
             <VideoPreviewPlayer
-              url={selectedItem.fileUrl}
+              url={safeFileUrl}
               driveFileId={selectedItem.driveFileId}
               id={selectedItem.id}
               title={selectedItem.title}
@@ -99,11 +113,13 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
         {/* 2. RESUME */}
         {selectedItem.itemType === 'resume' && (
           <div className="w-full flex-1 flex flex-col space-y-3">
-            {selectedItem.fileUrl ? (
+            {safeFileUrl ? (
               <div className="w-full h-[60vh] min-h-[380px] rounded-lg overflow-hidden border border-edge bg-surface">
                 <iframe
-                  src={selectedItem.fileUrl}
+                  src={safeFileUrl}
                   title={selectedItem.title}
+                  referrerPolicy="no-referrer"
+                  sandbox={isSameOriginResumeApi ? 'allow-same-origin' : 'allow-scripts allow-same-origin'}
                   className="w-full h-full"
                 />
               </div>
@@ -131,7 +147,7 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
 
         {/* 3. CERTIFICATE */}
         {selectedItem.itemType === 'certificate' && (() => {
-          const certUrl = selectedItem.fileUrl || selectedItem.thumbnailUrl;
+          const certUrl = safeFileUrl || safeThumbnailUrl;
           return (
             <div className="w-full flex-1 flex flex-col space-y-3">
               <div className="w-full flex-1 min-h-[320px] flex items-center justify-center">
@@ -223,9 +239,9 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
             )}
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
-              {selectedItem.githubUrl && (
+              {safeGithubUrl && (
                 <a
-                  href={selectedItem.githubUrl}
+                  href={safeGithubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-secondary min-h-[44px] text-body-sm inline-flex items-center gap-2"
@@ -235,9 +251,9 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               )}
-              {selectedItem.driveVideoUrl && (
+              {safeDriveVideoUrl && (
                 <a
-                  href={selectedItem.driveVideoUrl}
+                  href={safeDriveVideoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-secondary min-h-[44px] text-body-sm inline-flex items-center gap-2"
@@ -253,7 +269,7 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
 
         {/* 5. ACHIEVEMENT */}
         {selectedItem.itemType === 'achievement' && (() => {
-          const proofUrl = selectedItem.fileUrl || selectedItem.proofUrl;
+          const proofUrl = safeFileUrl || safeProofUrl;
           return (
             <div className="w-full flex-1 flex flex-col space-y-4">
               <div className="w-full flex-1 min-h-[320px] flex items-center justify-center">

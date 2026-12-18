@@ -51,13 +51,10 @@ export function useResources() {
     staleTime: 60_000,
   });
 
-  // Ensure Semester 7 & 8 are available for filtering across all views
+  // Match the department access policy (current year and earlier semesters only)
   const allowedSemesters = useMemo(() => {
     const base = data?.allowedSemesters || localAllowed;
-    const list = [...base];
-    if (!list.includes(7)) list.push(7);
-    if (!list.includes(8)) list.push(8);
-    return list.sort((a, b) => a - b);
+    return [...base].sort((a, b) => a - b);
   }, [data?.allowedSemesters, localAllowed]);
 
   // Keep selected semester in sync if default changes on initial load
@@ -97,7 +94,7 @@ export function useResources() {
     isLoading: isLoading && !data,
     isFetching,
     isError,
-    error: error ? (error as any).message || 'Failed to load study resources.' : null,
+    error: error ? (error instanceof Error ? error.message : 'Failed to load study resources.') : null,
     refetch,
   };
 }

@@ -11,10 +11,12 @@ All video cache configuration settings are managed through backend environment v
 | Variable | Required | Default | Description |
 |---|---|---|---|
 | `FEATURE_VIDEO_CACHE` | Optional | `false` | Master feature flag. Enables Drive-to-R2 caching pipeline, student playback presigned URLs, and admin cache management routes. |
-| `R2_ACCOUNT_ID` | Required* | `""` | Cloudflare Account ID found in the Cloudflare dashboard sidebar under **R2 Overview**. |
-| `R2_ACCESS_KEY_ID` | Required* | `""` | Cloudflare R2 S3 API Access Key ID for authentication. |
-| `R2_SECRET_ACCESS_KEY` | Required* | `""` | Cloudflare R2 S3 API Secret Access Key for signing S3 client requests. |
-| `R2_BUCKET` | Required* | `""` | Name of the provisioned Cloudflare R2 bucket (e.g., `self-intro-video-cache`). |
+| `R2_ACCOUNT_ID` | Required* | `""` | Cloudflare Account ID found in the Cloudflare dashboard sidebar under **R2 Overview** (optional if `R2_ENDPOINT` is set). |
+| `R2_ACCESS_KEY_ID` | Required* | `""` | Cloudflare R2 / S3 API Access Key ID for authentication. |
+| `R2_SECRET_ACCESS_KEY` | Required* | `""` | Cloudflare R2 / S3 API Secret Access Key for signing S3 client requests. |
+| `R2_BUCKET` | Required* | `""` | Name of the provisioned Cloudflare R2 / S3 bucket (e.g., `self-intro-video-cache`). |
+| `R2_ENDPOINT` | Optional | `""` | Custom S3-compatible endpoint (e.g. for Backblaze B2 or local S3). When set, `R2_ACCOUNT_ID` is not required. |
+| `R2_REGION` | Optional | `auto` | S3 region string (`auto` for Cloudflare R2; provider region such as `us-east-005` for Backblaze B2). |
 | `VIDEO_CACHE_MAX_BYTES` | Optional | `9663676416` (9 GiB) | Storage ceiling in bytes for cached video objects in R2 (leaves ~1 GiB headroom under Cloudflare R2's 10 GB free tier; can be raised up to `10200547328` / 9.5 GiB). |
 | `VIDEO_CACHE_IDLE_HOURS` | Optional | `6` | Hours since `lastAccessedAt` before a `READY` cache entry is eligible for eviction when under storage pressure (`totalBytes > VIDEO_CACHE_MAX_BYTES`). |
 | `VIDEO_CACHE_MAX_IDLE_HOURS` | Optional | `24` | Hours since `lastAccessedAt` after which an idle video cache entry is evicted during scheduled maintenance regardless of remaining capacity. |
@@ -197,12 +199,12 @@ Active leases and recently issued URLs (within `VIDEO_URL_TTL_SEC`) are mathemat
 - **Pre-Warm Prioritization**: Student/admin pre-warms (`POST /api/student/learning/lessons/:id/prewarm`, `POST /admin/api/video-cache/prewarm`) create **no** `VideoLease` and do **not** update `lastUrlIssuedAt`, and automatically return `{ status: "SKIPPED" }` when `FEATURE_VIDEO_CACHE=false`, `activeCopies >= VIDEO_COPY_CONCURRENCY`, or cache pressure is high (`>= 95%` of `VIDEO_CACHE_MAX_BYTES` and unable to free headroom).
 - **512 MB Render Memory Ceiling**: `backend/src/infrastructure/r2.ts` configures AWS SDK `Upload` with `partSize: 5 * 1024 * 1024` (5 MB) and `queueSize: 2` (`~10 MB` RAM ceiling per active stream), and `CacheService.runCopy` uses `stream/promises` `pipeline()` with explicit bidirectional `destroy()` so aborted R2 uploads immediately close upstream Google Drive HTTP streams.
 
-### 4.4 Handling Drive Quota Issues & Corrupted Files
+### 4.5 Handling Drive Quota Issues & Corrupted Files
 - **Drive API 403 Rate Limit**: If instructor Google Drive accounts exceed daily download quotas, copy jobs will fail with `UpstreamError: Google Drive API rate limit reached`. The system automatically sets `failReason = 'COPY_FAILED'` and records failure without crashing the process. Once Drive quota resets, click **Retry** on the failed jobs.
 - **Invalid MIME Type**: If an instructor uploads a `.mov` or non-video file under a hosted video lesson, the pipeline destroys the stream immediately, logs `INVALID_MIME`, and marks the item `FAILED`. The admin must replace the file in Drive with an approved `video/mp4` or `video/webm` file.
 - **Size Exceeded**: Files larger than `VIDEO_MAX_FILE_MB` fail immediately with `FILE_TOO_LARGE` to protect R2 quota.
 
-### 4.5 Stale Claim Recovery Explanation
+### 4.6 Stale Claim Recovery Explanation
 When Render restarts a container or spins it down during an active copy job, the database row could theoretically remain stuck in status `COPYING`. The cache repository implements autonomous stale claim recovery:
 1. When any student or admin initiates playback or checks status, `claimOrFind` inspects `claimedAt`.
 2. If `status === 'COPYING'` and `claimedAt < now() - 15 minutes`, the claim is classified as abandoned.

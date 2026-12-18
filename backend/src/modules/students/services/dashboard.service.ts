@@ -83,7 +83,6 @@ export async function getStudentDashboardData(studentId: string, rollNo?: string
       resume: {
         exists: Boolean(resume?.id || resume?.driveFileId),
         status: resume?.status || null,
-        driveFileId: resume?.driveFileId || null,
       },
       events: events.map((e) => ({
         id: e.id,

@@ -1,3 +1,6 @@
+export const DEFAULT_TEAM_MIN = 2;
+export const DEFAULT_TEAM_MAX = 6;
+
 export interface TeamMember {
   id?: string;
   studentId?: string;

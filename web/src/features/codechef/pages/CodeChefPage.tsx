@@ -29,6 +29,7 @@ export const CodeChefPage: React.FC = () => {
     loading,
     detailsLoading,
     initialSyncPending,
+    syncTimedOut,
     error,
     actionError,
     cooldownText,
@@ -193,7 +194,15 @@ export const CodeChefPage: React.FC = () => {
         </BentoCard>
       </div>
 
-      {(detailsLoading || initialSyncPending) && (
+      {syncTimedOut && (
+        <ErrorState
+          bare
+          message="CodeChef sync is taking longer than expected."
+          onRetry={refetch}
+        />
+      )}
+
+      {(detailsLoading || (initialSyncPending && !syncTimedOut)) && (
         <div className="surface flex items-center justify-center gap-3 rounded-2xl border border-edge p-8 text-center text-sm text-ink-muted">
           <RefreshCw className="h-4 w-4 animate-spin text-brand" aria-hidden="true" />
           <span>Syncing your CodeChef rating, contest history, and solved stats…</span>

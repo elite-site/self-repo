@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { learningApi } from '../api';
-import { QuizDetailResponse, QuizAttemptResult } from '../types';
+import { QuizDetailResponse, QuizStartResponse, QuizAttemptResult } from '../types';
 
 export function useQuizQuery(quizId: string) {
   return useQuery<QuizDetailResponse>({
@@ -8,6 +8,12 @@ export function useQuizQuery(quizId: string) {
     queryFn: () => learningApi.getQuiz(quizId),
     enabled: Boolean(quizId),
     staleTime: 10 * 60_000,
+  });
+}
+
+export function useStartQuizMutation() {
+  return useMutation<QuizStartResponse, Error, string>({
+    mutationFn: (quizId) => learningApi.startQuiz(quizId),
   });
 }
 

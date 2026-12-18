@@ -7,8 +7,33 @@ import { useToast } from '@/shared/ui/Toast';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
 import { invalidateApiCache } from '@/shared/api';
 import { ONBOARDING_QUERY_KEY } from '@/shared/lib/queryClient';
+import { safeUrl } from '@/shared/utils/safeUrl';
 
 const MAX_SHOWCASE = 30;
+const MAX_SYNC_POLLS = 24;
+
+function validateGithubOAuthUrl(rawUrl: string | null | undefined): string | null {
+  const safe = safeUrl(rawUrl, { allowRelative: false, allowMailto: false });
+  if (!safe) return null;
+  try {
+    const parsed = new URL(safe);
+    if (parsed.origin === 'https://github.com' && parsed.pathname.startsWith('/login/oauth/')) {
+      return safe;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function extractGithubError(err: unknown, fallback: string): string {
+  if (typeof err === 'object' && err !== null) {
+    const resp = (err as { response?: { data?: { message?: string }; status?: number } }).response;
+    if (resp?.data?.message) return resp.data.message;
+    if (err instanceof Error && err.message) return err.message;
+  }
+  return fallback;
+}
 
 export const githubKeys = {
   all: ['github'] as const,
@@ -38,16 +63,24 @@ export function useGithub() {
   const [sortBy, setSortBy] = useState<'pushed' | 'stars' | 'name'>('pushed');
   const [includeForks, setIncludeForks] = useState(true);
 
-  const { data: statusData = null, isPending, isError, error: queryError, refetch } =
+  const syncPollCountRef = useRef(0);
+  const [syncTimedOut, setSyncTimedOut] = useState(false);
+
+  const { data: statusData = null, dataUpdatedAt, isPending, isError, error: queryError, refetch } =
     useQuery<GithubStatusResponse>({
       queryKey: githubKeys.status(),
       queryFn: () => githubApi.getGithubStatus(),
       staleTime: 60_000,
       refetchInterval: (query) => {
+        if (syncTimedOut || syncPollCountRef.current >= MAX_SYNC_POLLS) return false;
         const d = query.state.data;
         const status = d?.account?.syncStatus;
         const initialPending = Boolean(d?.connected && !d?.account?.lastSyncedAt && status !== 'FAILED');
-        return status === 'RUNNING' || status === 'QUEUED' || initialPending ? 2500 : false;
+        if (status !== 'RUNNING' && status !== 'QUEUED' && !initialPending) return false;
+        const count = syncPollCountRef.current;
+        if (count < 6) return 2500;
+        if (count < 14) return 5000;
+        return 10000;
       },
     });
 
@@ -130,6 +163,20 @@ export function useGithub() {
     syncStatus === 'QUEUED' ||
     Boolean(statusData?.connected && !statusData?.account?.lastSyncedAt && syncStatus !== 'FAILED');
 
+  useEffect(() => {
+    if (!isSyncActive) {
+      syncPollCountRef.current = 0;
+      setSyncTimedOut(false);
+      return;
+    }
+    if (dataUpdatedAt > 0) {
+      syncPollCountRef.current += 1;
+      if (syncPollCountRef.current >= MAX_SYNC_POLLS) {
+        setSyncTimedOut(true);
+      }
+    }
+  }, [isSyncActive, dataUpdatedAt]);
+
   const prevSyncStatusRef = useRef<string | undefined>(undefined);
   useEffect(() => {
     const prev = prevSyncStatusRef.current;
@@ -149,6 +196,8 @@ export function useGithub() {
 
   const fetchStatus = useCallback(
     async (_isPolling = false) => {
+      syncPollCountRef.current = 0;
+      setSyncTimedOut(false);
       const res = await refetch();
       if (res.error) throw res.error;
       return res.data;
@@ -171,32 +220,33 @@ export function useGithub() {
     setConnecting(true);
     try {
       const { url } = await githubApi.connectGithub();
-      if (url) {
-        window.location.href = url;
+      const validUrl = validateGithubOAuthUrl(url);
+      if (validUrl) {
+        window.location.assign(validUrl);
       } else {
-        throw new Error('No authorization URL returned');
+        throw new Error('Received an invalid GitHub authorization URL.');
       }
-    } catch (err: any) {
-      const msg = err.response?.data?.message || 'Failed to start GitHub connection.';
-      showToast(msg, 'error');
+    } catch (err: unknown) {
+      showToast(extractGithubError(err, 'Failed to start GitHub connection.'), 'error');
       setConnecting(false);
     }
   };
 
   const handleSync = async () => {
-    if (isSyncActive || isCooldown || syncing) return;
+    if ((isSyncActive && !syncTimedOut) || isCooldown || syncing) return;
+    syncPollCountRef.current = 0;
+    setSyncTimedOut(false);
     setSyncing(true);
     try {
       const res = await githubApi.syncGithub();
       showToast(res.message || 'GitHub synchronization started.', 'info');
       await refetch();
-    } catch (err: any) {
-      if (err.response?.status === 429) {
-        const msg = err.response?.data?.message || 'Sync cooldown is active.';
-        showToast(msg, 'warning');
+    } catch (err: unknown) {
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      if (status === 429) {
+        showToast(extractGithubError(err, 'Sync cooldown is active.'), 'warning');
       } else {
-        const msg = err.response?.data?.message || 'Failed to trigger sync.';
-        showToast(msg, 'error');
+        showToast(extractGithubError(err, 'Failed to trigger sync.'), 'error');
       }
       await refetch();
     } finally {
@@ -235,9 +285,8 @@ export function useGithub() {
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       void queryClient.invalidateQueries({ queryKey: ['profile'] });
       void queryClient.invalidateQueries({ queryKey: ONBOARDING_QUERY_KEY });
-    } catch (err: any) {
-      const msg = err.response?.data?.message || 'Failed to disconnect GitHub.';
-      showToast(msg, 'error');
+    } catch (err: unknown) {
+      showToast(extractGithubError(err, 'Failed to disconnect GitHub.'), 'error');
     } finally {
       setDisconnecting(false);
     }
@@ -275,9 +324,8 @@ export function useGithub() {
       await queryClient.invalidateQueries({ queryKey: githubKeys.status() });
       void queryClient.invalidateQueries({ queryKey: ['profile'] });
       void queryClient.invalidateQueries({ queryKey: ONBOARDING_QUERY_KEY });
-    } catch (err: any) {
-      const msg = err.response?.data?.message || 'Failed to save showcase.';
-      showToast(msg, 'error');
+    } catch (err: unknown) {
+      showToast(extractGithubError(err, 'Failed to save showcase.'), 'error');
     } finally {
       setSavingShowcase(false);
     }
@@ -332,9 +380,8 @@ export function useGithub() {
       await queryClient.invalidateQueries({ queryKey: githubKeys.status() });
       void queryClient.invalidateQueries({ queryKey: ['profile'] });
       void queryClient.invalidateQueries({ queryKey: ONBOARDING_QUERY_KEY });
-    } catch (err: any) {
-      const msg = err.response?.data?.message || 'Failed to update showcased skills.';
-      showToast(msg, 'error');
+    } catch (err: unknown) {
+      showToast(extractGithubError(err, 'Failed to update showcased skills.'), 'error');
     } finally {
       setSavingSkills(false);
     }
@@ -347,9 +394,7 @@ export function useGithub() {
 
   const error =
     isError && !statusData
-      ? (queryError as any)?.response?.data?.message ||
-        (queryError as any)?.message ||
-        'Failed to load GitHub status.'
+      ? extractGithubError(queryError, 'Failed to load GitHub status.')
       : null;
 
   return {
@@ -368,6 +413,7 @@ export function useGithub() {
     includeForks,
     setIncludeForks,
     isSyncActive,
+    syncTimedOut,
     isCooldown,
     cooldownText,
     isShowcaseDirty,

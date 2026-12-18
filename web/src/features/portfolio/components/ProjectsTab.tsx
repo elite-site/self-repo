@@ -3,7 +3,6 @@ import { Link, useSearchParams } from 'react-router-dom';
 import {
   Github,
   ExternalLink,
-  Loader2,
   FolderGit2,
   Star,
   GitFork,
@@ -99,32 +98,46 @@ export const ProjectsTab: React.FC = () => {
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const pollAttemptsRef = useRef(0);
+  const loadControllerRef = useRef<AbortController | null>(null);
+  const isMountedRef = useRef(true);
 
   const loadData = useCallback(async (opts?: { silent?: boolean }) => {
+    loadControllerRef.current?.abort();
+    const controller = new AbortController();
+    loadControllerRef.current = controller;
+
     if (!opts?.silent) {
       setLoading(true);
     }
     setError(null);
     try {
       const [data, myTeams] = await Promise.all([
-        portfolioApi.getStudentPortfolio(),
+        portfolioApi.getStudentPortfolio(controller.signal),
         teamsApi.getMyTeams().catch(() => []),
       ]);
+      if (controller.signal.aborted || !isMountedRef.current) return;
       setPortfolioData(data);
       setTeams(Array.isArray(myTeams) ? myTeams : []);
     } catch {
+      if (controller.signal.aborted || !isMountedRef.current) return;
       if (!opts?.silent) {
         setError('We could not load your portfolio. Check your connection and try again.');
       }
     } finally {
-      if (!opts?.silent) {
+      if (!controller.signal.aborted && isMountedRef.current && !opts?.silent) {
         setLoading(false);
       }
     }
   }, []);
 
   useEffect(() => {
+    isMountedRef.current = true;
     void loadData();
+    return () => {
+      isMountedRef.current = false;
+      loadControllerRef.current?.abort();
+      loadControllerRef.current = null;
+    };
   }, [loadData]);
 
   // If navigated from TeamCard (?teamId=...), open Add Project modal pre-linked to that team
@@ -223,8 +236,9 @@ export const ProjectsTab: React.FC = () => {
       }
       setProjectModalOpen(false);
       await loadData({ silent: true });
-    } catch (err: any) {
-      setProjectFormError(err?.response?.data?.message || 'Failed to save project.');
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setProjectFormError(msg || 'Failed to save project.');
     } finally {
       setSavingProject(false);
     }
@@ -242,8 +256,9 @@ export const ProjectsTab: React.FC = () => {
       await portfolioApi.deleteProject(project.id);
       showToast('Project deleted.');
       await loadData({ silent: true });
-    } catch (err: any) {
-      showToast(err?.response?.data?.message || 'Failed to delete project.', 'error');
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      showToast(msg || 'Failed to delete project.', 'error');
     }
   };
 
@@ -253,8 +268,9 @@ export const ProjectsTab: React.FC = () => {
       const res = await portfolioApi.setPortfolioPublic('projects', project.id, !project.isPublic);
       showToast(res.message || 'Visibility updated.');
       await loadData({ silent: true });
-    } catch (err: any) {
-      showToast(err?.response?.data?.message || 'Could not update project visibility.', 'error');
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      showToast(msg || 'Could not update project visibility.', 'error');
     } finally {
       setTogglingId(null);
     }
@@ -262,8 +278,21 @@ export const ProjectsTab: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center" role="status" aria-label="Loading portfolio projects">
-        <Loader2 className="h-8 w-8 animate-spin text-ink-muted" aria-hidden="true" />
+      <div className="space-y-6" role="status" aria-busy="true" aria-label="Loading portfolio projects">
+        <span className="sr-only">Loading portfolio projects</span>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {[0, 1, 2, 3].map((i) => (
+            <BentoCard key={i} className="space-y-3 p-5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="skeleton h-5 w-24 rounded-full" />
+                <div className="skeleton h-6 w-16 rounded-md" />
+              </div>
+              <div className="skeleton h-5 w-2/3 rounded-md" />
+              <div className="skeleton h-4 w-full rounded-md" />
+              <div className="skeleton h-4 w-4/5 rounded-md" />
+            </BentoCard>
+          ))}
+        </div>
       </div>
     );
   }
@@ -326,8 +355,8 @@ export const ProjectsTab: React.FC = () => {
                 #{rank}
               </span>
 
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   {(() => {
                     const safeRepoHref = safeUrl(repo.htmlUrl, { allowRelative: false, allowMailto: false });
                     return safeRepoHref ? (
@@ -335,13 +364,13 @@ export const ProjectsTab: React.FC = () => {
                         href={safeRepoHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="group inline-flex items-center gap-1.5 font-heading text-headline-xs font-bold text-ink transition-colors hover:text-ink-brand sm:text-headline-sm"
+                        className="group inline-flex min-w-0 max-w-full items-center gap-1.5 font-heading text-headline-xs font-bold text-ink transition-colors hover:text-ink-brand sm:text-headline-sm"
                       >
-                        <span className="truncate">{repo.name}</span>
+                        <span className="min-w-0 truncate">{repo.name}</span>
                         <ExternalLink size={14} className="shrink-0 text-ink-muted group-hover:text-ink-brand" />
                       </a>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 font-heading text-headline-xs font-bold text-ink sm:text-headline-sm truncate">
+                      <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 font-heading text-headline-xs font-bold text-ink sm:text-headline-sm truncate">
                         {repo.name}
                       </span>
                     );
@@ -540,8 +569,10 @@ export const ProjectsTab: React.FC = () => {
                         )}
                       </div>
 
-                      <div>
-                        <h3 className="font-heading text-headline-xs font-bold text-ink">{p.title}</h3>
+                      <div className="min-w-0">
+                        <h3 className="min-w-0 max-w-full truncate font-heading text-headline-xs font-bold text-ink">
+                          {p.title}
+                        </h3>
                         {p.description && (
                           <p className="mt-1 text-body-sm text-ink-secondary line-clamp-3">{p.description}</p>
                         )}

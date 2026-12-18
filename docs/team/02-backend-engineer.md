@@ -9,26 +9,27 @@ When Member 3 (`web/`) or Member 4 (`admin-client/`) clicks a button, your code 
 ## 2. Exact Access & Ownership
 
 ### Folders You Edit Directly
-- **`backend/src/modules/<feature>/`** — All 20 active domain modules:
+- **`backend/src/modules/<feature>/`** — All 22 domain modules:
   - Student & Public: `students/`, `public/`, `search/`, `media/`
+  - Resume Builder: `resume/` (`prefill.ts`, `service.ts`, `controller.ts`, `repository.ts`)
   - Integrations: `codechef/`, `github/`
   - Learning & Content: `learning-courses/`, `learning-home/`, `learning-progress/`, `learning-quizzes/`, `learning-reports/`, `video-cache/`, `resources/`
-  - Engagement & Comms: `events/`, `voting/`, `announcements/`, `email/`
-  - Admin Operations: `moderation/`, `admin/` (stats, students, submissions, activity-log, retention, storage)
-- **`backend/src/jobs/`** — `announcementScheduler.ts`, `codechefSyncScheduler.ts`, `githubSyncScheduler.ts`, `quizReminder.job.ts`, `retentionJob.ts`
+  - Engagement & Comms: `events/`, `voting/`, `announcements/`, `email/` (`email.adapter.ts`)
+  - Admin Operations: `moderation/`, `admin/` (stats, students, submissions, activity-log, retention, storage, roles)
+- **`backend/src/jobs/`** — `announcementScheduler.ts`, `codechefSyncScheduler.ts`, `githubSyncScheduler.ts`, `quizReminder.job.ts`, `resumeWorker.ts`, `retentionJob.ts`
 - **`backend/tests/`** — Vitest + Supertest specs (shared with Member 5)
 
 ### Read Often, Ask Lead Before Editing
 - `backend/prisma/schema.prisma` (source of truth for database tables & relations)
-- `backend/src/server.ts` (route mounts & feature guards)
+- `backend/src/server.ts` (route mounts, strict CORS, Helmet CSP & feature guards) and `backend/src/worker.ts`
 - `backend/src/config/env.ts` & `constants.ts` (all environment variables & global limits)
-- `backend/src/middleware/` (`auth.ts`, `studentAuth.ts`, `errorHandler.ts`, `rateLimiter.ts`, `upload.ts`, `requestId.ts`)
-- `backend/src/infrastructure/` (`prisma.ts`, `email.ts`, `r2.ts`, `codechef.client.ts`, `health.ts`)
+- `backend/src/middleware/` (`auth.ts`, `adminRoleGuard.ts`, `studentAuth.ts`, `errorHandler.ts`, `rateLimiter.ts`, `upload.ts`, `requestId.ts`)
+- `backend/src/infrastructure/` (`prisma.ts`, `prismaMutationHook.ts`, `email.ts`, `r2.ts`, `codechef.client.ts`, `health.ts`)
 - `backend/src/services/` (`validation.service.ts`, `limits.service.ts`)
 - `backend/src/utils/` (`appError.ts`, `asyncHandler.ts`, `logger.ts`, `rangeParser.ts`, `ttlCache.ts`)
 
-### Strictly Off-Limits
-- **`backend/src/modules/portfolio/`** — **FROZEN**. Never modify.
+### Protected & Off-Limits
+- **`backend/src/modules/portfolio/`** — Avoid unrequested edits outside explicitly scoped portfolio/team-project tasks.
 - **`backend/prisma/migrations/*`** — Never edit existing migration files.
 - **`.env*`, `*.xlsx`, real student data** — Never open, print, log, or commit.
 
@@ -81,31 +82,33 @@ PostgreSQL (via backend/src/infrastructure/prisma.ts)
 Know how each module behaves before you touch it:
 
 1. **Auth (`modules/auth/`):**
-   - Student Google SSO (`sso.service.ts`) issues signed JWT (`STUDENT_JWT_SECRET`) + `pc_student_session` cookie.
-   - Admin login (`auth.service.ts`) verifies bcrypt password, sets `httpOnly` `ADMIN_SESSION_COOKIE_NAME` cookie (`sameSite: 'strict'`).
+   - Student Google SSO (`sso.service.ts`, `auth.service.ts`) validates `returnTo` against strict `env.ALLOWED_ORIGINS` + allowed paths (`auth.schemas.ts`), issues signed JWT (`STUDENT_JWT_SECRET`) + `pc_student_session` cookie, and redirects with `#token=` in the URL hash fragment (never `?token=` query auth).
+   - Admin login (`auth.service.ts`) verifies bcrypt password, embeds `role` (`SUPER_ADMIN`, `ADMIN`, `EVENT_MANAGER`, `MODERATOR`, `TEACHER`), and sets `httpOnly` `ADMIN_SESSION_COOKIE_NAME` cookie (`sameSite: 'strict'`).
 2. **Students (`modules/students/`) & Public (`modules/public/`) & Search (`modules/search/`):**
-   - `students/` handles `/api/student/me`, `/dashboard`, `/profile`, `/photo`, `/skills`, `/change-request`, `/resume`, `/submission` (intro video), `/registrations`, `/teams`, `/team-invitations`, `/notifications`.
+   - `students/` handles `/api/student/me`, `/dashboard`, `/onboarding` (Live Intro Studio), `/profile`, `/photo`, `/skills`, `/change-request`, `/resume`, `/submission` (intro video + 60s playback tickets via `requireStudentVideoAccess`), `/registrations`, `/teams` (standalone & event-linked), `/team-invitations`, `/notifications`.
    - `public/` serves `/api/branches`, `/sections`, `/years`, `/api/public/events`, `/api/public/students/*`, `/api/public/videos/*`, and `/api/public/media/*`. **Always** filter visibility (`isPublic`, `status: 'OPEN'`, approved content) inside the repository query (`SEC-9`).
-   - **Open Bug to Know (`SEC-4`):** `public.students.controller.ts` still returns raw `driveFileId` / `previewUrl` in a few places. Never copy this pattern — always emit `/api/public/media/...` URLs.
+   - **`SEC-4` Media Proxy (`mediaStream.helper.ts` & `controllers/public.students.controller.ts`):** `SEC-4` is closed across public endpoints. Public DTOs strip raw `driveFileId` and `previewUrl` and emit `/api/public/media/...` URLs with opaque SHA-256 `buildMediaVersionToken()` ETags and `SAFE_INLINE_MIMES` enforcement.
    - `search/` handles `/api/student/search` behind `requireStudentAuth`.
 3. **Media (`modules/media/`) & Validation (`services/validation.service.ts`):**
-   - Stores files in Google Drive via `modules/media/drive/`, streams byte ranges (`206 Partial Content`) via `utils/rangeParser.ts`.
-   - `validation.service.ts` checks **magic bytes** (`file-type`) + `sharp` image decoding (never trust filename extension alone).
-4. **GitHub (`modules/github/`) & CodeChef (`modules/codechef/`):**
+   - Stores files in Google Drive via `modules/media/drive/` (including folder browsing, resumable uploads, quota, and thumbnails), streams byte ranges (`206 Partial Content`) via `utils/rangeParser.ts`.
+   - `validation.service.ts` checks **magic bytes** (`file-type`) + `sharp` image decoding, PDF headers, and leading video buffer magic bytes (`video.service.ts`, `resume.service.ts`, `profilePhoto.service.ts`, `certificate.service.ts`, `achievement.service.ts`). Never trust filename extension or multipart `mimetype` alone.
+4. **Resume Builder (`modules/resume/`) & Worker (`jobs/resumeWorker.ts`):**
+   - Persists 8-step `ResumeDraft` state, prefills from profile/portfolio/GitHub (`prefill.ts`), queues `ResumeJob` builds (`RESUME_RATE_LIMIT_DAY`), compiles PDFs in `worker.ts`, and supports download & adoption onto the student profile.
+5. **GitHub (`modules/github/`) & CodeChef (`modules/codechef/`):**
    - **GitHub:** Uses PKCE OAuth (`GithubOAuthState`), reads GitHub `id` + `login` once, **immediately discards the student's OAuth token**, and syncs public repos via server `GITHUB_API_TOKEN` with `GITHUB_RATE_RESERVE=500` protection. Computes skills server-side from `SkillSourceMap`.
    - **CodeChef:** Validates handle (`codechef.schemas.ts`), fetches stats via `infrastructure/codechef.client.ts`, respects cooldowns and `FEATURE_CODECHEF`, has student, admin, and secret-protected internal tick routes.
-5. **Learning Hub (`modules/learning-*`) & Video Cache (`modules/video-cache/`):**
-   - `learning-courses`, `learning-home`, `learning-progress`, `learning-quizzes`, `learning-reports` power `/api/student/learning` and `/admin/api/learning` (gated by `FEATURE_LEARNINGHUB`).
-   - `video-cache` streams Google Drive lesson videos on-demand into Cloudflare R2 (`infrastructure/r2.ts`) without buffering the whole file in RAM (`claimOrFind` atomic DB claim -> 15 min stale claim recovery -> `VideoLease` heartbeats -> presigned R2 URLs -> safe transactional eviction when `_count.leases === 0`).
-6. **Study Resources (`modules/resources/`):**
+6. **Learning Hub (`modules/learning-*`) & Video Cache (`modules/video-cache/`):**
+   - `learning-courses` (including Drive course folders & direct uploads), `learning-home`, `learning-progress` (server-side `assertLessonAccess` + watch verification), `learning-quizzes`, `learning-reports` power `/api/student/learning` and `/admin/api/learning` (gated by `FEATURE_LEARNINGHUB`).
+   - `video-cache` streams Google Drive lesson videos on-demand into Cloudflare R2 (`infrastructure/r2.ts`) without buffering the whole file in RAM (`claimOrFind` atomic DB claim -> 15 min stale claim recovery -> per-tab `VideoLease` heartbeats -> presigned R2 URLs -> next-lesson pre-warming -> safe transactional eviction when `_count.leases === 0`).
+7. **Study Resources (`modules/resources/`):**
    - Enforces student year -> allowed semesters in **both** service (`403 ForbiddenError` if requesting a higher semester) and repository `where: { semester: { in: allowedSemesters } }`.
-7. **Events (`modules/events/`) & Voting (`modules/voting/`):**
+8. **Events (`modules/events/`) & Voting (`modules/voting/`):**
    - Events manage registration fields, open/close/archive states, and exclude internal test events on public routes.
    - Voting enforces eligibility and one-vote uniqueness via DB unique constraint + `$transaction`, mapping Prisma `P2002` to `409 ConflictError`.
-8. **Moderation (`modules/moderation/`), Announcements (`modules/announcements/`), Email (`modules/email/`), Admin (`modules/admin/`):**
-   - `moderation/` handles approve/reject/request-changes/hide workflows and logs actions to `ActivityLog`.
-   - `email/` wraps `infrastructure/email.ts` (Resend). Non-fatal email failures must log at `warn` with context (`ERR-9`), never silent `catch {}`.
-   - `admin/` handles stats, student management, RBAC (`roles`), portal settings, academic-year promotion, and `retention.service.ts` (daily cleanup at 03:30 IST).
+9. **Moderation (`modules/moderation/`), Announcements (`modules/announcements/`), Email (`modules/email/`), Admin (`modules/admin/`):**
+   - `moderation/` handles approve/reject/request-changes/hide workflows (accessible to `REVIEWER_ROLES` including `TEACHER` via `adminRoleGuard.ts`) and logs actions to `ActivityLog`.
+   - `email/` dispatches via `email.adapter.ts` (**Brevo HTTP API** primary via `BREVO_API_KEY`, **Resend** fallback via `RESEND_API_KEY`). Non-fatal email failures must log at `warn` with context (`ERR-9`), never silent `catch {}`.
+   - `admin/` handles stats, student management, RBAC (`roles` including `TEACHER` sub-admins under `SUPER_ADMIN`), portal settings, academic-year promotion, and `retention.service.ts` (daily cleanup at 03:30 IST).
 
 ---
 
