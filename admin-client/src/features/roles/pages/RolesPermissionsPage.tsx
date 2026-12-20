@@ -42,6 +42,8 @@ export const RolesPermissionsPage: React.FC<RolesPermissionsPageProps> = ({ curr
     handleAssign,
     handleCreateRole,
     handleCreateAdmin,
+    handleUpdateAdminEmail,
+    handleDeleteAdmin,
   } = useRoles();
 
   if (loading) {
@@ -212,7 +214,10 @@ export const RolesPermissionsPage: React.FC<RolesPermissionsPageProps> = ({ curr
         roles={roles}
         assigningAdminId={assigningAdminId}
         onAssign={handleAssign}
+        onUpdateEmail={handleUpdateAdminEmail}
+        onDelete={handleDeleteAdmin}
         canManageRoles={canManageAccounts}
+        currentAdminId={effectiveUser?.id ?? effectiveUser?.userId ?? null}
       />
 
       {/* 5. CREATE ROLE MODAL */}

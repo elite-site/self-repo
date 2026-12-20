@@ -11,6 +11,7 @@ vi.mock('../src/modules/admin/admin.service', async (importOriginal) => {
 });
 
 import app from '../src/server';
+import { prisma } from '../src/infrastructure/prisma';
 import { env } from '../src/config/env';
 import { assignRole } from '../src/modules/admin/admin.service';
 import { NotFoundError } from '../src/utils/appError';
@@ -121,6 +122,7 @@ describe('admin controller rejections', () => {
   });
 
   it('reaches the central error handler instead of hanging', async () => {
+    vi.spyOn(prisma.adminUser, 'findUnique').mockResolvedValueOnce({ role: 'SUPER_ADMIN' } as any);
     (assignRole as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(
       new NotFoundError('Admin user not found')
     );
@@ -136,6 +138,10 @@ describe('admin controller rejections', () => {
       message: 'Admin user not found',
     });
     expect(response.body.requestId).toBeDefined();
-    expect(assignRole).toHaveBeenCalledWith('missing-admin', 'missing-role');
+    expect(assignRole).toHaveBeenCalledWith(
+      'missing-admin',
+      'missing-role',
+      expect.objectContaining({ role: 'SUPER_ADMIN' }),
+    );
   });
 });

@@ -38,7 +38,7 @@ export async function assignRole(req: Request, res: Response): Promise<void> {
     throw new ValidationError('adminId and roleId are required.', missing);
   }
 
-  const assignment = await adminService.assignRole(adminId, roleId);
+  const assignment = await adminService.assignRole(adminId, roleId, req.adminUser);
   res.json({ success: true, assignment });
 }
 

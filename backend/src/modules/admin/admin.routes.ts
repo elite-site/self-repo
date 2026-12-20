@@ -21,14 +21,14 @@ adminAcademicYearRouter.post('/promote', asyncHandler(controller.promoteAcademic
 export const adminPortalSettingsRouter = Router();
 adminPortalSettingsRouter.use(['/settings', '/roles', '/permissions', '/admins'], requireAdminAuth, requireFullAdmin);
 adminPortalSettingsRouter.get('/settings', asyncHandler(controller.getPortalSettings));
-adminPortalSettingsRouter.put('/settings', asyncHandler(controller.updatePortalSettings));
-adminPortalSettingsRouter.get('/roles', asyncHandler(controller.listRoles));
+adminPortalSettingsRouter.put('/settings', requireSuperAdmin, asyncHandler(controller.updatePortalSettings));
+adminPortalSettingsRouter.get('/roles', requireSuperAdmin, asyncHandler(controller.listRoles));
 adminPortalSettingsRouter.post('/roles', requireSuperAdmin, asyncHandler(controller.createRole));
 adminPortalSettingsRouter.post('/roles/assign', requireSuperAdmin, asyncHandler(controller.assignRole));
 adminPortalSettingsRouter.put('/roles/:id', requireSuperAdmin, asyncHandler(controller.updateRole));
 adminPortalSettingsRouter.delete('/roles/:id', requireSuperAdmin, asyncHandler(controller.deleteRole));
-adminPortalSettingsRouter.get('/permissions', asyncHandler(controller.listPermissions));
-adminPortalSettingsRouter.get('/admins', asyncHandler(controller.listAdmins));
+adminPortalSettingsRouter.get('/permissions', requireSuperAdmin, asyncHandler(controller.listPermissions));
+adminPortalSettingsRouter.get('/admins', requireSuperAdmin, asyncHandler(controller.listAdmins));
 adminPortalSettingsRouter.post('/admins', requireSuperAdmin, asyncHandler(controller.createAdmin));
 adminPortalSettingsRouter.put('/admins/:id', requireSuperAdmin, asyncHandler(controller.updateAdmin));
 adminPortalSettingsRouter.delete('/admins/:id', requireSuperAdmin, asyncHandler(controller.deleteAdmin));
@@ -37,12 +37,12 @@ adminPortalSettingsRouter.delete('/admins/:id', requireSuperAdmin, asyncHandler(
 export const adminStatsRouter = Router();
 adminStatsRouter.use(requireAdminAuth);
 adminStatsRouter.get('/stats', asyncHandler(controller.getStats));
-adminStatsRouter.get('/activity-logs', requireFullAdmin, asyncHandler(controller.getActivityLogs));
-adminStatsRouter.get('/activity-logs/export', requireFullAdmin, asyncHandler(controller.exportActivityLogs));
+adminStatsRouter.get('/activity-logs', requireSuperAdmin, asyncHandler(controller.getActivityLogs));
+adminStatsRouter.get('/activity-logs/export', requireSuperAdmin, asyncHandler(controller.exportActivityLogs));
 
 // ── 4. Admin Storage Router ──
 export const adminStorageRouter = Router();
-adminStorageRouter.use('/storage', requireAdminAuth, requireFullAdmin);
+adminStorageRouter.use('/storage', requireAdminAuth, requireSuperAdmin);
 adminStorageRouter.get('/storage', asyncHandler(controller.getStorage));
 adminStorageRouter.post('/storage/clear-cache', asyncHandler(controller.clearStorageCache));
 adminStorageRouter.post(

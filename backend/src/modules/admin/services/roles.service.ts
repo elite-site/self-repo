@@ -4,7 +4,8 @@ import * as adminRepo from '../admin.repository';
 import { ConflictError, NotFoundError } from '../../../utils/appError';
 import { ActivityService } from './activity.service';
 import type { CreateAdminInput, UpdateAdminInput } from '../admin.schemas';
-import type { AdminJwtPayload, AdminRole } from '../../../middleware/auth';
+import { ADMIN_ROLES, type AdminJwtPayload, type AdminRole } from '../../../middleware/auth';
+import { clearAdminRoleGuardCache } from '../../../middleware/adminRoleGuard';
 
 const BCRYPT_ROUNDS = 12;
 
@@ -40,9 +41,9 @@ export async function deleteRole(id: string) {
   return adminRepo.deleteRole(id);
 }
 
-export async function assignRole(adminId: string, roleId: string) {
+export async function assignRole(adminId: string, roleId: string, actor?: AdminJwtPayload) {
   const [admin, role] = await Promise.all([
-    adminRepo.findAdminUserById(adminId),
+    adminRepo.findAdminAccountById(adminId),
     adminRepo.findRoleById(roleId),
   ]);
   if (!admin) {
@@ -51,7 +52,32 @@ export async function assignRole(adminId: string, roleId: string) {
   if (!role) {
     throw new NotFoundError('Role not found');
   }
-  return adminRepo.createRoleAssignment(adminId, roleId);
+
+  const isBuiltInRole = (ADMIN_ROLES as readonly string[]).includes(role.name);
+  if (isBuiltInRole && admin.role === 'SUPER_ADMIN' && role.name !== 'SUPER_ADMIN') {
+    const superCount = await adminRepo.countSuperAdmins();
+    if (superCount <= 1) {
+      throw new ConflictError('Cannot demote the last SUPER_ADMIN account.');
+    }
+  }
+
+  const assignment = await adminRepo.createRoleAssignment(adminId, roleId);
+
+  if (isBuiltInRole && admin.role !== role.name) {
+    await adminRepo.updateAdminUser(adminId, { role: role.name as AdminRole });
+    clearAdminRoleGuardCache();
+  }
+
+  await ActivityService.log({
+    category: 'ROLES',
+    action: 'ADMIN_ROLE_ASSIGNED',
+    details: `Assigned role "${role.name}" to admin "${admin.username || admin.email || adminId}" by ${formatActorLabel(actor)}`,
+    userEmail: actor?.email,
+    applicantName: actor?.username,
+    status: 'SUCCESS',
+  });
+
+  return assignment;
 }
 
 export async function listPermissions(roleId?: string) {
@@ -139,9 +165,17 @@ export async function updateAdmin(id: string, input: UpdateAdminInput, actor?: A
     updateData.passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
   }
 
+  if (input.role !== undefined && existing.role === 'SUPER_ADMIN' && input.role !== 'SUPER_ADMIN') {
+    const superCount = await adminRepo.countSuperAdmins();
+    if (superCount <= 1) {
+      throw new ConflictError('Cannot demote the last SUPER_ADMIN account.');
+    }
+  }
+
   let updated;
   try {
     updated = await adminRepo.updateAdminUser(id, updateData);
+    clearAdminRoleGuardCache();
   } catch (err) {
     if (isUniqueConstraintError(err)) {
       throw new ConflictError('An admin account with this username or email already exists.');
@@ -167,7 +201,19 @@ export async function deleteAdmin(id: string, actor?: AdminJwtPayload) {
     throw new NotFoundError('Admin user not found');
   }
 
+  if (actor?.userId && actor.userId === id) {
+    throw new ConflictError('You cannot delete your own admin account.');
+  }
+
+  if (existing.role === 'SUPER_ADMIN') {
+    const superCount = await adminRepo.countSuperAdmins();
+    if (superCount <= 1) {
+      throw new ConflictError('Cannot delete the last SUPER_ADMIN account.');
+    }
+  }
+
   const deleted = await adminRepo.deleteAdminUser(id);
+  clearAdminRoleGuardCache();
 
   await ActivityService.log({
     category: 'ROLES',

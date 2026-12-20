@@ -37,27 +37,32 @@ if (typeof onPrismaModelMutation === 'function') {
 }
 
 async function resolveAdminRole(userId: string, claimRole?: AdminRole): Promise<AdminRole | undefined> {
-  if (claimRole) {
-    return claimRole;
-  }
-
   const cached = adminRoleCache.get(userId);
   if (cached) {
     return cached;
   }
 
-  const record = await prisma.adminUser?.findUnique?.({
-    where: { id: userId },
-    select: { role: true },
-  });
+  // Always check the database when available so demotions/deletions take effect immediately
+  // instead of waiting up to 12h for the JWT to expire. Cache clears on any AdminUser mutation.
+  if (typeof prisma.adminUser?.findUnique === 'function') {
+    const record = await prisma.adminUser.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    });
 
-  if (record?.role) {
-    const resolved = record.role as AdminRole;
-    adminRoleCache.set(userId, resolved);
-    return resolved;
+    if (record?.role) {
+      const resolved = record.role as AdminRole;
+      adminRoleCache.set(userId, resolved);
+      return resolved;
+    }
+
+    // Account was deleted or has no role — revoke immediately.
+    if (record === null) {
+      return undefined;
+    }
   }
 
-  return undefined;
+  return claimRole;
 }
 
 /**

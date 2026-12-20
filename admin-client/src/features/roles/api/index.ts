@@ -54,4 +54,17 @@ export const rolesApi = {
     const res = await apiClient.post('/admin/api/portal/admins', data);
     return res.data;
   },
+
+  async updateAdmin(
+    id: string,
+    data: { username?: string; email?: string; role?: CreateAdminAccountPayload['role'] },
+  ): Promise<AdminAccountItem> {
+    const res = await apiClient.put(`/admin/api/portal/admins/${id}`, data);
+    return res.data;
+  },
+
+  async deleteAdmin(id: string): Promise<{ success: boolean }> {
+    const res = await apiClient.delete(`/admin/api/portal/admins/${id}`);
+    return res.data;
+  },
 };

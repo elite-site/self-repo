@@ -1,11 +1,11 @@
 import { Router } from 'express';
 import { requireAdminAuth } from '../../middleware/auth';
-import { requireFullAdmin } from '../../middleware/adminRoleGuard';
+import { requireAdminRole } from '../../middleware/adminRoleGuard';
 import { asyncHandler } from '../../utils/asyncHandler';
 import * as controller from './email.controller';
 
 const router = Router();
-router.use('/email', requireAdminAuth, requireFullAdmin);
+router.use('/email', requireAdminAuth, requireAdminRole('SUPER_ADMIN', 'ADMIN'));
 
 router.get('/email/status', asyncHandler(controller.getEmailStatus));
 router.get('/email/quota', asyncHandler(controller.getEmailQuota));

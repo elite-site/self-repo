@@ -145,3 +145,7 @@ export async function deleteAdminUser(id: string) {
     select: SAFE_ADMIN_SELECT,
   });
 }
+
+export async function countSuperAdmins(): Promise<number> {
+  return prisma.adminUser.count({ where: { role: 'SUPER_ADMIN' } });
+}
