@@ -162,6 +162,9 @@ const AuthWrapper: React.FC = () => {
                   authChecking={authChecking}
                   sessionError={sessionError}
                   onRetry={retrySessionCheck}
+                  onResetSession={() => {
+                    void logout();
+                  }}
                 />
               </PublicLayout>
             )

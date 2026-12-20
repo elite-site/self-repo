@@ -41,8 +41,12 @@ export const requireAdminAuth = (req: Request, _res: Response, next: NextFunctio
   }
 
   try {
-    const decoded = jwt.verify(token, env.JWT_SECRET) as AdminJwtPayload;
-    req.adminUser = decoded;
+    const decoded = jwt.verify(token, env.JWT_SECRET) as Partial<AdminJwtPayload>;
+    if (!decoded || typeof decoded.userId !== 'string' || !decoded.userId.trim()) {
+      next(new AppError('INVALID_TOKEN', 'Your session has expired or is invalid. Please log in again.', 401));
+      return;
+    }
+    req.adminUser = decoded as AdminJwtPayload;
     next();
   } catch {
     next(new AppError('INVALID_TOKEN', 'Your session has expired or is invalid. Please log in again.', 401));

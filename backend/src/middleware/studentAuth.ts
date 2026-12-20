@@ -103,8 +103,12 @@ export const requireStudentAuth = (req: Request, _res: Response, next: NextFunct
   }
 
   try {
-    const decoded = jwt.verify(token, env.STUDENT_JWT_SECRET) as StudentJwtPayload;
-    req.student = decoded;
+    const decoded = jwt.verify(token, env.STUDENT_JWT_SECRET) as Partial<StudentJwtPayload>;
+    if (!decoded || typeof decoded.studentId !== 'string' || !decoded.studentId.trim()) {
+      next(new AppError('INVALID_TOKEN', 'Your session has expired or is invalid. Please log in again.', 401));
+      return;
+    }
+    req.student = decoded as StudentJwtPayload;
     req.studentId = decoded.studentId;
     next();
   } catch {

@@ -7,6 +7,7 @@ import { errorHandler } from '../src/middleware/errorHandler';
 import { requireAdminAuth } from '../src/middleware/auth';
 import { requireStudentAuth } from '../src/middleware/studentAuth';
 import { logger } from '../src/utils/logger';
+import { env } from '../src/config/env';
 import { requestIdMiddleware } from '../src/middleware/requestId';
 
 function buildApp() {
@@ -85,5 +86,37 @@ describe('auth middleware failures use the central error envelope', () => {
       requestId: 'req_test_student_1',
     });
     expect(res.headers['x-request-id']).toBe('req_test_student_1');
+  });
+
+  it('rejects an admin-shaped JWT (missing studentId) on requireStudentAuth', async () => {
+    const adminShapedToken = jwt.sign(
+      { userId: 'adm-1', email: 'elite@sasi.ac.in', role: 'ADMIN' },
+      env.STUDENT_JWT_SECRET,
+    );
+    const res = await request(app)
+      .get('/student')
+      .set('Authorization', `Bearer ${adminShapedToken}`);
+
+    expect(res.status).toBe(401);
+    expect(res.body).toMatchObject({
+      error: 'INVALID_TOKEN',
+      message: 'Your session has expired or is invalid. Please log in again.',
+    });
+  });
+
+  it('rejects a student-shaped JWT (missing userId) on requireAdminAuth', async () => {
+    const studentShapedToken = jwt.sign(
+      { studentId: 'stu-1', rollNo: '24K61A1259', name: 'Student' },
+      env.JWT_SECRET,
+    );
+    const res = await request(app)
+      .get('/admin')
+      .set('Authorization', `Bearer ${studentShapedToken}`);
+
+    expect(res.status).toBe(401);
+    expect(res.body).toMatchObject({
+      error: 'INVALID_TOKEN',
+      message: 'Your session has expired or is invalid. Please log in again.',
+    });
   });
 });

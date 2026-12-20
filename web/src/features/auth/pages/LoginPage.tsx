@@ -14,6 +14,7 @@ interface LoginPageProps {
   authChecking: boolean;
   sessionError: string | null;
   onRetry: () => void;
+  onResetSession?: () => void;
 }
 
 const SHOWCASE_PILLARS = [
@@ -27,6 +28,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   authChecking,
   sessionError,
   onRetry,
+  onResetSession,
 }) => {
   const { hasShell } = usePublicShell();
   const location = useLocation();
@@ -72,6 +74,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               onClick={onRetry}
               className="rounded-xl px-6 py-2.5"
             />
+            {onResetSession && (
+              <button
+                type="button"
+                onClick={onResetSession}
+                className="btn btn-ghost min-h-[44px] cursor-pointer rounded-xl px-4 text-ink-secondary"
+              >
+                Use another account
+              </button>
+            )}
             <Link
               to="/"
               className="btn btn-ghost min-h-[44px] rounded-xl px-4 text-ink-secondary"
