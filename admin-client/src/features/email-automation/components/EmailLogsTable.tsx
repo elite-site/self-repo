@@ -18,7 +18,7 @@ export const EmailLogsTable: React.FC<EmailLogsTableProps> = ({ logs }) => {
         </div>
         <h4 className="text-base font-semibold text-ink">No Recipient Dispatch Logs Found</h4>
         <p className="text-xs text-ink-muted mt-1 max-w-sm">
-          Individual delivery receipts and delivery confirmations will populate here.
+          Individual event and resume email delivery receipts will populate here.
         </p>
       </div>
     );
@@ -30,16 +30,20 @@ export const EmailLogsTable: React.FC<EmailLogsTableProps> = ({ logs }) => {
         <thead className="bg-surface-sunken text-ink-secondary font-semibold border-b border-edge">
           <tr>
             <th className="px-5 py-3.5">Timestamp</th>
-            <th className="px-5 py-3.5">Recipient</th>
-            <th className="px-5 py-3.5">Email Subject</th>
+            <th className="px-5 py-3.5">Event</th>
+            <th className="px-5 py-3.5">Template Type</th>
+            <th className="px-5 py-3.5">Reference ID</th>
             <th className="px-5 py-3.5">Status</th>
-            <th className="px-5 py-3.5">Error Context</th>
             <th className="px-5 py-3.5 text-right">Details</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-edge text-ink-secondary">
           {safeLogs.map((log) => {
             const isExpanded = expandedId === log.id;
+            const normalizedStatus = (log.status || '').toLowerCase();
+            const isSent = normalizedStatus === 'sent';
+            const isQueued = normalizedStatus === 'queued';
+            const reference = log.resumeJobId || log.submissionId;
             return (
               <React.Fragment key={log.id}>
                 <tr className="hover:bg-brand-soft/40 transition-colors">
@@ -47,32 +51,34 @@ export const EmailLogsTable: React.FC<EmailLogsTableProps> = ({ logs }) => {
                     {new Date(log.sentAt).toLocaleString()}
                   </td>
                   <td className="px-5 py-3.5">
-                    <div className="font-semibold text-ink">{log.recipientName || 'Student'}</div>
-                    <div className="font-mono text-ink-muted">{log.recipientEmail}</div>
+                    <div className="font-semibold text-ink">{log.event?.name || log.eventId}</div>
+                    <div className="font-mono text-ink-muted">{log.eventId}</div>
                   </td>
-                  <td className="px-5 py-3.5 text-ink font-medium max-w-sm">
-                    {log.subject}
+                  <td className="px-5 py-3.5 font-mono text-xs">
+                    <span className="px-2 py-0.5 rounded-full bg-surface-sunken border border-edge">
+                      {log.templateType}
+                    </span>
+                  </td>
+                  <td className="px-5 py-3.5 font-mono text-xs text-ink-muted max-w-xs truncate">
+                    {reference}
                   </td>
                   <td className="px-5 py-3.5 whitespace-nowrap">
-                    {log.status === 'SENT' ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-status-approved/10 text-status-approved border border-status-approved/20">
+                    {isSent ? (
+                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-status-approved/10 text-status-approved border border-status-approved/20 uppercase">
                         <CheckCircle2 className="w-3 h-3" />
-                        DELIVERED
+                        SENT
                       </span>
-                    ) : log.status === 'QUEUED' ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-surface-sunken text-ink-muted border border-edge">
+                    ) : isQueued ? (
+                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-surface-sunken text-ink-muted border border-edge uppercase">
                         <Clock className="w-3 h-3" />
                         QUEUED
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-status-rejected/10 text-status-rejected border border-status-rejected/20">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-status-rejected/10 text-status-rejected border border-status-rejected/20 uppercase">
                         <XCircle className="w-3 h-3" />
-                        FAILED
+                        {log.status || 'FAILED'}
                       </span>
                     )}
-                  </td>
-                  <td className="px-5 py-3.5 max-w-xs truncate font-mono text-xs text-ink-muted">
-                    {log.error || 'None (250 OK Delivered)'}
                   </td>
                   <td className="px-5 py-3.5 text-right whitespace-nowrap">
                     <button
@@ -91,7 +97,7 @@ export const EmailLogsTable: React.FC<EmailLogsTableProps> = ({ logs }) => {
                     <td colSpan={6} className="px-5 py-3">
                       <MorphAccordion
                         defaultOpen
-                        title={`Dispatch Receipt · ${log.recipientEmail}`}
+                        title={`Dispatch Log · ${log.templateType}`}
                         subtitle={`ID: ${log.id} · Sent: ${new Date(log.sentAt).toISOString()}`}
                       >
                         <pre className="font-mono text-xs text-ink-secondary whitespace-pre-wrap break-all bg-surface-inset p-3 rounded-lg border border-edge">

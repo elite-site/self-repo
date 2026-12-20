@@ -32,7 +32,7 @@ export const EmailRunsTable: React.FC<EmailRunsTableProps> = ({ runs }) => {
             <th className="px-5 py-3.5">Timestamp</th>
             <th className="px-5 py-3.5">Workflow Rule</th>
             <th className="px-5 py-3.5">Trigger Type</th>
-            <th className="px-5 py-3.5">Reach</th>
+            <th className="px-5 py-3.5">Delivery</th>
             <th className="px-5 py-3.5">Dispatch Status</th>
             <th className="px-5 py-3.5">Diagnostics</th>
             <th className="px-5 py-3.5 text-right">Payload</th>
@@ -41,46 +41,53 @@ export const EmailRunsTable: React.FC<EmailRunsTableProps> = ({ runs }) => {
         <tbody className="divide-y divide-edge text-ink-secondary">
           {safeRuns.map((run) => {
             const isExpanded = expandedId === run.id;
+            const normalizedStatus = (run.status || '').toLowerCase();
+            const isSuccess = normalizedStatus === 'success' || normalizedStatus === 'completed';
+            const isPartial = normalizedStatus === 'partial';
+            const trigger = run.automation?.trigger || 'UNKNOWN';
             return (
               <React.Fragment key={run.id}>
                 <tr className="hover:bg-brand-soft/40 transition-colors">
                   <td className="px-5 py-3.5 font-mono tabular-nums text-ink-muted whitespace-nowrap">
-                    {run.startedAt ? new Date(run.startedAt).toLocaleString() : '—'}
+                    {run.runAt ? new Date(run.runAt).toLocaleString() : '—'}
                   </td>
                   <td className="px-5 py-3.5 font-bold text-ink">
                     {run.automation?.name || 'Manual Batch Dispatch'}
                   </td>
                   <td className="px-5 py-3.5 font-mono text-xs">
                     <span className="px-2 py-0.5 rounded-full bg-surface-sunken border border-edge font-mono">
-                      {run.trigger}
+                      {trigger}
                     </span>
                   </td>
                   <td className="px-5 py-3.5 whitespace-nowrap font-mono tabular-nums">
-                    <span className="font-semibold text-ink">{run.recipientCount}</span> recipients
+                    <span className="font-semibold text-ink">{run.sentCount}/{run.recipientCount}</span>
+                    {run.failedCount > 0 && (
+                      <span className="ml-1.5 text-status-rejected">({run.failedCount} failed)</span>
+                    )}
                   </td>
                   <td className="px-5 py-3.5 whitespace-nowrap">
-                    {run.status === 'COMPLETED' ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-status-approved/10 text-status-approved border border-status-approved/20">
+                    {isSuccess ? (
+                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-status-approved/10 text-status-approved border border-status-approved/20 uppercase">
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        COMPLETED
+                        SUCCESS
                       </span>
-                    ) : run.status === 'PARTIAL' ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-status-pending/10 text-status-pending border border-status-pending/20">
+                    ) : isPartial ? (
+                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-status-pending/10 text-status-pending border border-status-pending/20 uppercase">
                         <AlertTriangle className="w-3.5 h-3.5" />
                         PARTIAL
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-status-rejected/10 text-status-rejected border border-status-rejected/20">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-status-rejected/10 text-status-rejected border border-status-rejected/20 uppercase">
                         <XCircle className="w-3.5 h-3.5" />
-                        {run.status}
+                        {run.status || 'FAILED'}
                       </span>
                     )}
                   </td>
                   <td className="px-5 py-3.5 max-w-xs truncate font-mono text-xs">
-                    {run.error ? (
-                      <span className="text-status-rejected font-medium">{run.error}</span>
+                    {run.errorMessage ? (
+                      <span className="text-status-rejected font-medium">{run.errorMessage}</span>
                     ) : (
-                      <span className="text-ink-muted">Executed successfully without error</span>
+                      <span className="text-ink-muted">Delivered without error</span>
                     )}
                   </td>
                   <td className="px-5 py-3.5 text-right whitespace-nowrap">
@@ -100,7 +107,7 @@ export const EmailRunsTable: React.FC<EmailRunsTableProps> = ({ runs }) => {
                     <td colSpan={7} className="px-5 py-3">
                       <MorphAccordion
                         defaultOpen
-                        title={`Execution Run · ${run.automation?.name || run.trigger}`}
+                        title={`Execution Run · ${run.automation?.name || trigger}`}
                         subtitle={`Run ID: ${run.id}`}
                       >
                         <pre className="font-mono text-xs text-ink-secondary whitespace-pre-wrap break-all bg-surface-inset p-3 rounded-lg border border-edge">

@@ -15,9 +15,22 @@ export function authorize(req: Request, res: Response): void {
 
 export async function googleCallback(req: Request, res: Response): Promise<void> {
   const { code, state } = validateCallbackQuery(req.query.code, req.query.state);
-  const { token, redirectUrl } = await authService.processGoogleCallback(code, state);
+  const { token, redirectUrl, isAdmin } = await authService.processGoogleCallback(code, state);
 
   const isProduction = env.NODE_ENV === 'production';
+  if (isAdmin) {
+    res.cookie(env.ADMIN_SESSION_COOKIE_NAME, token, {
+      httpOnly: true,
+      secure: isProduction,
+      // Use 'lax' so the browser sends the cookie immediately on the cross-site 302 from Google SSO to /admin.
+      sameSite: 'lax',
+      maxAge: 12 * 60 * 60 * 1000,
+      path: '/',
+    });
+    res.redirect(302, redirectUrl);
+    return;
+  }
+
   res.cookie(STUDENT_SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     secure: isProduction,

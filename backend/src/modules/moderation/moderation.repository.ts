@@ -191,7 +191,11 @@ export async function findCertificatesQueue(take: number = 200) {
 export async function findVideoById(id: string) {
   return prisma.introVideo.findUnique({
     where: { id },
-    include: { student: { select: { id: true, name: true, rollNo: true } } },
+    include: {
+      student: {
+        select: { id: true, name: true, rollNo: true, email: true, branch: true, year: true, section: true },
+      },
+    },
   });
 }
 

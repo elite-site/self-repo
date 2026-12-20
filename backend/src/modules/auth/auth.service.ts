@@ -34,7 +34,10 @@ export function getAuthorizeUrl(rawReturnTo?: string): string {
   return `${url}${sep}state=${encodeURIComponent(signedState(returnTo))}`;
 }
 
-export async function processGoogleCallback(code: string, state: string): Promise<{ token: string; redirectUrl: string }> {
+export async function processGoogleCallback(
+  code: string,
+  state: string,
+): Promise<{ token: string; redirectUrl: string; isAdmin?: boolean }> {
   let decodedState: any;
   try {
     decodedState = jwt.verify(state, env.STUDENT_JWT_SECRET);
@@ -52,6 +55,53 @@ export async function processGoogleCallback(code: string, state: string): Promis
 
   if (!ssoService.isAllowed(identity)) {
     throw new AppError('DOMAIN_FORBIDDEN', `Only ${env.GOOGLE_SSO_HD} college emails are allowed.`, 403, 'auth.service:processGoogleCallback');
+  }
+
+  // If the Google-verified email belongs to an admin/sub-admin account (e.g. added by SUPER_ADMIN),
+  // sign an admin session token and redirect directly into the admin console.
+  const adminAccount = await authRepo.findAdminByEmailForSso(identity.email);
+  if (adminAccount) {
+    const adminToken = jwt.sign(
+      {
+        userId: adminAccount.id,
+        email: adminAccount.email || undefined,
+        username: adminAccount.username || undefined,
+        role: adminAccount.role,
+      },
+      env.JWT_SECRET,
+      { expiresIn: '12h' },
+    );
+
+    const logPayload = {
+      eventId: EVENT_ID,
+      category: 'AUTH' as const,
+      action: 'Admin/sub-admin logged in via Google',
+      details: `Email: ${identity.email}, Role: ${adminAccount.role}`,
+      applicantName: adminAccount.username || adminAccount.email || undefined,
+      userEmail: identity.email,
+      status: 'SUCCESS' as const,
+    };
+    if (typeof ActivityService.logNonBlocking === 'function') {
+      ActivityService.logNonBlocking(logPayload);
+    } else if (typeof ActivityService.log === 'function') {
+      void ActivityService.log(logPayload);
+    }
+
+    const adminPath = adminAccount.role === 'TEACHER' ? '/admin/moderation' : '/admin/dashboard';
+    let adminRedirectUrl = adminPath;
+    if (
+      decodedState?.returnTo &&
+      typeof decodedState.returnTo === 'string' &&
+      isAllowedRedirectUrl(decodedState.returnTo)
+    ) {
+      const targetOrigin = new URL(decodedState.returnTo.trim()).origin;
+      adminRedirectUrl = `${targetOrigin}${adminPath}#token=${encodeURIComponent(adminToken)}`;
+    }
+    return {
+      token: adminToken,
+      redirectUrl: adminRedirectUrl,
+      isAdmin: true,
+    };
   }
 
   const student = await authRepo.findStudentByEmailForAuth(identity.email);
@@ -99,7 +149,7 @@ export async function processGoogleCallback(code: string, state: string): Promis
   const baseWithoutHash = redirectBase.split('#')[0];
   const redirectUrl = `${baseWithoutHash}#token=${encodeURIComponent(token)}`;
 
-  return { token, redirectUrl };
+  return { token, redirectUrl, isAdmin: false };
 }
 
 // --- Admin Auth ---

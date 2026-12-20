@@ -7,6 +7,8 @@ import * as controller from './email.controller';
 const router = Router();
 router.use('/email', requireAdminAuth, requireFullAdmin);
 
+router.get('/email/status', asyncHandler(controller.getEmailStatus));
+router.get('/email/quota', asyncHandler(controller.getEmailQuota));
 router.get('/email/automations', asyncHandler(controller.getEmailAutomations));
 router.post('/email/automations', asyncHandler(controller.createEmailAutomation));
 router.patch('/email/automations/:id/toggle', asyncHandler(controller.toggleEmailAutomation));

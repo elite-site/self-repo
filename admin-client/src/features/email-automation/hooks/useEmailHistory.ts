@@ -31,7 +31,7 @@ export const useEmailHistory = () => {
     return (
       r.automation?.name?.toLowerCase().includes(term) ||
       r.automation?.trigger?.toLowerCase().includes(term) ||
-      r.trigger?.toLowerCase().includes(term)
+      r.status?.toLowerCase().includes(term)
     );
   });
 
@@ -39,9 +39,11 @@ export const useEmailHistory = () => {
     if (!search.trim()) return true;
     const term = search.toLowerCase();
     return (
-      l.recipientEmail.toLowerCase().includes(term) ||
-      (l.recipientName && l.recipientName.toLowerCase().includes(term)) ||
-      l.subject.toLowerCase().includes(term)
+      l.templateType?.toLowerCase().includes(term) ||
+      l.submissionId?.toLowerCase().includes(term) ||
+      (l.event?.name && l.event.name.toLowerCase().includes(term)) ||
+      (l.resumeJobId && l.resumeJobId.toLowerCase().includes(term)) ||
+      l.status?.toLowerCase().includes(term)
     );
   });
 

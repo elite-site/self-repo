@@ -46,7 +46,20 @@ export const EmailHistoryPage: React.FC = () => {
 
   const automationRuns = data?.automationRuns || [];
   const emailLogs = data?.emailLogs || [];
-  const successfulRuns = automationRuns.filter((r) => r.status === 'COMPLETED').length;
+  const provider = data?.provider;
+  const successfulRuns = automationRuns.filter((r) => {
+    const status = (r.status || '').toLowerCase();
+    return status === 'success' || status === 'completed';
+  }).length;
+  const providerBadge = !provider
+    ? 'Unknown'
+    : !provider.enabled
+      ? 'Unconfigured'
+      : provider.primary === 'brevo' && provider.fallback === 'resend'
+        ? 'Brevo + Resend'
+        : provider.primary === 'brevo'
+          ? 'Brevo Live'
+          : 'Resend Live';
 
   return (
     <div className="space-y-8">
@@ -98,21 +111,23 @@ export const EmailHistoryPage: React.FC = () => {
                   Delivery Engine
                 </span>
                 <span className="text-xs font-mono font-semibold text-brand-soft-text">
-                  Resend Live
+                  {providerBadge}
                 </span>
               </div>
-              <h2 className="text-base font-bold text-ink">SMTP Relay Telemetry</h2>
+              <h2 className="text-base font-bold text-ink">Transactional Mail Telemetry</h2>
               <p className="text-xs text-ink-secondary mt-1 leading-relaxed">
-                Tracks transactional deliverability, bounce suppression, rate limits, and failure reason codes.
+                Tracks automated workflow runs, individual event/resume email logs, and failure diagnostics.
               </p>
               <div className="mt-4 pt-3 border-t border-brand/20 grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
                   <span className="text-ink-muted block text-xs">Relay Engine</span>
-                  <span className="font-bold text-status-approved text-sm">Online</span>
+                  <span className={`font-bold text-sm ${provider?.enabled ? 'text-status-approved' : 'text-status-rejected'}`}>
+                    {provider ? (provider.enabled ? 'Configured' : 'Offline') : 'Unknown'}
+                  </span>
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
                   <span className="text-ink-muted block text-xs">Audit Retention</span>
-                  <span className="font-bold text-ink text-sm">30 Days</span>
+                  <span className="font-bold text-ink text-sm">{provider?.retentionDays ?? 60} Days</span>
                 </div>
               </div>
             </div>
@@ -151,7 +166,7 @@ export const EmailHistoryPage: React.FC = () => {
           <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder={activeView === 'runs' ? 'Search by workflow name, trigger...' : 'Search recipient email, template...'}
+            placeholder={activeView === 'runs' ? 'Search by workflow name, trigger...' : 'Search event, template type, reference ID...'}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="input pl-9 pr-3 text-xs min-h-[44px] w-full"

@@ -3,6 +3,7 @@ import * as repo from './moderation.repository';
 import { parseModerationStatus } from './moderation.schemas';
 import { ConflictError, NotFoundError, ValidationError } from '../../utils/appError';
 import { notifyStudent, notifyVideoChangeRequested } from '../students';
+import { dispatchEmailTrigger } from '../email';
 import { driveService } from '../media';
 import { buildMediaVersionToken } from '../public';
 import { logger } from '../../utils/logger';
@@ -481,6 +482,9 @@ async function decideVideo(id: string, decision: ModerationDecision, options: Mo
           ? 'Your introduction video was approved and is now visible on the public page.'
           : 'Your introduction video was approved. You can publish it to the public page from your Introduction Video page.',
       });
+      void dispatchEmailTrigger('CONTENT_APPROVED', video.student, {
+        item_title: 'Introduction video',
+      });
     } else if (decision === 'REJECTED') {
       await notifyStudent({
         studentId: video.student.id,
@@ -488,6 +492,10 @@ async function decideVideo(id: string, decision: ModerationDecision, options: Mo
         message: note
           ? `Your introduction video was rejected. Faculty note: "${note}". You can upload a new version at any time.`
           : 'Your introduction video was rejected. You can upload a new version at any time.',
+      });
+      void dispatchEmailTrigger('CONTENT_REJECTED', video.student, {
+        item_title: 'Introduction video',
+        review_note: note ?? undefined,
       });
     }
   }
@@ -666,6 +674,9 @@ export async function handlePortalModerationDecision(
             title: 'Introduction video approved and published',
             message: 'Your introduction video was approved and is now visible on the public page.',
           });
+          void dispatchEmailTrigger('CONTENT_APPROVED', video.student, {
+            item_title: 'Introduction video',
+          });
         } else if (status === 'REJECTED') {
           await notifyStudent({
             studentId: video.student.id,
@@ -673,6 +684,10 @@ export async function handlePortalModerationDecision(
             message: reason
               ? `Your introduction video was rejected. Faculty note: "${reason}". You can upload a new version at any time.`
               : 'Your introduction video was rejected. You can upload a new version at any time.',
+          });
+          void dispatchEmailTrigger('CONTENT_REJECTED', video.student, {
+            item_title: 'Introduction video',
+            review_note: reason,
           });
         }
       }

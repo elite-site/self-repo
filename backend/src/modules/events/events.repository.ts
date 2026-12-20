@@ -358,6 +358,8 @@ export async function findStudentForRegistration(studentId: string) {
       rollNo: true,
       email: true,
       year: true,
+      branch: true,
+      section: true,
       status: true,
       profile: {
         select: {

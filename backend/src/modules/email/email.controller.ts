@@ -1,7 +1,18 @@
 import { Request, Response } from 'express';
-import { NotFoundError } from '../../utils/appError';
+import { env } from '../../config/env';
+import { NotFoundError, ValidationError } from '../../utils/appError';
 import { ActivityService } from '../admin';
+import { createEmailAutomationSchema } from './email.schemas';
 import * as service from './email.service';
+
+export async function getEmailStatus(_req: Request, res: Response): Promise<void> {
+  res.json(service.getEmailStatus());
+}
+
+export async function getEmailQuota(_req: Request, res: Response): Promise<void> {
+  const result = await service.getEmailQuota();
+  res.json(result);
+}
 
 export async function getEmailAutomations(_req: Request, res: Response): Promise<void> {
   const result = await service.getEmailAutomations();
@@ -9,7 +20,11 @@ export async function getEmailAutomations(_req: Request, res: Response): Promise
 }
 
 export async function createEmailAutomation(req: Request, res: Response): Promise<void> {
-  const automation = await service.createEmailAutomation(req.body);
+  const parsed = createEmailAutomationSchema.safeParse(req.body);
+  if (!parsed.success) {
+    throw new ValidationError(parsed.error.issues[0]?.message || 'Invalid automation payload');
+  }
+  const automation = await service.createEmailAutomation(parsed.data);
   res.status(201).json(automation);
 }
 
@@ -28,11 +43,16 @@ export async function runEmailAutomation(req: Request, res: Response): Promise<v
   }
 
   await ActivityService.log({
-    eventId: 'photo-2026',
+    eventId: env.ACTIVE_EVENT_ID,
     category: 'EMAIL',
     action: `Executed email automation: ${result.auto.name}`,
-    details: `Delivered to ${result.studentCount} students via template: ${result.auto.template.name}`,
-    status: 'SUCCESS',
+    details: `Sent ${result.sentCount}/${result.studentCount} (${result.failedCount} failed) via template: ${result.auto.template.name}`,
+    status:
+      result.failedCount === 0
+        ? 'SUCCESS'
+        : result.sentCount > 0
+          ? 'WARNING'
+          : 'ERROR',
   });
 
   res.json({ success: true, run: result.run });

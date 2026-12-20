@@ -9,6 +9,7 @@ import { ssoService } from '../src/modules/auth';
 vi.mock('../src/infrastructure/prisma', () => ({
   prisma: {
     student: { findUnique: vi.fn() },
+    adminUser: { findFirst: vi.fn() },
     activityLog: { create: vi.fn().mockResolvedValue({}) },
   },
 }));
@@ -32,6 +33,7 @@ beforeEach(() => {
     sub: '111',
   });
   (ssoService.isAllowed as unknown as ReturnType<typeof vi.fn>).mockReturnValue(true);
+  (prisma.adminUser.findFirst as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null);
   (prisma.student.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
     id: 's1',
     rollNo: '25K61A1201',
@@ -66,6 +68,59 @@ describe('student google oauth', () => {
     expect(prisma.student.findUnique).toHaveBeenCalledWith(
       expect.objectContaining({ where: { email: 'aakhila251201@sasi.ac.in' } })
     );
+  });
+
+  it('callback redirects admin/sub-admin emails to /admin/dashboard with admin session cookie', async () => {
+    (ssoService.exchangeCode as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      email: 'elite@sasi.ac.in',
+      emailVerified: true,
+      domain: 'sasi.ac.in',
+      sub: 'admin-sub-1',
+    });
+    (prisma.adminUser.findFirst as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      id: 'adm-1',
+      email: 'elite@sasi.ac.in',
+      username: 'elite',
+      role: 'SUPER_ADMIN',
+    });
+
+    const res = await request(app)
+      .get('/api/student/google/callback')
+      .query({ code: 'c1', state: goodState });
+
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toBe('/admin/dashboard');
+    const setCookie = res.headers['set-cookie'] as unknown as string[] | undefined;
+    expect(setCookie).toBeDefined();
+    expect(setCookie!.some((c) => c.includes(`${env.ADMIN_SESSION_COOKIE_NAME}=`))).toBe(true);
+    expect(prisma.student.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('callback redirects admin/sub-admin emails to the allowed Vercel origin /admin/dashboard#token=...', async () => {
+    (ssoService.exchangeCode as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      email: 'elite@sasi.ac.in',
+      emailVerified: true,
+      domain: 'sasi.ac.in',
+      sub: 'admin-sub-1',
+    });
+    (prisma.adminUser.findFirst as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      id: 'adm-1',
+      email: 'elite@sasi.ac.in',
+      username: 'elite',
+      role: 'SUPER_ADMIN',
+    });
+    const vercelState = jwt.sign(
+      { nonce: 'n-admin', returnTo: 'https://self-repo.vercel.app/login' },
+      env.STUDENT_JWT_SECRET,
+      { expiresIn: '10m' },
+    );
+
+    const res = await request(app)
+      .get('/api/student/google/callback')
+      .query({ code: 'c1', state: vercelState });
+
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toMatch(/^https:\/\/self-repo\.vercel\.app\/admin\/dashboard#token=/);
   });
 
   it('403s when the college email is not in the roster', async () => {

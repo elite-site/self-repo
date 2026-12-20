@@ -1,12 +1,40 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "buildCommand": "npm run --prefix web build",
+  "installCommand": "npm install --prefix web && npm install --include=dev --prefix admin-client",
+  "buildCommand": "npm run --prefix web build && npm run --prefix admin-client build -- --outDir ../web/dist/admin",
   "outputDirectory": "web/dist",
-  "installCommand": "npm install --prefix web",
-  "//": "Vercel ignoreCommand semantics: exit 0 skips build (quiet diff found no changes in web/ or shared/). Non-zero exits proceed with build.",
-  "ignoreCommand": "git diff --quiet HEAD~1 HEAD -- web shared",
+  "//": "Vercel ignoreCommand semantics: exit 0 skips build (quiet diff found no changes in web/, admin-client/, or shared/). Non-zero exits proceed with build.",
+  "ignoreCommand": "git diff --quiet HEAD~1 HEAD -- web admin-client shared",
   "rewrites": [
+    {
+      "source": "/admin/api/:path*",
+      "destination": "https://self-repo.onrender.com/admin/api/:path*"
+    },
+    {
+      "source": "/admin/login",
+      "destination": "https://self-repo.onrender.com/admin/login"
+    },
+    {
+      "source": "/admin/logout",
+      "destination": "https://self-repo.onrender.com/admin/logout"
+    },
+    {
+      "source": "/admin/me",
+      "destination": "https://self-repo.onrender.com/admin/me"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "https://self-repo.onrender.com/api/:path*"
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "/admin/index.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin/index.html"
+    },
     {
       "source": "/(.*)",
       "destination": "/index.html"
@@ -40,6 +68,15 @@
     },
     {
       "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/admin/assets/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

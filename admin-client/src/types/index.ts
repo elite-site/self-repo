@@ -397,12 +397,13 @@ export interface EmailHistoryResponse {
   }>;
   emailLogs: Array<{
     id: string;
-    recipientEmail: string;
-    recipientName?: string | null;
-    subject: string;
+    eventId: string;
+    event?: { id: string; name: string; slug?: string } | null;
+    submissionId: string;
+    templateType: string;
     sentAt: string;
     status: string;
-    error?: string | null;
+    resumeJobId?: string | null;
   }>;
 }
 

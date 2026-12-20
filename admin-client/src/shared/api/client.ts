@@ -90,10 +90,64 @@ export function normalizeApiError(error: unknown): ApiError {
   });
 }
 
+const ADMIN_TOKEN_STORAGE_KEY = 'elite_admin_sso_token';
+
+function readInitialSsoToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  const hash = window.location.hash || '';
+  const match = hash.match(/[#&]token=([^&]+)/);
+  if (match && match[1]) {
+    const token = decodeURIComponent(match[1]);
+    try {
+      window.sessionStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, token);
+    } catch {
+      // Ignore storage errors in restricted contexts.
+    }
+    const cleanUrl = `${window.location.pathname}${window.location.search}`;
+    window.history.replaceState(null, '', cleanUrl);
+    return token;
+  }
+  try {
+    return window.sessionStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function clearAdminSsoToken(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+// Capture token immediately on load so /admin/me uses it before first render.
+readInitialSsoToken();
+
 export const apiClient = axios.create({
   withCredentials: true, // required for httpOnly JWT cookie
   timeout: 30_000,
 });
+
+if (apiClient.interceptors?.request?.use) {
+  apiClient.interceptors.request.use((config) => {
+    if (typeof window !== 'undefined') {
+      let token: string | null = null;
+      try {
+        token = window.sessionStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
+      } catch {
+        token = null;
+      }
+      if (token && !config.headers?.Authorization) {
+        config.headers = config.headers ?? {};
+        config.headers.Authorization = `Bearer ${token}`;
+      }
+    }
+    return config;
+  });
+}
 
 // Attach response interceptor to normalize errors
 if (apiClient.interceptors?.response?.use) {
@@ -106,6 +160,7 @@ if (apiClient.interceptors?.response?.use) {
       if (normalized.status === 401 && typeof window !== 'undefined') {
         const url = (error as any)?.config?.url || '';
         if (!url.includes('/admin/me') && !url.includes('/admin/login')) {
+          clearAdminSsoToken();
           window.dispatchEvent(new CustomEvent('admin-session-expired'));
         }
       }
@@ -131,6 +186,8 @@ export const authApi = {
       return res.data;
     } catch (err) {
       throw normalizeApiError(err);
+    } finally {
+      clearAdminSsoToken();
     }
   },
 

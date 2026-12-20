@@ -1,7 +1,12 @@
 import { useState, useCallback, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { emailAutomationApi } from '../api/index';
-import { EmailAutomationItem, EmailTemplateItem } from '../types';
+import {
+  EmailAutomationItem,
+  EmailProviderStatus,
+  EmailQuotaInfo,
+  EmailTemplateItem,
+} from '../types';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
 
 export const ADMIN_EMAIL_AUTOMATION_QUERY_KEY = ['admin', 'email-automation'] as const;
@@ -9,6 +14,7 @@ export const ADMIN_EMAIL_AUTOMATION_QUERY_KEY = ['admin', 'email-automation'] as
 interface EmailAutomationQueryData {
   automations: EmailAutomationItem[];
   templates: EmailTemplateItem[];
+  provider: EmailProviderStatus | null;
 }
 
 export const useEmailAutomation = () => {
@@ -20,6 +26,22 @@ export const useEmailAutomation = () => {
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [quota, setQuota] = useState<EmailQuotaInfo | null>(null);
+  const [checkingQuota, setCheckingQuota] = useState(false);
+  const [quotaError, setQuotaError] = useState<string | null>(null);
+
+  const handleCheckQuota = useCallback(async () => {
+    setCheckingQuota(true);
+    setQuotaError(null);
+    try {
+      const data = await emailAutomationApi.getEmailQuota();
+      setQuota(data);
+    } catch (err: any) {
+      setQuotaError(err?.response?.data?.message || 'Failed to check email quota');
+    } finally {
+      setCheckingQuota(false);
+    }
+  }, []);
 
   const query = useQuery<EmailAutomationQueryData>({
     queryKey: ADMIN_EMAIL_AUTOMATION_QUERY_KEY,
@@ -31,6 +53,7 @@ export const useEmailAutomation = () => {
       return {
         automations: autoRes.automations || [],
         templates: tempRes.templates || [],
+        provider: autoRes.provider ?? null,
       };
     },
   });
@@ -79,7 +102,7 @@ export const useEmailAutomation = () => {
     const confirmed = await confirm({
       title: `Run “${name}” now?`,
       description:
-        'This queues the automation immediately and sends real email to every eligible cohort member.',
+        'This runs the automation immediately and sends real email to every eligible active student with an email address.',
       confirmLabel: 'Run now',
     });
     if (!confirmed) return;
@@ -87,7 +110,14 @@ export const useEmailAutomation = () => {
     setActionSuccess(null);
     try {
       const res = await emailAutomationApi.runEmailAutomation(id);
-      setActionSuccess(`Dispatched automation to ${res.run?.recipientCount ?? 0} students.`);
+      const sent = res.run?.sentCount ?? 0;
+      const total = res.run?.recipientCount ?? 0;
+      const failed = res.run?.failedCount ?? 0;
+      setActionSuccess(
+        failed > 0
+          ? `Dispatched ${sent}/${total} emails (${failed} failed). Check Email History for details.`
+          : `Dispatched ${sent}/${total} emails successfully.`,
+      );
       await query.refetch();
     } catch (err: any) {
       console.error('Failed to run automation:', err);
@@ -127,6 +157,7 @@ export const useEmailAutomation = () => {
   return {
     automations: query.data?.automations ?? [],
     templates: query.data?.templates ?? [],
+    provider: query.data?.provider ?? null,
     loading: query.isPending,
     refreshing: query.isFetching && !query.isPending,
     error,
@@ -138,6 +169,10 @@ export const useEmailAutomation = () => {
     isModalOpen,
     setIsModalOpen,
     creating,
+    quota,
+    checkingQuota,
+    quotaError,
+    handleCheckQuota,
     loadData,
     handleToggle,
     handleRunNow,

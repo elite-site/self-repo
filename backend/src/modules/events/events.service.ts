@@ -3,6 +3,7 @@ import { isInternalEvent, INTERNAL_EVENT_ID } from '../../config/constants';
 import { AppError } from '../../utils/appError';
 import { ActivityService } from '../admin';
 import { notifyAllStudentsAboutEvent } from '../students';
+import { dispatchEmailTrigger } from '../email';
 import ExcelJS from 'exceljs';
 
 let cachedOpenEvents: { data: any[]; expiry: number } | null = null;
@@ -197,6 +198,22 @@ export async function registerStudentForEvent(
     userEmail: student.email || undefined,
     status: 'SUCCESS',
   });
+
+  if (student.email) {
+    void dispatchEmailTrigger(
+      'EVENT_REGISTERED',
+      {
+        id: student.id,
+        name: student.name,
+        rollNo: student.rollNo,
+        email: student.email,
+        branch: student.branch,
+        year: student.year,
+        section: student.section,
+      },
+      { event_name: event.name },
+    );
+  }
 
   return {
     ...registration,

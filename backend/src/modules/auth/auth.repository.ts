@@ -34,3 +34,17 @@ export async function findStudentByEmailForAuth(email: string) {
     select: { id: true, rollNo: true, name: true, email: true },
   });
 }
+
+export async function findAdminByEmailForSso(email: string) {
+  return prisma.adminUser.findFirst({
+    where: {
+      email: { equals: email.trim().toLowerCase(), mode: 'insensitive' },
+    },
+    select: {
+      id: true,
+      email: true,
+      username: true,
+      role: true,
+    },
+  });
+}

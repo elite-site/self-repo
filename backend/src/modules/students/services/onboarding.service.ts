@@ -7,6 +7,7 @@ import { logger } from '../../../utils/logger';
 import { clearPublicStudentCaches } from '../../public';
 import { syncAccountFromProfile } from '../../codechef';
 import { ActivityService } from '../../admin/services/activity.service';
+import { dispatchEmailTrigger } from '../../email';
 import { ValidationService } from '../../../services/validation.service';
 import { uploadStudentResume } from './resume.service';
 import {
@@ -531,6 +532,22 @@ export async function completeOnboarding(studentId: string) {
     }),
     status: 'SUCCESS',
   });
+
+  if (
+    existing.onboardingStatus !== 'COMPLETED' &&
+    existing.email &&
+    state.readiness.completionPct >= 100
+  ) {
+    void dispatchEmailTrigger('PROFILE_COMPLETED', {
+      id: existing.id,
+      name: existing.name,
+      rollNo: existing.rollNo,
+      email: existing.email,
+      branch: existing.branch,
+      year: existing.year,
+      section: existing.section,
+    });
+  }
 
   return state;
 }

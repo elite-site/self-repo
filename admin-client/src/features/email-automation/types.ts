@@ -1,3 +1,30 @@
+export interface EmailProviderStatus {
+  enabled: boolean;
+  primary: 'brevo' | 'resend' | null;
+  fallback: 'resend' | null;
+  from: string;
+  ratePerMinute: number;
+  retentionDays: number;
+  dailyLimit?: number;
+}
+
+export interface EmailQuotaInfo {
+  dailyLimit: number;
+  sentToday: number;
+  automationSentToday: number;
+  transactionalSentToday: number;
+  remainingEstimate: number;
+  checkedAt: string;
+  provider: 'brevo' | 'resend' | null;
+  fallback: 'resend' | null;
+  brevo: {
+    configured: boolean;
+    credits: number | null;
+    planType: string | null;
+    error: string | null;
+  };
+}
+
 export interface EmailTemplateItem {
   id: string;
   name: string;
@@ -34,33 +61,36 @@ export interface EmailAutomationItem {
 export interface AutomationRunItem {
   id: string;
   automationId: string;
-  automation: {
+  automation?: {
     name: string;
     trigger: string;
-    template: { name: string; subject: string };
+    template?: { name: string; subject: string };
   };
-  trigger?: string;
   recipientCount: number;
   sentCount: number;
   failedCount: number;
   status: string;
   runAt: string;
-  startedAt?: string;
-  completedAt?: string | null;
-  error?: string | null;
+  errorMessage?: string | null;
 }
 
 export interface EmailLogItem {
   id: string;
-  recipientEmail: string;
-  recipientName?: string | null;
-  subject: string;
+  eventId: string;
+  event?: {
+    id: string;
+    name: string;
+    slug?: string;
+  } | null;
+  submissionId: string;
+  templateType: string;
   status: string;
-  error?: string | null;
+  resumeJobId?: string | null;
   sentAt: string;
 }
 
 export interface EmailHistoryResponse {
   automationRuns: AutomationRunItem[];
   emailLogs: EmailLogItem[];
+  provider?: EmailProviderStatus;
 }
