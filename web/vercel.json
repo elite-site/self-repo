@@ -3,6 +3,34 @@
   "framework": "vite",
   "rewrites": [
     {
+      "source": "/admin/api/:path*",
+      "destination": "https://self-repo.onrender.com/admin/api/:path*"
+    },
+    {
+      "source": "/admin/login",
+      "destination": "https://self-repo.onrender.com/admin/login"
+    },
+    {
+      "source": "/admin/logout",
+      "destination": "https://self-repo.onrender.com/admin/logout"
+    },
+    {
+      "source": "/admin/me",
+      "destination": "https://self-repo.onrender.com/admin/me"
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "https://self-repo.onrender.com/admin/:path*"
+    },
+    {
+      "source": "/admin",
+      "destination": "https://self-repo.onrender.com/admin"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "https://self-repo.onrender.com/api/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
