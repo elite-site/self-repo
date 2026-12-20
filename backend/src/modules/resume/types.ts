@@ -13,6 +13,22 @@ export const RESUME_STEP_LABELS: Record<ResumeStep, string> = {
 
 export const OPTIONAL_STEPS = new Set<ResumeStep>([2, 6, 7]);
 
+export const RESUME_TEMPLATES = [
+  'ats-1',
+  'apex-1',
+  'lcv-classic',
+  'lcv-modern',
+  'lcv-minimal',
+  'lcv-rows',
+  'lcv-two-col',
+  'lcv-sidebar',
+  'lcv-sidebar-left',
+] as const;
+export type ResumeTemplateId = (typeof RESUME_TEMPLATES)[number];
+
+export const RESUME_SECTION_ORDERS = ['fresher', 'experienced'] as const;
+export type ResumeSectionOrder = (typeof RESUME_SECTION_ORDERS)[number];
+
 // Minimum number of grouped skills required before a job can be created.
 export const MIN_SKILLS = 3;
 // A resume must contain at least one body item before it can be generated.

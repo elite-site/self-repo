@@ -18,8 +18,40 @@ export function computeCacheSizeMb(sizeBytes?: bigint | number | null): number |
   return Math.round((Number(sizeBytes) / (1024 * 1024)) * 100) / 100;
 }
 
-export function mapCourseCard(c: any, enrollment?: any): CourseCardSummary {
-  const totalDurationSec = c.lessons?.reduce((acc: number, l: any) => acc + (l.durationSec || 0), 0) || 0;
+/**
+ * Computes weighted course progress percentage (0-100) accounting for both
+ * completed lessons and partially watched video lessons.
+ */
+export function computeCourseProgressPercent(lessons: any[], progressList: any[]): number {
+  const totalLessons = lessons.length;
+  if (totalLessons === 0) return 0;
+  const progressMap = new Map(progressList.map((p) => [p.lessonId, p]));
+  let totalCredit = 0;
+
+  for (const lesson of lessons) {
+    const prog = progressMap.get(lesson.id);
+    if (!prog) continue;
+    if (prog.completed) {
+      totalCredit += 1;
+    } else if (lesson.durationSec && lesson.durationSec > 0 && prog.secondsWatched > 0) {
+      // Cap partial credit at 0.95 so only genuinely completed lessons reach 100%
+      totalCredit += Math.min(0.95, prog.secondsWatched / lesson.durationSec);
+    }
+  }
+
+  return Math.min(100, Math.round((totalCredit / totalLessons) * 100));
+}
+
+export function mapCourseCard(c: any, enrollment?: any, progressList?: any[]): CourseCardSummary {
+  const lessons = c.lessons || [];
+  const totalDurationSec = lessons.reduce((acc: number, l: any) => acc + (l.durationSec || 0), 0);
+  const progressPercent =
+    progressList && progressList.length > 0
+      ? computeCourseProgressPercent(lessons, progressList)
+      : enrollment?.status === 'COMPLETED'
+        ? 100
+        : undefined;
+
   return {
     id: c.id,
     title: c.title,
@@ -37,9 +69,10 @@ export function mapCourseCard(c: any, enrollment?: any): CourseCardSummary {
     prerequisites: c.prerequisites || null,
     outcomes: c.outcomes || null,
     skills: c.skills || [],
-    lessonCount: c.lessons?.length || c._count?.lessons || 0,
+    lessonCount: lessons.length || c._count?.lessons || 0,
     totalDurationSec,
     isEnrolled: !!enrollment,
+    ...(progressPercent !== undefined ? { progressPercent } : {}),
     enrollmentStatus: enrollment?.status,
     isAssigned: enrollment?.source === 'ASSIGNED',
   };
@@ -47,8 +80,7 @@ export function mapCourseCard(c: any, enrollment?: any): CourseCardSummary {
 
 export function mapCourseDetail(course: any, enrollment: any, progressList: any[]): CourseDetailResponse {
   const progressMap = new Map(progressList.map((p) => [p.lessonId, p]));
-  const completedCount = progressList.filter((p) => p.completed).length;
-  const progressPercent = course.lessons.length > 0 ? Math.round((completedCount / course.lessons.length) * 100) : 0;
+  const progressPercent = computeCourseProgressPercent(course.lessons, progressList);
   const totalDurationSec = course.lessons.reduce((acc: number, l: any) => acc + (l.durationSec || 0), 0);
 
   const lessons = course.lessons.map((l: any) => ({

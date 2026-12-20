@@ -47,7 +47,7 @@ export const CourseRow: React.FC<CourseRowProps> = ({
           {seeAllHref && (
             <Link
               to={seeAllHref}
-              className="text-sm font-semibold text-brand hover:text-brand-hover hover:underline"
+              className="inline-flex min-h-[44px] items-center px-1 text-sm font-semibold text-brand hover:text-brand-hover hover:underline"
             >
               See all
             </Link>

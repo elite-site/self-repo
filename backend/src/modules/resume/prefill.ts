@@ -38,6 +38,7 @@ export interface ResumePrefillSources {
     branch: string;
     profile: {
       biography: string | null;
+      photoUrl?: string | null;
       githubUrl: string | null;
       linkedinUrl: string | null;
       leetcodeUrl: string | null;
@@ -275,6 +276,8 @@ export function buildResumePrefill(sources: ResumePrefillSources): ResumePrefill
     codechef: codechefUrl,
     hackerrank: normalizeResumeUrl(profile?.hackerrankUrl),
     codeforces: normalizeResumeUrl(profile?.codeforcesUrl),
+    photoUrl: normalizeResumeUrl(profile?.photoUrl),
+    includePhoto: false,
   };
 
   const linkValues = [

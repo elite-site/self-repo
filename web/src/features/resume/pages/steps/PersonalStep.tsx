@@ -7,6 +7,8 @@ interface PersonalStepProps {
   onChange: (patch: Partial<ResumeFormData>) => void;
   onSync?: (scopes?: ResumeSyncScope[]) => void;
   newLinksCount?: number;
+  templateSupportsPhoto?: boolean;
+  templateName?: string;
 }
 
 export default function PersonalStep({
@@ -14,6 +16,8 @@ export default function PersonalStep({
   onChange,
   onSync,
   newLinksCount = 0,
+  templateSupportsPhoto = false,
+  templateName,
 }: PersonalStepProps) {
   const p = value.personal;
   return (
@@ -143,6 +147,43 @@ export default function PersonalStep({
             onChange={(e) => onChange({ personal: { ...p, portfolioUrl: e.target.value } })}
           />
         </div>
+
+        {/* Optional Student Profile Photo — ONLY visible when selected template supports photos */}
+        {templateSupportsPhoto && (
+          <div className="md:col-span-2 rounded-xl border border-edge bg-surface-sunken/60 p-3.5 flex flex-wrap items-center gap-3.5">
+            {p.photoUrl ? (
+              <img
+                src={p.photoUrl}
+                alt="Student profile preview"
+                className="w-12 h-12 rounded-xl object-cover border border-edge shrink-0"
+                referrerPolicy="no-referrer"
+              />
+            ) : (
+              <div
+                className="w-12 h-12 rounded-xl border border-dashed border-edge-strong flex items-center justify-center text-label-xs text-ink-muted shrink-0"
+                aria-hidden="true"
+              >
+                No pic
+              </div>
+            )}
+            <div className="flex-1 min-w-[200px] space-y-1">
+              <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-ui font-semibold text-ink">
+                <input
+                  type="checkbox"
+                  checked={Boolean(p.includePhoto)}
+                  onChange={(e) =>
+                    onChange({ personal: { ...p, includePhoto: e.target.checked } })
+                  }
+                  className="h-4 w-4 rounded border-edge text-brand focus:ring-brand-ring"
+                />
+                <span>Include my profile photo{templateName ? ` in ${templateName}` : ''}</span>
+              </label>
+              <p className="text-label-xs text-ink-muted">
+                Optional (not recommended for MNC / ATS portals).
+              </p>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -117,12 +117,13 @@ export const submissionRateLimiter = rateLimit({
 
 /**
  * Video playback request and heartbeat limiter.
- * Allows regular playback and heartbeats while guarding against presigned URL flooding.
- * 60 requests per minute per authenticated student.
+ * Allows regular playback, cache polling, tab switches, and heartbeats while
+ * guarding against presigned URL flooding.
+ * 180 requests per minute per authenticated student.
  */
 export const videoPlaybackRateLimiter = rateLimit({
   windowMs: 60 * 1000,
-  max: 60,
+  max: 180,
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => getClientIdentity(req),

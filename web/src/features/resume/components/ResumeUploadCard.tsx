@@ -98,6 +98,15 @@ export const ResumeUploadCard: React.FC<ResumeUploadCardProps> = ({
           <motion.label
             key="dropzone"
             htmlFor={isInert ? undefined : 'resume-file-input'}
+            role="button"
+            tabIndex={isInert ? -1 : 0}
+            onKeyDown={(e) => {
+              if (isInert) return;
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }
+            }}
             layout={!shouldReduce}
             animate={
               shouldReduce

@@ -182,7 +182,7 @@ export const MyLearningPage: React.FC = () => {
       ) : data?.deadlines?.length ? (
         <div className="space-y-3 max-w-3xl">
           {data.deadlines.map((item, idx) => (
-            <div key={`${item.courseId}-${idx}`} className="flex items-center justify-between rounded-2xl border border-edge bg-surface p-4 card-lift gap-4">
+            <div key={`${item.courseId}-${idx}`} className="flex flex-col sm:flex-row sm:items-center justify-between rounded-2xl border border-edge bg-surface p-4 card-lift gap-3 sm:gap-4">
               <div className="space-y-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-semibold uppercase text-brand">{item.type}</span>

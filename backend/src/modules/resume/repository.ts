@@ -74,7 +74,7 @@ export async function claimQueuedJob(): Promise<ResumeJobRow | null> {
       ORDER BY "createdAt" ASC
       LIMIT 1 FOR UPDATE SKIP LOCKED
     )
-    RETURNING id, "studentId", status, template, "filePath", "errorSummary",
+    RETURNING id, "studentId", status, template, data, "filePath", "errorSummary",
               attempt, "maxAttempts", "retryAt", "emailedAt", "createdAt", "updatedAt"
     `,
   );
@@ -184,6 +184,7 @@ export async function findResumePrefillSources(
         profile: {
           select: {
             biography: true,
+            photoUrl: true,
             githubUrl: true,
             linkedinUrl: true,
             leetcodeUrl: true,

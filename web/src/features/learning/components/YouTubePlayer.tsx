@@ -193,6 +193,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
   const pageUnloadingRef = useRef(false);
 
   const currentTimeRef = useRef(initialSeconds);
+  const maxPosRef = useRef(Math.max(initialSeconds, maxPositionSec ?? 0));
   const durationRef = useRef(0);
   const lastReportedTimeRef = useRef(initialSeconds);
   const isCompletedRef = useRef(Boolean(initialCompleted));
@@ -248,7 +249,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
     try {
       const payload = {
         secondsWatched: Math.floor(currentTimeRef.current),
-        maxPositionSec: Math.floor(currentTimeRef.current),
+        maxPositionSec: Math.floor(Math.max(maxPosRef.current, currentTimeRef.current)),
         completed: isCompletedRef.current,
       };
       const url = `${getApiBaseUrl()}/student/learning/lessons/${activeLessonId}/progress`;
@@ -277,6 +278,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
 
   const reportProgress = useCallback((seconds: number, completed: boolean) => {
     currentTimeRef.current = seconds;
+    if (seconds > maxPosRef.current) maxPosRef.current = seconds;
     lastReportedTimeRef.current = seconds;
     if (completed) isCompletedRef.current = true;
     onProgressRef.current?.(Math.floor(seconds), completed);
@@ -377,9 +379,12 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
       const target = Math.max(0, maxDur > 0 ? Math.min(curr + delta, maxDur) : curr + delta);
       callYT('seekTo', () => playerRef.current?.seekTo(target, true), warnedRef);
       currentTimeRef.current = target;
+      if (target > maxPosRef.current) maxPosRef.current = target;
       setCurrentTime(target);
       onTimeUpdateRef.current?.(target);
-      reportProgress(target, false);
+      if (Math.abs(target - lastReportedTimeRef.current) >= 15) {
+        reportProgress(target, false);
+      }
     },
     [reportProgress],
   );
@@ -428,9 +433,12 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
       const target = dragValueRef.current;
       callYT('seekTo', () => playerRef.current?.seekTo(target, true), warnedRef);
       currentTimeRef.current = target;
+      if (target > maxPosRef.current) maxPosRef.current = target;
       setCurrentTime(target);
       onTimeUpdateRef.current?.(target);
-      reportProgress(target, false);
+      if (Math.abs(target - lastReportedTimeRef.current) >= 15) {
+        reportProgress(target, false);
+      }
     },
     [reportProgress],
   );
@@ -449,9 +457,12 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
 
       callYT('seekTo', () => playerRef.current?.seekTo(target, true), warnedRef);
       currentTimeRef.current = target;
+      if (target > maxPosRef.current) maxPosRef.current = target;
       setCurrentTime(target);
       onTimeUpdateRef.current?.(target);
-      reportProgress(target, false);
+      if (Math.abs(target - lastReportedTimeRef.current) >= 15) {
+        reportProgress(target, false);
+      }
     },
     [reportProgress],
   );
@@ -761,6 +772,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
       lessonIdRef.current = lessonId;
       prevOnProgressRef.current = onProgress;
       currentTimeRef.current = initialSeconds;
+      maxPosRef.current = Math.max(initialSeconds, maxPositionSec ?? 0);
       lastReportedTimeRef.current = initialSeconds;
       isCompletedRef.current = Boolean(initialCompleted);
       hasReported90Ref.current = Boolean(initialCompleted);
@@ -927,6 +939,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
       tabIndex={0}
       onKeyDown={handleKeyDown}
       onPointerMove={handlePointerMove}
+      onTouchStart={handlePointerMove}
       onFocus={handleContainerFocus}
       role="region"
       aria-label="Video Player"
@@ -944,6 +957,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
           isFullscreen ? 'flex flex-1 items-center justify-center' : 'aspect-video',
         )}
         onClick={togglePlayPause}
+        onDoubleClick={toggleFullscreen}
         // Keyboard users trigger play/pause on the container div via onKeyDown above.
         aria-hidden="true"
       >
@@ -952,7 +966,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
           id={`yt-player-${iframeId}`}
           src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(embedVideoId)}?enablejsapi=1&origin=${encodeURIComponent(
             typeof window !== 'undefined' ? window.location.origin : '',
-          )}&rel=0&iv_load_policy=3&playsinline=1&controls=0`}
+          )}&rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&controls=0`}
           title="YouTube lesson player"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen
@@ -1019,52 +1033,58 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
 
       {/* Controls overlay */}
       <div className={controlsClass}>
-        {/* Flat scrim behind controls */}
-        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-scrim pointer-events-none" />
+        {/* Smooth gradient scrim behind controls */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
 
         {/* Time bar */}
         <div
           ref={timeBarRef}
-          className="relative px-3 pt-6 sm:px-4"
+          className="relative px-3 pt-8 sm:px-4"
           onMouseMove={handleTimeBarMouseMove}
           onMouseLeave={handleTimeBarMouseLeave}
         >
           {/* Hover preview bubble */}
           {hoverPreview && (
             <div
-              className="absolute bottom-full mb-2 -translate-x-1/2 whitespace-nowrap rounded-md bg-black/90 px-2 py-1 text-label-xs text-on-brand shadow-lg pointer-events-none z-10"
-              style={{ left: `${hoverPreview.pct}%` }}
+              className="pointer-events-none absolute bottom-full z-10 mb-1 -translate-x-1/2 whitespace-nowrap rounded-md border border-white/10 bg-zinc-950/95 px-2.5 py-1 text-label-xs text-white shadow-xl backdrop-blur-sm"
+              style={{ left: `${Math.min(92, Math.max(8, hoverPreview.pct))}%` }}
               aria-hidden="true"
             >
-              <span className="font-mono font-semibold">{hoverPreview.time}</span>
+              <span className="font-mono font-semibold tabular-nums">{hoverPreview.time}</span>
               {hoverPreview.line && (
-                <span className="ml-1.5 max-w-[200px] truncate text-white/70">
+                <span className="ml-1.5 max-w-[220px] truncate text-white/75">
                   {hoverPreview.line}
                 </span>
               )}
             </div>
           )}
 
-          {/* Track layers: buffered → previously-watched → played, plus native range overlay */}
-          <div className="group/bar relative h-4 cursor-pointer">
-            <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-white/20 group-hover/bar:h-2 transition-all duration-fast">
+          {/* Track layers: buffered → previously-watched → played + thumb knob + native range overlay */}
+          <div className="group/bar relative flex h-5 cursor-pointer items-center">
+            <div className="relative h-1 w-full overflow-visible rounded-full bg-white/25 transition-all duration-fast group-hover/bar:h-1.5">
               {/* Buffered layer */}
               <div
-                className="absolute inset-y-0 left-0 rounded-full bg-white/30"
+                className="absolute inset-y-0 left-0 rounded-full bg-white/35"
                 style={{ width: `${bufferedPercent}%` }}
               />
               {/* Previously-watched layer (drawn in front of buffered) */}
               {maxPositionPercent > progressPercent && (
                 <div
-                  className="absolute inset-y-0 left-0 rounded-full bg-brand/40"
+                  className="absolute inset-y-0 left-0 rounded-full bg-brand/45"
                   style={{ width: `${maxPositionPercent}%` }}
                   aria-hidden="true"
                 />
               )}
               {/* Played layer */}
               <div
-                className="absolute inset-y-0 left-0 rounded-full bg-brand transition-[width] duration-150 ease-out"
+                className="absolute inset-y-0 left-0 rounded-full bg-brand transition-[width] duration-100 ease-out"
                 style={{ width: `${progressPercent}%` }}
+              />
+              {/* Scrubber thumb */}
+              <div
+                className="pointer-events-none absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 scale-90 rounded-full bg-brand ring-2 ring-white shadow-md transition-transform duration-fast group-hover/bar:scale-110 group-focus-within/bar:scale-110"
+                style={{ left: `${progressPercent}%` }}
+                aria-hidden="true"
               />
             </div>
 
@@ -1090,15 +1110,15 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
         </div>
 
         {/* Controls row */}
-        <div className="relative flex items-center justify-between gap-2 px-3 pb-2 pt-1.5 sm:px-4">
+        <div className="relative flex items-center justify-between gap-1 px-2 pb-2 pt-1 sm:gap-2 sm:px-4">
           {/* Left group */}
-          <div className="flex items-center gap-1 sm:gap-1.5">
+          <div className="flex items-center gap-0.5 sm:gap-1.5 min-w-0">
             <button
               type="button"
               onClick={togglePlayPause}
               aria-label={isPlaying ? 'Pause video (Space or k)' : 'Play video (Space or k)'}
               title={isPlaying ? 'Pause (k)' : 'Play (k)'}
-              className="inline-flex size-11 items-center justify-center rounded-lg text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+              className="inline-flex size-10 sm:size-11 shrink-0 items-center justify-center rounded-lg text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
               {isPlaying ? (
                 <Pause className="size-5 fill-current" aria-hidden="true" />
@@ -1112,7 +1132,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
               onClick={() => seekDelta(-SEEK_STEP_SEC)}
               aria-label={`Jump back ${SEEK_STEP_SEC} seconds (j or Left Arrow)`}
               title={`Rewind ${SEEK_STEP_SEC}s (j)`}
-              className="inline-flex h-11 min-w-[44px] items-center justify-center gap-0.5 rounded-lg px-2 text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+              className="hidden sm:inline-flex h-11 min-w-[44px] items-center justify-center gap-0.5 rounded-lg px-2 text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
               <RotateCcw className="size-4" aria-hidden="true" />
               <span className="text-label-xs font-semibold tabular-nums">{SEEK_STEP_SEC}</span>
@@ -1123,14 +1143,14 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
               onClick={() => seekDelta(SEEK_STEP_SEC)}
               aria-label={`Jump forward ${SEEK_STEP_SEC} seconds (l or Right Arrow)`}
               title={`Forward ${SEEK_STEP_SEC}s (l)`}
-              className="inline-flex h-11 min-w-[44px] items-center justify-center gap-0.5 rounded-lg px-2 text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+              className="hidden sm:inline-flex h-11 min-w-[44px] items-center justify-center gap-0.5 rounded-lg px-2 text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
               <RotateCw className="size-4" aria-hidden="true" />
               <span className="text-label-xs font-semibold tabular-nums">{SEEK_STEP_SEC}</span>
             </button>
 
             <div
-              className="flex items-center pl-1 sm:pl-2 font-mono text-label-xs font-medium tabular-nums text-on-brand/80 select-none"
+              className="flex items-center pl-1 sm:pl-2 font-mono text-[11px] sm:text-label-xs font-medium tabular-nums text-on-brand/80 select-none shrink-0"
               aria-live="off"
             >
               <span className="text-on-brand">{formatTimestamp(currentTime)}</span>
@@ -1144,7 +1164,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
               onClick={toggleMute}
               aria-label={isMuted ? 'Unmute video (m)' : 'Mute video (m)'}
               title={isMuted ? 'Unmute (m)' : 'Mute (m)'}
-              className="inline-flex size-11 items-center justify-center rounded-lg text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+              className="inline-flex size-10 sm:size-11 shrink-0 items-center justify-center rounded-lg text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
               {isMuted ? (
                 <VolumeX className="size-4" aria-hidden="true" />
@@ -1187,7 +1207,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
                 <div
                   role="listbox"
                   aria-label="Select playback speed"
-                  className="absolute bottom-full right-0 z-30 mb-2 w-24 rounded-lg border border-edge bg-surface-raised py-1 shadow-lg"
+                  className="absolute bottom-full right-0 z-30 mb-2 w-24 overflow-hidden rounded-xl border border-white/15 bg-zinc-950/95 py-1 shadow-2xl backdrop-blur-md"
                 >
                   {PLAYBACK_RATES.map((rate) => {
                     const isSelected = playbackRate === rate;
@@ -1199,10 +1219,10 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
                         aria-selected={isSelected}
                         onClick={() => handleSpeedChange(rate)}
                         className={cn(
-                          'flex w-full items-center justify-between px-3 py-1.5 text-left text-label-xs transition-colors',
+                          'flex w-full items-center justify-between px-3 py-2 text-left text-label-xs font-mono tabular-nums transition-colors',
                           isSelected
-                            ? 'font-semibold text-brand bg-brand-soft/40'
-                            : 'text-ink hover:bg-surface-sunken',
+                            ? 'bg-brand/20 font-semibold text-white'
+                            : 'text-white/80 hover:bg-white/10 hover:text-white',
                         )}
                       >
                         <span>{rate}x</span>
@@ -1222,7 +1242,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
               onClick={handleToggleTheater}
               aria-label={theaterActive ? 'Exit theater mode (t)' : 'Theater mode (t)'}
               title={theaterActive ? 'Exit theater mode (t)' : 'Theater mode (t)'}
-              className="inline-flex size-11 items-center justify-center rounded-lg text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+              className="hidden lg:inline-flex size-11 items-center justify-center rounded-lg text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
               {theaterActive ? (
                 <Minimize2 className="size-4" aria-hidden="true" />
@@ -1237,7 +1257,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
               onClick={toggleFullscreen}
               aria-label={isFullscreen ? 'Exit fullscreen (f)' : 'Fullscreen (f)'}
               title={isFullscreen ? 'Exit fullscreen (f)' : 'Fullscreen (f)'}
-              className="inline-flex size-11 items-center justify-center rounded-lg text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+              className="inline-flex size-10 sm:size-11 shrink-0 items-center justify-center rounded-lg text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
               {isFullscreen ? (
                 <Minimize className="size-4" aria-hidden="true" />

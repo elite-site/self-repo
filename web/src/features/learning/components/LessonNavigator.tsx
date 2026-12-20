@@ -47,11 +47,18 @@ export const LessonNavigator: React.FC<LessonNavigatorProps> = ({
       : null;
 
   const durationStr = formatDuration(lesson.durationSec ?? undefined);
+  const secondsWatched = lesson.progress?.secondsWatched ?? 0;
+  const isVideoLesson = lesson.type === 'YOUTUBE' || lesson.type === 'VIDEO';
+  const hasDuration = Boolean(lesson.durationSec && lesson.durationSec > 0);
+  const lessonPlayedPercent =
+    isVideoLesson && hasDuration
+      ? Math.min(100, Math.round((secondsWatched / (lesson.durationSec as number)) * 100))
+      : 0;
 
-  // "Mark as Completed" only appears for non-video lessons that aren't yet done
-  // (YOUTUBE and VIDEO lessons auto-complete at 90% watched).
+  // "Mark as Completed" appears for non-video lessons, and also for video lessons
+  // that have no duration metadata (so they can never get permanently stuck at 0%).
   const showMarkCompleted =
-    lesson.type !== 'YOUTUBE' && lesson.type !== 'VIDEO' && !lesson.progress.completed;
+    !lesson.progress.completed && (!isVideoLesson || !hasDuration);
 
   return (
     <div
@@ -79,12 +86,21 @@ export const LessonNavigator: React.FC<LessonNavigatorProps> = ({
           {lesson.title}
         </h2>
 
-        {durationStr && (
-          <span className="mt-1 inline-flex items-center gap-1 font-mono text-label-sm tabular-nums text-ink-muted">
-            <Clock className="size-3.5" aria-hidden="true" />
-            {durationStr}
-          </span>
-        )}
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-label-sm tabular-nums text-ink-muted">
+          {durationStr && (
+            <span className="inline-flex items-center gap-1">
+              <Clock className="size-3.5" aria-hidden="true" />
+              {durationStr}
+            </span>
+          )}
+          {isVideoLesson && !lesson.progress.completed && secondsWatched > 0 && (
+            <span className="text-brand font-semibold">
+              {hasDuration
+                ? `${lessonPlayedPercent}% played (${formatDuration(secondsWatched)})`
+                : `${formatDuration(secondsWatched)} watched`}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* ── Course progress ─────────────────────────────────────────────── */}
@@ -102,7 +118,7 @@ export const LessonNavigator: React.FC<LessonNavigatorProps> = ({
       </div>
 
       {/* ── Previous / Next navigation ──────────────────────────────────── */}
-      <div className="flex items-center justify-between gap-3 border-t border-edge pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-t border-edge pt-4">
         <Button
           variant="secondary"
           size="sm"
@@ -124,7 +140,7 @@ export const LessonNavigator: React.FC<LessonNavigatorProps> = ({
             variant="secondary"
             size="sm"
             onClick={onMarkAsCompleted}
-            className="min-h-[44px] text-xs"
+            className="order-3 sm:order-2 w-full sm:w-auto min-h-[44px] text-xs"
           >
             Mark as Completed
           </Button>
@@ -138,7 +154,7 @@ export const LessonNavigator: React.FC<LessonNavigatorProps> = ({
           aria-label={
             nextLesson ? `Next lesson: ${nextLesson.title}` : 'Next lesson (none)'
           }
-          className="min-h-[44px] gap-1.5 text-xs"
+          className="order-2 sm:order-3 min-h-[44px] gap-1.5 text-xs"
         >
           <span>Next</span>
           <ChevronRight className="size-4" aria-hidden="true" />

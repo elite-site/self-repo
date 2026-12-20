@@ -11,6 +11,7 @@ import { BentoCard, CountUpNumber, KineticHeading } from '@/shared/motion';
 import { requiresEnrollment } from '../lib/courseMode';
 import { prefetchRoute } from '@/shared/utils/prefetch';
 import { CourseCardSummary } from '../types';
+import { formatDescriptionExcerpt } from '../components/CourseDescription';
 
 export const LearningHomePage: React.FC = () => {
   const { data, isLoading, error, refetch } = useLearningHomeQuery();
@@ -118,9 +119,9 @@ export const LearningHomePage: React.FC = () => {
                   </span>
                 </div>
                 <p className="line-clamp-2 text-sm text-ink-secondary leading-relaxed max-w-2xl">
-                  {hero.description}
+                  {formatDescriptionExcerpt(hero.description) || 'Open this course to explore the syllabus and lessons.'}
                 </p>
-                {hero.isEnrolled && hero.progressPercent !== undefined && (
+                {(hero.isEnrolled || (hero.progressPercent ?? 0) > 0) && hero.progressPercent !== undefined && (
                   <ProgressBar label="Course Progress" value={hero.progressPercent} showValue className="max-w-md" />
                 )}
                 <div className="pt-2">

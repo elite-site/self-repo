@@ -116,39 +116,45 @@ export default function EducationStep({
         </label>
         <div className="space-y-2">
           {cgpas.map((c, i) => (
-            <div key={i} className="grid gap-2 md:grid-cols-4 items-end">
-              <div className="text-xs text-ink-muted text-center">Sem {i + 1}</div>
-              <div className="flex gap-2">
-                <Input
-                  label={`Sem ${i + 1} CGPA`}
-                  value={c.value}
-                  placeholder="8.01"
-                  onChange={(ev) => {
-                    const next = [...cgpas];
-                    next[i] = { ...next[i], value: ev.target.value };
-                    setCgpas(next);
-                    onChange({ education: { ...e, cgpas: next } });
-                  }}
-                />
-                <span className="text-label-xs text-ink-muted self-center">/</span>
-                <Input
-                  label={`Sem ${i + 1} max`}
-                  value={c.max}
-                  placeholder="10"
-                  onChange={(ev) => {
-                    const next = [...cgpas];
-                    next[i] = { ...next[i], max: ev.target.value };
-                    setCgpas(next);
-                    onChange({ education: { ...e, cgpas: next } });
-                  }}
-                />
+            <div key={i} className="grid grid-cols-[auto_1fr_auto] items-end gap-2">
+              <div className="text-xs font-ui font-semibold text-ink-muted pb-3 whitespace-nowrap">
+                Sem {i + 1}
+              </div>
+              <div className="flex items-end gap-2">
+                <div className="flex-1">
+                  <Input
+                    label={`Sem ${i + 1} CGPA`}
+                    value={c.value}
+                    placeholder="8.01"
+                    onChange={(ev) => {
+                      const next = [...cgpas];
+                      next[i] = { ...next[i], value: ev.target.value };
+                      setCgpas(next);
+                      onChange({ education: { ...e, cgpas: next } });
+                    }}
+                  />
+                </div>
+                <span className="text-label-xs text-ink-muted pb-3">/</span>
+                <div className="w-20 sm:w-24">
+                  <Input
+                    label={`Sem ${i + 1} max`}
+                    value={c.max}
+                    placeholder="10"
+                    onChange={(ev) => {
+                      const next = [...cgpas];
+                      next[i] = { ...next[i], max: ev.target.value };
+                      setCgpas(next);
+                      onChange({ education: { ...e, cgpas: next } });
+                    }}
+                  />
+                </div>
               </div>
               <button
                 type="button"
                 onClick={() => removeCgpa(i)}
                 disabled={cgpas.length === 1}
-                className="text-xs text-ink-muted hover:text-status-rejected underline underline-offset-4"
-                aria-label="Remove semester CGPA"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-sm text-ink-muted hover:text-status-rejected disabled:opacity-30"
+                aria-label={`Remove semester ${i + 1} CGPA`}
               >
                 −
               </button>

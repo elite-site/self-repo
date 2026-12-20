@@ -10,6 +10,7 @@ import { MOTION_SPRINGS, transitionReduced } from '@/shared/lib/motion';
 import { cn } from '@/shared/lib/cn';
 import { prefetchRoute } from '@/shared/utils/prefetch';
 import { requiresEnrollment } from '../lib/courseMode';
+import { formatDescriptionExcerpt } from './CourseDescription';
 
 export interface CourseCardProps {
   course: CourseCardSummary;
@@ -116,8 +117,8 @@ export const CourseCard: React.FC<CourseCardProps> = ({
           </Link>
         </h3>
 
-        <p className="mt-1 line-clamp-2 text-xs text-ink-muted">
-          {course.description}
+        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-ink-muted">
+          {formatDescriptionExcerpt(course.description) || 'Open this course to explore the syllabus and lessons.'}
         </p>
 
         <div className="mt-auto pt-3">
@@ -136,7 +137,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({
             </div>
           </div>
 
-          {course.isEnrolled && course.progressPercent !== undefined && (
+          {(course.isEnrolled || (course.progressPercent ?? 0) > 0) && course.progressPercent !== undefined && (
             <div className="mt-2.5">
               <ProgressBar
                 label="Progress"

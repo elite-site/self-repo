@@ -149,6 +149,8 @@ describe('Resume Prefill & Auto-Grab', () => {
       codechef: 'https://www.codechef.com/users/aarav_cc',
       hackerrank: 'https://www.hackerrank.com/profile/aarav',
       codeforces: 'https://codeforces.com/profile/aarav',
+      includePhoto: false,
+      photoUrl: '',
     });
 
     expect(prefill.education).toEqual({
@@ -258,7 +260,7 @@ describe('Resume Prefill & Auto-Grab', () => {
     expect(tex).toContain('\\section{Certifications}');
     expect(tex).toContain('AWS Certified Cloud Practitioner');
     expect(tex).toContain('https://leetcode.com/u/aarav');
-    expect(tex).toContain('https://www.codechef.com/users/aarav\\_cc');
+    expect(tex).toContain('\\href{https://www.codechef.com/users/aarav_cc}{CodeChef}');
   });
 
   it('handles empty profile gracefully in buildResumePrefill', () => {

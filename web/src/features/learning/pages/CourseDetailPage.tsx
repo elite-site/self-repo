@@ -28,8 +28,10 @@ import {
   type MorphAccordionItemData,
 } from '@/shared/motion';
 import { requiresEnrollment } from '../lib/courseMode';
+import { formatDuration } from '../lib/timecode';
 import { prefetchRoute } from '@/shared/utils/prefetch';
 import { LessonType } from '../types';
+import { CourseDescription, parseDescriptionList } from '../components/CourseDescription';
 
 const TYPE_ICONS: Record<LessonType, React.ComponentType<{ className?: string }>> = {
   YOUTUBE: Play,
@@ -107,31 +109,51 @@ export const CourseDetailPage: React.FC = () => {
         <div className="divide-y divide-edge -mx-5 -my-4">
           {slice.map((lesson) => {
             const Icon = TYPE_ICONS[lesson.type] || FileText;
+            const watched = lesson.secondsWatched ?? 0;
+            const isInProgress = !lesson.completed && watched > 0;
+            const playedPercent =
+              isInProgress && lesson.durationSec && lesson.durationSec > 0
+                ? Math.min(99, Math.round((watched / lesson.durationSec) * 100))
+                : 0;
             return (
               <Link
                 key={lesson.id}
                 to={`/learning/lessons/${lesson.id}`}
                 onMouseEnter={() => prefetchRoute(`/learning/lessons/${lesson.id}`)}
                 onFocus={() => prefetchRoute(`/learning/lessons/${lesson.id}`)}
-                className="flex items-center justify-between min-h-[48px] px-5 py-3.5 transition-colors hover:bg-surface-sunken"
+                className="flex flex-col gap-1.5 min-h-[48px] px-5 py-3.5 transition-colors hover:bg-surface-sunken"
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="font-mono text-xs font-semibold text-ink-muted w-6 tabular-nums shrink-0">
-                    {String(lesson.order).padStart(2, '0')}.
-                  </span>
-                  <Icon className="size-4 text-ink-muted shrink-0" aria-hidden="true" />
-                  <span className="font-ui text-sm font-medium text-ink truncate">{lesson.title}</span>
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3">
+                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <span className="font-mono text-xs font-semibold text-ink-muted w-6 tabular-nums shrink-0">
+                      {String(lesson.order).padStart(2, '0')}.
+                    </span>
+                    <Icon className="size-4 text-ink-muted shrink-0" aria-hidden="true" />
+                    <span className="font-ui text-sm font-medium text-ink truncate">{lesson.title}</span>
+                  </div>
+                  <div className="flex items-center gap-2.5 sm:gap-3 pl-8 sm:pl-0 shrink-0 font-mono tabular-nums">
+                    {lesson.durationSec ? (
+                      <span className="text-xs text-ink-muted">{formatDuration(lesson.durationSec)}</span>
+                    ) : null}
+                    {lesson.completed ? (
+                      <CheckCircle2 className="size-4 text-status-approved" aria-label="Completed" />
+                    ) : isInProgress ? (
+                      <span className="text-xs font-ui font-semibold text-brand">
+                        {playedPercent > 0 ? `${playedPercent}% played` : `${formatDuration(watched)} watched`}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-ink-muted font-ui font-medium">Not started</span>
+                    )}
+                  </div>
                 </div>
-                <div className="flex items-center gap-3 shrink-0 font-mono tabular-nums">
-                  {lesson.durationSec && (
-                    <span className="text-xs text-ink-muted">{Math.round(lesson.durationSec / 60)} min</span>
-                  )}
-                  {lesson.completed ? (
-                    <CheckCircle2 className="size-4 text-status-approved" aria-label="Completed" />
-                  ) : (
-                    <span className="text-xs text-ink-muted font-ui font-medium">Not started</span>
-                  )}
-                </div>
+                {isInProgress && playedPercent > 0 && (
+                  <div className="ml-9 h-1 w-full max-w-[200px] overflow-hidden rounded-full bg-surface-inset" aria-hidden="true">
+                    <div
+                      className="h-full rounded-full bg-brand transition-[width] duration-quick"
+                      style={{ width: `${playedPercent}%` }}
+                    />
+                  </div>
+                )}
               </Link>
             );
           })}
@@ -167,7 +189,7 @@ export const CourseDetailPage: React.FC = () => {
                 </span>
               )}
             </div>
-            <p className="text-sm leading-relaxed text-ink-secondary max-w-[65ch]">{course.description}</p>
+            <CourseDescription text={course.description} />
 
             {dueDate && (
               <div
@@ -304,22 +326,47 @@ export const CourseDetailPage: React.FC = () => {
       <AsymGrid>
         {(course.outcomes || course.prerequisites) && (
           <AsymSide cols="4">
-            {course.outcomes && (
-              <BentoCard className="space-y-2">
-                <h3 className="font-ui text-headline-sm font-bold text-ink flex items-center gap-1.5">
-                  <CheckCircle2 className="size-4 text-status-approved" aria-hidden="true" /> What You'll Learn
-                </h3>
-                <p className="text-xs text-ink-secondary whitespace-pre-line leading-relaxed">{course.outcomes}</p>
-              </BentoCard>
-            )}
-            {course.prerequisites && (
-              <BentoCard className="space-y-2">
-                <h3 className="font-ui text-headline-sm font-bold text-ink flex items-center gap-1.5">
-                  <BookOpen className="size-4 text-brand" aria-hidden="true" /> Prerequisites
-                </h3>
-                <p className="text-xs text-ink-secondary whitespace-pre-line leading-relaxed">{course.prerequisites}</p>
-              </BentoCard>
-            )}
+            {course.outcomes && (() => {
+              const items = parseDescriptionList(course.outcomes);
+              return (
+                <BentoCard className="space-y-3">
+                  <h3 className="font-ui text-headline-sm font-bold text-ink flex items-center gap-1.5">
+                    <CheckCircle2 className="size-4 text-status-approved" aria-hidden="true" /> What You'll Learn
+                  </h3>
+                  {items.length > 1 ? (
+                    <ul className="space-y-2 text-xs text-ink-secondary leading-relaxed">
+                      {items.map((item, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-status-approved/80" aria-hidden="true" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-xs text-ink-secondary whitespace-pre-line leading-relaxed">{course.outcomes}</p>
+                  )}
+                </BentoCard>
+              );
+            })()}
+            {course.prerequisites && (() => {
+              const items = parseDescriptionList(course.prerequisites);
+              return (
+                <BentoCard className="space-y-3">
+                  <h3 className="font-ui text-headline-sm font-bold text-ink flex items-center gap-1.5">
+                    <BookOpen className="size-4 text-brand" aria-hidden="true" /> Prerequisites
+                  </h3>
+                  {items.length > 1 ? (
+                    <ul className="space-y-2 pl-4 text-xs text-ink-secondary leading-relaxed list-disc marker:text-brand/70">
+                      {items.map((item, idx) => (
+                        <li key={idx}>{item}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-xs text-ink-secondary whitespace-pre-line leading-relaxed">{course.prerequisites}</p>
+                  )}
+                </BentoCard>
+              );
+            })()}
           </AsymSide>
         )}
 

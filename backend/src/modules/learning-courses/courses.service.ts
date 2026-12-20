@@ -121,9 +121,20 @@ export class CoursesService {
     ]);
 
     const courseIds = courses.map((c) => c.id);
-    const enrollments = studentId ? await this.repo.findEnrollmentsForCourses(studentId, courseIds) : [];
+    const [enrollments, allProgress] = studentId
+      ? await Promise.all([
+          this.repo.findEnrollmentsForCourses(studentId, courseIds),
+          this.repo.getStudentProgressForCourses(studentId, courseIds),
+        ])
+      : [[], []];
     const enMap = new Map(enrollments.map((e) => [e.courseId, e]));
-    const mapped = courses.map((c) => mapCourseCard(c, enMap.get(c.id)));
+    const progressByCourse = new Map<string, any[]>();
+    for (const p of allProgress) {
+      const list = progressByCourse.get(p.courseId) || [];
+      list.push(p);
+      progressByCourse.set(p.courseId, list);
+    }
+    const mapped = courses.map((c) => mapCourseCard(c, enMap.get(c.id), progressByCourse.get(c.id)));
     return { courses: mapped, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) || 1 } };
   }
 

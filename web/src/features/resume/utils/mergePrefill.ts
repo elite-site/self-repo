@@ -25,7 +25,9 @@ export interface SyncResult {
   };
 }
 
-const PERSONAL_KEYS: Array<keyof ResumeFormData['personal']> = [
+type PersonalStringKey = Exclude<keyof ResumeFormData['personal'], 'includePhoto'>;
+
+const PERSONAL_KEYS: PersonalStringKey[] = [
   'fullName',
   'rollNumber',
   'collegeEmail',
@@ -38,9 +40,10 @@ const PERSONAL_KEYS: Array<keyof ResumeFormData['personal']> = [
   'codechef',
   'hackerrank',
   'codeforces',
+  'photoUrl',
 ];
 
-const LINK_KEYS: Array<keyof ResumeFormData['personal']> = [
+const LINK_KEYS: PersonalStringKey[] = [
   'linkedin',
   'github',
   'portfolioUrl',
@@ -165,6 +168,8 @@ export function hydrateDraftsToFormData(
       case 8: {
         const tmpl = (raw as { template?: string }).template;
         if (typeof tmpl === 'string' && tmpl.trim()) next.template = tmpl;
+        const order = (raw as { sectionOrder?: ResumeFormData['sectionOrder'] }).sectionOrder;
+        if (order === 'fresher' || order === 'experienced') next.sectionOrder = order;
         break;
       }
     }

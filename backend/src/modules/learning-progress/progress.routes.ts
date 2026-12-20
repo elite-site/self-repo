@@ -7,7 +7,7 @@ import * as controller from './progress.controller';
 
 const prewarmRateLimiter = rateLimit({
   windowMs: 60 * 1000,
-  max: 30,
+  max: 60,
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => getClientIdentity(req),

@@ -34,6 +34,8 @@ export const EMPTY_FORM_DATA: ResumeFormData = {
     codechef: '',
     hackerrank: '',
     codeforces: '',
+    includePhoto: false,
+    photoUrl: '',
   },
   summary: { careerObjective: '' },
   education: {
@@ -50,6 +52,7 @@ export const EMPTY_FORM_DATA: ResumeFormData = {
   experience: [],
   achievements: [],
   template: 'ats-1',
+  sectionOrder: 'fresher',
 };
 
 export const STEP_LABELS: Record<number, string> = {
@@ -80,11 +83,13 @@ export function extractStepPayload(step: number, formData: ResumeFormData): unkn
     case 7:
       return formData.achievements;
     case 8:
-      return { template: formData.template };
+      return { template: formData.template, sectionOrder: formData.sectionOrder ?? 'fresher' };
     default:
       return formData;
   }
 }
+
+export type ResumeSaveStatus = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
 
 export interface UseResumeBuilderReturn {
   step: number;
@@ -97,6 +102,9 @@ export interface UseResumeBuilderReturn {
   syncing: boolean;
   loading: boolean;
   saving: boolean;
+  saveStatus: ResumeSaveStatus;
+  saveError: string | null;
+  lastSavedAt: Date | null;
   job: ResumeJobDTO | null;
   jobLoading: boolean;
   error: string | null;
@@ -105,7 +113,7 @@ export interface UseResumeBuilderReturn {
   goTo: (step: number) => void;
   next: () => void;
   prev: () => void;
-  saveCurrent: () => Promise<void>;
+  saveCurrent: (options?: { manual?: boolean; targetStep?: number }) => Promise<boolean>;
   syncFromProfile: (scopes?: ResumeSyncScope[]) => void;
   generatePDF: () => Promise<void>;
   adoptGenerated: () => Promise<void>;
@@ -116,6 +124,30 @@ export interface UseResumeBuilderReturn {
 const AUTOSAVE_DEBOUNCE_MS = 1200;
 const POLL_INTERVAL_MS = 2500;
 const MAX_POLL_ERRORS = 5;
+const ACTIVE_JOB_STORAGE_KEY = 'resume_builder_active_job_id';
+
+function readStoredJobId(): string | null {
+  try {
+    return typeof window !== 'undefined' ? window.sessionStorage.getItem(ACTIVE_JOB_STORAGE_KEY) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredJobId(id: string | null): void {
+  try {
+    if (typeof window === 'undefined') return;
+    if (id) window.sessionStorage.setItem(ACTIVE_JOB_STORAGE_KEY, id);
+    else window.sessionStorage.removeItem(ACTIVE_JOB_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors (private browsing / restricted storage).
+  }
+}
+
+function isValidHttpUrlOrEmpty(val: string | undefined): boolean {
+  const v = (val ?? '').trim();
+  return !v || /^https?:\/\/.+/.test(v);
+}
 
 export function useResumeBuilder(): UseResumeBuilderReturn {
   const [step, setStep] = useState(1);
@@ -126,6 +158,9 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
   const [syncing, setSyncing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<ResumeSaveStatus>('idle');
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
   const [job, setJob] = useState<ResumeJobDTO | null>(null);
   const [jobLoading, setJobLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -153,23 +188,53 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
     }, 3500);
   }, []);
 
-  const saveCurrent = useCallback(async (): Promise<void> => {
+  const saveCurrent = useCallback(async (
+    options?: { manual?: boolean; targetStep?: number },
+  ): Promise<boolean> => {
+    const manual = options?.manual ?? false;
+    const stepToSave = options?.targetStep ?? stepRef.current;
+
     if (autosaveTimer.current) {
       clearTimeout(autosaveTimer.current);
       autosaveTimer.current = null;
     }
     setSaving(true);
+    setSaveStatus('saving');
+    setSaveError(null);
     try {
-      const payload = extractStepPayload(stepRef.current, dataRef.current);
-      await resumeBuilderApi.saveDraft(stepRef.current, payload);
+      const payload = extractStepPayload(stepToSave, dataRef.current);
+      await resumeBuilderApi.saveDraft(stepToSave, payload);
       dirtyRef.current = false;
-    } catch (err: unknown) {
-      const status = (err as { status?: number; response?: { status?: number } })?.status
-        ?? (err as { response?: { status?: number } })?.response?.status;
-      // 400 validation errors happen naturally while a student is partway through required fields.
-      if (status !== 400) {
-        showToast('Draft could not be saved automatically. Changes are kept in this tab.', 'error');
+      setSaveStatus('saved');
+      setLastSavedAt(new Date());
+      if (manual) {
+        showToast(`${STEP_LABELS[stepToSave] ?? 'Draft'} saved.`);
       }
+      return true;
+    } catch (err: unknown) {
+      const apiErr = err as {
+        status?: number;
+        message?: string;
+        details?: Array<{ field?: string; message?: string }>;
+        response?: { status?: number };
+      };
+      const status = apiErr?.status ?? apiErr?.response?.status;
+      setSaveStatus('error');
+
+      if (status === 400) {
+        const firstDetail = Array.isArray(apiErr.details) && apiErr.details[0]?.message
+          ? apiErr.details[0].message
+          : 'Complete required fields on this step to save.';
+        setSaveError(firstDetail);
+        if (manual) {
+          showToast(firstDetail, 'error');
+        }
+      } else {
+        const msg = 'Draft could not be saved automatically. Changes are kept in this tab.';
+        setSaveError(msg);
+        showToast(msg, 'error');
+      }
+      return false;
     } finally {
       setSaving(false);
     }
@@ -184,15 +249,23 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
 
   const setData = useCallback((next: ResumeFormData) => {
     dirtyRef.current = true;
+    setSaveStatus('dirty');
+    setSaveError(null);
     setDataState(next);
     scheduleAutosave();
   }, [scheduleAutosave]);
 
-  // Persist step changes only when user has edited data.
+  // Warn user before closing the tab with unsaved changes or an in-flight save.
   useEffect(() => {
-    if (loading || !dirtyRef.current) return;
-    void saveCurrent();
-  }, [step, loading, saveCurrent]);
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (dirtyRef.current || saving) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [saving]);
 
   const loadDrafts = useCallback(async () => {
     setLoading(true);
@@ -243,14 +316,27 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
     void loadDrafts();
   }, [loadDrafts]);
 
-  const syncFromProfile = useCallback((scopes?: ResumeSyncScope[]) => {
-    if (!prefill) {
-      showToast('No profile or portfolio data available to sync yet.', 'info');
-      return;
-    }
+  const syncFromProfile = useCallback(async (scopes?: ResumeSyncScope[]) => {
     setSyncing(true);
     try {
-      const { next, added } = syncFromPrefill(dataRef.current, prefill, scopes);
+      // Refetch latest prefill so edits made in Profile/Portfolio in another tab are picked up.
+      let latestPrefill = prefill;
+      try {
+        const res = await resumeBuilderApi.getPrefill();
+        if (res?.prefill) {
+          latestPrefill = res.prefill;
+          setPrefill(res.prefill);
+        }
+      } catch {
+        // Fall back to already loaded prefill if network fails.
+      }
+
+      if (!latestPrefill) {
+        showToast('No profile or portfolio data available to sync yet.', 'info');
+        return;
+      }
+
+      const { next, added } = syncFromPrefill(dataRef.current, latestPrefill, scopes);
       if (added.total === 0) {
         showToast('Everything from your profile & portfolio is already in your resume.', 'info');
         return;
@@ -275,16 +361,23 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
     [data, prefill],
   );
 
+  // Flush the CURRENT step's pending edits BEFORE changing step (fixes step-switch save race).
   const goTo = useCallback((nextStep: number) => {
-    setStep(Math.min(8, Math.max(1, nextStep)));
-  }, []);
+    const clamped = Math.min(8, Math.max(1, nextStep));
+    const currentStep = stepRef.current;
+    if (clamped !== currentStep && dirtyRef.current) {
+      void saveCurrent({ targetStep: currentStep });
+    }
+    setSaveError(null);
+    setStep(clamped);
+  }, [saveCurrent]);
 
-  const next = useCallback(() => setStep((s) => Math.min(8, s + 1)), []);
-  const prev = useCallback(() => setStep((s) => Math.max(1, s - 1)), []);
+  const next = useCallback(() => goTo(stepRef.current + 1), [goTo]);
+  const prev = useCallback(() => goTo(stepRef.current - 1), [goTo]);
 
   // ---- validation helpers -------------------------------------------------
   const requiredPersonal = [
-    'fullName', 'collegeEmail', 'phone', 'city',
+    'fullName', 'rollNumber', 'collegeEmail', 'phone', 'city',
   ] as const;
 
   const computeMissing = (d: ResumeFormData): string[] => {
@@ -294,11 +387,31 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
         missingFields.push(f);
       }
     }
+    const urlKeys = ['linkedin', 'github', 'portfolioUrl', 'leetcode', 'codechef', 'hackerrank', 'codeforces'] as const;
+    if (urlKeys.some((k) => !isValidHttpUrlOrEmpty(d.personal[k]))) {
+      missingFields.push('links');
+    }
+    const e = d.education;
+    const validCgpa = e.cgpas.length > 0 && e.cgpas.every((c) => c.value.trim() && c.max.trim());
+    if (
+      !e.degree.trim() ||
+      !e.specialization.trim() ||
+      !e.college.trim() ||
+      !/^\d{4}$/.test(e.startYear.trim()) ||
+      !/^\d{4}$/.test(e.endYear.trim()) ||
+      !/^\d+$/.test(e.currentSemester.trim()) ||
+      !validCgpa
+    ) {
+      missingFields.push('education');
+    }
     if (d.skills.languages.length + d.skills.web.length + d.skills.databases.length +
       d.skills.tools.length + d.skills.ai.length + d.skills.other.length < 3) {
       missingFields.push('skills');
     }
-    if (d.projects.length === 0 && d.experience.length === 0 && d.achievements.length === 0) {
+    const includedProjects = d.projects.filter((p) => p.included !== false);
+    const includedExperience = d.experience.filter((ex) => ex.included !== false);
+    const includedAchievements = d.achievements.filter((a) => a.included !== false);
+    if (includedProjects.length === 0 && includedExperience.length === 0 && includedAchievements.length === 0) {
       missingFields.push('projects');
     }
     return missingFields;
@@ -346,6 +459,7 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
 
         if (status === 401 || status === 403 || status === 404) {
           activeJobIdRef.current = null;
+          writeStoredJobId(null);
           setError('Unable to check PDF build status. Please generate again or refresh.');
           showToast('PDF build status is unavailable.', 'error');
           return;
@@ -367,12 +481,25 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
     void fetchStatus();
   }, [showToast]);
 
+  // Resume polling/status for any in-flight or completed job saved before a page refresh.
+  useEffect(() => {
+    const storedJobId = readStoredJobId();
+    if (storedJobId) {
+      void pollJob(storedJobId);
+    }
+  }, [pollJob]);
+
   // ---- job creation -------------------------------------------------------
   const generatePDF = useCallback(async (): Promise<void> => {
     setError(null);
     setJobLoading(true);
     try {
+      // Flush any unsaved edits on the current step before queuing the PDF build.
+      if (dirtyRef.current) {
+        await saveCurrent({ targetStep: stepRef.current });
+      }
       const res = await resumeBuilderApi.createJob(data);
+      writeStoredJobId(res.jobId);
       setJob({
         id: res.jobId,
         status: res.status,
@@ -395,9 +522,21 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
       }
       void pollJob(res.jobId);
     } catch (err: unknown) {
-      const apiErr = err as { status?: number; code?: string; message?: string; details?: unknown };
-      if (apiErr.status === 400 && Array.isArray(apiErr.details)) {
-        setError('Please fix the fields below and try again.');
+      const apiErr = err as {
+        status?: number;
+        code?: string;
+        message?: string;
+        details?: Array<{ field?: string; message?: string }>;
+      };
+      if (apiErr.status === 400 && Array.isArray(apiErr.details) && apiErr.details.length > 0) {
+        const summary = apiErr.details
+          .slice(0, 3)
+          .map((d) => (d.field ? `${d.field}: ${d.message ?? 'Invalid'}` : d.message ?? 'Invalid field'))
+          .join(' · ');
+        setError(`Fix before generating — ${summary}`);
+        showToast('Resume incomplete — see the highlighted fields.', 'error');
+      } else if (apiErr.status === 400) {
+        setError(apiErr.message || 'Please fix the fields below and try again.');
         showToast('Resume incomplete — see the highlighted fields.', 'error');
       } else if (apiErr.status === 429) {
         setError('Daily generation limit reached. Try again tomorrow.');
@@ -409,7 +548,7 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
     } finally {
       setJobLoading(false);
     }
-  }, [data, pollJob, showToast]);
+  }, [data, pollJob, saveCurrent, showToast]);
 
   // Cleanup timers and active polling on unmount.
   useEffect(() => {
@@ -459,6 +598,7 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
     setJobLoading(true);
     try {
       await resumeBuilderApi.discardJob(job.id);
+      writeStoredJobId(null);
       showToast('Generated resume removed. A copy was emailed when possible.');
       setJob(null);
       invalidateShowcaseResumeCaches();
@@ -480,6 +620,9 @@ export function useResumeBuilder(): UseResumeBuilderReturn {
     syncing,
     loading,
     saving,
+    saveStatus,
+    saveError,
+    lastSavedAt,
     job,
     jobLoading,
     error,

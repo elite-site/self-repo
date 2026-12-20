@@ -468,7 +468,12 @@ export const LessonPlayerPage: React.FC = () => {
   );
 
   return (
-    <div className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8 pb-12 max-w-7xl mx-auto">
+    <div
+      className={cn(
+        'mx-auto flex flex-col gap-5 p-4 pb-12 sm:p-6 lg:p-8 transition-[max-width] duration-quick',
+        isTheater ? 'max-w-[1680px]' : 'max-w-7xl',
+      )}
+    >
       {/* ── Top breadcrumb / theater toggle ─────────────────────────────── */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-edge pb-4">
         <Link
@@ -496,7 +501,7 @@ export const LessonPlayerPage: React.FC = () => {
               variant="ghost"
               size="sm"
               onClick={() => setIsTheater((prev) => !prev)}
-              className="min-h-[44px] gap-1.5 text-label-sm text-ink-secondary hover:text-ink"
+              className="hidden lg:inline-flex min-h-[44px] gap-1.5 text-label-sm text-ink-secondary hover:text-ink"
               aria-label={isTheater ? 'Exit theater mode' : 'Theater mode'}
               title={isTheater ? 'Exit theater mode' : 'Theater mode'}
             >
@@ -526,13 +531,17 @@ export const LessonPlayerPage: React.FC = () => {
           !isTheater && 'lg:grid-cols-12',
         )}
       >
-        <div className={cn('space-y-4', !isTheater && 'lg:col-span-8')}>
+        <div className={cn('space-y-4 min-w-0', !isTheater && 'lg:col-span-8')}>
           {renderPlayerOrContent()}
           {renderNavigator()}
         </div>
 
-        <div className={cn(isTheater ? 'w-full' : 'lg:col-span-4')}>
-          {renderTabs(isTheater ? 'h-[450px]' : 'h-[580px]')}
+        <div className={cn('min-w-0', isTheater ? 'w-full' : 'lg:col-span-4 lg:sticky lg:top-20')}>
+          {renderTabs(
+            isTheater
+              ? 'h-[440px] max-h-[65vh]'
+              : 'h-[480px] lg:h-[calc(100vh-11rem)] lg:max-h-[680px]',
+          )}
         </div>
       </motion.div>
     </div>

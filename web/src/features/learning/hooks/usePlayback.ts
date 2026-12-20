@@ -21,8 +21,9 @@ const MAX_PREPARING_WAIT_MS = 180_000;
 const VISIBILITY_REFRESH_BUFFER_MS = 35_000;
 const PRE_EXPIRY_REFRESH_BUFFER_MS = 30_000;
 const HEARTBEAT_INTERVAL_MS = 60_000;
-const RATE_LIMIT_BASE_DELAY_MS = 3_000;
-const RATE_LIMIT_MAX_DELAY_MS = 12_000;
+const RATE_LIMIT_BASE_DELAY_MS = 2_000;
+const RATE_LIMIT_MAX_DELAY_MS = 10_000;
+const MAX_RETRY_AFTER_MS = 15_000;
 
 function generateTabId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -99,7 +100,7 @@ function parseRetryAfterMs(err: unknown): number | null {
 function computeRateLimitDelayMs(err: unknown, attempt: number): number {
   const retryAfterMs = parseRetryAfterMs(err);
   if (retryAfterMs !== null) {
-    return retryAfterMs;
+    return Math.min(MAX_RETRY_AFTER_MS, retryAfterMs);
   }
   const baseMs = Math.min(
     RATE_LIMIT_MAX_DELAY_MS,

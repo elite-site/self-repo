@@ -18,6 +18,8 @@ export function parseDurationText(text?: string | null): number | null {
   return null;
 }
 
+const youtubePreviewCache = new TtlCache<YouTubePreviewResult>(10 * 60 * 1000, 300);
+
 export async function fetchYouTubePreview(url: string): Promise<YouTubePreviewResult> {
   if (!url || typeof url !== 'string') throw new ValidationError('YouTube URL is required');
   const match =
@@ -26,6 +28,9 @@ export async function fetchYouTubePreview(url: string): Promise<YouTubePreviewRe
   if (!match) throw new ValidationError('Invalid YouTube URL');
 
   const videoId = match[1];
+  const cached = youtubePreviewCache.get(videoId);
+  if (cached) return cached;
+
   let title: string | null = null;
   let description: string | null = null;
   let authorName: string | null = null;
@@ -85,15 +90,19 @@ export async function fetchYouTubePreview(url: string): Promise<YouTubePreviewRe
     }
   }
 
-  return {
+  const result: YouTubePreviewResult = {
     videoId,
     title,
-    description: description || (title ? `Complete instructional video on ${title}.` : null),
+    description: description?.trim() || null,
     thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
     embeddable: true,
     authorName,
     durationSec,
   };
+  if (title) {
+    youtubePreviewCache.set(videoId, result);
+  }
+  return result;
 }
 
 export async function fetchYouTubePlaylist(urlOrId: string): Promise<YouTubePlaylistResult> {

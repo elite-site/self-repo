@@ -261,6 +261,17 @@ export class CoursesRepository {
     });
   }
 
+  async getStudentProgressForCourses(studentId: string, courseIds: string[]) {
+    if (courseIds.length === 0 || typeof prisma.lessonProgress?.findMany !== 'function') {
+      return [];
+    }
+    const rows = await prisma.lessonProgress.findMany({
+      where: { studentId, courseId: { in: courseIds } },
+      select: { courseId: true, lessonId: true, completed: true, secondsWatched: true },
+    });
+    return Array.isArray(rows) ? rows : [];
+  }
+
   /** Fetches R2 VideoCache status rows for a set of Drive file IDs (admin enrichment). */
   async findVideoCachesByDriveFileIds(driveFileIds: string[]) {
     const unique = Array.from(new Set(driveFileIds.filter(Boolean)));

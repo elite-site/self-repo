@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { MIN_SKILLS, type ResumeStep } from './types';
+import {
+  MIN_SKILLS,
+  RESUME_SECTION_ORDERS,
+  RESUME_TEMPLATES,
+  type ResumeStep,
+} from './types';
 
 // Reusable field validators (kept in one place so the form and the API agree).
 const urlOrEmpty = z
@@ -25,6 +30,8 @@ export const personalSchema = z.object({
   codechef: urlOrEmpty.optional(),
   hackerrank: urlOrEmpty.optional(),
   codeforces: urlOrEmpty.optional(),
+  includePhoto: z.boolean().optional(),
+  photoUrl: urlOrEmpty.optional(),
 });
 
 // --- Step 2: Summary --------------------------------------------------------
@@ -87,6 +94,7 @@ export const projectSchema = z.object({
   link: urlOrEmpty,
   startDate: z.string().trim().min(1, 'Start date is required.'),
   endDate: z.string().trim().min(1, 'End date is required.'),
+  included: z.boolean().optional(),
 });
 
 // --- Step 6: Experience -----------------------------------------------------
@@ -98,6 +106,7 @@ export const experienceSchema = z.object({
     .array(z.string().trim().min(1, 'Bullet cannot be empty.'))
     .max(3, 'Up to 3 bullets allowed.')
     .default([]),
+  included: z.boolean().optional(),
 });
 
 // --- Step 7: Achievements ---------------------------------------------------
@@ -114,7 +123,13 @@ export const achievementSchema = z.object({
   date: z.string().trim().min(1, 'Date is required.'),
   detail: z.string().trim().min(0),
   sourceKey: z.string().trim().optional(),
+  included: z.boolean().optional(),
 });
+
+// Safety caps to prevent oversized payloads / LaTeX DoS while allowing a rich master bank.
+export const MAX_PROJECTS = 50;
+export const MAX_EXPERIENCE = 30;
+export const MAX_ACHIEVEMENTS = 100;
 
 // --- Complete resume payload (validated at job creation) --------------------
 export const resumePayloadSchema = z.object({
@@ -122,10 +137,11 @@ export const resumePayloadSchema = z.object({
   summary: summarySchema,
   education: educationSchema,
   skills: skillsSchema,
-  projects: z.array(projectSchema).min(1, 'Add at least one project.'),
-  experience: z.array(experienceSchema).default([]),
-  achievements: z.array(achievementSchema).default([]),
-  template: z.string().min(1, 'Template is required.'),
+  projects: z.array(projectSchema).max(MAX_PROJECTS, `Up to ${MAX_PROJECTS} projects allowed.`).default([]),
+  experience: z.array(experienceSchema).max(MAX_EXPERIENCE, `Up to ${MAX_EXPERIENCE} experience items allowed.`).default([]),
+  achievements: z.array(achievementSchema).max(MAX_ACHIEVEMENTS, `Up to ${MAX_ACHIEVEMENTS} achievements allowed.`).default([]),
+  template: z.enum(RESUME_TEMPLATES).default('ats-1'),
+  sectionOrder: z.enum(RESUME_SECTION_ORDERS).optional(),
 });
 
 export type ResumePayload = z.infer<typeof resumePayloadSchema>;
@@ -160,10 +176,13 @@ export function validateDraftStep(step: unknown, data: unknown) {
     case 2: schema = summarySchema; break;
     case 3: schema = educationSchema; break;
     case 4: schema = skillsSchema; break;
-    case 5: schema = z.object({ projects: z.array(projectSchema) }); break;
-    case 6: schema = z.array(experienceSchema); break;
-    case 7: schema = z.array(achievementSchema); break;
-    case 8: schema = z.object({ template: z.string().min(1) }); break;
+    case 5: schema = z.object({ projects: z.array(projectSchema).max(MAX_PROJECTS, `Up to ${MAX_PROJECTS} projects allowed.`) }); break;
+    case 6: schema = z.array(experienceSchema).max(MAX_EXPERIENCE, `Up to ${MAX_EXPERIENCE} experience items allowed.`); break;
+    case 7: schema = z.array(achievementSchema).max(MAX_ACHIEVEMENTS, `Up to ${MAX_ACHIEVEMENTS} achievements allowed.`); break;
+    case 8: schema = z.object({
+      template: z.enum(RESUME_TEMPLATES),
+      sectionOrder: z.enum(RESUME_SECTION_ORDERS).optional(),
+    }); break;
     default: schema = z.any(); break;
   }
 
@@ -190,19 +209,22 @@ export function validateResumePayload(body: unknown) {
     }));
     return { ok: false, details };
   }
-  // Business rule: at least one body item beyond education (project/experience/achievement).
+  // Business rule: at least one included body item beyond education (project/experience/achievement).
   const payload = result.data as ResumePayload;
+  const includedProjects = payload.projects.filter((p) => p.included !== false);
+  const includedExperience = payload.experience.filter((e) => e.included !== false);
+  const includedAchievements = payload.achievements.filter((a) => a.included !== false);
   const hasBody =
-    payload.projects.length > 0 ||
-    payload.experience.length > 0 ||
-    payload.achievements.length > 0;
+    includedProjects.length > 0 ||
+    includedExperience.length > 0 ||
+    includedAchievements.length > 0;
   if (!hasBody) {
     return {
       ok: false,
       details: [
         {
           field: 'projects',
-          message: 'Add at least one project, experience, or achievement.',
+          message: 'Include at least one project, experience, or achievement.',
         },
       ],
     };

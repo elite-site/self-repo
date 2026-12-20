@@ -70,7 +70,7 @@ export function ResumeMascot({
 
   return (
     <section
-      className="resume-mascot flex flex-col items-end gap-2 w-full md:w-64"
+      className="resume-mascot flex flex-col items-center gap-2.5 w-full"
       aria-label="Resume builder mascot"
     >
       {/* Live region: announced to screen readers, never visually intrusive. */}

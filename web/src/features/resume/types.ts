@@ -20,6 +20,18 @@ export type ResumeAchievementType =
   | 'event'
   | 'coursework';
 
+export type ResumeTemplateId =
+  | 'ats-1'
+  | 'apex-1'
+  | 'lcv-classic'
+  | 'lcv-modern'
+  | 'lcv-minimal'
+  | 'lcv-rows'
+  | 'lcv-two-col'
+  | 'lcv-sidebar'
+  | 'lcv-sidebar-left';
+export type ResumeSectionOrder = 'fresher' | 'experienced';
+
 export interface ResumeAchievementItem {
   title: string;
   type: ResumeAchievementType;
@@ -27,6 +39,7 @@ export interface ResumeAchievementItem {
   date: string;
   detail: string;
   sourceKey?: string;
+  included?: boolean;
 }
 
 export interface ResumeFormData {
@@ -43,6 +56,8 @@ export interface ResumeFormData {
     codechef?: string;
     hackerrank?: string;
     codeforces?: string;
+    includePhoto?: boolean;
+    photoUrl?: string;
   };
   summary: { careerObjective: string };
   education: {
@@ -69,15 +84,18 @@ export interface ResumeFormData {
     link: string;
     startDate: string;
     endDate: string;
+    included?: boolean;
   }>;
   experience: Array<{
     role: string;
     company: string;
     dates: string;
     bullets: string[];
+    included?: boolean;
   }>;
   achievements: ResumeAchievementItem[];
   template: string;
+  sectionOrder?: ResumeSectionOrder;
 }
 
 export interface PrefillAchievementItem extends ResumeAchievementItem {

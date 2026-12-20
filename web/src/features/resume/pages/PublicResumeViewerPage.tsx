@@ -252,6 +252,24 @@ export const PublicResumeViewerPage: React.FC<PublicResumeViewerProps> = ({
       : `${safeResumeHref}#toolbar=0&page=${pageNumber}&zoom=${zoom}`
     : undefined;
 
+  // Keyboard navigation for public PDF viewer (ArrowLeft / ArrowRight for pages).
+  useEffect(() => {
+    if (!safeResumeHref || isDrivePreview) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setPageNumber((p) => Math.max(1, p - 1));
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setPageNumber((p) => Math.min(10, p + 1));
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [safeResumeHref, isDrivePreview]);
+
   return (
     <div
       className={cn(
@@ -269,10 +287,11 @@ export const PublicResumeViewerPage: React.FC<PublicResumeViewerProps> = ({
           <div className="flex min-w-0 items-center gap-3">
             <Link
               to={`/students/${rollNo ? encodeURIComponent(rollNo) : ''}`}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-edge bg-surface-sunken px-3 text-xs font-semibold text-ink-secondary transition-colors hover:border-edge-strong hover:text-ink"
+              aria-label="Back to Profile"
+              className="inline-flex min-h-[44px] min-w-[44px] sm:min-w-0 items-center justify-center gap-1.5 rounded-xl border border-edge bg-surface-sunken px-3 text-xs font-semibold text-ink-secondary transition-colors hover:border-edge-strong hover:text-ink"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              <span>Back to Profile</span>
+              <span className="hidden sm:inline">Back to Profile</span>
             </Link>
 
             <div className="min-w-0">

@@ -902,6 +902,7 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
       tabIndex={0}
       onKeyDown={handleContainerKeyDown}
       onPointerMove={handlePointerMove}
+      onTouchStart={handlePointerMove}
       onFocus={reveal}
       role="region"
       aria-label="Video Player"
@@ -919,6 +920,7 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
           isFullscreen ? 'flex flex-1 items-center justify-center' : 'aspect-video',
         )}
         onClick={togglePlayPause}
+        onDoubleClick={toggleFullscreen}
         aria-hidden="true"
       >
         {displayUrl && (
@@ -1054,46 +1056,52 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
 
       {/* Controls overlay */}
       <div className={controlsClass}>
-        {/* Flat scrim behind controls */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-scrim" />
+        {/* Smooth gradient scrim behind controls */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
 
         {/* Time / Seek bar */}
         <div
           ref={timeBarRef}
-          className="relative px-3 pt-6 sm:px-4"
+          className="relative px-3 pt-8 sm:px-4"
           onMouseMove={handleTimeBarMouseMove}
           onMouseLeave={handleTimeBarMouseLeave}
         >
           {/* Hover preview bubble */}
           {hoverPreview && (
             <div
-              className="pointer-events-none absolute bottom-full z-10 mb-2 -translate-x-1/2 whitespace-nowrap rounded-md bg-black/90 px-2 py-1 text-label-xs text-on-brand shadow-lg"
-              style={{ left: `${hoverPreview.pct}%` }}
+              className="pointer-events-none absolute bottom-full z-10 mb-1 -translate-x-1/2 whitespace-nowrap rounded-md border border-white/10 bg-zinc-950/95 px-2.5 py-1 text-label-xs text-white shadow-xl backdrop-blur-sm"
+              style={{ left: `${Math.min(92, Math.max(8, hoverPreview.pct))}%` }}
               aria-hidden="true"
             >
-              <span className="font-mono font-semibold">{hoverPreview.time}</span>
+              <span className="font-mono font-semibold tabular-nums">{hoverPreview.time}</span>
             </div>
           )}
 
-          <div className="group/bar relative h-4 cursor-pointer">
-            <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-white/20 transition-all duration-fast group-hover/bar:h-2">
+          <div className="group/bar relative flex h-5 cursor-pointer items-center">
+            <div className="relative h-1 w-full overflow-visible rounded-full bg-white/25 transition-all duration-fast group-hover/bar:h-1.5">
               {/* Buffered progress layer */}
               <div
-                className="absolute inset-y-0 left-0 rounded-full bg-white/30"
+                className="absolute inset-y-0 left-0 rounded-full bg-white/35"
                 style={{ width: `${bufferedPercent}%` }}
               />
               {/* Max position (previously reached) layer */}
               {maxPositionPercent > progressPercent && (
                 <div
-                  className="absolute inset-y-0 left-0 rounded-full bg-brand/40"
+                  className="absolute inset-y-0 left-0 rounded-full bg-brand/45"
                   style={{ width: `${maxPositionPercent}%` }}
                   aria-hidden="true"
                 />
               )}
               {/* Played progress layer */}
               <div
-                className="absolute inset-y-0 left-0 rounded-full bg-brand transition-[width] duration-150 ease-out"
+                className="absolute inset-y-0 left-0 rounded-full bg-brand transition-[width] duration-100 ease-out"
                 style={{ width: `${progressPercent}%` }}
+              />
+              {/* Scrubber thumb */}
+              <div
+                className="pointer-events-none absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 scale-90 rounded-full bg-brand ring-2 ring-white shadow-md transition-transform duration-fast group-hover/bar:scale-110 group-focus-within/bar:scale-110"
+                style={{ left: `${progressPercent}%` }}
+                aria-hidden="true"
               />
             </div>
 
@@ -1120,15 +1128,15 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
         </div>
 
         {/* Controls toolbar */}
-        <div className="relative flex items-center justify-between gap-2 px-3 pb-2 pt-1.5 sm:px-4">
+        <div className="relative flex items-center justify-between gap-1 px-2 pb-2 pt-1 sm:gap-2 sm:px-4">
           {/* Left group */}
-          <div className="flex items-center gap-1 sm:gap-1.5">
+          <div className="flex items-center gap-0.5 sm:gap-1.5 min-w-0">
             <button
               type="button"
               onClick={togglePlayPause}
               aria-label={isPlaying ? 'Pause video (Space or k)' : 'Play video (Space or k)'}
               title={isPlaying ? 'Pause (k)' : 'Play (k)'}
-              className="inline-flex size-11 items-center justify-center rounded-lg text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+              className="inline-flex size-10 sm:size-11 shrink-0 items-center justify-center rounded-lg text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
               {isPlaying ? (
                 <Pause className="size-5 fill-current" aria-hidden="true" />
@@ -1142,7 +1150,7 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
               onClick={() => seekDelta(-SEEK_STEP_SEC)}
               aria-label={`Jump back ${SEEK_STEP_SEC} seconds (j or Left Arrow)`}
               title={`Rewind ${SEEK_STEP_SEC}s (j)`}
-              className="inline-flex h-11 min-w-[44px] items-center justify-center gap-0.5 rounded-lg px-2 text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+              className="hidden sm:inline-flex h-11 min-w-[44px] items-center justify-center gap-0.5 rounded-lg px-2 text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
               <RotateCcw className="size-4" aria-hidden="true" />
               <span className="text-label-xs font-semibold tabular-nums">{SEEK_STEP_SEC}</span>
@@ -1153,14 +1161,14 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
               onClick={() => seekDelta(SEEK_STEP_SEC)}
               aria-label={`Jump forward ${SEEK_STEP_SEC} seconds (l or Right Arrow)`}
               title={`Forward ${SEEK_STEP_SEC}s (l)`}
-              className="inline-flex h-11 min-w-[44px] items-center justify-center gap-0.5 rounded-lg px-2 text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+              className="hidden sm:inline-flex h-11 min-w-[44px] items-center justify-center gap-0.5 rounded-lg px-2 text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
               <RotateCw className="size-4" aria-hidden="true" />
               <span className="text-label-xs font-semibold tabular-nums">{SEEK_STEP_SEC}</span>
             </button>
 
             <div
-              className="flex items-center pl-1 font-mono text-label-xs font-medium tabular-nums text-on-brand/80 select-none sm:pl-2"
+              className="flex items-center pl-1 font-mono text-[11px] sm:text-label-xs font-medium tabular-nums text-on-brand/80 select-none shrink-0 sm:pl-2"
               aria-live="off"
             >
               <span className="text-on-brand">{formatTimestamp(currentTime)}</span>
@@ -1174,7 +1182,7 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
               onClick={toggleMute}
               aria-label={isMuted ? 'Unmute video (m)' : 'Mute video (m)'}
               title={isMuted ? 'Unmute (m)' : 'Mute (m)'}
-              className="inline-flex size-11 items-center justify-center rounded-lg text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+              className="inline-flex size-10 sm:size-11 shrink-0 items-center justify-center rounded-lg text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
               {isMuted ? (
                 <VolumeX className="size-4" aria-hidden="true" />
@@ -1217,7 +1225,7 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
                 <div
                   role="listbox"
                   aria-label="Select playback speed"
-                  className="absolute bottom-full right-0 z-30 mb-2 w-24 rounded-lg border border-edge bg-surface-raised py-1 shadow-lg"
+                  className="absolute bottom-full right-0 z-30 mb-2 w-24 overflow-hidden rounded-xl border border-white/15 bg-zinc-950/95 py-1 shadow-2xl backdrop-blur-md"
                 >
                   {PLAYBACK_RATES.map((rate) => {
                     const isSelected = playbackRate === rate;
@@ -1229,10 +1237,10 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
                         aria-selected={isSelected}
                         onClick={() => handleSpeedChange(rate)}
                         className={cn(
-                          'flex min-h-[44px] w-full items-center justify-between px-3 py-1.5 text-left text-label-xs transition-colors',
+                          'flex min-h-[40px] w-full items-center justify-between px-3 py-1.5 text-left text-label-xs font-mono tabular-nums transition-colors',
                           isSelected
-                            ? 'font-semibold text-brand bg-brand-soft/40'
-                            : 'text-ink hover:bg-surface-sunken',
+                            ? 'bg-brand/20 font-semibold text-white'
+                            : 'text-white/80 hover:bg-white/10 hover:text-white',
                         )}
                       >
                         <span>{rate}x</span>
@@ -1255,7 +1263,7 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
                 onClick={onToggleTheater}
                 aria-label={isTheater ? 'Exit theater mode (t)' : 'Theater mode (t)'}
                 title={isTheater ? 'Exit theater mode (t)' : 'Theater mode (t)'}
-                className="inline-flex size-11 items-center justify-center rounded-lg text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+                className="hidden lg:inline-flex size-11 items-center justify-center rounded-lg text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
               >
                 {isTheater ? (
                   <Minimize2 className="size-4" aria-hidden="true" />
@@ -1271,7 +1279,7 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
               onClick={toggleFullscreen}
               aria-label={isFullscreen ? 'Exit fullscreen (f)' : 'Fullscreen (f)'}
               title={isFullscreen ? 'Exit fullscreen (f)' : 'Fullscreen (f)'}
-              className="inline-flex size-11 items-center justify-center rounded-lg text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+              className="inline-flex size-10 sm:size-11 shrink-0 items-center justify-center rounded-lg text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
               {isFullscreen ? (
                 <Minimize className="size-4" aria-hidden="true" />

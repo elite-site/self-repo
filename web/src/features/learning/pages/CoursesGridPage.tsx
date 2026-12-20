@@ -99,7 +99,7 @@ export const CoursesGridPage: React.FC = () => {
                   e.preventDefault();
                   updateParam('search', searchInput);
                 }}
-                className="relative flex-1 min-w-[240px] max-w-lg"
+                className="relative flex-1 min-w-0 w-full sm:min-w-[240px] max-w-lg"
               >
                 <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
                 <input

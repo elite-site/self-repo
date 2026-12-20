@@ -150,14 +150,17 @@ export class ProgressService {
     const maxPositionSec = Math.max(existing?.maxPositionSec || 0, payload.maxPositionSec);
 
     const isVideoLesson = lesson.type === LessonType.YOUTUBE || lesson.type === LessonType.VIDEO;
+    const hasDuration = Boolean(lesson.durationSec && lesson.durationSec > 0);
     const isVideoComplete =
       isVideoLesson &&
-      !!lesson.durationSec &&
-      lesson.durationSec > 0 &&
-      secondsWatched / lesson.durationSec >= 0.9;
-    // Derive completion server-side for video and quiz lessons; only non-video/non-quiz lessons accept client completed flag.
+      hasDuration &&
+      secondsWatched / (lesson.durationSec as number) >= 0.9;
+    // Derive completion server-side when video duration is known.
+    // When a video lesson has no durationSec metadata, allow the client's
+    // completed flag (e.g. YouTube ENDED event or manual completion) so
+    // students are never permanently stuck at 0%.
     const isCompleted = isVideoLesson
-      ? Boolean(existing?.completed || isVideoComplete)
+      ? Boolean(existing?.completed || isVideoComplete || (!hasDuration && payload.completed))
       : lesson.type === LessonType.QUIZ
         ? Boolean(existing?.completed)
         : Boolean(existing?.completed || payload.completed);
