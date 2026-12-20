@@ -37,6 +37,14 @@ async function seedAdmin() {
   });
 
   if (existing) {
+    if (existing.role !== 'SUPER_ADMIN') {
+      await prisma.adminUser.update({
+        where: { id: existing.id },
+        data: { role: 'SUPER_ADMIN' },
+      });
+      console.log(`✅ Promoted existing default admin (${existing.username}) to SUPER_ADMIN.`);
+      return;
+    }
     console.log(`✅ Admin user already exists: username=${existing.username} (id: ${existing.id}); leaving passwordHash untouched.`);
     return;
   }
@@ -49,6 +57,7 @@ async function seedAdmin() {
       username: adminUsername,
       email: adminUsername.toLowerCase(),
       passwordHash,
+      role: 'SUPER_ADMIN',
     },
   });
 
