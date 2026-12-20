@@ -294,7 +294,7 @@ export const Navbar: React.FC<NavbarProps> = ({ session, onLogout }) => {
                   !shouldReduce && 'active:scale-[0.985]',
                 )}
               >
-                <span>Student Sign In</span>
+                <span>Sign In</span>
               </motion.button>
             )}
           </AnimatePresence>
@@ -473,7 +473,7 @@ export const Navbar: React.FC<NavbarProps> = ({ session, onLogout }) => {
                   !shouldReduce && 'active:scale-[0.985]',
                 )}
               >
-                <span>Student Sign In</span>
+                <span>Sign In</span>
                 <ArrowRight size={15} strokeWidth={2} aria-hidden="true" />
               </button>
             )}

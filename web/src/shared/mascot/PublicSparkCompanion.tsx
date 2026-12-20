@@ -60,7 +60,7 @@ function getPublicSparkMeta(pathname: string): PublicSparkMeta {
       mood: 'listening',
       stage: 5,
       message: 'Department hackathons, symposiums, and workshops. Sign in with your SASI ID to join.',
-      ctaLabel: 'Student Sign In',
+      ctaLabel: 'Sign In',
       ctaTo: '/login',
     };
   }
