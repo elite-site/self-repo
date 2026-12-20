@@ -46,10 +46,14 @@ describe('SubAdminPortalPage (/sub-admin in web)', () => {
       if (url.endsWith('/admin/me')) {
         return new Response(
           JSON.stringify({
-            userId: 't-1',
-            username: 'prof.maya',
-            email: 'maya@sasi.ac.in',
-            role: 'TEACHER',
+            authenticated: true,
+            user: {
+              id: 't-1',
+              userId: 't-1',
+              username: 'prof.maya',
+              email: 'maya@sasi.ac.in',
+              role: 'TEACHER',
+            },
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         );

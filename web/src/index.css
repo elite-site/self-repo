@@ -410,17 +410,10 @@ textarea,
     box-shadow: var(--shadow-md);
   }
 
-  /* Scroll reveal support */
+  /* Keep [data-reveal] elements visible by default; no global reveal observer toggles .revealed/.is-revealed. */
   [data-reveal] {
-    opacity: 0;
-    transform: translateY(12px);
-    transition: opacity var(--dur-moderate) var(--ease-out),
-                transform var(--dur-moderate) var(--ease-out);
-  }
-  [data-reveal].revealed,
-  [data-reveal].is-revealed {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 

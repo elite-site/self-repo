@@ -14,17 +14,45 @@ interface RawAdminMe {
   username?: string | null;
   email?: string | null;
   role?: string | null;
+  user?: RawAdminMe;
+}
+
+const ADMIN_TOKEN_STORAGE_KEY = 'elite_admin_sso_token';
+
+function getAdminAuthHeaders(extra?: Record<string, string>): Record<string, string> {
+  const headers: Record<string, string> = { Accept: 'application/json', ...extra };
+  if (typeof window !== 'undefined') {
+    try {
+      const token = window.localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+    } catch {
+      // Ignore storage errors in restricted contexts.
+    }
+  }
+  return headers;
+}
+
+function clearStoredAdminToken(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors.
+  }
 }
 
 function parseMe(data: RawAdminMe): SubAdminSession | null {
-  if (!isAllowedSubAdminRole(data?.role)) return null;
-  const userId = data.userId || data.id;
+  const candidate = data?.user ?? data;
+  if (!isAllowedSubAdminRole(candidate?.role)) return null;
+  const userId = candidate.userId || candidate.id;
   if (!userId) return null;
   return {
     userId,
-    username: data.username ?? null,
-    email: data.email ?? null,
-    role: data.role,
+    username: candidate.username ?? null,
+    email: candidate.email ?? null,
+    role: candidate.role,
   };
 }
 
@@ -33,9 +61,10 @@ export const subAdminApi = {
     const res = await fetch('/admin/me', {
       method: 'GET',
       credentials: 'include',
-      headers: { Accept: 'application/json' },
+      headers: getAdminAuthHeaders(),
     });
     if (res.status === 401 || res.status === 403) {
+      clearStoredAdminToken();
       return { session: null, forbidden: false };
     }
     if (!res.ok) {
@@ -67,6 +96,7 @@ export const subAdminApi = {
     if (!session) {
       // Immediately clear the session cookie if this account is not a sub-admin role.
       await fetch('/admin/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+      clearStoredAdminToken();
       throw new Error('Only authorized sub-admin email accounts can sign in here.');
     }
 
@@ -74,6 +104,7 @@ export const subAdminApi = {
   },
 
   async logout(): Promise<void> {
+    clearStoredAdminToken();
     await fetch('/admin/logout', { method: 'POST', credentials: 'include' });
   },
 
@@ -81,7 +112,7 @@ export const subAdminApi = {
     const res = await fetch('/admin/api/me/home', {
       method: 'GET',
       credentials: 'include',
-      headers: { Accept: 'application/json' },
+      headers: getAdminAuthHeaders(),
     });
     if (!res.ok) {
       throw new Error('Unable to load your workspace data.');
@@ -94,7 +125,7 @@ export const subAdminApi = {
     const res = await fetch(`/admin/api/moderation?${params.toString()}`, {
       method: 'GET',
       credentials: 'include',
-      headers: { Accept: 'application/json' },
+      headers: getAdminAuthHeaders(),
     });
     if (!res.ok) throw new Error('Unable to load review queue.');
     const data = await res.json();
@@ -114,7 +145,7 @@ export const subAdminApi = {
     const res = await fetch(url, {
       method: 'POST',
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(reviewNote ? { reviewNote, note: reviewNote } : {}),
     });
     if (!res.ok) {
@@ -127,7 +158,7 @@ export const subAdminApi = {
     const res = await fetch(`/admin/api/submissions/${encodeURIComponent(id)}/rating`, {
       method: 'PATCH',
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ rating }),
     });
     if (!res.ok) {
@@ -140,7 +171,7 @@ export const subAdminApi = {
     const res = await fetch('/admin/api/portal/analytics', {
       method: 'GET',
       credentials: 'include',
-      headers: { Accept: 'application/json' },
+      headers: getAdminAuthHeaders(),
     });
     if (!res.ok) throw new Error('Unable to load analytics.');
     return (await res.json()) as SubAdminAnalytics;
@@ -150,7 +181,7 @@ export const subAdminApi = {
     const res = await fetch('/admin/api/voting', {
       method: 'GET',
       credentials: 'include',
-      headers: { Accept: 'application/json' },
+      headers: getAdminAuthHeaders(),
     });
     if (!res.ok) throw new Error('Unable to load voting campaigns.');
     const data = await res.json();
@@ -167,7 +198,7 @@ export const subAdminApi = {
     const res = await fetch('/admin/api/voting', {
       method: 'POST',
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(payload),
     });
     if (!res.ok) {
@@ -181,7 +212,7 @@ export const subAdminApi = {
     const res = await fetch(`/admin/api/voting/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ status }),
     });
     if (!res.ok) {
@@ -194,7 +225,7 @@ export const subAdminApi = {
     const res = await fetch('/admin/api/announcements', {
       method: 'GET',
       credentials: 'include',
-      headers: { Accept: 'application/json' },
+      headers: getAdminAuthHeaders(),
     });
     if (!res.ok) throw new Error('Unable to load announcements.');
     const data = await res.json();
@@ -212,7 +243,7 @@ export const subAdminApi = {
     const res = await fetch('/admin/api/announcements', {
       method: 'POST',
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(payload),
     });
     if (!res.ok) {
@@ -226,7 +257,7 @@ export const subAdminApi = {
     const res = await fetch(`/admin/api/announcements/${encodeURIComponent(id)}/publish`, {
       method: 'POST',
       credentials: 'include',
-      headers: { Accept: 'application/json' },
+      headers: getAdminAuthHeaders(),
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));

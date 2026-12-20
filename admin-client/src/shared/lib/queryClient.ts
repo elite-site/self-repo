@@ -25,6 +25,11 @@ export function restoreQueryCache(client: QueryClient): void {
       return;
     }
     hydrate(client, clientState);
+    // Never keep a hydrated signed-out session: on an SSO redirect back to /admin,
+    // a cached null with status='success' skips authChecking and bounces to /login.
+    if (client.getQueryData(ADMIN_SESSION_QUERY_KEY) == null) {
+      client.removeQueries({ queryKey: ADMIN_SESSION_QUERY_KEY });
+    }
   } catch {
     clearPersistedQueryCache();
   }
@@ -38,7 +43,13 @@ export function setupQueryCachePersistence(client: QueryClient): () => void {
   const saveCache = () => {
     try {
       const clientState = dehydrate(client, {
-        shouldDehydrateQuery: (query) => query.state.status === 'success',
+        shouldDehydrateQuery: (query) =>
+          query.state.status === 'success' &&
+          !(
+            query.queryKey[0] === ADMIN_SESSION_QUERY_KEY[0] &&
+            query.queryKey[1] === ADMIN_SESSION_QUERY_KEY[1] &&
+            query.state.data == null
+          ),
       });
       window.localStorage.setItem(
         ADMIN_CACHE_STORAGE_KEY,

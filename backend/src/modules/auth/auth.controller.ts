@@ -75,10 +75,20 @@ export async function adminLogin(req: Request, res: Response): Promise<void> {
 }
 
 export function adminLogout(_req: Request, res: Response): void {
+  const isProduction = env.NODE_ENV === 'production';
+  // Clear with both SameSite policies so both password-login ('strict') and
+  // Google SSO ('lax') cookies are removed in production.
   res.clearCookie(env.ADMIN_SESSION_COOKIE_NAME, {
     path: '/',
     httpOnly: true,
+    secure: isProduction,
     sameSite: 'strict',
+  });
+  res.clearCookie(env.ADMIN_SESSION_COOKIE_NAME, {
+    path: '/',
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: 'lax',
   });
   res.json({ success: true, message: 'Logged out successfully.' });
 }
@@ -92,22 +102,30 @@ export async function adminMe(req: Request, res: Response): Promise<void> {
     try {
       const admin = await authService.getAdminMe(req.adminUser.userId);
 
-      if (admin) {
-        res.json({
-          authenticated: true,
-          user: {
-            id: admin.id,
-            userId: admin.id,
-            email: admin.email,
-            username: admin.username,
-            role: admin.role,
-            roleAssignments: admin.roleAssignments,
-          },
+      if (!admin) {
+        // Account was deleted after the JWT was minted — reject immediately.
+        res.status(401).json({
+          authenticated: false,
+          error: 'UNAUTHORIZED',
+          message: 'Your session has expired or is invalid. Please log in again.',
         });
         return;
       }
+
+      res.json({
+        authenticated: true,
+        user: {
+          id: admin.id,
+          userId: admin.id,
+          email: admin.email,
+          username: admin.username,
+          role: admin.role,
+          roleAssignments: admin.roleAssignments,
+        },
+      });
+      return;
     } catch (err) {
-      // Non-fatal: fallback to basic adminUser payload if detail lookup fails
+      // Non-fatal: fallback to basic adminUser payload only if DB lookup throws transiently
       logger.warn('Failed to load full admin details in auth check', { error: err });
     }
   }

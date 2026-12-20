@@ -91,6 +91,7 @@ export function normalizeApiError(error: unknown): ApiError {
 }
 
 const ADMIN_TOKEN_STORAGE_KEY = 'elite_admin_sso_token';
+let freshUrlSsoToken = false;
 
 function readInitialSsoToken(): string | null {
   if (typeof window === 'undefined') return null;
@@ -98,8 +99,9 @@ function readInitialSsoToken(): string | null {
   const match = hash.match(/[#&]token=([^&]+)/);
   if (match && match[1]) {
     const token = decodeURIComponent(match[1]);
+    freshUrlSsoToken = true;
     try {
-      window.sessionStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, token);
+      window.localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, token);
     } catch {
       // Ignore storage errors in restricted contexts.
     }
@@ -108,16 +110,22 @@ function readInitialSsoToken(): string | null {
     return token;
   }
   try {
-    return window.sessionStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
+    return window.localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
   } catch {
     return null;
   }
 }
 
+export function consumeFreshAdminSsoToken(): boolean {
+  const hadFresh = freshUrlSsoToken;
+  freshUrlSsoToken = false;
+  return hadFresh;
+}
+
 export function clearAdminSsoToken(): void {
   if (typeof window === 'undefined') return;
   try {
-    window.sessionStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
+    window.localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
   } catch {
     // Ignore storage errors.
   }
@@ -136,7 +144,7 @@ if (apiClient.interceptors?.request?.use) {
     if (typeof window !== 'undefined') {
       let token: string | null = null;
       try {
-        token = window.sessionStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
+        token = window.localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
       } catch {
         token = null;
       }

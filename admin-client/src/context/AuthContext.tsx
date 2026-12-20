@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AdminUser } from '@/shared/types';
-import { authApi, ApiError } from '@/shared/api';
+import { authApi, ApiError, clearAdminSsoToken, consumeFreshAdminSsoToken } from '@/shared/api';
 import { ADMIN_SESSION_QUERY_KEY, clearPersistedQueryCache } from '@/shared/lib/queryClient';
 import { useTheme } from './ThemeContext';
 
@@ -29,6 +29,16 @@ export const useOptionalAuth = (): AuthContextValue | null => {
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const queryClient = useQueryClient();
   const { setAdminUser } = useTheme();
+
+  useState(() => {
+    if (consumeFreshAdminSsoToken()) {
+      // Fresh Google SSO #token= arrived: discard any prior cached session or queries
+      // so /admin/me runs fresh and ProtectedLayout waits instead of redirecting to /login.
+      queryClient.removeQueries();
+      clearPersistedQueryCache();
+    }
+    return null;
+  });
 
   const { data, error, isPending, refetch } = useQuery<AdminUser | null>({
     queryKey: ADMIN_SESSION_QUERY_KEY,
@@ -59,6 +69,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     if (error && unauthorized) {
+      clearAdminSsoToken();
       queryClient.setQueryData<AdminUser | null>(ADMIN_SESSION_QUERY_KEY, null);
       clearPersistedQueryCache();
     }
@@ -67,6 +78,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handleExpired = () => {
+      clearAdminSsoToken();
       queryClient.setQueryData<AdminUser | null>(ADMIN_SESSION_QUERY_KEY, null);
       clearPersistedQueryCache();
     };

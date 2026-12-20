@@ -85,4 +85,38 @@ describe('queryClient error handling and retry defaults', () => {
     clearPersistedQueryCache();
     expect(window.localStorage.getItem(ADMIN_CACHE_STORAGE_KEY)).toBeNull();
   });
+
+  it('drops a persisted null admin session so SSO login waits for /admin/me instead of redirecting', () => {
+    const client = createQueryClient();
+    const nullSessionState = {
+      mutations: [],
+      queries: [
+        {
+          queryKey: ADMIN_SESSION_QUERY_KEY,
+          queryHash: JSON.stringify(ADMIN_SESSION_QUERY_KEY),
+          state: {
+            data: null,
+            dataUpdateCount: 1,
+            dataUpdatedAt: Date.now(),
+            error: null,
+            errorUpdateCount: 0,
+            errorUpdatedAt: 0,
+            fetchFailureCount: 0,
+            fetchFailureReason: null,
+            fetchMeta: null,
+            isInvalidated: false,
+            status: 'success',
+            fetchStatus: 'idle',
+          },
+        },
+      ],
+    };
+
+    window.localStorage.setItem(
+      ADMIN_CACHE_STORAGE_KEY,
+      JSON.stringify({ timestamp: Date.now(), clientState: nullSessionState }),
+    );
+    restoreQueryCache(client);
+    expect(client.getQueryState(ADMIN_SESSION_QUERY_KEY)).toBeUndefined();
+  });
 });
