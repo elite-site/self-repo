@@ -16,3 +16,16 @@ export async function getPortalAnalytics(_req: Request, res: Response): Promise<
   res.setHeader('Cache-Control', 'private, max-age=60, must-revalidate');
   res.json(analytics);
 }
+
+export async function getSubAdminHome(req: Request, res: Response): Promise<void> {
+  const adminUser = req.adminUser;
+  const payload = await adminService.getSubAdminHome({
+    userId: adminUser?.userId ?? '',
+    role: adminUser?.role,
+    username: adminUser?.username,
+    email: adminUser?.email,
+  });
+
+  res.setHeader('Cache-Control', 'private, max-age=20, must-revalidate');
+  res.json(payload);
+}

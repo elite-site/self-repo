@@ -53,6 +53,7 @@ const TOP_NAV_LINKS: TopNavCategory[] = [
       p.startsWith('/portfolio') ||
       p.startsWith('/github') ||
       p.startsWith('/codechef') ||
+      p.startsWith('/leetcode') ||
       p.startsWith('/intro-video'),
   },
   {

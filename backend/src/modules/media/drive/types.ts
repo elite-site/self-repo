@@ -1,4 +1,5 @@
-import { drive_v3, google } from 'googleapis';
+import { drive_v3 } from '@googleapis/drive';
+import { OAuth2Client, GoogleAuth } from 'google-auth-library';
 
 export interface UploadedFileData {
   buffer: Buffer;
@@ -77,8 +78,8 @@ export interface DriveContext {
   drive: drive_v3.Drive | null;
   isMock: boolean;
   mockBaseDir: string;
-  oauthClient: InstanceType<typeof google.auth.OAuth2> | null;
-  serviceAccountAuth: InstanceType<typeof google.auth.GoogleAuth> | null;
+  oauthClient: OAuth2Client | null;
+  serviceAccountAuth: GoogleAuth | null;
   viewerPermissionCache: Set<string>;
   anyoneReadableCache: Map<string, number>;
   negativePermissionCache: Map<string, number>;

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { requireAdminAuth } from '../../middleware/auth';
-import { requireFullAdmin } from '../../middleware/adminRoleGuard';
+import { requireSuperAdmin } from '../../middleware/adminRoleGuard';
 import * as controller from './video-cache.controller';
 import * as adminController from './cache.controller';
 
@@ -14,7 +14,7 @@ internalVideoCacheRouter.post(
 
 export const adminVideoCacheRouter = Router();
 
-adminVideoCacheRouter.use('/video-cache', requireAdminAuth, requireFullAdmin);
+adminVideoCacheRouter.use('/video-cache', requireAdminAuth, requireSuperAdmin);
 
 adminVideoCacheRouter.get(
   '/video-cache',

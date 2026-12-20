@@ -176,3 +176,107 @@ export async function getAnalyticsCounts() {
     timestamp: new Date().toISOString(),
   };
 }
+
+interface SubAdminHomeScalarRow {
+  totalStudents: number;
+  pendingVideos: number;
+  pendingResumes: number;
+  pendingAchievements: number;
+  pendingCertificates: number;
+  pendingProjects: number;
+  openEvents: number;
+  activeCampaigns: number;
+  reviewedByMe: number;
+}
+
+export async function getSubAdminHomeRaw(params: {
+  identifiers: string[];
+  includeEvents: boolean;
+  includeModeration: boolean;
+  sinceDate: Date;
+}) {
+  const { identifiers, includeEvents, includeModeration, sinceDate } = params;
+  const safeIds = identifiers.filter(Boolean);
+
+  const [scalarRows, heatmapRows, recentLogs] = await Promise.all([
+    prisma.$queryRaw<SubAdminHomeScalarRow[]>`
+      SELECT
+        (SELECT count(*)::int FROM "Student") AS "totalStudents",
+        CASE WHEN ${includeModeration} THEN (SELECT count(*)::int FROM "IntroVideo" WHERE "status" IN ('PENDING', 'UNDER_REVIEW', 'CHANGES_REQUESTED')) ELSE 0 END AS "pendingVideos",
+        CASE WHEN ${includeModeration} THEN (SELECT count(*)::int FROM "Resume" WHERE "status" IN ('PENDING', 'UNDER_REVIEW')) ELSE 0 END AS "pendingResumes",
+        CASE WHEN ${includeModeration} THEN (SELECT count(*)::int FROM "Achievement" WHERE "status" IN ('PENDING', 'UNDER_REVIEW')) ELSE 0 END AS "pendingAchievements",
+        CASE WHEN ${includeModeration} THEN (SELECT count(*)::int FROM "Certificate" WHERE "status" IN ('PENDING', 'UNDER_REVIEW')) ELSE 0 END AS "pendingCertificates",
+        CASE WHEN ${includeModeration} THEN (SELECT count(*)::int FROM "Project" WHERE "status" IN ('PENDING', 'UNDER_REVIEW')) ELSE 0 END AS "pendingProjects",
+        CASE WHEN ${includeEvents} THEN (SELECT count(*)::int FROM "Event" WHERE "status" = 'OPEN' AND "id" <> ${INTERNAL_EVENT_ID}) ELSE 0 END AS "openEvents",
+        CASE WHEN ${includeEvents} THEN (SELECT count(*)::int FROM "VotingCampaign" WHERE "status" = 'ACTIVE') ELSE 0 END AS "activeCampaigns",
+        CASE WHEN ${safeIds.length > 0} THEN (SELECT count(*)::int FROM "Submission" WHERE "reviewedBy" = ANY(${safeIds}::text[])) ELSE 0 END AS "reviewedByMe"
+    `,
+    safeIds.length > 0
+      ? prisma.$queryRaw<Array<{ date: string; count: number }>>`
+          SELECT to_char(date_trunc('day', day_ts), 'YYYY-MM-DD') AS date,
+                 count(*)::int AS count
+          FROM (
+            SELECT "createdAt" AS day_ts
+            FROM "ActivityLog"
+            WHERE "createdAt" >= ${sinceDate}
+              AND "userEmail" = ANY(${safeIds}::text[])
+            UNION ALL
+            SELECT "reviewedAt" AS day_ts
+            FROM "Submission"
+            WHERE "reviewedAt" IS NOT NULL
+              AND "reviewedAt" >= ${sinceDate}
+              AND "reviewedBy" = ANY(${safeIds}::text[])
+            UNION ALL
+            SELECT "reviewedAt" AS day_ts
+            FROM "IntroVideo"
+            WHERE "reviewedAt" IS NOT NULL
+              AND "reviewedAt" >= ${sinceDate}
+              AND "reviewedBy" = ANY(${safeIds}::text[])
+          ) combined
+          GROUP BY 1
+          ORDER BY 1 ASC
+        `
+      : Promise.resolve([]),
+    safeIds.length > 0
+      ? prisma.activityLog.findMany({
+          where: { userEmail: { in: safeIds } },
+          orderBy: { createdAt: 'desc' },
+          take: 8,
+          select: {
+            id: true,
+            category: true,
+            action: true,
+            details: true,
+            status: true,
+            createdAt: true,
+          },
+        })
+      : Promise.resolve([]),
+  ]);
+
+  const row = scalarRows[0];
+
+  return {
+    totalStudents: Number(row?.totalStudents ?? 0),
+    pendingVideos: includeModeration ? Number(row?.pendingVideos ?? 0) : 0,
+    pendingResumes: includeModeration ? Number(row?.pendingResumes ?? 0) : 0,
+    pendingAchievements: includeModeration ? Number(row?.pendingAchievements ?? 0) : 0,
+    pendingCertificates: includeModeration ? Number(row?.pendingCertificates ?? 0) : 0,
+    pendingProjects: includeModeration ? Number(row?.pendingProjects ?? 0) : 0,
+    openEvents: includeEvents ? Number(row?.openEvents ?? 0) : 0,
+    activeCampaigns: includeEvents ? Number(row?.activeCampaigns ?? 0) : 0,
+    reviewedByMe: Number(row?.reviewedByMe ?? 0),
+    dailyContributions: heatmapRows.map((h) => ({
+      date: h.date,
+      count: Number(h.count ?? 0),
+    })),
+    recentActivity: recentLogs.map((l) => ({
+      id: l.id,
+      category: l.category,
+      action: l.action,
+      details: l.details,
+      status: l.status,
+      createdAt: l.createdAt.toISOString(),
+    })),
+  };
+}

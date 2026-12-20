@@ -20,6 +20,7 @@ import {
   Settings,
   Sun,
   Terminal,
+  Code2,
   Users,
   Vote,
   X,
@@ -28,7 +29,7 @@ import type { AdminTab } from './Sidebar';
 import { prefetchAdminRoute } from '@/router/routePrefetch';
 import { useTheme, type ThemeMode } from '@/context/ThemeContext';
 import { useOptionalAuth } from '@/context/AuthContext';
-import { isTabAllowedForRole, isTeacherRole } from '@/shared/lib/roles';
+import { getAdminRoleLabel, isStudentLikeShellRole, isTabAllowedForRole } from '@/shared/lib/roles';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { bottomSheetVariants, reducedBottomSheetVariants, selectVariants } from '@/shared/lib/motion';
 import type { AdminRole } from '@/types';
@@ -46,6 +47,7 @@ export const ADMIN_MORE_ITEMS: AdminMoreItem[] = [
   { id: 'learning', label: 'Learning', icon: GraduationCap },
   { id: 'github', label: 'GitHub', icon: HardDrive },
   ...(isCodeChefEnabled ? [{ id: 'codechef' as AdminTab, label: 'CodeChef', icon: Terminal }] : []),
+  { id: 'leetcode', label: 'LeetCode', icon: Code2 },
   { id: 'event-registrations', label: 'Registrations', icon: Layers },
   { id: 'teams', label: 'Teams', icon: Users },
   { id: 'voting', label: 'Voting', icon: Vote },
@@ -97,7 +99,7 @@ export const AdminMoreSheet: React.FC<AdminMoreSheetProps> = ({
   const auth = useOptionalAuth();
   const effectiveRole = userRole !== undefined ? userRole : (auth?.user?.role ?? null);
   const visibleItems = filterMoreItemsForRole(ADMIN_MORE_ITEMS, effectiveRole);
-  const isTeacher = isTeacherRole({ role: effectiveRole });
+  const isScopedRole = isStudentLikeShellRole(effectiveRole);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const dragControls = useDragControls();
   const sheetVariants = selectVariants(shouldReduce, bottomSheetVariants, reducedBottomSheetVariants);
@@ -177,12 +179,12 @@ export const AdminMoreSheet: React.FC<AdminMoreSheetProps> = ({
               <div className="flex w-full items-center justify-between gap-2">
                 <div>
                   <h2 className="font-display text-base font-bold text-ink">
-                    {isTeacher ? 'Reviewer Controls' : 'All Admin Modules'}
+                    {isScopedRole ? `${getAdminRoleLabel(effectiveRole)} Controls` : 'All Admin Modules'}
                   </h2>
                   <p className="font-mono text-xs text-ink-muted">
-                    {isTeacher
+                    {visibleItems.length === 0
                       ? 'Theme & session preferences'
-                      : `${visibleItems.length} tools & governance views`}
+                      : `${visibleItems.length} available ${visibleItems.length === 1 ? 'module' : 'modules'}`}
                   </p>
                 </div>
                 <button

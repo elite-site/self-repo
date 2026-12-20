@@ -1,7 +1,5 @@
-import { google } from 'googleapis';
+import { OAuth2Client } from 'google-auth-library';
 import { env } from '../../config/env';
-
-type OAuth2Client = InstanceType<typeof google.auth.OAuth2>;
 
 export interface GoogleIdentity {
   email: string;
@@ -28,7 +26,7 @@ type VerifyFn = (code: string) => Promise<IdTokenTicket>;
  * Google Workspace SSO for students.
  *
  * Security contract:
- *  - The id_token is verified server-side against a fixed client id + issuer (via googleapis).
+ *  - The id_token is verified server-side against a fixed client id + issuer (via google-auth-library).
  *  - `isAllowed` only trusts verified emails whose domain matches `GOOGLE_SSO_HD`.
  *  - The frontend never parses signed Google claims; it only receives our own JWT.
  */
@@ -38,7 +36,7 @@ export class SSOService {
 
   /** `verifyFn` is injectable for tests; default performs a real code exchange + token verify. */
   constructor(verifyFn?: VerifyFn) {
-    this.client = new google.auth.OAuth2(
+    this.client = new OAuth2Client(
       env.GOOGLE_SSO_CLIENT_ID,
       env.GOOGLE_SSO_CLIENT_SECRET,
       env.GOOGLE_SSO_REDIRECT_URI

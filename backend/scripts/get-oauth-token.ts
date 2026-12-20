@@ -1,4 +1,4 @@
-import { google } from 'googleapis';
+import { OAuth2Client } from 'google-auth-library';
 import http from 'http';
 import url from 'url';
 import readline from 'readline';
@@ -43,7 +43,7 @@ async function main() {
 
   const redirectUri = 'http://localhost:3000/oauth2callback';
 
-  const oauth2Client = new google.auth.OAuth2(clientId, clientSecret, redirectUri);
+  const oauth2Client = new OAuth2Client(clientId, clientSecret, redirectUri);
 
   const authUrl = oauth2Client.generateAuthUrl({
     access_type: 'offline',

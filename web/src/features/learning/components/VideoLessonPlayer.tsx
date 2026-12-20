@@ -33,6 +33,12 @@ export interface VideoLessonPlayerProps {
   onProgress?: (progress: { secondsWatched: number; maxPositionSec: number; completed?: boolean }) => void;
   onTimeUpdate?: (seconds: number) => void;
   onPlaybackProgress?: (state: { currentTime: number; durationSec: number; isEnded: boolean }) => void;
+  onPlayerReady?: (controller: {
+    seekTo: (seconds: number) => void;
+    play: () => void;
+    pause: () => void;
+    setPlaybackRate: (rate: number) => void;
+  }) => void;
   isTheater?: boolean;
   onToggleTheater?: () => void;
   nextLessonTitle?: string;
@@ -67,6 +73,7 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
   onProgress,
   onTimeUpdate,
   onPlaybackProgress,
+  onPlayerReady,
   isTheater = false,
   onToggleTheater,
   nextLessonTitle,
@@ -126,6 +133,7 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
   const onProgressRef = useRef(onProgress);
   const onTimeUpdateRef = useRef(onTimeUpdate);
   const onPlaybackProgressRef = useRef(onPlaybackProgress);
+  const onPlayerReadyRef = useRef(onPlayerReady);
   const onNextLessonRef = useRef(onNextLesson);
 
   const metricsByLessonRef = useRef<
@@ -140,6 +148,7 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
     onProgressRef.current = onProgress;
     onTimeUpdateRef.current = onTimeUpdate;
     onPlaybackProgressRef.current = onPlaybackProgress;
+    onPlayerReadyRef.current = onPlayerReady;
     onNextLessonRef.current = onNextLesson;
   });
 
@@ -705,7 +714,7 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
     }
   };
 
-  const handleSpeedChange = (rate: number) => {
+  const handleSpeedChange = useCallback((rate: number) => {
     const video = videoRef.current;
     if (video) {
       video.playbackRate = rate;
@@ -713,7 +722,20 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
     playbackRateRef.current = rate;
     setPlaybackRate(rate);
     setIsSpeedOpen(false);
-  };
+  }, []);
+
+  useEffect(() => {
+    onPlayerReadyRef.current?.({
+      seekTo,
+      play: () => {
+        videoRef.current?.play().catch(() => {});
+      },
+      pause: () => {
+        videoRef.current?.pause();
+      },
+      setPlaybackRate: handleSpeedChange,
+    });
+  }, [lessonId, seekTo, handleSpeedChange]);
 
   const toggleFullscreen = useCallback(async () => {
     if (!containerRef.current) return;

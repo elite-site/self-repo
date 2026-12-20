@@ -58,9 +58,9 @@ Unlike generic college LMSs or static resume forms, ELITE anchors every student 
 
 ## Evidence on Hand
 
-- `backend/` Node.js + Express + Prisma (59 models) + PostgreSQL + Cloudflare R2 + Google Drive + Brevo/Resend + standalone `worker.ts` (103 test files).
-- `web/` React 18 + Vite + Tailwind + Framer Motion + GSAP (`MorphSVGPlugin`) + `canvas-confetti` + Lucide icons (`lucide-react`).
-- `admin-client/` React 18 + Vite + Tailwind + Framer Motion + Lucide icons.
+- `backend/` Node.js + Express + Prisma (61 models, 41 enums, 35 migrations, 23 modules) + PostgreSQL + Cloudflare R2 + Google Drive + Brevo/Resend + GitHub/CodeChef/LeetCode + standalone `worker.ts` (105 test files).
+- `web/` React 18 + Vite + Tailwind + Framer Motion + GSAP (`MorphSVGPlugin`) + `canvas-confetti` + Lucide icons (`lucide-react`) — 19 feature folders, 64 test files.
+- `admin-client/` React 18 + Vite + Tailwind + Framer Motion + Lucide icons — 17 feature folders, 28 test files.
 - `shared/tokens.mjs`, `shared/tailwind-preset.mjs`, `tools/build-tokens.mjs`, `tools/check-contrast.mjs`, `tools/check-utilities.mjs`, `tools/check-bundle-size.mjs`, `tools/check-migrations.mjs`.
 
 ## Product Principles

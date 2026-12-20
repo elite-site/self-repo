@@ -738,11 +738,27 @@ export async function deletePortalEvent(id: string, force?: boolean, adminEmail?
   return { confirmationRequired: false as const, success: true, deleted, dependents };
 }
 
-export async function getPortalEventRegistrations(id: string) {
+export async function getPortalEventRegistrations(
+  id: string,
+  pagination?: { page?: number; limit?: number },
+) {
   if (isInternalEvent(id)) {
     throw new AppError('SYSTEM_RECORD', 'This is a system record, not an event.', 409);
   }
-  return repo.findPortalEventRegistrations(id);
+  const page = Math.max(1, Math.floor(pagination?.page || 1));
+  const limit = Math.min(200, Math.max(1, Math.floor(pagination?.limit || 50)));
+  const skip = (page - 1) * limit;
+  const [registrations, total] = await Promise.all([
+    repo.findPortalEventRegistrations(id, { skip, take: limit }),
+    repo.countPortalEventRegistrations(id),
+  ]);
+  return {
+    registrations,
+    total,
+    page,
+    limit,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+  };
 }
 
 export async function createPortalEventFormField(eventId: string, body: any) {

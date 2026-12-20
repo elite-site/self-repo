@@ -334,8 +334,10 @@ model Submission {
   @@unique([eventId, rollNo, year, branch, section])
   @@index([eventId, branch, section, year])
   @@index([eventId, status])
+  @@index([eventId, rating])
   @@index([eventId, submittedAt])
   @@index([rollNo, submittedAt])
+  @@index([reviewedBy, reviewedAt])
 }
 
 model AdminUser {
@@ -397,6 +399,9 @@ model Student {
   // CodeChef integration
   codechefAccount            CodeChefAccount?
 
+  // LeetCode integration
+  leetcodeAccount            LeetCodeAccount?
+
   // Video cache leases
   videoLeases                VideoLease[]
 
@@ -447,6 +452,7 @@ model ActivityLog {
 
   @@index([eventId, createdAt])
   @@index([category, status])
+  @@index([userEmail, createdAt])
   @@index([createdAt])
 }
 
@@ -670,6 +676,7 @@ model IntroVideo {
   @@index([studentId, submittedAt])
   @@index([isPublic, status])
   @@index([status, submittedAt])
+  @@index([reviewedBy, reviewedAt])
 }
 
 // ── Resume ──────────────────────────────────────────────────
@@ -698,6 +705,7 @@ model Resume {
   @@index([studentId, submittedAt])
   @@index([isPublic, status])
   @@index([status, submittedAt])
+  @@index([reviewedBy, reviewedAt])
 }
 
 // ── Academic Change Requests ─────────────────────────────────
@@ -1489,6 +1497,59 @@ model CodeChefSyncLog {
   startedAt  DateTime              @default(now())
 
   @@index([accountId, startedAt])
+}
+
+// ============================================================
+// LEETCODE INTEGRATION (Hot/Cold split + sparse heatmap + hash)
+// ============================================================
+
+model LeetCodeAccount {
+  id               String               @id @default(cuid())
+  studentId        String               @unique
+  student          Student              @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  handle           String               @unique
+  displayName      String?
+  avatarUrl        String?
+  easySolved       Int                  @default(0)
+  mediumSolved     Int                  @default(0)
+  hardSolved       Int                  @default(0)
+  totalSolved      Int                  @default(0)
+  totalEasy        Int                  @default(0)
+  totalMedium      Int                  @default(0)
+  totalHard        Int                  @default(0)
+  totalQuestions   Int                  @default(0)
+  contestRating    Int?
+  globalRanking    Int?
+  topPercentage    Float?
+  contestBadge     String?
+  contestsAttended Int                  @default(0)
+  totalSubmissions Int                  @default(0)
+  totalActiveDays  Int                  @default(0)
+  currentStreak    Int                  @default(0)
+  longestStreak    Int                  @default(0)
+  badgesCount      Int                  @default(0)
+  payloadHash      String?
+  lastSyncedAt     DateTime?
+  lastError        String?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  profileData      LeetCodeProfileData?
+
+  @@index([totalSolved(sort: Desc)])
+  @@index([contestRating(sort: Desc)])
+  @@index([lastSyncedAt])
+}
+
+model LeetCodeProfileData {
+  id             String          @id @default(cuid())
+  accountId      String          @unique
+  account        LeetCodeAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  heatmap        Json            @default("[]")
+  contestHistory Json            @default("[]")
+  badges         Json            @default("[]")
+  recentAccepted Json            @default("[]")
+  syncedAt       DateTime        @default(now())
 }
 
 // ============================================================

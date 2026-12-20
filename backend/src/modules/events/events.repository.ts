@@ -556,27 +556,91 @@ export async function deleteEventWithCascade(
   }, { maxWait: 2000, timeout: 5000 });
 }
 
-export async function findPortalEventRegistrations(eventId: string) {
+export async function findPortalEventRegistrations(
+  eventId: string,
+  pagination?: { skip?: number; take?: number },
+) {
   return prisma.eventRegistration.findMany({
     where: { eventId },
+    ...(pagination?.skip !== undefined ? { skip: pagination.skip } : {}),
+    ...(pagination?.take !== undefined ? { take: pagination.take } : {}),
     include: {
-      student: true,
-      event: true,
+      student: {
+        select: {
+          id: true,
+          rollNo: true,
+          name: true,
+          email: true,
+          year: true,
+          semester: true,
+          branch: true,
+          section: true,
+          status: true,
+          graduatedAt: true,
+        },
+      },
+      event: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          year: true,
+          status: true,
+          type: true,
+        },
+      },
       team: {
-        include: {
+        select: {
+          id: true,
+          name: true,
+          status: true,
+          leaderId: true,
+          minMembers: true,
+          maxMembers: true,
           members: {
-            include: {
+            select: {
+              id: true,
+              studentId: true,
+              joinedAt: true,
               student: {
-                select: { id: true, rollNo: true, name: true, email: true, year: true, section: true, status: true, graduatedAt: true },
+                select: {
+                  id: true,
+                  rollNo: true,
+                  name: true,
+                  email: true,
+                  year: true,
+                  section: true,
+                  status: true,
+                  graduatedAt: true,
+                },
               },
             },
           },
         },
       },
-      answers: { include: { field: true } },
+      answers: {
+        select: {
+          id: true,
+          fieldId: true,
+          value: true,
+          field: {
+            select: {
+              id: true,
+              label: true,
+              fieldType: true,
+              isRequired: true,
+              displayOrder: true,
+            },
+          },
+        },
+      },
     },
     orderBy: { registeredAt: 'desc' },
   });
+}
+
+export async function countPortalEventRegistrations(eventId: string) {
+  return prisma.eventRegistration.count({ where: { eventId } });
 }
 
 export async function createFormField(data: Prisma.RegistrationFormFieldUncheckedCreateInput) {

@@ -2,6 +2,46 @@ import * as adminRepo from '../admin.repository';
 import { driveService } from '../../media';
 import { UpstreamError } from '../../../utils/appError';
 import { logger } from '../../../utils/logger';
+import { TtlCache } from '../../../utils/ttlCache';
+
+const STORAGE_QUOTA_CACHE_TTL_MS = 60_000;
+const STORAGE_QUOTA_TIMEOUT_MS = 2_000;
+
+type StorageQuotaResult = Awaited<ReturnType<typeof driveService.getStorageQuota>>;
+const storageQuotaCache = new TtlCache<StorageQuotaResult>(STORAGE_QUOTA_CACHE_TTL_MS, 4);
+
+async function fetchStorageQuotaWithTimeout(): Promise<StorageQuotaResult> {
+  const cached = storageQuotaCache.get('quota');
+  if (cached !== undefined) {
+    return cached;
+  }
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const quota = await Promise.race([
+      driveService.getStorageQuota(),
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => {
+          logger.warn('Google Drive storage quota fetch timed out', {
+            timeoutMs: STORAGE_QUOTA_TIMEOUT_MS,
+          });
+          resolve(null);
+        }, STORAGE_QUOTA_TIMEOUT_MS);
+      }),
+    ]);
+    if (quota !== null) {
+      storageQuotaCache.set('quota', quota);
+    }
+    return quota;
+  } catch (err) {
+    logger.warn('Failed to fetch Google Drive storage quota', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 export async function getStorageInfo() {
   const inventory = await adminRepo.getStorageInventory();
@@ -13,15 +53,9 @@ export async function getStorageInfo() {
     inventory.achievementProofs +
     inventory.profilePhotos;
 
-  let quota: Awaited<ReturnType<typeof driveService.getStorageQuota>> = null;
+  let quota: StorageQuotaResult = null;
   if (typeof driveService.getStorageQuota === 'function') {
-    try {
-      quota = await driveService.getStorageQuota();
-    } catch (err) {
-      logger.warn('Failed to fetch Google Drive storage quota', {
-        error: err instanceof Error ? err.message : String(err),
-      });
-    }
+    quota = await fetchStorageQuotaWithTimeout();
   }
 
   const mem = process.memoryUsage();
@@ -50,6 +84,7 @@ export async function getStorageInfo() {
 }
 
 export async function clearStorageCache() {
+  storageQuotaCache.clear();
   return adminRepo.clearDriveFolderCache();
 }
 

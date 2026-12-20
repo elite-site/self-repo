@@ -12,6 +12,7 @@ import {
 } from '@/shared/motion';
 import { useGithub } from '../hooks/useGithub';
 import { GithubNotConnected, GithubAccountCard, GithubRepoRow, GithubSkillsSection } from '../components';
+import { GithubContributionsHeatmap } from '../components/GithubContributionsHeatmap';
 
 type RepoSortBy = 'pushed' | 'stars' | 'name';
 
@@ -218,6 +219,9 @@ export const GithubPage: React.FC = () => {
           </p>
         </BentoCard>
       </div>
+
+      {/* CONTRIBUTION HEATMAP */}
+      <GithubContributionsHeatmap />
 
       {/* SKILLS TAGS SECTION */}
       <GithubSkillsSection

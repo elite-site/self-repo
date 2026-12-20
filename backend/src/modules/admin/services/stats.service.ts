@@ -46,13 +46,16 @@ export interface AdminStatsPayload {
 // burst. `wrap` makes the burst happen once and share the result.
 const STATS_TTL_MS = 5 * 60_000;
 const ANALYTICS_TTL_MS = 5 * 60_000;
+const SUB_ADMIN_HOME_TTL_MS = 20_000;
 
 const adminStatsCache = new TtlCache<AdminStatsPayload>(STATS_TTL_MS, 10);
 const portalAnalyticsCache = new TtlCache<AnalyticsPayload>(ANALYTICS_TTL_MS, 1);
+const subAdminHomeCache = new TtlCache<SubAdminHomePayload>(SUB_ADMIN_HOME_TTL_MS, 200);
 
 export function clearAdminStatsCaches(): void {
   adminStatsCache.clear();
   portalAnalyticsCache.clear();
+  subAdminHomeCache.clear();
 }
 
 onPrismaModelMutation(
@@ -71,6 +74,7 @@ onPrismaModelMutation(
     'TeamMember',
     'VotingCampaign',
     'Vote',
+    'ActivityLog',
   ],
   clearAdminStatsCaches,
 );
@@ -157,4 +161,137 @@ export async function getAdminStats(eventId: string) {
 
 export async function getPortalAnalytics(): Promise<AnalyticsPayload> {
   return portalAnalyticsCache.wrap('portal', () => adminRepo.getAnalyticsCounts());
+}
+
+export interface SubAdminHomePayload {
+  role: string;
+  identifiers: string[];
+  metrics: {
+    totalStudents: number;
+    reviewedByMe: number;
+    pendingModeration: number;
+    pendingBreakdown: {
+      videos: number;
+      resumes: number;
+      achievements: number;
+      certificates: number;
+      projects: number;
+    };
+    openEvents: number;
+    activeCampaigns: number;
+  };
+  heatmap: {
+    totalActions: number;
+    activeDays: number;
+    currentStreak: number;
+    longestStreak: number;
+    dailyContributions: Array<{ date: string; count: number }>;
+  };
+  recentActivity: Array<{
+    id: string;
+    category: string;
+    action: string;
+    details: string | null;
+    status: string;
+    createdAt: string;
+  }>;
+  timestamp: string;
+}
+
+function computeStreaks(daily: Array<{ date: string; count: number }>) {
+  const activeDates = new Set(daily.filter((d) => d.count > 0).map((d) => d.date));
+  const sorted = Array.from(activeDates).sort();
+  let longestStreak = 0;
+  let running = 0;
+  let prevTime: number | null = null;
+
+  for (const dateStr of sorted) {
+    const t = new Date(`${dateStr}T00:00:00Z`).getTime();
+    if (prevTime !== null && t - prevTime === 86_400_000) {
+      running += 1;
+    } else {
+      running = 1;
+    }
+    if (running > longestStreak) longestStreak = running;
+    prevTime = t;
+  }
+
+  let currentStreak = 0;
+  const cursor = new Date();
+  cursor.setUTCHours(0, 0, 0, 0);
+  // Allow streak to continue if today has no activity yet but yesterday does
+  const todayKey = cursor.toISOString().slice(0, 10);
+  if (!activeDates.has(todayKey)) {
+    cursor.setUTCDate(cursor.getUTCDate() - 1);
+  }
+  while (activeDates.has(cursor.toISOString().slice(0, 10))) {
+    currentStreak += 1;
+    cursor.setUTCDate(cursor.getUTCDate() - 1);
+  }
+
+  return { currentStreak, longestStreak, activeDays: activeDates.size };
+}
+
+export async function getSubAdminHome(user: {
+  userId: string;
+  role?: string;
+  username?: string;
+  email?: string;
+}): Promise<SubAdminHomePayload> {
+  const role = user.role || 'TEACHER';
+  const identifiers = Array.from(
+    new Set([user.email, user.username, user.userId].filter((v): v is string => Boolean(v?.trim()))),
+  );
+  const cacheKey = `${user.userId}:${role}`;
+
+  return subAdminHomeCache.wrap(cacheKey, async () => {
+    const sinceDate = new Date();
+    sinceDate.setUTCDate(sinceDate.getUTCDate() - 365);
+
+    const includeEvents = role === 'EVENT_MANAGER' || role === 'ADMIN' || role === 'SUPER_ADMIN';
+    const includeModeration = role === 'TEACHER' || role === 'MODERATOR' || role === 'ADMIN' || role === 'SUPER_ADMIN';
+
+    const raw = await adminRepo.getSubAdminHomeRaw({
+      identifiers,
+      includeEvents,
+      includeModeration,
+      sinceDate,
+    });
+
+    const totalActions = raw.dailyContributions.reduce((sum, d) => sum + d.count, 0);
+    const { currentStreak, longestStreak, activeDays } = computeStreaks(raw.dailyContributions);
+
+    return {
+      role,
+      identifiers,
+      metrics: {
+        totalStudents: raw.totalStudents,
+        reviewedByMe: raw.reviewedByMe,
+        pendingModeration:
+          raw.pendingVideos +
+          raw.pendingResumes +
+          raw.pendingAchievements +
+          raw.pendingCertificates +
+          raw.pendingProjects,
+        pendingBreakdown: {
+          videos: raw.pendingVideos,
+          resumes: raw.pendingResumes,
+          achievements: raw.pendingAchievements,
+          certificates: raw.pendingCertificates,
+          projects: raw.pendingProjects,
+        },
+        openEvents: raw.openEvents,
+        activeCampaigns: raw.activeCampaigns,
+      },
+      heatmap: {
+        totalActions,
+        activeDays,
+        currentStreak,
+        longestStreak,
+        dailyContributions: raw.dailyContributions,
+      },
+      recentActivity: raw.recentActivity,
+      timestamp: new Date().toISOString(),
+    };
+  });
 }

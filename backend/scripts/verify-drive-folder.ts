@@ -1,4 +1,5 @@
-import { google, drive_v3 } from 'googleapis';
+import { drive as googleDrive, drive_v3 } from '@googleapis/drive';
+import { OAuth2Client, GoogleAuth } from 'google-auth-library';
 import path from 'path';
 import dotenv from 'dotenv';
 import { env } from '../src/config/env';
@@ -14,25 +15,25 @@ async function getDriveClient(): Promise<drive_v3.Drive> {
     env.GOOGLE_OAUTH_CLIENT_SECRET &&
     env.GOOGLE_OAUTH_REFRESH_TOKEN
   ) {
-    const oauth2Client = new google.auth.OAuth2(
+    const oauth2Client = new OAuth2Client(
       env.GOOGLE_OAUTH_CLIENT_ID,
       env.GOOGLE_OAUTH_CLIENT_SECRET
     );
     oauth2Client.setCredentials({
       refresh_token: env.GOOGLE_OAUTH_REFRESH_TOKEN,
     });
-    return google.drive({ version: 'v3', auth: oauth2Client });
+    return googleDrive({ version: 'v3', auth: oauth2Client });
   }
 
   if (env.GOOGLE_SERVICE_ACCOUNT_EMAIL && env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY) {
-    const auth = new google.auth.GoogleAuth({
+    const auth = new GoogleAuth({
       credentials: {
         client_email: env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
         private_key: env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY,
       },
       scopes: ['https://www.googleapis.com/auth/drive'],
     });
-    return google.drive({ version: 'v3', auth });
+    return googleDrive({ version: 'v3', auth });
   }
 
   throw new Error('No valid Google Drive credentials found in environment.');

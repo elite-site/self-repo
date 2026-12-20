@@ -174,7 +174,13 @@ describe('useCodeChef reconnect & polling', () => {
       }),
     );
 
-    const todayCell = container.querySelector(`[title="${todayKey}: 5 submissions"]`);
+    const readableToday = new Date(`${todayKey}T00:00:00`).toLocaleDateString(undefined, {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+    const todayCell = container.querySelector(`[aria-label="${readableToday}: 5 submissions"]`);
     expect(todayCell).toBeInTheDocument();
 
     const weekColumns = container.querySelectorAll('.grid-rows-7');

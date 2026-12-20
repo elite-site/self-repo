@@ -23,7 +23,7 @@ import {
 import { AdminUser, AdminStats } from '@/types';
 import { useTheme, ThemeMode } from '@/context/ThemeContext';
 import { useOptionalAuth } from '@/context/AuthContext';
-import { getAdminRoleLabel, isTeacherRole } from '@/shared/lib/roles';
+import { getAdminRoleLabel, isTabAllowedForRole } from '@/shared/lib/roles';
 
 interface AdminHeaderProps {
   user?: AdminUser | null;
@@ -40,7 +40,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 }) => {
   const auth = useOptionalAuth();
   const effectiveUser = user !== undefined ? user : (auth?.user ?? null);
-  const isTeacher = isTeacherRole(effectiveUser);
+  const canViewModeration = isTabAllowedForRole('moderation', effectiveUser?.role);
+  const canViewSettings = isTabAllowedForRole('settings', effectiveUser?.role);
 
   const [themeDropdownOpen, setThemeDropdownOpen] = useState(false);
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
@@ -379,14 +380,14 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                   <span className="font-ui text-xs font-semibold text-ink truncate max-w-[130px]">
                     {effectiveUser?.username || effectiveUser?.email || 'Admin'}
                   </span>
-                  {isTeacher && (
+                  {effectiveUser?.role === 'TEACHER' && (
                     <span className="inline-flex items-center rounded-full border border-brand/25 bg-brand-soft px-2 py-0.5 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-brand-soft-text whitespace-nowrap">
                       Teacher reviewer
                     </span>
                   )}
                 </div>
                 <div className="text-xs text-ink-muted font-medium">
-                  {isTeacher ? 'Moderation & review' : getAdminRoleLabel(effectiveUser?.role)}
+                  {effectiveUser?.role === 'TEACHER' ? 'Moderation & review' : getAdminRoleLabel(effectiveUser?.role)}
                 </div>
               </div>
               <ChevronDown className="w-3.5 h-3.5 text-ink-muted hidden sm:block" aria-hidden="true" />
@@ -410,6 +411,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                   </div>
 
                   <div className="py-1">
+                  {canViewModeration && (
                     <button
                       type="button"
                       onClick={() => {
@@ -423,7 +425,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                       <ShieldCheck strokeWidth={1.75} className="w-4 h-4 text-brand" aria-hidden="true" />
                       <span>Moderation Queue</span>
                     </button>
-                    {!isTeacher && (
+                  )}
+                  {canViewSettings && (
                       <button
                         type="button"
                         onClick={() => {

@@ -41,6 +41,7 @@ This describes the HTTP surface mounted by `backend/src/server.ts`. Route files 
 | `/api/student/search` | `GET /` (portal-wide search; `searchRateLimiter` 60 req/min). |
 | `/api/student/github` | `GET /callback`, `GET /`, `/summary`, `/repos/:id/readme`; `POST /connect`, `/sync`, `/reminder/snooze`; `PUT /showcase`, `/skills/showcase`, `/skills`; `DELETE /`. |
 | `/api/student/codechef` | `GET /status`, `/details`; `POST /connect`, `/sync`; `PUT /visibility`; `DELETE /`. Requires `FEATURE_CODECHEF`. |
+| `/api/student/leetcode` | `GET /me`, `GET /leaderboard?limit=50`, `GET /profile/:username`. Cached GraphQL lookup. |
 | `/api/student/events` | `GET /`, `GET /:id`, `POST /:id/register`. |
 | `/api/student/resources` | `GET /`, `GET /semesters`. |
 | `/api/student/learning` | `GET /home`, `/my-learning`, `/lessons/:id`, `/courses`, `/courses/:slugOrId`, `/quizzes/:quizId`, `/quizzes/:quizId/attempts`, `/lessons/:id/transcript`; `POST /lessons/:id/progress`, `/lessons/:id/prewarm`, `/lessons/:id/playback`, `/lessons/:id/playback/heartbeat`, `/lessons/:id/playback/release` (`keepalive`), `/courses/:id/enroll`, `/quizzes/:quizId/start`, `/quizzes/:quizId/submit`; `DELETE /lessons/:id/playback`. Route arrays add shorter aliases. |
@@ -70,6 +71,7 @@ All `/admin/api*` routes require `requireAdminAuth`. Scoped `TEACHER` accounts c
 | `/admin/api/resources` | `requireFullAdmin`: resource list/create/update/delete. |
 | `/admin/api/resume` | `requireFullAdmin`: `GET /jobs` (read-only resume generation jobs). |
 | `/admin/api/codechef` | `requireFullAdmin` (gated by `FEATURE_CODECHEF`): student lists, leaderboard, stats, export, detail, resync, verify, unlink. |
+| `/admin/api/leetcode` | `requireAdminAuth`: `GET /leaderboard?limit=100`, `GET /students/:studentId`, `POST /students/:studentId/resync`. |
 | `/admin/api` and `/api/admin` | `requireFullAdmin`: `GET /video-cache`, `POST /video-cache/prewarm`, `POST /video-cache/purge-idle`, `POST /video-cache/:id/retry`, `DELETE /video-cache/:id`. |
 | `/admin/api/academic-year` | `requireFullAdmin`: `POST /promote`. |
 

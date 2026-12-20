@@ -380,6 +380,9 @@ export const LessonPlayerPage: React.FC = () => {
           onProgress={handleProgress}
           onTimeUpdate={setCurrentTime}
           onPlaybackProgress={handleVideoPlaybackProgress}
+          onPlayerReady={(controller) => {
+            playerRef.current = controller;
+          }}
           isTheater={isTheater}
           onToggleTheater={() => setIsTheater((prev) => !prev)}
           nextLessonTitle={nextLessonSummary?.title}

@@ -8,7 +8,11 @@ document should be corrected in the same change (see [style-and-principles.md](.
 
 | Document | What it answers |
 |---|---|
+| [SRS.md](./SRS.md) | Complete Software Requirements Specification (FR-01–FR-20, NFRs, RBAC, traceability) |
 | [system-architecture.md](./system-architecture.md) | What the system is, its processes, data flow and external systems |
+| [ui-and-flows.md](./ui-and-flows.md) | UI shells, wireframes, complete route trees, user flowcharts and theme token flow |
+| [connections-and-integrations.md](./connections-and-integrations.md) | Topology, module dependencies, sequence diagrams, jobs and env var matrix |
+| [internals-storage-and-youtube.md](./internals-storage-and-youtube.md) | Full backend lifecycle, DB pooling/calls, constraints, rate limits, YouTube players, and data storage tiers |
 | [architecture/layers.md](./architecture/layers.md) | The dependency rules every change must respect |
 | [architecture/backend.md](./architecture/backend.md) | Modules, request flow, middleware, jobs, errors and config |
 | [architecture/frontend.md](./architecture/frontend.md) | The two apps, routing, data flow, tokens and UI conventions |

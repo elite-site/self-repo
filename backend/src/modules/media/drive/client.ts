@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { google, drive_v3 } from 'googleapis';
+import { drive as googleDrive, drive_v3 } from '@googleapis/drive';
+import { OAuth2Client, GoogleAuth } from 'google-auth-library';
 import { env } from '../../../config/env';
 import { logger } from '../../../utils/logger';
 import { DriveContext } from './types';
@@ -9,16 +10,16 @@ export interface DriveClientInitResult {
   drive: drive_v3.Drive | null;
   isMock: boolean;
   mockBaseDir: string;
-  oauthClient: InstanceType<typeof google.auth.OAuth2> | null;
-  serviceAccountAuth: InstanceType<typeof google.auth.GoogleAuth> | null;
+  oauthClient: OAuth2Client | null;
+  serviceAccountAuth: GoogleAuth | null;
 }
 
 export function initDriveClient(): DriveClientInitResult {
   const mockBaseDir = path.resolve(process.cwd(), 'storage/mock-drive');
   let drive: drive_v3.Drive | null = null;
   let isMock: boolean;
-  let oauthClient: InstanceType<typeof google.auth.OAuth2> | null = null;
-  let serviceAccountAuth: InstanceType<typeof google.auth.GoogleAuth> | null = null;
+  let oauthClient: OAuth2Client | null = null;
+  let serviceAccountAuth: GoogleAuth | null = null;
 
   // 1. Try Google OAuth 2.0 (Primary & Recommended for Workspace My Drive)
   if (
@@ -28,14 +29,14 @@ export function initDriveClient(): DriveClientInitResult {
     env.GOOGLE_DRIVE_ROOT_FOLDER_ID
   ) {
     try {
-      const oauth2 = new google.auth.OAuth2(
+      const oauth2 = new OAuth2Client(
         env.GOOGLE_OAUTH_CLIENT_ID,
         env.GOOGLE_OAUTH_CLIENT_SECRET
       );
       oauth2.setCredentials({
         refresh_token: env.GOOGLE_OAUTH_REFRESH_TOKEN,
       });
-      drive = google.drive({ version: 'v3', auth: oauth2 });
+      drive = googleDrive({ version: 'v3', auth: oauth2 });
       oauthClient = oauth2; // store for token refresh
       isMock = false;
       logger.info('[Drive] Initialized Google Drive API with OAuth 2.0 Refresh Token');
@@ -54,14 +55,14 @@ export function initDriveClient(): DriveClientInitResult {
     env.GOOGLE_DRIVE_ROOT_FOLDER_ID
   ) {
     try {
-      const auth = new google.auth.GoogleAuth({
+      const auth = new GoogleAuth({
         credentials: {
           client_email: env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
           private_key: env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY,
         },
         scopes: ['https://www.googleapis.com/auth/drive'],
       });
-      drive = google.drive({ version: 'v3', auth });
+      drive = googleDrive({ version: 'v3', auth });
       serviceAccountAuth = auth; // store for token refresh
       isMock = false;
       logger.info('[Drive] Initialized Google Drive API with Service Account');

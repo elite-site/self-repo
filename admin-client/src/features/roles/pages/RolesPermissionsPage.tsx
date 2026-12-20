@@ -80,26 +80,28 @@ export const RolesPermissionsPage: React.FC<RolesPermissionsPageProps> = ({ curr
                 onClick={() => loadRoles(true)}
               />
               {canManageAccounts && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCreateAdminError(null);
-                    setIsCreateAccountModalOpen(true);
-                  }}
-                  className="btn btn-primary min-h-[44px] px-4 inline-flex items-center gap-1.5 cursor-pointer shadow-xs font-ui"
-                >
-                  <UserPlus className="w-4 h-4" aria-hidden="true" />
-                  <span>Create Account</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCreateAdminError(null);
+                      setIsCreateAccountModalOpen(true);
+                    }}
+                    className="btn btn-primary min-h-[44px] px-4 inline-flex items-center gap-1.5 cursor-pointer shadow-xs font-ui"
+                  >
+                    <UserPlus className="w-4 h-4" aria-hidden="true" />
+                    <span>Create Account</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(true)}
+                    className="btn btn-secondary min-h-[44px] px-4 inline-flex items-center gap-1.5 cursor-pointer shadow-xs font-ui"
+                  >
+                    <Plus className="w-4 h-4" aria-hidden="true" />
+                    <span>Create Role</span>
+                  </button>
+                </>
               )}
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(true)}
-                className="btn btn-secondary min-h-[44px] px-4 inline-flex items-center gap-1.5 cursor-pointer shadow-xs font-ui"
-              >
-                <Plus className="w-4 h-4" aria-hidden="true" />
-                <span>Create Role</span>
-              </button>
             </div>
           </div>
 

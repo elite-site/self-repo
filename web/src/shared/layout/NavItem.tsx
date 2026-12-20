@@ -19,6 +19,7 @@ import {
   Vote,
   type LucideIcon,
   Terminal,
+  Code2,
 } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
@@ -94,6 +95,13 @@ export const SIDEBAR_NAV: NavEntry[] = [
         },
       ]
     : []),
+  {
+    label: 'LeetCode',
+    path: '/leetcode',
+    icon: Code2,
+    keywords: 'leetcode dsa problems contests rating streak heatmap',
+    description: 'View LeetCode solved stats, rating history, and activity heatmap',
+  },
   {
     label: 'Intro Video',
     path: '/intro-video',

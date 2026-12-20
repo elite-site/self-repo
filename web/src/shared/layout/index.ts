@@ -6,7 +6,6 @@ export * from './PublicBottomTabBar';
 export * from './PublicShellContext';
 export * from './TopBar';
 export * from './CategorySubNav';
-export * from './Sidebar';
 export * from './BottomTabBar';
 export * from './Footer';
 export * from './FooterReveal';

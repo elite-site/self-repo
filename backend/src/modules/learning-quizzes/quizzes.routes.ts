@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { requireStudentAuth } from '../../middleware/studentAuth';
 import { requireAdminAuth } from '../../middleware/auth';
-import { requireFullAdmin } from '../../middleware/adminRoleGuard';
+import { requireCoreAdmin } from '../../middleware/adminRoleGuard';
 import * as controller from './quizzes.controller';
 
 export const studentQuizzesRouter = Router();
@@ -13,7 +13,7 @@ studentQuizzesRouter.post(['/quizzes/:quizId/submit', '/:quizId/submit'], asyncH
 studentQuizzesRouter.get(['/quizzes/:quizId/attempts', '/:quizId/attempts'], asyncHandler(controller.getStudentAttempts));
 
 export const adminQuizzesRouter = Router();
-adminQuizzesRouter.use(requireAdminAuth, requireFullAdmin);
+adminQuizzesRouter.use(requireAdminAuth, requireCoreAdmin);
 adminQuizzesRouter.post(['/admin/courses/:id/quizzes', '/courses/:id/quizzes', '/:id/quizzes'], asyncHandler(controller.createAdminQuiz));
 adminQuizzesRouter.get(['/admin/courses/:id/quizzes/:quizId', '/courses/:id/quizzes/:quizId', '/:id/quizzes/:quizId'], asyncHandler(controller.getAdminQuiz));
 adminQuizzesRouter.put(['/admin/courses/:id/quizzes/:quizId', '/courses/:id/quizzes/:quizId', '/:id/quizzes/:quizId'], asyncHandler(controller.updateAdminQuiz));

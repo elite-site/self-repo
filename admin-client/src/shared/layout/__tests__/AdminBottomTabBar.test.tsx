@@ -22,6 +22,7 @@ function renderTabBar(props: Partial<React.ComponentProps<typeof AdminBottomTabB
         <AdminBottomTabBar
           activeTab="dashboard"
           pendingModeration={7}
+          userRole="SUPER_ADMIN"
           onSelectTab={onSelectTab}
           onLogout={onLogout}
           {...props}

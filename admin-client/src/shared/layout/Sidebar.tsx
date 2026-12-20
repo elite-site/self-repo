@@ -2,7 +2,12 @@ import React, { useId, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { prefetchAdminRoute } from '@/router/routePrefetch';
 import { ACTIVE_EVENT_ID } from '@/shared/lib/activeEvent';
-import { isTabAllowedForRole, isTeacherRole } from '@/shared/lib/roles';
+import {
+  getAdminRoleLabel,
+  isStudentLikeShellRole,
+  isSuperAdmin,
+  isTabAllowedForRole,
+} from '@/shared/lib/roles';
 import { useOptionalAuth } from '@/context/AuthContext';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import type { AdminRole } from '@/types';
@@ -39,6 +44,7 @@ import {
   GraduationCap,
   LibraryBig,
   Terminal,
+  Code2,
   FileCheck,
 } from 'lucide-react';
 
@@ -47,11 +53,13 @@ export { ACTIVE_EVENT_ID };
 const isCodeChefEnabled = import.meta.env.VITE_FEATURE_CODECHEF !== 'false';
 
 export type AdminTab =
+  | 'home'
   | 'dashboard'
   | 'submissions'
   | 'students'
   | 'github'
   | 'codechef'
+  | 'leetcode'
   | 'moderation'
   | 'learning'
   | 'events'
@@ -94,6 +102,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
   {
     label: 'Overview',
     items: [
+      { id: 'home', label: 'Home', icon: Home },
       { id: 'dashboard', label: 'Dashboard', icon: Home },
     ],
   },
@@ -103,6 +112,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
       { id: 'students', label: 'All students', icon: Users },
       { id: 'github', label: 'GitHub', icon: HardDrive },
       ...(isCodeChefEnabled ? [{ id: 'codechef' as AdminTab, label: 'CodeChef', icon: Terminal }] : []),
+      { id: 'leetcode', label: 'LeetCode', icon: Code2 },
       { id: 'moderation', label: 'Moderation queue', icon: ShieldCheck },
     ],
   },
@@ -175,8 +185,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const auth = useOptionalAuth();
   const effectiveRole = userRole !== undefined ? userRole : (auth?.user?.role ?? null);
-  const isTeacher = isTeacherRole({ role: effectiveRole });
+  const useStudentLikeShell = isStudentLikeShellRole(effectiveRole);
+  const showSuperAdminBadge = isSuperAdmin({ role: effectiveRole });
   const visibleGroups = filterNavGroupsForRole(ADMIN_NAV_GROUPS, effectiveRole);
+  const flatVisibleItems = visibleGroups.flatMap((group) => group.items);
 
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [railCollapsed, setRailCollapsed] = useState(false);
@@ -228,7 +240,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {!railCollapsed && (
           <span className="relative z-10 flex-1 flex items-center justify-between gap-1.5 min-w-0">
             <span className="truncate">{item.label}</span>
-            {item.superAdminScoped && (
+            {item.superAdminScoped && showSuperAdminBadge && (
               <span
                 aria-hidden="true"
                 className="shrink-0 rounded px-1.5 py-0.5 font-mono text-xs font-semibold uppercase tracking-wider bg-surface-sunken border border-edge text-ink-muted"
@@ -270,9 +282,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <span className="text-ink">ELITE</span>
                   <span className="text-brand">Admin</span>
                 </div>
-                {isTeacher ? (
+                {useStudentLikeShell ? (
                   <div className="text-xs font-mono font-semibold uppercase tracking-[0.12em] text-brand truncate">
-                    Teacher reviewer
+                    {getAdminRoleLabel(effectiveRole)}
                   </div>
                 ) : (
                   <div className="text-xs font-mono text-ink-muted truncate">Control Studio</div>
@@ -297,10 +309,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
         </div>
 
-        {/* NAV GROUPS */}
+        {/* NAV ITEMS: Flat student-portal rail for scoped sub-admins; collapsible groups for full admins */}
         <LayoutGroup id={`admin-sidebar-${groupInstanceId}`}>
           <nav className="flex-1 p-2.5 space-y-2 overflow-y-auto" aria-label="Admin navigation">
-            {visibleGroups.map((group) => {
+            {useStudentLikeShell ? (
+              <div className="space-y-1">
+                {flatVisibleItems.map((item) => renderNavItem(item))}
+              </div>
+            ) : (
+            visibleGroups.map((group) => {
               if (group.items.length === 1) {
                 return (
                   <div key={group.label} className="pb-1">
@@ -382,7 +399,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </AnimatePresence>
                 </div>
               );
-            })}
+            })
+            )}
           </nav>
         </LayoutGroup>
 

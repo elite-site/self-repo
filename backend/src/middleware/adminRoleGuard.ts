@@ -14,6 +14,24 @@ export const FULL_ADMIN_ROLES: readonly AdminRole[] = [
   'MODERATOR',
 ];
 
+export const CORE_ADMIN_ROLES: readonly AdminRole[] = [
+  'SUPER_ADMIN',
+  'ADMIN',
+];
+
+export const EVENT_ACCESS_ROLES: readonly AdminRole[] = [
+  'SUPER_ADMIN',
+  'ADMIN',
+  'EVENT_MANAGER',
+];
+
+export const MODERATOR_ACCESS_ROLES: readonly AdminRole[] = [
+  'SUPER_ADMIN',
+  'ADMIN',
+  'MODERATOR',
+  'TEACHER',
+];
+
 export const REVIEWER_ROLES: readonly AdminRole[] = [
   'SUPER_ADMIN',
   'ADMIN',
@@ -100,6 +118,15 @@ export function requireAdminRole(...allowedRoles: AdminRole[]) {
 
 /** Restricts access strictly to `SUPER_ADMIN` accounts. */
 export const requireSuperAdmin = requireAdminRole('SUPER_ADMIN');
+
+/** Restricts access to core platform administrators (`SUPER_ADMIN`, `ADMIN`). */
+export const requireCoreAdmin = requireAdminRole(...CORE_ADMIN_ROLES);
+
+/** Restricts access to event & communication tiers (`SUPER_ADMIN`, `ADMIN`, `EVENT_MANAGER`). */
+export const requireEventAccess = requireAdminRole(...EVENT_ACCESS_ROLES);
+
+/** Restricts access to moderation reviewers (`SUPER_ADMIN`, `ADMIN`, `MODERATOR`, `TEACHER`). */
+export const requireModeratorAccess = requireAdminRole(...MODERATOR_ACCESS_ROLES);
 
 /** Allows full administrative tiers while blocking scoped `TEACHER` reviewers. */
 export const requireFullAdmin = requireAdminRole(...FULL_ADMIN_ROLES);

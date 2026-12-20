@@ -105,7 +105,7 @@ Prisma is the ORM the backend uses to talk to PostgreSQL.
 
 | File / Folder | What It Does |
 | :--- | :--- |
-| `backend/prisma/schema.prisma` | **The database blueprint.** Defines all 59 Prisma models (students, profiles, skills, projects, teams, events, submissions, Learning Hub courses/lessons/quizzes, `VideoCache`, `VideoLease`, `ResumeDraft`, `ResumeJob`, RBAC roles, etc.). |
+| `backend/prisma/schema.prisma` | **The database blueprint.** Defines all 61 Prisma models (41 enums, 35 migrations): students, profiles, skills, projects, teams, events, submissions, Learning Hub courses/lessons/quizzes, `VideoCache`, `VideoLease`, `ResumeDraft`, `ResumeJob`, `LeetCodeAccount`/`LeetCodeProfileData`, RBAC roles, etc. |
 | `backend/prisma/seed.ts` | Seeds starter data into a fresh database. |
 | `backend/prisma/seedSkillsData.ts` | Seeds the technical skills taxonomy so students can attach skills to their profile. |
 | `backend/prisma/seedResources.ts` | Seeds semester study resources data. |
@@ -144,6 +144,7 @@ The backend contains **22 domain modules**. Inside each module, standard layers 
 | `backend/src/modules/media/` | **Media & Drive Adapter (`media/drive/`):** Encapsulates Google Drive folder creation, browsing, resumable uploads, quota inspection, thumbnails, and byte-range streaming (`browse.ts`, `folders.ts`, `resumable.ts`, `fileStream.ts`, `quota.ts`, `thumbnail.ts`, `upload.ts`, etc.). |
 | `backend/src/modules/github/` | **GitHub Integration:** PKCE OAuth linking (discards student token after reading identity), public repo sync via server token with rate-limit reserve, and derived skills (`SkillSourceMap`). |
 | `backend/src/modules/codechef/` | **CodeChef Integration:** Connects and verifies CodeChef handles, syncs profile/contest/heatmap data, and serves student, admin, and internal tick endpoints. |
+| `backend/src/modules/leetcode/` | **LeetCode Integration:** Cached GraphQL profile lookups, student/admin leaderboards, and admin resync endpoints (`LeetCodeAccount`, `LeetCodeProfileData`). |
 | `backend/src/modules/learning-courses/` | **Learning Courses:** Course/lesson/module CRUD, Drive course-folder binding, direct lecture video uploads, and YouTube playlist import. |
 | `backend/src/modules/learning-home/` | **Learning Home Router:** Unified student/admin Learning Hub router (`learning.router.ts`) and personalized Learning Hub feed. |
 | `backend/src/modules/learning-progress/` | **Learning Progress:** Enrollment checks, lesson completion, watch-time updates (`keepalive`-safe), and video playback lease orchestration. |
@@ -189,7 +190,7 @@ The backend contains **22 domain modules**. Inside each module, standard layers 
 
 ### Backend Tests (`backend/tests/`)
 
-103 Vitest test files (`*.test.ts`, organized at root plus `infrastructure/`, `integration/`, `modules/`, and `fixtures/`) covering auth error envelopes, `TEACHER` RBAC (`admin.teacher-rbac.test.ts`), Brevo/Resend dispatch (`email.adapter.test.ts`), R2 video cache & pre-warming (`video-cache-prewarm.test.ts`, `modules/video-cache/`), resume builder & prefill (`resume.builder.test.ts`, `resume.prefill.test.ts`), origin/header security (`security.origin-headers.test.ts`), `SEC-4` media proxy security (`public.media.security.test.ts`, `public.media.proxy.test.ts`), teams & team projects (`team.creation.test.ts`, `portfolio.team-projects.test.ts`), CodeChef, GitHub, and Learning Hub.
+105 Vitest test files (`*.test.ts`, organized at root plus `infrastructure/`, `integration/`, `modules/`, and `fixtures/`) covering auth error envelopes, `TEACHER` RBAC (`admin.teacher-rbac.test.ts`), Brevo/Resend dispatch (`email.adapter.test.ts`), R2 video cache & pre-warming (`video-cache-prewarm.test.ts`, `modules/video-cache/`), resume builder & prefill (`resume.builder.test.ts`, `resume.prefill.test.ts`), origin/header security (`security.origin-headers.test.ts`), `SEC-4` media proxy security (`public.media.security.test.ts`, `public.media.proxy.test.ts`), teams & team projects (`team.creation.test.ts`, `portfolio.team-projects.test.ts`), CodeChef, GitHub, and Learning Hub.
 
 ---
 
@@ -235,6 +236,8 @@ Each of the **17 feature folders** follows `pages/ → components/ → hooks/ �
 | `web/src/features/notifications/` | **Notifications & Announcements:** Notification center, unread polling, and announcement detail view. |
 | `web/src/features/github/` | **GitHub Sync:** OAuth connect, cooldown-guarded sync, top-5 repo showcase picker, and read-only derived skills. |
 | `web/src/features/codechef/` | **CodeChef Integration:** Handle connection, rating chart, submission heatmap, contest history table, and public showcase section. |
+| `web/src/features/leetcode/` | **LeetCode Integration:** Linked profile view, solved breakdown, and leaderboard. |
+| `web/src/features/sub-admin/` | **Sub-Admin Portal (`/sub-admin`):** Scoped login, review queue, analytics, announcements, voting, and heatmap views. |
 | `web/src/features/learning/` | **Learning Hub:** Course catalog, enrolled courses, YouTube and R2-cached lesson video players, `usePlayback` active tab lease + `fetch keepalive` tear-down, `useNextLessonPrewarm` automatic next-video pre-warming, quizzes, and transcripts. |
 | `web/src/features/resources/` | **Study Resources:** Semester-filtered study materials (`SemesterTabs`, `SubjectCard`, `ResourceItem`). |
 
@@ -303,6 +306,7 @@ All **16 admin feature folders**:
 | `admin-client/src/features/resources/` | **Study Resources:** Manage semester/subject study links and materials. |
 | `admin-client/src/features/storage/` | **Storage & Video Cache:** Drive connector/quota (`DriveConnectorCard.tsx`), media inventory, and R2 `VideoCacheCard.tsx` (status, pre-warm, retry, purge idle, per-entry evict). |
 | `admin-client/src/features/codechef/` | **CodeChef Manager:** Leaderboard, student CodeChef stats, CSV export, verify, resync, and unlink. |
+| `admin-client/src/features/leetcode/` | **LeetCode Manager:** Leaderboard, student detail inspection, and resync controls. |
 | `admin-client/src/features/github/` | **GitHub Monitor:** Connected GitHub accounts, sync logs, and manual resync. |
 | `admin-client/src/features/roles/` | **Roles & RBAC (`SUPER_ADMIN`):** Manage admin users (including creating/managing `TEACHER` accounts), roles, and permissions. |
 | `admin-client/src/features/settings/` | **Portal Settings:** Configure upload limits, retention policy, and academic year promotion. |

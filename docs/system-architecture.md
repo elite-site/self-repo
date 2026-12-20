@@ -22,7 +22,7 @@ flowchart TB
   end
 
   DB[("Postgres via Prisma<br/>pooled URL at runtime,<br/>direct URL for migrations")]
-  EXT["external adapters<br/>Google Drive, Cloudflare R2 video cache,<br/>Brevo / Resend email, GitHub API,<br/>CodeChef stats, YouTube"]
+  EXT["external adapters<br/>Google Drive, Cloudflare R2 video cache,<br/>Brevo / Resend email, GitHub API,<br/>CodeChef stats, LeetCode GraphQL, YouTube"]
   ST["static SPA assets<br/>web dist + backend/public/admin"]
 
   W -->|"REST /api<br/>Bearer + cookie session"| MW

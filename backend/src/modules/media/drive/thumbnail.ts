@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import sharp from 'sharp';
-import { drive_v3 } from 'googleapis';
+import { drive_v3 } from '@googleapis/drive';
 import { logger } from '../../../utils/logger';
 
 export async function generateThumbnail(

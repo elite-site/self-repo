@@ -1,0 +1,216 @@
+import crypto from 'crypto';
+import { prisma } from '../../infrastructure/prisma';
+import { fetchLeetCodeProfile } from './leetcode.client';
+import type { LeetCodeHeatmapDay, LeetCodeProfileDto } from './leetcode.types';
+
+export const STALE_AFTER_MS = 5 * 60 * 60 * 1000; // 5 hours
+export const RESYNC_COOLDOWN_MS = 60 * 1000; // 1 minute
+
+export function extractLeetCodeUsername(raw?: string | null): string | null {
+  if (!raw) return null;
+  const s = raw.trim();
+  if (!s) return null;
+  const match = s.match(/leetcode\.com\/(?:u\/)?([a-zA-Z0-9_-]+)/i);
+  if (match?.[1]) return match[1];
+  if (/^[a-zA-Z0-9_-]+$/.test(s)) return s;
+  return null;
+}
+
+/**
+ * Syncs a student's LeetCode profile into Postgres using:
+ * - Hot/cold split (`LeetCodeAccount` scalars vs `LeetCodeProfileData` JSON)
+ * - Sparse heatmap JSON (stores ONLY days with count > 0)
+ * - SHA-256 `payloadHash` skip (avoids redundant JSONB writes & WAL bloat)
+ */
+export async function syncStudentLeetCode(
+  studentId: string,
+  rawHandle: string,
+): Promise<{ profile: LeetCodeProfileDto; updatedData: boolean }> {
+  const handle = rawHandle.trim().toLowerCase();
+  const profile = await fetchLeetCodeProfile(rawHandle.trim());
+
+  // Sparse heatmap: only keep non-zero days (~70–85% smaller than 365 full entries)
+  const sparseHeatmap = profile.heatmap.daily.filter((d) => d.count > 0);
+
+  const coldPayload = {
+    heatmap: sparseHeatmap,
+    contestHistory: profile.contest.history,
+    badges: profile.badges,
+    recentAccepted: profile.recentAccepted,
+  };
+
+  const payloadHash = crypto
+    .createHash('sha256')
+    .update(JSON.stringify({ solved: profile.solved, contest: profile.contest, ...coldPayload }))
+    .digest('hex');
+
+  const existing = await prisma.leetCodeAccount.findUnique({
+    where: { studentId },
+    select: { id: true, payloadHash: true },
+  });
+
+  const now = new Date();
+  const scalarData = {
+    handle,
+    displayName: profile.realName,
+    avatarUrl: profile.avatar,
+    easySolved: profile.solved.easy,
+    mediumSolved: profile.solved.medium,
+    hardSolved: profile.solved.hard,
+    totalSolved: profile.solved.total,
+    totalEasy: profile.solved.totalEasy,
+    totalMedium: profile.solved.totalMedium,
+    totalHard: profile.solved.totalHard,
+    totalQuestions: profile.solved.totalQuestions,
+    contestRating: profile.contest.rating,
+    globalRanking: profile.contest.globalRanking,
+    topPercentage: profile.contest.topPercentage,
+    contestBadge: profile.contest.badge,
+    contestsAttended: profile.contest.attended,
+    totalSubmissions: profile.heatmap.totalSubmissions,
+    totalActiveDays: profile.heatmap.totalActiveDays,
+    currentStreak: profile.heatmap.currentStreak,
+    longestStreak: profile.heatmap.longestStreak,
+    badgesCount: profile.badges.length,
+    payloadHash,
+    lastSyncedAt: now,
+    lastError: null,
+  };
+
+  const account = existing
+    ? await prisma.leetCodeAccount.update({
+        where: { id: existing.id },
+        data: scalarData,
+        select: { id: true },
+      })
+    : await prisma.leetCodeAccount.create({
+        data: { studentId, ...scalarData },
+        select: { id: true },
+      });
+
+  const updatedData = !existing || existing.payloadHash !== payloadHash;
+  if (updatedData) {
+    await prisma.leetCodeProfileData.upsert({
+      where: { accountId: account.id },
+      create: {
+        accountId: account.id,
+        heatmap: coldPayload.heatmap as unknown as object,
+        contestHistory: coldPayload.contestHistory as unknown as object,
+        badges: coldPayload.badges as unknown as object,
+        recentAccepted: coldPayload.recentAccepted as unknown as object,
+        syncedAt: now,
+      },
+      update: {
+        heatmap: coldPayload.heatmap as unknown as object,
+        contestHistory: coldPayload.contestHistory as unknown as object,
+        badges: coldPayload.badges as unknown as object,
+        recentAccepted: coldPayload.recentAccepted as unknown as object,
+        syncedAt: now,
+      },
+    });
+  }
+
+  return { profile, updatedData };
+}
+
+/**
+ * Returns the student's LeetCode profile from Postgres when fresh (< 6h old),
+ * otherwise refreshes via GraphQL and updates the DB.
+ */
+export async function getStudentLeetCodeProfile(
+  studentId: string,
+): Promise<{ connected: boolean; handle: string | null; profile: LeetCodeProfileDto | null }> {
+  const account = await prisma.leetCodeAccount.findUnique({
+    where: { studentId },
+    include: { profileData: true },
+  });
+
+  if (account?.profileData && account.lastSyncedAt) {
+    const isFresh = Date.now() - account.lastSyncedAt.getTime() < STALE_AFTER_MS;
+    if (isFresh) {
+      const dto: LeetCodeProfileDto = {
+        username: account.handle,
+        realName: account.displayName,
+        avatar: account.avatarUrl,
+        ranking: account.globalRanking,
+        reputation: null,
+        country: null,
+        company: null,
+        school: null,
+        aboutMe: null,
+        githubUrl: null,
+        solved: {
+          easy: account.easySolved,
+          medium: account.mediumSolved,
+          hard: account.hardSolved,
+          total: account.totalSolved,
+          totalEasy: account.totalEasy,
+          totalMedium: account.totalMedium,
+          totalHard: account.totalHard,
+          totalQuestions: account.totalQuestions,
+        },
+        contest: {
+          attended: account.contestsAttended,
+          rating: account.contestRating,
+          globalRanking: account.globalRanking,
+          topPercentage: account.topPercentage,
+          badge: account.contestBadge,
+          history: (account.profileData.contestHistory as unknown as LeetCodeProfileDto['contest']['history']) ?? [],
+        },
+        heatmap: {
+          totalSubmissions: account.totalSubmissions,
+          totalActiveDays: account.totalActiveDays,
+          currentStreak: account.currentStreak,
+          longestStreak: account.longestStreak,
+          daily: (account.profileData.heatmap as unknown as LeetCodeHeatmapDay[]) ?? [],
+        },
+        badges: (account.profileData.badges as unknown as LeetCodeProfileDto['badges']) ?? [],
+        recentAccepted: (account.profileData.recentAccepted as unknown as LeetCodeProfileDto['recentAccepted']) ?? [],
+        fetchedAt: account.lastSyncedAt.toISOString(),
+        cached: true,
+      };
+      return { connected: true, handle: account.handle, profile: dto };
+    }
+  }
+
+  const profileRow = await prisma.studentProfile.findUnique({
+    where: { studentId },
+    select: { leetcodeUrl: true },
+  });
+  const handle = account?.handle || extractLeetCodeUsername(profileRow?.leetcodeUrl);
+  if (!handle) {
+    return { connected: false, handle: null, profile: null };
+  }
+
+  const { profile } = await syncStudentLeetCode(studentId, handle);
+  return { connected: true, handle: profile.username, profile };
+}
+
+/**
+ * Hot-table-only leaderboard query: explicit `select`, NEVER joins `LeetCodeProfileData`.
+ */
+export async function getLeetCodeLeaderboard(limit = 50) {
+  return prisma.leetCodeAccount.findMany({
+    take: Math.min(Math.max(limit, 1), 100),
+    orderBy: [{ totalSolved: 'desc' }, { contestRating: 'desc' }],
+    select: {
+      studentId: true,
+      handle: true,
+      displayName: true,
+      avatarUrl: true,
+      easySolved: true,
+      mediumSolved: true,
+      hardSolved: true,
+      totalSolved: true,
+      contestRating: true,
+      contestsAttended: true,
+      totalActiveDays: true,
+      currentStreak: true,
+      longestStreak: true,
+      lastSyncedAt: true,
+      student: {
+        select: { rollNo: true, name: true, branch: true, year: true },
+      },
+    },
+  });
+}

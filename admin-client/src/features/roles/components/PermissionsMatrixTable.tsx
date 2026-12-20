@@ -1,15 +1,24 @@
 import React from 'react';
 import { Check, Minus } from 'lucide-react';
+import type { AdminTab } from '@/shared/layout/Sidebar';
+import { ALL_ADMIN_ROLES, ROLE_ALLOWED_TABS } from '@/shared/lib/roles';
 
-const defaultModules = [
-  { name: 'Dashboard & Submissions', superAdmin: true, admin: true, moderator: true },
-  { name: 'Student Portfolio Moderation', superAdmin: true, admin: true, moderator: true },
-  { name: 'Event Registration & Teams', superAdmin: true, admin: true, moderator: false },
-  { name: 'Campus Voting Management', superAdmin: true, admin: true, moderator: false },
-  { name: 'Email Automations & Dispatches', superAdmin: true, admin: true, moderator: false },
-  { name: 'Storage & Drive Infrastructure', superAdmin: true, admin: false, moderator: false },
-  { name: 'Roles & Audit Security Logs', superAdmin: true, admin: false, moderator: false },
-  { name: 'Institutional Portal Settings', superAdmin: true, admin: false, moderator: false },
+const MATRIX_ROWS: Array<{ name: string; tab: AdminTab }> = [
+  { name: 'Dashboard Overview', tab: 'dashboard' },
+  { name: 'Moderation Queue & Submissions', tab: 'moderation' },
+  { name: 'Student Directory & Profiles', tab: 'students' },
+  { name: 'GitHub & CodeChef Insights', tab: 'github' },
+  { name: 'Courses, Quizzes & Resources', tab: 'learning' },
+  { name: 'Events, Registrations & Teams', tab: 'events' },
+  { name: 'Campus Voting & Results', tab: 'voting' },
+  { name: 'Announcements', tab: 'communications' },
+  { name: 'Email Automations & History', tab: 'email-automation' },
+  { name: 'Analytics & Exports', tab: 'exports' },
+  { name: 'Resume Jobs', tab: 'resume-jobs' },
+  { name: 'Storage & Drive Infrastructure', tab: 'storage' },
+  { name: 'Roles & Permissions', tab: 'roles' },
+  { name: 'Audit Security Logs', tab: 'audit-logs' },
+  { name: 'Institutional Portal Settings', tab: 'settings' },
 ];
 
 export const PermissionsMatrixTable: React.FC = () => {
@@ -20,7 +29,7 @@ export const PermissionsMatrixTable: React.FC = () => {
           Module Authorization Matrix
         </h3>
         <p className="text-xs text-ink-muted mt-0.5">
-          Operational boundary and privilege tiers across core portal domains
+          Operational boundary and privilege tiers derived from the active RBAC policy
         </p>
       </div>
 
@@ -29,44 +38,41 @@ export const PermissionsMatrixTable: React.FC = () => {
           <thead className="bg-surface-sunken text-ink-secondary text-xs font-semibold border-b border-edge">
             <tr>
               <th className="px-5 py-3">Feature Domain</th>
-              <th className="px-5 py-3 text-center">SUPER_ADMIN</th>
-              <th className="px-5 py-3 text-center">ADMIN</th>
-              <th className="px-5 py-3 text-center">MODERATOR</th>
+              {ALL_ADMIN_ROLES.map((role) => (
+                <th key={role} className="px-4 py-3 text-center whitespace-nowrap">
+                  {role}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-edge">
-            {defaultModules.map((mod) => (
-              <tr key={mod.name} className="hover:bg-brand-soft/40 transition-colors">
+            {MATRIX_ROWS.map((row) => (
+              <tr key={row.name} className="hover:bg-brand-soft/40 transition-colors">
                 <td className="px-5 py-3.5 font-medium text-ink text-sm">
-                  {mod.name}
+                  {row.name}
                 </td>
-                <td className="px-5 py-3.5 text-center">
-                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-status-approved/15 text-status-approved border border-status-approved/20">
-                    <Check className="w-3.5 h-3.5" />
-                  </span>
-                </td>
-                <td className="px-5 py-3.5 text-center">
-                  {mod.admin ? (
-                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-status-approved/15 text-status-approved border border-status-approved/20">
-                      <Check className="w-3.5 h-3.5" />
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-surface-sunken text-ink-muted">
-                      <Minus className="w-3.5 h-3.5" />
-                    </span>
-                  )}
-                </td>
-                <td className="px-5 py-3.5 text-center">
-                  {mod.moderator ? (
-                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-status-approved/15 text-status-approved border border-status-approved/20">
-                      <Check className="w-3.5 h-3.5" />
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-surface-sunken text-ink-muted">
-                      <Minus className="w-3.5 h-3.5" />
-                    </span>
-                  )}
-                </td>
+                {ALL_ADMIN_ROLES.map((role) => {
+                  const allowed = ROLE_ALLOWED_TABS[role].has(row.tab);
+                  return (
+                    <td key={role} className="px-4 py-3.5 text-center">
+                      {allowed ? (
+                        <span
+                          aria-label={`${role} allowed`}
+                          className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-status-approved/15 text-status-approved border border-status-approved/20"
+                        >
+                          <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                        </span>
+                      ) : (
+                        <span
+                          aria-label={`${role} restricted`}
+                          className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-surface-sunken text-ink-muted"
+                        >
+                          <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+                        </span>
+                      )}
+                    </td>
+                  );
+                })}
               </tr>
             ))}
           </tbody>

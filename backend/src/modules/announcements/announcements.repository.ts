@@ -3,7 +3,10 @@ import type { Prisma } from '@prisma/client';
 import { announcementActionUrl } from './announcements.schemas';
 
 export async function findAllAnnouncements() {
-  return prisma.announcement.findMany({ orderBy: { createdAt: 'desc' } });
+  return prisma.announcement.findMany({
+    orderBy: { createdAt: 'desc' },
+    take: 100,
+  });
 }
 
 export async function countStudentsByTarget(where: Prisma.StudentWhereInput) {

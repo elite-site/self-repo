@@ -17,7 +17,7 @@ Scope: the Express 4 + TypeScript API in `backend/`. It is a modular monolith ba
 | `backend/src/utils/` | `AppError`, `asyncHandler`, logger, `TtlCache` (single-flight bounded cache), HTTP range parser. |
 | `backend/prisma/` | `schema.prisma`, immutable migrations, seed/script support. |
 
-Current domain modules in `backend/src/modules/`: `admin`, `announcements`, `auth`, `codechef`, `email`, `events`, `github`, `learning-courses`, `learning-home`, `learning-progress`, `learning-quizzes`, `learning-reports`, `media`, `moderation`, `portfolio`, `public`, `resources`, `resume`, `search`, `students`, `video-cache`, and `voting`.
+Current domain modules in `backend/src/modules/` (**23**): `admin`, `announcements`, `auth`, `codechef`, `email`, `events`, `github`, `learning-courses`, `learning-home`, `learning-progress`, `learning-quizzes`, `learning-reports`, `leetcode`, `media`, `moderation`, `portfolio`, `public`, `resources`, `resume`, `search`, `students`, `video-cache`, and `voting`.
 
 ## Layer direction
 
@@ -63,10 +63,10 @@ Async handlers are wrapped with `asyncHandler`. Failures are thrown as `AppError
 | `/api/public/students`, `/api/public/videos` | Published directory, public profile/resume, and approved intro-video playback. |
 | `/api/internal` | Secret-protected (`INTERNAL_SYNC_SECRET`) GitHub, CodeChef, and video-cache ticks. |
 | `/api/student/learning` | LearningHub home, courses, lessons, progress, playback leases/heartbeats, quizzes; gated by `FEATURE_LEARNINGHUB`. |
-| `/api/student/resources`, `/api/student/profile`, `/api/student/portfolio`, `/api/student/github`, `/api/student/codechef`, `/api/student/events`, `/api/student/search`, `/api/student/resume` | Student domain routes; CodeChef is gated by `FEATURE_CODECHEF`. |
+| `/api/student/resources`, `/api/student/profile`, `/api/student/portfolio`, `/api/student/github`, `/api/student/codechef`, `/api/student/leetcode`, `/api/student/events`, `/api/student/search`, `/api/student/resume` | Student domain routes; CodeChef is gated by `FEATURE_CODECHEF`. |
 | `/api/student` | Google SSO/auth, `me`, dashboard, onboarding, intro video, legacy/uploaded resume, voting, notifications, announcements, event registrations, teams. |
 | `/admin` | Admin login/logout/me (`adminAuthRouter`) and the built admin SPA. |
-| `/admin/api/learning`, `/admin/api/resources`, `/admin/api/codechef`, `/admin/api/resume` | Admin LearningHub, resources, CodeChef management, and resume-jobs monitoring. |
+| `/admin/api/learning`, `/admin/api/resources`, `/admin/api/codechef`, `/admin/api/leetcode`, `/admin/api/resume` | Admin LearningHub, resources, CodeChef/LeetCode management, and resume-jobs monitoring. |
 | `/api/admin` and `/admin/api` | Admin video-cache status, prewarm, retry, and purge endpoints; both mounts are intentional. |
 | `/admin/api` | Core admin API: stats, submissions, moderation, events, voting, announcements, storage, email. |
 | `/admin/api/portal` and `/admin/api` | Portal management: student details, RBAC/settings, analytics, GitHub overview; both mounts are load-bearing. |

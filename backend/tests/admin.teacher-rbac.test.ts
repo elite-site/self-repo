@@ -232,7 +232,7 @@ describe('TEACHER RBAC boundary — 200 Allowed reviewer routes', () => {
 
     const res = await withToken(request(app).get('/admin/api/moderation'), teacherToken);
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ items: [], total: 0 });
+    expect(res.body).toEqual({ items: [], total: 0, page: 1, limit: 50, totalPages: 1 });
   });
 
   it('allows POST /admin/api/portal/moderation/:type/:id/approve', async () => {
@@ -339,6 +339,10 @@ describe('TEACHER RBAC boundary — 200 Allowed reviewer routes', () => {
   });
 
   it('still allows SUPER_ADMIN to access routes blocked for TEACHER', async () => {
+    asMock(prisma.adminUser.findUnique).mockResolvedValue({
+      id: 'super-1',
+      role: 'SUPER_ADMIN',
+    });
     asMock(prisma.project.findUnique).mockResolvedValue({
       id: 'proj-1',
       status: 'PENDING',

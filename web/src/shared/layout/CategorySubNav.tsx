@@ -16,6 +16,7 @@ import {
   Settings,
   Sparkles,
   Terminal,
+  Code2,
   User,
   Users,
   Video,
@@ -71,6 +72,7 @@ const CATEGORY_GROUPS: SubNavGroup[] = [
       p.startsWith('/portfolio') ||
       p.startsWith('/github') ||
       p.startsWith('/codechef') ||
+      p.startsWith('/leetcode') ||
       p.startsWith('/intro-video'),
     items: [
       { label: 'Projects', path: '/portfolio/projects', icon: FolderGit2, matchPrefixes: ['/portfolio/projects'] },
@@ -78,6 +80,7 @@ const CATEGORY_GROUPS: SubNavGroup[] = [
       { label: 'Certificates', path: '/portfolio/certificates', icon: FileBadge, matchPrefixes: ['/portfolio/certificates'] },
       { label: 'GitHub', path: '/github', icon: Github },
       ...(isCodeChefEnabled ? [{ label: 'CodeChef', path: '/codechef', icon: Terminal }] : []),
+      { label: 'LeetCode', path: '/leetcode', icon: Code2 },
       { label: 'Intro Video', path: '/intro-video', icon: Video },
     ],
   },

@@ -1,7 +1,18 @@
 import { prisma } from '../../infrastructure/prisma';
 
 export async function findAllCampaigns() {
-  return prisma.votingCampaign.findMany();
+  return prisma.votingCampaign.findMany({
+    orderBy: { createdAt: 'desc' },
+    take: 100,
+    include: {
+      _count: {
+        select: {
+          votes: true,
+          candidates: true,
+        },
+      },
+    },
+  });
 }
 
 export async function createCampaignRecord(data: any) {

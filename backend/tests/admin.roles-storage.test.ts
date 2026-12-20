@@ -54,7 +54,9 @@ describe('POST /admin/api/roles/assign', () => {
   });
 
   it('returns 404 when the admin does not exist', async () => {
-    asMock(prisma.adminUser.findUnique).mockResolvedValue(null);
+    asMock(prisma.adminUser.findUnique).mockImplementation(async ({ where }: { where: { id: string } }) =>
+      where.id === 'admin-1' ? { id: 'admin-1', role: 'SUPER_ADMIN' } : null,
+    );
     asMock(prisma.role.findUnique).mockResolvedValue({ id: 'role-1' });
 
     const res = await asAdmin(

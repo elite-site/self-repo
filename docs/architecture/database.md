@@ -15,7 +15,7 @@ Prisma uses `previewFeatures = ["relationJoins"]`. `server.ts` serializes `BigIn
 
 ## Schema domains
 
-The schema defines 59 models (and 41 enums). Groups by responsibility:
+The schema defines **61 models** (and **41 enums**, **35 migrations**). Groups by responsibility:
 
 | Domain | Models | Key schema notes |
 |---|---|---|
@@ -23,7 +23,7 @@ The schema defines 59 models (and 41 enums). Groups by responsibility:
 | Student portfolio & resume builder | `Project`, `Achievement`, `AchievementCategory`, `Certificate`, `IntroVideo`, `Resume`, `ResumeDraft`, `ResumeJob`, `ChangeRequest` | `Project` supports optional `githubRepoId` and `teamId` links (`onDelete: SetNull`). `ResumeDraft` stores autosaved steps (`@@unique([studentId, step])`). `ResumeJob` queues LaTeX PDF renders (`ResumeJobStatus`: `QUEUED`, `RENDERING`, `DONE`, `FAILED`, `DISCARDED`, `@@index([status, retryAt])`). |
 | Events, teams, and voting | `RegistrationFormField`, `EventRegistration`, `RegistrationAnswer`, `Team`, `TeamMember`, `TeamInvitation`, `VotingCampaign`, `VotingCandidate`, `Vote` | `Team.eventId` is nullable (`onDelete: SetNull`) with `minMembers`/`maxMembers` (`2`–`6` defaults) and a `projects` relation, supporting both standalone and event-linked teams. |
 | Communication and RBAC | `Notification`, `Announcement`, `EmailTemplate`, `EmailAutomation`, `EmailAutomationRun`, `Role`, `RolePermission`, `RoleAssignment`, `PortalSettings` | `AdminRole` includes `SUPER_ADMIN`, `ADMIN`, `EVENT_MANAGER`, `MODERATOR`, and `TEACHER`. `PortalModule` includes `LEARNING` and `RESOURCES`. |
-| Integrations | `GithubAccount`, `GithubRepo`, `SkillSourceMap`, `GithubStudentSkill`, `GithubSyncLog`, `GithubOAuthState`, `CodeChefAccount`, `CodeChefProfileData`, `CodeChefSyncLog` | `GithubRepo` enforces `@@unique([studentId, githubRepoId])` and `@@unique([studentId, showcaseRank])`; `GithubOAuthState` stores PKCE `codeVerifier` and `returnTo`. `CodeChefAccount` indexes `currentRating`, `[verified, currentRating]`, and `[status, lastSyncedAt]`. |
+| Integrations | `GithubAccount`, `GithubRepo`, `SkillSourceMap`, `GithubStudentSkill`, `GithubSyncLog`, `GithubOAuthState`, `CodeChefAccount`, `CodeChefProfileData`, `CodeChefSyncLog`, `LeetCodeAccount`, `LeetCodeProfileData` | `GithubRepo` enforces `@@unique([studentId, githubRepoId])` and `@@unique([studentId, showcaseRank])`; `GithubOAuthState` stores PKCE `codeVerifier` and `returnTo`. `CodeChefAccount` indexes `currentRating`, `[verified, currentRating]`, and `[status, lastSyncedAt]`. `LeetCodeAccount` / `LeetCodeProfileData` cache LeetCode GraphQL profiles for students and leaderboards. |
 | LearningHub | `Course`, `Lesson`, `CourseTarget`, `Enrollment`, `LessonProgress`, `Quiz`, `QuizQuestion`, `QuizOption`, `QuizAttempt`, `Resource` | `Course` holds server-only `driveFolderId`; `Lesson` supports `YOUTUBE`, `LINK`, `NOTES`, `QUIZ`, `VIDEO` (referencing `VideoCache` via `driveFileId`); `Resource` maps to `"resources"`. |
 | Video cache | `VideoCache`, `VideoLease` | `VideoCache` enforces unique `driveFileId` and `r2Key` (`VideoCacheStatus`: `COPYING`, `READY`, `FAILED`). `VideoLease` enforces the tab-scoped composite key `@@unique([studentId, lessonId, clientTabId])` and indexes `cacheId` and `expiresAt`. |
 

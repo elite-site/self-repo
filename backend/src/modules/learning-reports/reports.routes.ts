@@ -1,11 +1,11 @@
 import { Router } from 'express';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { requireAdminAuth } from '../../middleware/auth';
-import { requireFullAdmin } from '../../middleware/adminRoleGuard';
+import { requireCoreAdmin } from '../../middleware/adminRoleGuard';
 import * as controller from './reports.controller';
 
 export const adminReportsRouter = Router();
-adminReportsRouter.use(requireAdminAuth, requireFullAdmin);
+adminReportsRouter.use(requireAdminAuth, requireCoreAdmin);
 
 adminReportsRouter.get(['/admin/reports/overview', '/reports/overview', '/overview'], asyncHandler(controller.getOverview));
 adminReportsRouter.get(['/admin/reports/courses/:id/export', '/reports/courses/:id/export', '/courses/:id/export', '/:id/export'], asyncHandler(controller.exportCourseReport));

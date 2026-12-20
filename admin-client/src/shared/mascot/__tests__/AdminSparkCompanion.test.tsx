@@ -16,7 +16,7 @@ describe('AdminSparkCompanion', () => {
 
     render(
       <MemoryRouter>
-        <AdminSparkCompanion pendingModeration={4} activeTab="dashboard" />
+        <AdminSparkCompanion pendingModeration={4} activeTab="dashboard" userRole="SUPER_ADMIN" />
       </MemoryRouter>,
     );
 

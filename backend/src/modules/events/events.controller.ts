@@ -184,8 +184,10 @@ export async function deletePortalEvent(req: Request, res: Response): Promise<Re
 }
 
 export async function getPortalEventRegistrations(req: Request, res: Response): Promise<Response | void> {
-  const registrations = await service.getPortalEventRegistrations(req.params.id);
-  res.json({ registrations });
+  const page = req.query.page !== undefined ? Number(req.query.page) : undefined;
+  const limit = req.query.limit !== undefined ? Number(req.query.limit) : undefined;
+  const result = await service.getPortalEventRegistrations(req.params.id, { page, limit });
+  res.json(result);
 }
 
 export async function createPortalEventFormField(req: Request, res: Response): Promise<Response | void> {

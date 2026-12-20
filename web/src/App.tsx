@@ -21,6 +21,7 @@ const PublicResumeViewerPage = lazy(() => import('@/features/resume/pages/Public
 const PublicEventsPage = lazy(() => import('@/features/events/pages/PublicEventsPage'));
 const PublicEventDetailPage = lazy(() => import('@/features/events/pages/PublicEventDetailPage'));
 const LoginPage = lazy(() => import('@/features/auth/pages/LoginPage'));
+const SubAdminPortalPage = lazy(() => import('@/features/sub-admin/SubAdminPortalPage'));
 const SettingsPage = lazy(() => import('@/features/profile/pages/SettingsPage'));
 
 // Protected Student Portal Layout & Pages (isolated chunk for authenticated students)
@@ -45,6 +46,7 @@ const VotingPage = lazy(() => import('@/features/voting/pages/VotingPage'));
 const NotificationsPage = lazy(() => import('@/features/notifications/pages/NotificationsPage'));
 const AnnouncementDetailPage = lazy(() => import('@/features/notifications/pages/AnnouncementDetailPage'));
 const CodeChefPage = lazy(() => import('@/features/codechef/pages/CodeChefPage'));
+const LeetCodePage = lazy(() => import('@/features/leetcode/pages/LeetCodePage'));
 
 // LearningHub Pages (gated by FEATURE_LEARNINGHUB)
 const LearningHomePage = lazy(() => import('@/features/learning/pages/LearningHomePage'));
@@ -176,6 +178,14 @@ const AuthWrapper: React.FC = () => {
           />
         </Route>
         <Route
+          path="/sub-admin"
+          element={
+            <StudentThemeProvider>
+              <SubAdminPortalPage />
+            </StudentThemeProvider>
+          }
+        />
+        <Route
           path="/students/:rollNo"
           element={
             <PublicLayout session={session} onLogout={handleLogout} showNavbar={false}>
@@ -234,6 +244,7 @@ const AuthWrapper: React.FC = () => {
           {isCodeChefEnabled && (
             <Route path="/codechef" element={<CodeChefPage />} />
           )}
+          <Route path="/leetcode" element={<LeetCodePage />} />
           <Route path="/intro-video" element={<VideoPage />} />
           <Route path="/video" element={<Navigate to="/intro-video" replace />} />
           <Route path="/resume" element={<ResumePage />} />

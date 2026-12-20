@@ -27,6 +27,7 @@ import studentRoutes, { studentProfileRouter as studentProfileRoutes, studentInt
 import { portfolioRouter as studentPortfolioRoutes } from './modules/portfolio';
 import { studentGithubRouter as studentGithubRoutes, internalGithubRouter } from './modules/github';
 import { studentCodeChefRouter, adminCodeChefRouter, internalCodeChefRouter } from './modules/codechef';
+import { studentLeetCodeRouter, adminLeetCodeRouter } from './modules/leetcode';
 import { internalVideoCacheRouter, adminVideoCacheRouter } from './modules/video-cache';
 import { eventsRouter as studentEventsRoutes } from './modules/events';
 import { adminAuthRouter as adminAuthRoutes } from './modules/auth';
@@ -220,6 +221,7 @@ app.use('/api/student/profile', studentProfileRoutes);          // Phase 1: prof
 app.use('/api/student/portfolio', studentPortfolioRoutes);      // Phase 2: projects/achievements/certs
 app.use('/api/student/github', studentGithubRoutes);            // Phase 2: GitHub portfolio & sync
 app.use('/api/student/codechef', codechefFlagGuard, studentCodeChefRouter); // CodeChef integration
+app.use('/api/student/leetcode', studentLeetCodeRouter);                    // LeetCode GraphQL lookup (cached)
 app.use('/api/student/events', studentEventsRoutes);            // Phase 4: events
 app.use('/api/student/search', searchRouter);                   // Portal-wide search (student auth)
 app.use('/api/student/resume', resumeRouter);                   // Resume builder (drafts, jobs, download)
@@ -237,6 +239,7 @@ app.use('/admin/api/resources', adminResourcesRouter);
 
 // 2d. Admin CodeChef routes (gated by FEATURE_CODECHEF)
 app.use('/admin/api/codechef', codechefFlagGuard, adminCodeChefRouter);
+app.use('/admin/api/leetcode', adminLeetCodeRouter);
 
 // 2e. Admin Video Cache routes (health, status, retry, purge)
 app.use(['/api/admin', '/admin/api'], adminVideoCacheRouter);

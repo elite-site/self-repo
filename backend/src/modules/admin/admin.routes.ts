@@ -1,6 +1,11 @@
 import { Router } from 'express';
 import { requireAdminAuth } from '../../middleware/auth';
-import { requireFullAdmin, requireSuperAdmin } from '../../middleware/adminRoleGuard';
+import {
+  requireCoreAdmin,
+  requireEventAccess,
+  requireFullAdmin,
+  requireSuperAdmin,
+} from '../../middleware/adminRoleGuard';
 import { asyncHandler } from '../../utils/asyncHandler';
 import * as controller from './admin.controller';
 
@@ -14,12 +19,12 @@ import { adminPortalGithubRouter } from '../github';
 
 // ── 1. Admin Academic Year Router ──
 export const adminAcademicYearRouter = Router();
-adminAcademicYearRouter.use(requireAdminAuth, requireFullAdmin);
+adminAcademicYearRouter.use(requireAdminAuth, requireCoreAdmin);
 adminAcademicYearRouter.post('/promote', asyncHandler(controller.promoteAcademicYear));
 
 // ── 2. Admin Portal Settings Router (RBAC, Portal Settings) ──
 export const adminPortalSettingsRouter = Router();
-adminPortalSettingsRouter.use(['/settings', '/roles', '/permissions', '/admins'], requireAdminAuth, requireFullAdmin);
+adminPortalSettingsRouter.use(['/settings', '/roles', '/permissions', '/admins'], requireAdminAuth, requireSuperAdmin);
 adminPortalSettingsRouter.get('/settings', asyncHandler(controller.getPortalSettings));
 adminPortalSettingsRouter.put('/settings', requireSuperAdmin, asyncHandler(controller.updatePortalSettings));
 adminPortalSettingsRouter.get('/roles', requireSuperAdmin, asyncHandler(controller.listRoles));
@@ -37,6 +42,7 @@ adminPortalSettingsRouter.delete('/admins/:id', requireSuperAdmin, asyncHandler(
 export const adminStatsRouter = Router();
 adminStatsRouter.use(requireAdminAuth);
 adminStatsRouter.get('/stats', asyncHandler(controller.getStats));
+adminStatsRouter.get('/me/home', asyncHandler(controller.getSubAdminHome));
 adminStatsRouter.get('/activity-logs', requireSuperAdmin, asyncHandler(controller.getActivityLogs));
 adminStatsRouter.get('/activity-logs/export', requireSuperAdmin, asyncHandler(controller.exportActivityLogs));
 
@@ -63,10 +69,10 @@ adminPortalRouter.put('/students/:id/feature', requireFullAdmin, asyncHandler(co
 adminPortalRouter.use(portalModerationRouter);
 adminPortalRouter.use(portalEventsRouter);
 
-adminPortalRouter.get('/announcements', requireFullAdmin, asyncHandler(controller.listPortalAnnouncements));
-adminPortalRouter.post('/announcements', requireFullAdmin, asyncHandler(controller.createPortalAnnouncement));
-adminPortalRouter.post('/announcements/:id/publish', requireFullAdmin, asyncHandler(controller.publishPortalAnnouncement));
-adminPortalRouter.get('/analytics', requireFullAdmin, asyncHandler(controller.getPortalAnalytics));
+adminPortalRouter.get('/announcements', requireEventAccess, asyncHandler(controller.listPortalAnnouncements));
+adminPortalRouter.post('/announcements', requireEventAccess, asyncHandler(controller.createPortalAnnouncement));
+adminPortalRouter.post('/announcements/:id/publish', requireEventAccess, asyncHandler(controller.publishPortalAnnouncement));
+adminPortalRouter.get('/analytics', requireEventAccess, asyncHandler(controller.getPortalAnalytics));
 
 adminPortalRouter.use(adminPortalSettingsRouter);
 adminPortalRouter.use(adminPortalGithubRouter);
@@ -79,20 +85,20 @@ adminApiRouter.use(adminEventsRouter);
 adminApiRouter.use(adminStatsRouter);
 
 adminApiRouter.get('/submissions', asyncHandler(controller.listSubmissions));
-adminApiRouter.get('/submissions/export', requireFullAdmin, asyncHandler(controller.exportSubmissions));
+adminApiRouter.get('/submissions/export', requireEventAccess, asyncHandler(controller.exportSubmissions));
 adminApiRouter.get('/submissions/:id', asyncHandler(controller.getSubmissionDetail));
 adminApiRouter.get('/submissions/:id/media/:fileKey', asyncHandler(controller.streamMedia));
 adminApiRouter.patch('/submissions/:id/rating', asyncHandler(controller.updateRating));
 adminApiRouter.patch('/submissions/:id/review', asyncHandler(controller.updateReview));
 adminApiRouter.patch('/submissions/:id/status', asyncHandler(controller.updateStatus));
 adminApiRouter.post('/submissions/:id/request-video', asyncHandler(controller.requestNewVideo));
-adminApiRouter.delete('/submissions/:id/video', requireFullAdmin, asyncHandler(controller.deleteSubmissionVideo));
-adminApiRouter.delete('/submissions/:id', requireFullAdmin, asyncHandler(controller.deleteSubmission));
+adminApiRouter.delete('/submissions/:id/video', requireCoreAdmin, asyncHandler(controller.deleteSubmissionVideo));
+adminApiRouter.delete('/submissions/:id', requireCoreAdmin, asyncHandler(controller.deleteSubmission));
 
 adminApiRouter.get('/students', asyncHandler(controller.getRoster));
 adminApiRouter.get('/students/index', asyncHandler(controller.getRosterIndex));
-adminApiRouter.get('/students/export', requireFullAdmin, asyncHandler(controller.exportRoster));
-adminApiRouter.get('/export/excel', requireFullAdmin, asyncHandler(controller.exportSubmissions));
+adminApiRouter.get('/students/export', requireEventAccess, asyncHandler(controller.exportRoster));
+adminApiRouter.get('/export/excel', requireEventAccess, asyncHandler(controller.exportSubmissions));
 
 adminApiRouter.use(adminModerationRouter);
 adminApiRouter.use(adminVotingRouter);

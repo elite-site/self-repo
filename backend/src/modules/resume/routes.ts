@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { requireStudentAuth } from '../../middleware/studentAuth';
 import { requireAdminAuth } from '../../middleware/auth';
-import { requireFullAdmin } from '../../middleware/adminRoleGuard';
+import { requireCoreAdmin } from '../../middleware/adminRoleGuard';
 import { asyncHandler } from '../../utils/asyncHandler';
 import {
   listDrafts,
@@ -30,6 +30,6 @@ resumeRouter.post('/jobs/:id/discard', requireStudentAuth, asyncHandler(discardJ
 
 // Admin read-only list of resume jobs (mounted under /admin/api/resume).
 export const adminResumeRouter = Router();
-adminResumeRouter.get('/jobs', requireAdminAuth, requireFullAdmin, asyncHandler(listJobsAdmin));
+adminResumeRouter.get('/jobs', requireAdminAuth, requireCoreAdmin, asyncHandler(listJobsAdmin));
 
 export default resumeRouter;

@@ -160,7 +160,7 @@ describe('TEACHER role navigation & route guard', () => {
     expect(screen.queryByRole('button', { name: /dashboard/i })).not.toBeInTheDocument();
   });
 
-  it('redirects TEACHER from /admin/settings and /admin/dashboard to /admin/moderation', () => {
+  it('redirects TEACHER from /admin/settings and /admin/dashboard to /admin/home', () => {
     const renderGuarded = (initialPath: string) =>
       render(
         <MemoryRouter initialEntries={[initialPath]}>
@@ -170,6 +170,7 @@ describe('TEACHER role navigation & route guard', () => {
               element={
                 <TeacherRouteGuard user={teacherUser}>
                   <Routes>
+                    <Route path="home" element={<div>Sub-Admin Home</div>} />
                     <Route path="moderation" element={<div>Moderation Destination</div>} />
                     <Route path="students/:studentId" element={<div>Student Detail View</div>} />
                     <Route path="settings" element={<div>Settings Page</div>} />
@@ -183,12 +184,12 @@ describe('TEACHER role navigation & route guard', () => {
       );
 
     const settingsView = renderGuarded('/admin/settings');
-    expect(screen.getByText('Moderation Destination')).toBeInTheDocument();
+    expect(screen.getByText('Sub-Admin Home')).toBeInTheDocument();
     expect(screen.queryByText('Settings Page')).not.toBeInTheDocument();
     settingsView.unmount();
 
     const dashboardView = renderGuarded('/admin/dashboard');
-    expect(screen.getByText('Moderation Destination')).toBeInTheDocument();
+    expect(screen.getByText('Sub-Admin Home')).toBeInTheDocument();
     expect(screen.queryByText('Dashboard Page')).not.toBeInTheDocument();
     dashboardView.unmount();
 

@@ -14,6 +14,7 @@ import {
 import * as service from './github.service';
 import { GithubAccountError } from './services/github.account.service';
 import { GithubSyncCooldownError, GithubSyncDailyCapError } from './services/github.sync.service';
+import { getStudentGithubContributions } from './services/github.contributions.service';
 
 // --- Student Endpoints ---
 
@@ -74,6 +75,16 @@ export async function getSummary(req: Request, res: Response): Promise<void> {
   const studentId = validateStudentId(req);
   const summary = await service.getGithubSummary(studentId);
   res.json(summary);
+}
+
+export async function getContributions(req: Request, res: Response): Promise<void> {
+  const studentId = validateStudentId(req);
+  const data = await getStudentGithubContributions(studentId);
+  if (!data) {
+    res.status(404).json({ error: 'NOT_FOUND', message: 'GitHub account is not connected' });
+    return;
+  }
+  res.json(data);
 }
 
 export async function getReadme(req: Request, res: Response): Promise<void> {

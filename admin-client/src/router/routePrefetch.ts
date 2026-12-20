@@ -20,10 +20,12 @@ type AdminRouteLoader = () => Promise<unknown>;
 type AdminDataLoader = () => Promise<void>;
 
 const ADMIN_ROUTE_LOADERS: Record<string, AdminRouteLoader> = {
+  home: () => import('@/features/analytics/pages/SubAdminHomePage'),
   dashboard: () => import('@/features/analytics/pages/DashboardPage'),
   students: () => import('@/features/students/pages/StudentsPage'),
   github: () => import('@/features/github/pages/AdminGithubPage'),
   codechef: () => import('@/features/codechef/pages/AdminCodeChefPage'),
+  leetcode: () => import('@/features/leetcode/pages/AdminLeetCodePage'),
   moderation: () => import('@/features/moderation/pages/ModerationPage'),
   submissions: () => import('@/features/moderation/pages/ModerationPage'),
   learning: () => import('@/features/learning/pages/AdminCoursesPage'),

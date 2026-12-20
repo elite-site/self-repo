@@ -24,7 +24,13 @@ import { BrandedLoading, ConfirmProvider, LoginPage } from '@/shared/ui';
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
 import { AdminUser } from '@/shared/types';
 import { MOTION_DURATIONS, MOTION_EASINGS } from '@/shared/lib/motion';
-import { isTeacherAllowedPath, isTeacherRole } from '@/shared/lib/roles';
+import {
+  getDefaultPathForRole,
+  isPathAllowedForRole,
+  isTabAllowedForRole,
+  ROLE_ALLOWED_TABS,
+  isKnownAdminRole,
+} from '@/shared/lib/roles';
 import {
   prefetchActiveAdminRoute,
   prefetchAdminRouteChunk,
@@ -37,6 +43,7 @@ export { AuthProvider, useAuth, useOptionalAuth };
 
 // Direct page-level lazy imports avoid bundling unrelated sibling pages from feature barrels.
 const DashboardPage = React.lazy(() => import('@/features/analytics/pages/DashboardPage'));
+const SubAdminHomePage = React.lazy(() => import('@/features/analytics/pages/SubAdminHomePage'));
 const StudentsPage = React.lazy(() => import('@/features/students/pages/StudentsPage'));
 const ModerationPage = React.lazy(() => import('@/features/moderation/pages/ModerationPage'));
 const AdminEventsPage = React.lazy(() => import('@/features/events/pages/AdminEventsPage'));
@@ -57,6 +64,7 @@ const AdminResumeJobsPage = React.lazy(() => import('@/features/resumes/pages/Ad
 const SettingsPage = React.lazy(() => import('@/features/settings/pages/SettingsPage'));
 const AdminGithubPage = React.lazy(() => import('@/features/github/pages/AdminGithubPage'));
 const AdminCodeChefPage = React.lazy(() => import('@/features/codechef/pages/AdminCodeChefPage'));
+const AdminLeetCodePage = React.lazy(() => import('@/features/leetcode/pages/AdminLeetCodePage'));
 const AdminCoursesPage = React.lazy(() => import('@/features/learning/pages/AdminCoursesPage'));
 const AdminCourseEditPage = React.lazy(() => import('@/features/learning/pages/AdminCourseEditPage'));
 const AdminCourseEnrollmentsPage = React.lazy(() => import('@/features/learning/pages/AdminCourseEnrollmentsPage'));
@@ -73,16 +81,18 @@ const PageLoadingFallback: React.FC = () => (
 // Route & Layout guards
 // ──────────────────────────────────────────────
 
-export const TeacherRouteGuard: React.FC<{
+export const RoleRouteGuard: React.FC<{
   user: AdminUser | null;
   children: React.ReactNode;
 }> = ({ user, children }) => {
   const location = useLocation();
-  if (isTeacherRole(user) && !isTeacherAllowedPath(location.pathname)) {
-    return <Navigate to="/admin/moderation" replace />;
+  if (user && !isPathAllowedForRole(location.pathname, user.role)) {
+    return <Navigate to={getDefaultPathForRole(user.role)} replace />;
   }
   return <>{children}</>;
 };
+
+export const TeacherRouteGuard = RoleRouteGuard;
 
 export const ProtectedLayout: React.FC = () => {
   const { user, authChecking, authError, completeLogin, logout, retryAuthCheck } = useAuth();
@@ -110,12 +120,17 @@ export const ProtectedLayout: React.FC = () => {
     if (!user) return undefined;
     if (typeof window === 'undefined') return undefined;
     const warmChunks = () => {
-      if (isTeacherRole(user)) {
-        prefetchAdminRouteChunk('moderation');
-        prefetchAdminRouteChunk('students');
+      if (isKnownAdminRole(user.role) && user.role !== 'SUPER_ADMIN' && user.role !== 'ADMIN') {
+        ROLE_ALLOWED_TABS[user.role].forEach((tab) => {
+          if (tab !== 'submissions') {
+            prefetchAdminRouteChunk(tab);
+          }
+        });
         return;
       }
-      prefetchHotAdminRouteChunks();
+      if (isTabAllowedForRole('dashboard', user.role)) {
+        prefetchHotAdminRouteChunks();
+      }
     };
     if (typeof window.requestIdleCallback === 'function') {
       const idleId = window.requestIdleCallback(warmChunks, { timeout: 3000 });
@@ -126,7 +141,7 @@ export const ProtectedLayout: React.FC = () => {
   }, [user]);
 
   const pathTabs: AdminTab[] = [
-    'dashboard', 'submissions', 'students', 'github', 'codechef', 'moderation',
+    'home', 'dashboard', 'submissions', 'students', 'github', 'codechef', 'leetcode', 'moderation',
     'learning',
     'events', 'event-registrations', 'teams', 'voting', 'voting-results',
     'communications', 'email-automation', 'email-history', 'analytics',
@@ -168,7 +183,7 @@ export const ProtectedLayout: React.FC = () => {
   const pendingModeration = portalStats?.portal?.pendingModeration || 0;
 
   return (
-    <TeacherRouteGuard user={user}>
+    <RoleRouteGuard user={user}>
       <div className="min-h-[100dvh] bg-surface flex flex-row w-full overflow-hidden">
         {/* 1. LEFT VERTICAL SIDEBAR (DESKTOP) */}
         <div className="hidden md:block shrink-0">
@@ -271,7 +286,7 @@ export const ProtectedLayout: React.FC = () => {
           userRole={user.role}
         />
       </div>
-    </TeacherRouteGuard>
+    </RoleRouteGuard>
   );
 };
 
@@ -300,12 +315,14 @@ const RootRouterError: React.FC = () => (
  */
 export const adminRoutes: RouteObject[] = [
   { index: true, element: <Navigate to="/admin/dashboard" replace /> },
+  { path: 'home', element: <SubAdminHomePage /> },
   { path: 'dashboard', element: <DashboardPage /> },
   { path: 'submissions', element: <Navigate to="/admin/moderation" replace /> },
   { path: 'students', element: <StudentsPage /> },
   { path: 'students/:studentId', element: <StudentsPage /> },
   { path: 'github', element: <AdminGithubPage /> },
   { path: 'codechef', element: <AdminCodeChefPage /> },
+  { path: 'leetcode', element: <AdminLeetCodePage /> },
   // Legacy path: existing bookmarks point here, so redirect instead of rendering
   // a second implementation of the audit trail.
   { path: 'activity', element: <Navigate to="/admin/audit-logs" replace /> },

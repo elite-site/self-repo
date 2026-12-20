@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { Student } from '@/types';
 import { useOptionalAuth } from '@/context/AuthContext';
-import { isTeacherRole } from '@/shared/lib/roles';
+import { canExportRoster } from '@/shared/lib/roles';
 import { useStudents } from '../hooks/useStudents';
 import { formatDateTime } from '@/shared/utils/formatDate';
 import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/AsymGrid';
@@ -94,7 +94,7 @@ export const StudentsTable: React.FC<StudentsTableProps> = ({
   const [searchParams] = useSearchParams();
   const shouldReduce = useReducedMotion();
   const auth = useOptionalAuth();
-  const isTeacher = isTeacherRole(auth?.user);
+  const allowExport = canExportRoster(auth?.user?.role);
 
   const initialUploaded = normalizeUploadFilter(
     searchParams.get('uploaded') || (searchParams.get('filter') === 'active' ? 'yes' : ''),
@@ -175,7 +175,7 @@ export const StudentsTable: React.FC<StudentsTableProps> = ({
                 <span>Refresh</span>
               </button>
 
-              {!isTeacher && (
+              {allowExport && (
                 <button
                   type="button"
                   onClick={() => window.open(exportUrl, '_blank')}

@@ -20,12 +20,12 @@ function matchesIfNoneMatch(headerValue: string | string[] | undefined, etag: st
 export async function listModerationItems(req: Request, res: Response): Promise<void> {
   const rawType = String(req.query.type || 'all');
   const rawStatus = String(req.query.status || 'ALL');
-  const rawPage = req.query.page !== undefined ? Number(req.query.page) : undefined;
-  const rawLimit = req.query.limit !== undefined ? Number(req.query.limit) : undefined;
-  const pagination =
-    rawPage !== undefined || rawLimit !== undefined
-      ? { page: rawPage, limit: rawLimit }
-      : undefined;
+  const rawPage = req.query.page !== undefined ? Number(req.query.page) : 1;
+  const rawLimit = req.query.limit !== undefined ? Number(req.query.limit) : 50;
+  const pagination = {
+    page: Number.isFinite(rawPage) ? rawPage : 1,
+    limit: Number.isFinite(rawLimit) ? rawLimit : 50,
+  };
   const cached = await service.getUnifiedModerationItemsWithEtag(rawType, rawStatus, pagination);
 
   res.setHeader('ETag', cached.etag);

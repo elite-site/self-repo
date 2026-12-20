@@ -5,7 +5,7 @@ import { ArrowRight, Download, Home, ShieldCheck, X } from 'lucide-react';
 import type { AdminTab } from '@/shared/layout/Sidebar';
 import { prefetchAdminRoute } from '@/router/routePrefetch';
 import { useOptionalAuth } from '@/context/AuthContext';
-import { isTeacherRole } from '@/shared/lib/roles';
+import { isTabAllowedForRole } from '@/shared/lib/roles';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { MOTION_EASINGS, MOTION_SPRINGS } from '@/shared/lib/motion';
 import type { AdminRole } from '@/types';
@@ -96,7 +96,9 @@ export const AdminSparkCompanion: React.FC<AdminSparkCompanionProps> = ({
   const shouldReduce = useReducedMotion();
   const auth = useOptionalAuth();
   const effectiveRole = userRole !== undefined ? userRole : (auth?.user?.role ?? null);
-  const isTeacher = isTeacherRole({ role: effectiveRole });
+  const canViewModeration = isTabAllowedForRole('moderation', effectiveRole);
+  const canViewExports = isTabAllowedForRole('exports', effectiveRole);
+  const canViewDashboard = isTabAllowedForRole('dashboard', effectiveRole);
   const uid = useId().replace(/:/g, '');
   const [dismissed, setDismissed] = useState(readDismissed);
   const [isOpen, setIsOpen] = useState(false);
@@ -290,6 +292,7 @@ export const AdminSparkCompanion: React.FC<AdminSparkCompanionProps> = ({
             </div>
 
             <div className="mt-3 space-y-1.5">
+              {canViewModeration && (
               <button
                 type="button"
                 onClick={() => handleNavigate('moderation')}
@@ -306,9 +309,11 @@ export const AdminSparkCompanion: React.FC<AdminSparkCompanionProps> = ({
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
               </button>
+              )}
 
-              {!isTeacher && (
+              {(canViewExports || canViewDashboard) && (
                 <div className="grid grid-cols-2 gap-1.5">
+                  {canViewExports && (
                   <button
                     type="button"
                     onClick={() => handleNavigate('exports')}
@@ -319,6 +324,8 @@ export const AdminSparkCompanion: React.FC<AdminSparkCompanionProps> = ({
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Exports</span>
                   </button>
+                  )}
+                  {canViewDashboard && (
                   <button
                     type="button"
                     onClick={() => handleNavigate('dashboard')}
@@ -329,6 +336,7 @@ export const AdminSparkCompanion: React.FC<AdminSparkCompanionProps> = ({
                     <Home className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Dashboard</span>
                   </button>
+                  )}
                 </div>
               )}
             </div>

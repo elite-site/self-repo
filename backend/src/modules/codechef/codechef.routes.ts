@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { requireStudentAuth } from '../../middleware/studentAuth';
 import { requireAdminAuth } from '../../middleware/auth';
-import { requireFullAdmin } from '../../middleware/adminRoleGuard';
+import { requireCoreAdmin } from '../../middleware/adminRoleGuard';
 import { asyncHandler } from '../../utils/asyncHandler';
 import * as controller from './codechef.controller';
 
@@ -18,7 +18,7 @@ studentCodeChefRouter.delete('/', asyncHandler(controller.disconnect));
 
 // 2. Admin CodeChef Router (/admin/api/codechef)
 export const adminCodeChefRouter = Router();
-adminCodeChefRouter.use(requireAdminAuth, requireFullAdmin);
+adminCodeChefRouter.use(requireAdminAuth, requireCoreAdmin);
 
 adminCodeChefRouter.get('/students', asyncHandler(controller.getAdminStudents));
 adminCodeChefRouter.get('/leaderboard', asyncHandler(controller.getAdminLeaderboard));
