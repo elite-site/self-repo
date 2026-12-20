@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { safeUrl } from '@/shared/utils/safeUrl';
 import {
   ArrowLeft,
   Users,
@@ -194,7 +195,7 @@ export const AdminCourseEditPage: React.FC = () => {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="space-y-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-brand">
+              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-brand">
                 DRIVE LECTURE VAULT
               </span>
               {hasDriveFolder ? (
@@ -203,7 +204,7 @@ export const AdminCourseEditPage: React.FC = () => {
                 <span className="badge badge-draft">Not Linked</span>
               )}
               {course.driveFolderId && (
-                <span className="font-mono text-[11px] text-ink-muted truncate">
+                <span className="font-mono text-xs text-ink-muted truncate">
                   ID: {course.driveFolderId}
                 </span>
               )}
@@ -218,9 +219,9 @@ export const AdminCourseEditPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {hasDriveFolder ? (
               <>
-                {course.driveFolderUrl && (
+                {safeUrl(course.driveFolderUrl) && (
                   <a
-                    href={course.driveFolderUrl}
+                    href={safeUrl(course.driveFolderUrl)!}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn btn-secondary min-h-[44px] px-3 text-xs inline-flex items-center gap-1.5"
@@ -344,7 +345,7 @@ export const AdminCourseEditPage: React.FC = () => {
       <MorphAccordion
         title="Course Overview & Syllabus Metadata"
         subtitle={`Slug: ${course.slug}`}
-        badge={<span className="badge badge-draft font-mono text-[10px]">{course.status}</span>}
+        badge={<span className="badge badge-draft font-mono text-xs">{course.status}</span>}
         defaultOpen
       >
         <div className="space-y-3">
@@ -353,15 +354,15 @@ export const AdminCourseEditPage: React.FC = () => {
               <p className="text-xs text-ink-secondary leading-relaxed">{course.description || 'No description provided.'}</p>
             </div>
             {course.thumbnailUrl && (
-              <img src={course.thumbnailUrl} alt={course.title} className="w-32 h-20 object-cover rounded-lg border border-edge shrink-0" />
+              <img src={course.thumbnailUrl} alt={course.title} className="w-32 h-20 object-cover rounded-lg border border-edge shrink-0" loading="lazy" decoding="async" />
             )}
           </div>
 
           {course.skills && course.skills.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 pt-1">
-              <span className="text-[11px] font-medium text-ink-muted flex items-center gap-1"><Sparkles className="w-3 h-3 text-brand" /> Skills:</span>
+              <span className="text-xs font-medium text-ink-muted flex items-center gap-1"><Sparkles className="w-3 h-3 text-brand" /> Skills:</span>
               {course.skills.map((s, i) => (
-                <span key={i} className="badge badge-draft text-[11px] font-mono">{s}</span>
+                <span key={i} className="badge badge-draft text-xs font-mono">{s}</span>
               ))}
             </div>
           )}
@@ -371,13 +372,13 @@ export const AdminCourseEditPage: React.FC = () => {
               {course.outcomes && (
                 <div>
                   <strong className="text-ink font-semibold block mb-0.5">What Students Will Learn:</strong>
-                  <p className="text-ink-muted whitespace-pre-line text-[11px]">{course.outcomes}</p>
+                  <p className="text-ink-muted whitespace-pre-line text-xs">{course.outcomes}</p>
                 </div>
               )}
               {course.prerequisites && (
                 <div>
                   <strong className="text-ink font-semibold block mb-0.5">Prerequisites:</strong>
-                  <p className="text-ink-muted whitespace-pre-line text-[11px]">{course.prerequisites}</p>
+                  <p className="text-ink-muted whitespace-pre-line text-xs">{course.prerequisites}</p>
                 </div>
               )}
             </div>
@@ -412,7 +413,7 @@ export const AdminCourseEditPage: React.FC = () => {
         <MorphAccordion
           title="Curriculum Modules & Lessons"
           subtitle="Reorder sequence, upload Drive lectures, import playlists, or open inline quiz builder"
-          badge={<span className="badge badge-approved font-mono text-[10px]">{lessonCount} items</span>}
+          badge={<span className="badge badge-approved font-mono text-xs">{lessonCount} items</span>}
           defaultOpen
         >
           <LessonListEditor

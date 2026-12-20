@@ -165,7 +165,7 @@ export const VideoPreviewPlayer: React.FC<{
     return retryKey > 0 ? `${rawUrl}${rawUrl.includes('?') ? '&' : '?'}retry=${retryKey}` : rawUrl;
   }, [url, driveFileId, id, retryKey]);
 
-  const driveViewUrl = driveFileId ? `https://drive.google.com/file/d/${driveFileId}/view` : null;
+  const driveViewUrl = driveFileId ? `https://drive.google.com/file/d/${encodeURIComponent(driveFileId)}/view` : null;
 
   if (!effectiveUrl) {
     return (
@@ -202,7 +202,7 @@ export const VideoPreviewPlayer: React.FC<{
             <a
               href={driveViewUrl}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="btn btn-primary text-xs inline-flex items-center gap-1.5"
             >
               <ExternalLink className="w-3.5 h-3.5" />

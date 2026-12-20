@@ -155,14 +155,6 @@ export const IntroMascot: React.FC<IntroMascotProps> = ({
   return (
     <div
       className={`relative inline-flex items-center justify-center select-none ${className}`}
-      style={
-        shouldReduce
-          ? undefined
-          : {
-              background:
-                'radial-gradient(circle at center, rgba(225, 29, 72, 0.22) 0%, rgba(225, 29, 72, 0.06) 46%, transparent 72%)',
-            }
-      }
     >
       <svg
         ref={svgRef}

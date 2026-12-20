@@ -141,7 +141,7 @@ export const PublicStudentProfilePage: React.FC<PublicProfileProps> = () => {
                 <span className="flex size-9 items-center justify-center rounded-xl bg-brand-soft text-brand-soft-text">
                   <Github size={17} aria-hidden="true" />
                 </span>
-                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-ink-muted">
                   GitHub
                 </span>
               </div>
@@ -186,7 +186,7 @@ export const PublicStudentProfilePage: React.FC<PublicProfileProps> = () => {
                 <span className="flex size-9 items-center justify-center rounded-xl bg-brand-soft text-brand-soft-text">
                   <Code2 size={17} aria-hidden="true" />
                 </span>
-                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-ink-muted">
                   CodeChef
                 </span>
               </div>
@@ -233,7 +233,7 @@ export const PublicStudentProfilePage: React.FC<PublicProfileProps> = () => {
                 <span className="flex size-9 items-center justify-center rounded-xl bg-brand-soft text-brand-soft-text">
                   <Video size={17} aria-hidden="true" />
                 </span>
-                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-ink-muted">
                   Intro Video
                 </span>
               </div>
@@ -262,7 +262,7 @@ export const PublicStudentProfilePage: React.FC<PublicProfileProps> = () => {
                 <span className="flex size-9 items-center justify-center rounded-xl bg-brand-soft text-brand-soft-text">
                   <FileText size={17} aria-hidden="true" />
                 </span>
-                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-ink-muted">
                   Resume
                 </span>
               </div>

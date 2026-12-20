@@ -139,11 +139,11 @@ export const RolesPermissionsPage: React.FC<RolesPermissionsPageProps> = ({ curr
               </p>
               <div className="mt-4 pt-3 border-t border-brand/20 grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Primary Role</span>
+                  <span className="text-ink-muted block text-xs">Primary Role</span>
                   <span className="font-bold text-ink text-sm">SUPER_ADMIN</span>
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Session Vault</span>
+                  <span className="text-ink-muted block text-xs">Session Vault</span>
                   <span className="font-bold text-status-approved text-sm">JWT Cookie</span>
                 </div>
               </div>

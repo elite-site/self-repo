@@ -96,13 +96,13 @@ export const AdminCodeChefPage: React.FC = () => {
               </p>
               <div className="mt-4 pt-3 border-t border-brand/20 grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Connected Handles</span>
+                  <span className="text-ink-muted block text-xs">Connected Handles</span>
                   <span className="font-mono font-bold text-ink text-sm tabular-nums">
                     <CountUpNumber value={connectedCount} />
                   </span>
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Verified Badges</span>
+                  <span className="text-ink-muted block text-xs">Verified Badges</span>
                   <span className="font-mono font-bold text-status-approved text-sm tabular-nums">
                     <CountUpNumber value={verifiedCount} />
                   </span>

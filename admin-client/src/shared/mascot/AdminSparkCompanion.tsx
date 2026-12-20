@@ -209,52 +209,13 @@ export const AdminSparkCompanion: React.FC<AdminSparkCompanionProps> = ({
     };
   }, [shouldReduce, dismissed, hidden]);
 
-  // Lazy-load GSAP MorphSVG only when mood morphs in a full browser environment
+  // Update Spark aura and mouth paths directly without lazy-loading GSAP + MorphSVGPlugin.
   useEffect(() => {
     const auraEl = auraRef.current;
     const mouthEl = mouthRef.current;
-    const targetAura = SPARK_AURA_PATHS[mood];
-    const targetMouth = SPARK_MOUTH_PATHS[mood];
-
-    if (!auraEl || !mouthEl) return undefined;
-
-    if (shouldReduce || typeof auraEl.getTotalLength !== 'function') {
-      auraEl.setAttribute('d', targetAura);
-      mouthEl.setAttribute('d', targetMouth);
-      return undefined;
-    }
-
-    let cancelled = false;
-    let killTweens: (() => void) | null = null;
-
-    void Promise.all([import('gsap'), import('gsap/MorphSVGPlugin')]).then(
-      ([gsapMod, morphMod]) => {
-        if (cancelled) return;
-        const gsapInstance = gsapMod.default;
-        gsapInstance.registerPlugin(morphMod.MorphSVGPlugin);
-        const auraTween = gsapInstance.to(auraEl, {
-          duration: 0.48,
-          morphSVG: { shape: targetAura, shapeIndex: 'auto' },
-          ease: 'power3.inOut',
-          overwrite: 'auto',
-        });
-        const mouthTween = gsapInstance.to(mouthEl, {
-          duration: 0.32,
-          morphSVG: { shape: targetMouth, shapeIndex: 'auto' },
-          ease: 'power3.inOut',
-          overwrite: 'auto',
-        });
-        killTweens = () => {
-          auraTween.kill();
-          mouthTween.kill();
-        };
-      },
-    );
-
-    return () => {
-      cancelled = true;
-      killTweens?.();
-    };
+    if (!auraEl || !mouthEl) return;
+    auraEl.setAttribute('d', SPARK_AURA_PATHS[mood]);
+    mouthEl.setAttribute('d', SPARK_MOUTH_PATHS[mood]);
   }, [mood, shouldReduce]);
 
   const handleDismiss = useCallback(() => {
@@ -310,7 +271,7 @@ export const AdminSparkCompanion: React.FC<AdminSparkCompanionProps> = ({
                     }`}
                     aria-hidden="true"
                   />
-                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  <span className="font-mono text-xs font-semibold uppercase tracking-wider text-ink-muted">
                     {copy.title}
                   </span>
                 </div>
@@ -376,7 +337,7 @@ export const AdminSparkCompanion: React.FC<AdminSparkCompanionProps> = ({
               <button
                 type="button"
                 onClick={handleDismiss}
-                className="min-h-[32px] rounded-lg px-2 font-ui text-[11px] font-semibold text-ink-muted hover:text-ink transition-colors cursor-pointer"
+                className="min-h-[32px] rounded-lg px-2 font-ui text-xs font-semibold text-ink-muted hover:text-ink transition-colors cursor-pointer"
               >
                 Hide for session
               </button>
@@ -402,7 +363,7 @@ export const AdminSparkCompanion: React.FC<AdminSparkCompanionProps> = ({
         {pendingModeration > 0 && (
           <span
             aria-hidden="true"
-            className="absolute -right-1 -top-1 flex min-w-[18px] h-[18px] items-center justify-center rounded-full bg-brand px-1 font-mono text-[10px] font-bold tabular-nums text-on-primary ring-2 ring-surface"
+            className="absolute -right-1 -top-1 flex min-w-[18px] h-[18px] items-center justify-center rounded-full bg-brand px-1 font-mono text-xs font-bold tabular-nums text-on-primary ring-2 ring-surface"
           >
             {pendingModeration > 99 ? '99+' : pendingModeration}
           </span>

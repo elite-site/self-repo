@@ -339,7 +339,9 @@ describe('Resume and Intro Video Reupload Persistence & Cache Invalidation', () 
 
       expect(res.status).toBe(200);
       expect(res.headers['cache-control']).toContain('no-cache');
-      expect(res.headers['etag']).toBe('"video_new_123"');
+      const { buildMediaVersionToken } = await import('../src/modules/public/mediaStream.helper');
+      expect(res.headers['etag']).toBe(`"${buildMediaVersionToken('video_new_123')}"`);
+      expect(res.headers['etag']).not.toContain('video_new_123');
     });
   });
 });

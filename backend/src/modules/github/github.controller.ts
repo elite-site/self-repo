@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { Request, Response } from 'express';
 import { env } from '../../config/env';
 import { AppError, ForbiddenError, RateLimitError } from '../../utils/appError';
@@ -195,7 +196,10 @@ export async function handleInternalSyncTick(req: Request, res: Response): Promi
   const secretHeader =
     (req.headers['x-internal-secret'] as string | undefined) ||
     ((req.headers['authorization'] as string | undefined) || '').replace(/^Bearer\s+/i, '');
-  if (!env.INTERNAL_SYNC_SECRET || secretHeader !== env.INTERNAL_SYNC_SECRET) {
+  const expected = env.INTERNAL_SYNC_SECRET || '';
+  const a = Buffer.from(secretHeader, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (!expected || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
     throw new AppError('UNAUTHORIZED', 'Invalid or missing internal sync secret', 401);
   }
 

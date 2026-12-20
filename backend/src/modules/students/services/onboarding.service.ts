@@ -20,9 +20,7 @@ import {
   OnboardingProgressInput,
 } from '../schemas/onboarding.schema';
 import { RESUME_EXTRACTION_UNSUPPORTED } from '../students.errors';
-import { getRepoReadmeExcerpt } from '../../github';
 
-const GITHUB_README_TIMEOUT_MS = 2500;
 const MAX_PROJECT_SUGGESTIONS = 5;
 const MAX_README_EXCERPT_CHARS = 280;
 
@@ -178,16 +176,17 @@ function truncateText(value: string, maxChars: number): string {
   return `${cut.trimEnd()}...`;
 }
 
-async function getGithubProjectSuggestions(studentId: string, repos: Array<{
+function getGithubProjectSuggestions(repos: Array<{
   id: string;
   name: string;
   fullName: string;
   description: string | null;
+  readmeExcerpt?: string | null;
   primaryLanguage: string | null;
   stars: number;
   isShowcased: boolean;
   htmlUrl: string | null;
-}>): Promise<Array<{
+}>): Array<{
   id: string;
   name: string;
   fullName: string;
@@ -197,7 +196,7 @@ async function getGithubProjectSuggestions(studentId: string, repos: Array<{
   stars: number;
   url: string | null;
   isShowcased: boolean;
-}>> {
+}> {
   const ordered = [...repos]
     .sort((a, b) => {
       if (a.isShowcased !== b.isShowcased) return a.isShowcased ? -1 : 1;
@@ -207,48 +206,24 @@ async function getGithubProjectSuggestions(studentId: string, repos: Array<{
 
   if (ordered.length === 0) return [];
 
-  const suggestions = await Promise.all(
-    ordered.map(async (repo) => {
-      let readmeExcerpt: string | null = null;
-      try {
-        const result = await Promise.race([
-          getRepoReadmeExcerpt(studentId, repo.id),
-          new Promise<null>((resolve) => {
-            const timer = setTimeout(() => resolve(null), GITHUB_README_TIMEOUT_MS);
-            if (timer.unref) timer.unref();
-          }),
-        ]);
-        if (result && typeof result === 'object' && 'readmeExcerpt' in result) {
-          const raw = (result as { readmeExcerpt?: unknown }).readmeExcerpt;
-          if (typeof raw === 'string' && raw.trim()) {
-            readmeExcerpt = truncateText(raw.trim(), MAX_README_EXCERPT_CHARS);
-          }
-        }
-      } catch (err) {
-        // Best-effort only (`ERR-9`): missing README/API issues must not block onboarding.
-        logger.warn('[onboarding.service] Failed to load GitHub README excerpt for project suggestion', {
-          studentId,
-          repoId: repo.id,
-          errName: err instanceof Error ? err.name : 'UnknownError',
-        });
-      }
-
-      const description = (repo.description || '').trim();
-      return {
-        id: repo.id,
-        name: repo.name,
-        fullName: repo.fullName,
-        description,
-        readmeExcerpt,
-        language: repo.primaryLanguage || null,
-        stars: repo.stars || 0,
-        url: repo.htmlUrl || null,
-        isShowcased: Boolean(repo.isShowcased),
-      };
-    })
-  );
-
-  return suggestions;
+  // Read cached readmeExcerpt directly from the already-fetched GithubRepo rows
+  // instead of racing 5 live GitHub HTTP calls (2.5s timeout each) on every load.
+  // Clients that need a fresh README fetch can call GET /api/student/github/repos/:id/readme.
+  return ordered.map((repo) => {
+    const rawExcerpt = typeof repo.readmeExcerpt === 'string' ? repo.readmeExcerpt.trim() : '';
+    const readmeExcerpt = rawExcerpt ? truncateText(rawExcerpt, MAX_README_EXCERPT_CHARS) : null;
+    return {
+      id: repo.id,
+      name: repo.name,
+      fullName: repo.fullName,
+      description: (repo.description || '').trim(),
+      readmeExcerpt,
+      language: repo.primaryLanguage || null,
+      stars: repo.stars || 0,
+      url: repo.htmlUrl || null,
+      isShowcased: Boolean(repo.isShowcased),
+    };
+  });
 }
 
 function getOnboardingFieldHelp() {
@@ -295,7 +270,7 @@ export async function getOnboardingState(
   }
 
   const projectSuggestions = student.githubAccount
-    ? await getGithubProjectSuggestions(studentId, student.githubRepos)
+    ? getGithubProjectSuggestions(student.githubRepos)
     : [];
 
   if (

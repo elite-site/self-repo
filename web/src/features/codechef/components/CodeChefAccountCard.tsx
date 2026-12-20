@@ -48,7 +48,7 @@ export const CodeChefAccountCard: React.FC<CodeChefAccountCardProps> = ({
               <img
                 src={status.avatarUrl}
                 alt={status.handle || 'Avatar'}
-                className="h-16 w-16 rounded-full border-2 border-edge bg-surface-sunken object-cover"
+                className="h-16 w-16 rounded-full border-2 border-edge bg-surface-sunken object-cover" loading="lazy" decoding="async"
               />
             ) : (
               <div className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-soft font-heading text-xl font-bold text-ink-brand">
@@ -80,9 +80,9 @@ export const CodeChefAccountCard: React.FC<CodeChefAccountCardProps> = ({
               <span>@{status.handle}</span>
               {status.institution && <span className="font-sans">• {status.institution}</span>}
               <a
-                href={`https://www.codechef.com/users/${status.handle}`}
+                href={`https://www.codechef.com/users/${encodeURIComponent(status.handle || '')}`}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="ml-1 inline-flex min-h-[44px] items-center gap-1 font-ui text-label-sm font-semibold text-ink-brand hover:underline"
               >
                 CodeChef <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />

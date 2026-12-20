@@ -91,7 +91,7 @@ export const InlineQuizBuilder: React.FC<InlineQuizBuilderProps> = ({
             key={qIdx}
             title={`Question ${qIdx + 1}`}
             subtitle={q.text || 'Untitled question prompt'}
-            badge={<span className="badge badge-draft font-mono text-[10px]">{q.points} pt</span>}
+            badge={<span className="badge badge-draft font-mono text-xs">{q.points} pt</span>}
             defaultOpen={qIdx === 0 || !q.text}
           >
             <div className="space-y-3">

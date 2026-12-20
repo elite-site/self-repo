@@ -56,7 +56,7 @@ export class ProgressService {
       onPrismaModelMutation(['Course', 'Lesson'], () => {
         this.lessonMetadataCache.clear();
       });
-      onPrismaModelMutation(['LessonProgress', 'Enrollment'], () => {
+      onPrismaModelMutation(['Lesson', 'LessonProgress', 'Enrollment'], () => {
         this.courseProgressCache.clear();
       });
     }

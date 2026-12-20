@@ -47,14 +47,14 @@ export const PublicProfileEducation: React.FC<PublicProfileEducationProps> = ({
 
         <div className="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2">
           <div className="rounded-xl border border-edge bg-surface-sunken p-4">
-            <span className="font-mono text-[11px] font-semibold text-ink-muted">CURRENT YEAR</span>
+            <span className="font-mono text-xs font-semibold text-ink-muted">CURRENT YEAR</span>
             <p className="mt-1 text-sm font-bold text-ink">
               Year <span className="font-mono tabular-nums">{student.year || 1}</span> (Section {student.section || 'A'})
             </p>
           </div>
 
           <div className="rounded-xl border border-edge bg-surface-sunken p-4">
-            <span className="font-mono text-[11px] font-semibold text-ink-muted">DEPARTMENT</span>
+            <span className="font-mono text-xs font-semibold text-ink-muted">DEPARTMENT</span>
             <p className="mt-1 text-sm font-bold text-ink">{student.branch || department}</p>
           </div>
         </div>

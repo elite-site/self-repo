@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import {
   AnimatePresence,
   motion,
-  useMotionTemplate,
   useMotionValue,
   useSpring,
   type MotionStyle,
@@ -75,9 +74,6 @@ export const LiveProfileCard: React.FC<LiveProfileCardProps> = ({
   const rawGlareY = useMotionValue(35);
   const rotateX = useSpring(rawRotateX, TILT_SPRING);
   const rotateY = useSpring(rawRotateY, TILT_SPRING);
-  const glareX = useSpring(rawGlareX, TILT_SPRING);
-  const glareY = useSpring(rawGlareY, TILT_SPRING);
-  const glareBackground = useMotionTemplate`radial-gradient(260px circle at ${glareX}% ${glareY}%, rgba(225, 29, 72, 0.08), transparent 72%)`;
 
   useEffect(() => {
     if (pulseKey <= 0 || shouldReduce) return;
@@ -162,27 +158,14 @@ export const LiveProfileCard: React.FC<LiveProfileCardProps> = ({
         />
       </div>
 
-      {/* Cursor-reactive subtle ELITE-red specular glare */}
-      {!shouldReduce && (
-        <motion.div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{ background: glareBackground }}
-        />
-      )}
-
       {/* Scoped ELITE-red shimmer overlay on sync/apply */}
       {shimmerActive && !shouldReduce && (
         <motion.div
           aria-hidden="true"
-          initial={{ x: '-100%', opacity: 0.5 }}
+          initial={{ x: '-100%', opacity: 0.16 }}
           animate={{ x: '120%', opacity: 0 }}
           transition={{ duration: 0.95, ease: 'easeInOut' }}
-          className="pointer-events-none absolute inset-y-0 left-0 w-1/2 -skew-x-12"
-          style={{
-            background:
-              'linear-gradient(90deg, transparent 0%, rgba(225, 29, 72, 0.16) 50%, transparent 100%)',
-          }}
+          className="pointer-events-none absolute inset-y-0 left-0 w-1/2 -skew-x-12 bg-brand"
         />
       )}
 
@@ -313,7 +296,7 @@ export const LiveProfileCard: React.FC<LiveProfileCardProps> = ({
                             : 'border-edge bg-surface text-ink',
                       )}
                     >
-                      <span aria-hidden="true" className="text-[11px] leading-none">
+                      <span aria-hidden="true" className="text-xs leading-none">
                         {isGithub ? '✓' : isResume ? '✦' : '•'}
                       </span>
                       <span>{skill.name}</span>

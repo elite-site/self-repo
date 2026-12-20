@@ -96,7 +96,7 @@ export async function getSubmissionDetail(id: string) {
           publishedAt: introVideo.publishedAt,
           changeRequestedAt: introVideo.changeRequestedAt,
           changeRequestNote: introVideo.changeRequestNote,
-          driveFileId: introVideo.driveFileId,
+          hasFile: Boolean(introVideo.driveFileId),
           submittedAt: introVideo.submittedAt,
           publicUrl:
             introVideo.isPublic && introVideo.status === 'APPROVED'

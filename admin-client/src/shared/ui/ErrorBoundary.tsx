@@ -58,7 +58,7 @@ export class ErrorBoundary extends Component<Props, State> {
             <button
               type="button"
               onClick={this.handleReset}
-              className="px-3 py-1.5 text-xs font-semibold rounded bg-surface hover:bg-surface-raised border border-edge text-ink inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+              className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded bg-surface hover:bg-surface-raised border border-edge text-ink inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
             >
               <RefreshCw size={12} strokeWidth={2} aria-hidden="true" />
               <span>Try again</span>

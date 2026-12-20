@@ -184,7 +184,7 @@ export const DoorsMenu: React.FC<DoorsMenuProps> = ({
                                     <Icon size={16} strokeWidth={1.85} aria-hidden="true" />
                                   </span>
                                   {badge ? (
-                                    <span className="rounded-full bg-brand px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none tabular-nums text-on-brand">
+                                    <span className="rounded-full bg-brand px-1.5 py-0.5 font-mono text-xs font-bold leading-none tabular-nums text-on-brand">
                                       {badge}
                                     </span>
                                   ) : null}
@@ -194,7 +194,7 @@ export const DoorsMenu: React.FC<DoorsMenuProps> = ({
                                     {entry.label}
                                   </span>
                                   {entry.description ? (
-                                    <span className="mt-0.5 line-clamp-1 block text-[11px] text-ink-muted">
+                                    <span className="mt-0.5 line-clamp-1 block text-xs text-ink-muted">
                                       {entry.description}
                                     </span>
                                   ) : null}

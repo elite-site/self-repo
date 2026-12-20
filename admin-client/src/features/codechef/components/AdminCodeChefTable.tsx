@@ -195,7 +195,7 @@ export const AdminCodeChefTable: React.FC<AdminCodeChefTableProps> = ({
                   </td>
                   <td className="py-3.5 px-4 text-center font-mono tabular-nums">
                     {st.stars ? (
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-status-pending/10 text-status-pending border border-status-pending/20">
+                      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-status-pending/10 text-status-pending border border-status-pending/20">
                         {st.stars}★
                       </span>
                     ) : (
@@ -213,19 +213,19 @@ export const AdminCodeChefTable: React.FC<AdminCodeChefTableProps> = ({
                   </td>
                   <td className="py-3.5 px-4 text-center whitespace-nowrap">
                     {st.verified ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-status-approved/10 text-status-approved border border-status-approved/20">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-status-approved/10 text-status-approved border border-status-approved/20">
                         <ShieldCheck className="w-3 h-3" /> Verified
                       </span>
                     ) : st.status === 'CONNECTED' ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-brand-soft text-brand-soft-text border border-brand/20">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-soft text-brand-soft-text border border-brand/20">
                         Connected
                       </span>
                     ) : st.status === 'UNVERIFIED' ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-status-pending/10 text-status-pending border border-status-pending/20">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-status-pending/10 text-status-pending border border-status-pending/20">
                         Unverified
                       </span>
                     ) : st.status === 'ERROR' ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-status-rejected/10 text-status-rejected border border-status-rejected/20">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-status-rejected/10 text-status-rejected border border-status-rejected/20">
                         Error
                       </span>
                     ) : (

@@ -9,15 +9,25 @@ import { PrismaClient } from '@prisma/client';
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 import { parseRosterRow, RosterRow } from './roster-parser';
 
-const prisma = new PrismaClient();
-
 /**
  * Idempotent roster import keyed by rollNo.
  * Reads the sheet named "Students" (or the first worksheet) from the committed
  * Excel file and upserts each student. A filled email is always applied; a
  * blank email stores `null` WITHOUT wiping a previously imported real email.
  */
-export async function importRoster(xlsxPath: string): Promise<number> {
+export async function importRoster(xlsxPath: string, client?: PrismaClient): Promise<number> {
+  const ownsClient = !client;
+  const db = client ?? new PrismaClient();
+  try {
+    return await importRosterWithClient(xlsxPath, db);
+  } finally {
+    if (ownsClient) {
+      await db.$disconnect();
+    }
+  }
+}
+
+async function importRosterWithClient(xlsxPath: string, prisma: PrismaClient): Promise<number> {
   if (!fs.existsSync(xlsxPath)) throw new Error(`Roster not found: ${xlsxPath}`);
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.readFile(xlsxPath);
@@ -100,10 +110,9 @@ if (require.main === module) {
   importRoster(target)
     .then((n) => {
       console.log(`✓ imported ${n} students from ${target}`);
-      return prisma.$disconnect();
     })
     .catch((e) => {
       console.error('❌ Roster import failed:', e);
-      return prisma.$disconnect().then(() => process.exit(1));
+      process.exit(1);
     });
 }

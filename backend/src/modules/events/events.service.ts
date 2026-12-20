@@ -256,37 +256,60 @@ export async function getRegistrationsList(params: {
 
   const statsFilter: any = params.eventId && params.eventId !== 'all' ? { eventId: params.eventId } : {};
   const teamStatsFilter: any = params.eventId && params.eventId !== 'all' ? { eventId: params.eventId } : {};
+  const hasExtraFilter = Boolean(
+    (params.status && params.status !== 'ALL') ||
+    (params.year && !isNaN(params.year)) ||
+    (params.section && params.section !== 'ALL') ||
+    params.search
+  );
 
-  const [
-    total,
-    registrations,
-    statsConfirmed,
-    statsPending,
-    statsWaitlisted,
-    statsCancelled,
-    statsRejected,
-    totalTeams,
-    completedTeams
-  ] = await Promise.all([
-    repo.countRegistrations(where),
+  // Collapse 5 registration count() calls + 2 team count() calls into 2 groupBy queries.
+  // Skip the separate filtered count() when no extra filter is active.
+  const [filteredCount, registrations, regStatusGroups, teamStatusGroups] = await Promise.all([
+    hasExtraFilter ? repo.countRegistrations(where) : Promise.resolve(null),
     repo.findRegistrations(where, skip, limit),
-    repo.countRegistrations({ ...statsFilter, status: 'CONFIRMED' as any }),
-    repo.countRegistrations({ ...statsFilter, status: 'PENDING' as any }),
-    repo.countRegistrations({ ...statsFilter, status: 'WAITLISTED' as any }),
-    repo.countRegistrations({ ...statsFilter, status: 'CANCELLED' as any }),
-    repo.countRegistrations({ ...statsFilter, status: 'REJECTED' as any }),
-    repo.countTeams(teamStatsFilter),
-    repo.countTeams({ ...teamStatsFilter, status: 'COMPLETE' as any }),
+    repo.countRegistrationsByStatus(statsFilter),
+    repo.countTeamsByStatus(teamStatsFilter),
   ]);
 
-  const leaderIds = registrations
-    .map(r => r.team?.leaderId)
-    .filter((id): id is string => Boolean(id));
+  const regCounts: Record<string, number> = {};
+  for (const row of regStatusGroups) {
+    regCounts[row.status] = row._count?._all ?? 0;
+  }
+  const statsConfirmed = regCounts.CONFIRMED || 0;
+  const statsPending = regCounts.PENDING || 0;
+  const statsWaitlisted = regCounts.WAITLISTED || 0;
+  const statsCancelled = regCounts.CANCELLED || 0;
+  const statsRejected = regCounts.REJECTED || 0;
+  const statsTotal = statsConfirmed + statsPending + statsWaitlisted + statsCancelled + statsRejected;
+  const total = filteredCount ?? statsTotal;
 
-  let leaderMap = new Map<string, any>();
-  if (leaderIds.length > 0) {
-    const leaders = await repo.findStudentsByIds(leaderIds);
-    leaderMap = new Map(leaders.map(l => [l.id, l]));
+  let totalTeams = 0;
+  let completedTeams = 0;
+  for (const row of teamStatusGroups) {
+    const count = row._count?._all ?? 0;
+    totalTeams += count;
+    if (row.status === 'COMPLETE') completedTeams += count;
+  }
+
+  // Reuse member student objects already loaded by findRegistrations before hitting the DB.
+  const leaderMap = new Map<string, any>();
+  const missingLeaderIds = new Set<string>();
+  for (const reg of registrations) {
+    const team = reg.team;
+    if (!team?.leaderId) continue;
+    const memberMatch = team.members?.find((m) => m.student?.id === team.leaderId)?.student;
+    if (memberMatch) {
+      leaderMap.set(team.leaderId, memberMatch);
+    } else if (!leaderMap.has(team.leaderId)) {
+      missingLeaderIds.add(team.leaderId);
+    }
+  }
+  if (missingLeaderIds.size > 0) {
+    const leaders = await repo.findStudentsByIds(Array.from(missingLeaderIds));
+    for (const leader of leaders) {
+      leaderMap.set(leader.id, leader);
+    }
   }
 
   const enriched = registrations.map(reg => ({
@@ -477,11 +500,22 @@ export async function getTeamsList(params: {
   const where: any = andConditions.length === 1 ? andConditions[0] : { AND: andConditions };
 
   const teams = await repo.findTeams(where);
-  const leaderIds = teams.map(t => t.leaderId);
-  let leaderMap = new Map<string, any>();
-  if (leaderIds.length > 0) {
-    const leaders = await repo.findStudentsByIds(leaderIds);
-    leaderMap = new Map(leaders.map(l => [l.id, l]));
+  const leaderMap = new Map<string, any>();
+  const missingLeaderIds = new Set<string>();
+  for (const t of teams) {
+    if (!t.leaderId) continue;
+    const memberMatch = t.members?.find((m) => m.student?.id === t.leaderId)?.student;
+    if (memberMatch) {
+      leaderMap.set(t.leaderId, memberMatch);
+    } else if (!leaderMap.has(t.leaderId)) {
+      missingLeaderIds.add(t.leaderId);
+    }
+  }
+  if (missingLeaderIds.size > 0) {
+    const leaders = await repo.findStudentsByIds(Array.from(missingLeaderIds));
+    for (const leader of leaders) {
+      leaderMap.set(leader.id, leader);
+    }
   }
 
   return teams.map(t => ({

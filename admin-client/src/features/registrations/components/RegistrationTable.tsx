@@ -129,7 +129,7 @@ export const RegistrationTable: React.FC<RegistrationTableProps> = ({
                       <div className="font-semibold text-ink truncate max-w-[150px]">
                         {reg.event.name}
                       </div>
-                      <div className="text-[10px] text-ink-muted uppercase tracking-wider font-semibold">
+                      <div className="text-xs text-ink-muted uppercase tracking-wider font-semibold">
                         Year {reg.event.year}
                       </div>
                     </td>
@@ -142,7 +142,7 @@ export const RegistrationTable: React.FC<RegistrationTableProps> = ({
                             <Users className="w-3.5 h-3.5 text-brand" />
                             {reg.team.name}
                           </span>
-                          <span className="text-[10px] text-ink-muted">
+                          <span className="text-xs text-ink-muted">
                             {reg.team.members.length} {reg.team.members.length === 1 ? 'member' : 'members'}
                           </span>
                         </div>
@@ -154,7 +154,7 @@ export const RegistrationTable: React.FC<RegistrationTableProps> = ({
                     {/* Questionnaire Responses */}
                     <td className="py-3.5 px-4">
                       {reg.answers && reg.answers.length > 0 ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-surface-sunken text-ink border border-edge">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-surface-sunken text-ink border border-edge">
                           {reg.answers.length} {reg.answers.length === 1 ? 'answer' : 'answers'}
                         </span>
                       ) : (

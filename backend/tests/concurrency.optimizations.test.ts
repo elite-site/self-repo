@@ -99,15 +99,21 @@ describe('Campus NAT-Friendly Rate Limiter Client Identity', () => {
   });
 
   it('identifies student by peeking at JWT session cookie', () => {
-    const token = jwt.sign({ studentId: 'stud_cookie_123', rollNo: '23K61A1201' }, 'secret');
+    const token = jwt.sign({ studentId: 'stud_cookie_123', rollNo: '23K61A1201' }, process.env.STUDENT_JWT_SECRET || 'dev-student-secret-change-in-production');
     const req = { cookies: { [STUDENT_SESSION_COOKIE_NAME]: token } };
     expect(getClientIdentity(req)).toBe('student_stud_cookie_123');
   });
 
   it('identifies student by peeking at Authorization Bearer header', () => {
-    const token = jwt.sign({ studentId: 'stud_bearer_456', rollNo: '23K61A1202' }, 'secret');
+    const token = jwt.sign({ studentId: 'stud_bearer_456', rollNo: '23K61A1202' }, process.env.STUDENT_JWT_SECRET || 'dev-student-secret-change-in-production');
     const req = { headers: { authorization: `Bearer ${token}` } };
     expect(getClientIdentity(req)).toBe('student_stud_bearer_456');
+  });
+
+  it('ignores forged unsigned Bearer tokens and falls back to IP', () => {
+    const forged = jwt.sign({ studentId: 'attacker_999', rollNo: '00X' }, 'wrong-secret');
+    const req = { headers: { authorization: `Bearer ${forged}` }, ip: '10.0.0.9' };
+    expect(getClientIdentity(req)).toBe('ip_10.0.0.9');
   });
 
   it('falls back to client IP when unauthenticated', () => {

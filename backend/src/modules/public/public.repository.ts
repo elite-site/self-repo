@@ -128,6 +128,7 @@ export async function findResumeById(id: string) {
     where: {
       id,
       status: 'APPROVED',
+      isPublic: true,
       student: { status: PUBLIC_STUDENT_STATUS_FILTER },
     },
   });
@@ -172,12 +173,25 @@ export async function findStudentProfileByIdOrStudent(id: string) {
 }
 
 export async function findSubmissionByIdOrRollNo(id: string) {
-  return prisma.submission.findFirst({
+  const submission = await prisma.submission.findFirst({
     where: {
       status: { in: ['REVIEWED', 'WINNER'] },
       OR: [{ id }, { rollNo: id }],
     },
   });
+  if (!submission) return null;
+
+  if (submission.rollNo) {
+    const student = await prisma.student.findUnique({
+      where: { rollNo: submission.rollNo },
+      select: { status: true },
+    });
+    if (student && student.status !== 'ACTIVE' && student.status !== 'GRADUATED') {
+      return null;
+    }
+  }
+
+  return submission;
 }
 
 export async function updateResumeThumbnail(id: string, thumbnail: Buffer) {
@@ -400,7 +414,7 @@ export async function loadPublicProfile(rollNo: string) {
         },
       },
       resumes: {
-        where: { status: 'APPROVED' },
+        where: { status: 'APPROVED', isPublic: true },
         take: 1,
         orderBy: { submittedAt: 'desc' },
         select: {
@@ -467,7 +481,7 @@ export async function findPublicStudentWithResume(rollNo: string) {
     where: { rollNo },
     include: {
       profile: true,
-      resumes: { where: { status: 'APPROVED' }, take: 1, orderBy: { submittedAt: 'desc' } }
+      resumes: { where: { status: 'APPROVED', isPublic: true }, take: 1, orderBy: { submittedAt: 'desc' } }
     }
   });
 }

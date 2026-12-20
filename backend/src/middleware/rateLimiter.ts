@@ -1,9 +1,10 @@
 import rateLimit from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
+import { env } from '../config/env';
 import { STUDENT_SESSION_COOKIE_NAME, StudentJwtPayload } from './studentAuth';
 
 /**
- * Identify client by authenticated student ID / user ID if present,
+ * Identify client by authenticated student ID / admin user ID if present,
  * falling back to IP address. This prevents 200+ students on campus Wi-Fi
  * (sharing a single public NAT IP) from exhausting shared rate limits.
  */
@@ -12,29 +13,37 @@ export function getClientIdentity(req: any): string {
   if (req.student?.studentId) {
     return `student_${req.student.studentId}`;
   }
-  if (req.user?.userId || req.user?.id) {
-    return `user_${req.user.userId || req.user.id}`;
+  const adminId = req.adminUser?.id || req.adminUser?.userId || req.user?.userId || req.user?.id;
+  if (adminId) {
+    return `user_${adminId}`;
   }
 
-  // Pre-auth inspection: peek at token from session cookie or Authorization header
+  // Pre-auth inspection: verify token signature from session cookie or Authorization header
+  // so forged Bearer tokens cannot evade IP-based rate limits.
   const token =
     req.cookies?.[STUDENT_SESSION_COOKIE_NAME] ||
+    req.cookies?.[env.ADMIN_SESSION_COOKIE_NAME] ||
     (req.headers?.authorization?.startsWith('Bearer ')
       ? req.headers.authorization.slice(7).trim()
-      : null) ||
-    (typeof req.query?.token === 'string' ? req.query.token.trim() : null);
+      : null);
 
   if (token) {
-    try {
-      const decoded = jwt.decode(token) as (StudentJwtPayload & { userId?: string }) | null;
-      if (decoded?.studentId) {
-        return `student_${decoded.studentId}`;
+    const secrets = [env.STUDENT_JWT_SECRET, env.JWT_SECRET].filter(
+      (s, i, arr): s is string => Boolean(s) && arr.indexOf(s) === i,
+    );
+    for (const secret of secrets) {
+      try {
+        const verified = jwt.verify(token, secret) as (StudentJwtPayload & { userId?: string; id?: string });
+        if (verified?.studentId) {
+          return `student_${verified.studentId}`;
+        }
+        const verifiedUserId = verified?.userId || verified?.id;
+        if (verifiedUserId) {
+          return `user_${verifiedUserId}`;
+        }
+      } catch {
+        // Try next configured secret, otherwise fall back to IP
       }
-      if (decoded?.userId) {
-        return `user_${decoded.userId}`;
-      }
-    } catch {
-      // Ignore parse failure and fall back to IP
     }
   }
 

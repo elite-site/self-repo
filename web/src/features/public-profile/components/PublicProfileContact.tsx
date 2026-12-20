@@ -39,7 +39,7 @@ export const PublicProfileContact: React.FC<PublicProfileContactProps> = ({
                 <Mail size={18} aria-hidden="true" />
               </div>
               <div>
-                <span className="font-mono text-[11px] font-semibold text-ink-muted">EMAIL</span>
+                <span className="font-mono text-xs font-semibold text-ink-muted">EMAIL</span>
                 <p className="mt-0.5 truncate text-xs font-semibold text-ink">
                   {student.email}
                 </p>
@@ -60,7 +60,7 @@ export const PublicProfileContact: React.FC<PublicProfileContactProps> = ({
                 <Linkedin size={18} aria-hidden="true" />
               </div>
               <div>
-                <span className="font-mono text-[11px] font-semibold text-ink-muted">LINKEDIN</span>
+                <span className="font-mono text-xs font-semibold text-ink-muted">LINKEDIN</span>
                 <p className="mt-0.5 truncate text-xs font-semibold text-ink">
                   Connect on LinkedIn
                 </p>
@@ -81,7 +81,7 @@ export const PublicProfileContact: React.FC<PublicProfileContactProps> = ({
                 <Github size={18} aria-hidden="true" />
               </div>
               <div>
-                <span className="font-mono text-[11px] font-semibold text-ink-muted">GITHUB</span>
+                <span className="font-mono text-xs font-semibold text-ink-muted">GITHUB</span>
                 <p className="mt-0.5 truncate text-xs font-semibold text-ink">
                   Explore Repositories
                 </p>
@@ -95,7 +95,7 @@ export const PublicProfileContact: React.FC<PublicProfileContactProps> = ({
             <MapPin size={18} aria-hidden="true" />
           </div>
           <div>
-            <span className="font-mono text-[11px] font-semibold text-ink-muted">CAMPUS</span>
+            <span className="font-mono text-xs font-semibold text-ink-muted">CAMPUS</span>
             <p className="mt-0.5 text-xs font-semibold leading-snug text-ink">
               SASI Institute, Tadepalligudem
             </p>

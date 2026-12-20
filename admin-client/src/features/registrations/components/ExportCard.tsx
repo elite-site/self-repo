@@ -63,7 +63,7 @@ export const ExportCard: React.FC<ExportCardProps> = ({
           <MorphAccordion
             title="Included Schema Attributes"
             subtitle={`Output file: ${dataset.filename}`}
-            badge={<span className="badge badge-draft font-mono text-[10px]">{dataset.fields.length} cols</span>}
+            badge={<span className="badge badge-draft font-mono text-xs">{dataset.fields.length} cols</span>}
             defaultOpen
           >
             <div className="flex flex-wrap gap-1.5">

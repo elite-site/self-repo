@@ -41,7 +41,7 @@ export const KineticHeading: React.FC<KineticHeadingProps> = ({
               ? { duration: 0 }
               : { duration: MOTION_DURATIONS.normal, ease: MOTION_EASINGS.snappy }
           }
-          className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-brand"
+          className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-brand"
         >
           {kicker}
         </motion.p>

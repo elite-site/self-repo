@@ -63,7 +63,7 @@ export const ModerationFilterTabs: React.FC<ModerationFilterTabsProps> = ({
               <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-on-primary' : 'text-ink-muted'}`} />
               <span>{tab.label}</span>
               <span
-                className={`ml-0.5 text-[11px] px-2 py-0.5 rounded-full font-mono tabular-nums font-bold ${
+                className={`ml-0.5 text-xs px-2 py-0.5 rounded-full font-mono tabular-nums font-bold ${
                   isActive
                     ? 'bg-on-primary/20 text-on-primary'
                     : 'bg-surface-sunken text-ink-muted border border-edge'

@@ -2,8 +2,15 @@ import * as repo from '../students.repository';
 import { TtlCache } from '../../../utils/ttlCache';
 import { AppError } from '../../../utils/appError';
 import { invalidateMediaDriveIdCache, clearVideoListCache } from '../../public';
+import { onPrismaModelMutation } from '../../../infrastructure/prismaMutationHook';
 
 export const studentSubmissionVideoCache = new TtlCache<{ videoDriveId: string; driveFolderPath: string }>(120_000, 500);
+
+if (typeof onPrismaModelMutation === 'function') {
+  onPrismaModelMutation(['Submission', 'IntroVideo'], () => {
+    studentSubmissionVideoCache.clear();
+  });
+}
 
 export function invalidateAllVideoCaches(params: {
   studentId: string;

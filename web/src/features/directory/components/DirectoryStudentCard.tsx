@@ -85,7 +85,7 @@ export const DirectoryStudentCard: React.FC<DirectoryStudentCardProps> = ({
                     <ArrowUpRight
                       size={15}
                       strokeWidth={2}
-                      className="mt-1 shrink-0 text-ink-muted opacity-0 transition-opacity duration-quick group-hover:text-ink-brand group-hover:opacity-100"
+                      className="mt-1 shrink-0 text-ink-muted opacity-100 transition-opacity duration-quick group-hover:text-ink-brand sm:opacity-0 sm:group-hover:opacity-100"
                       aria-hidden="true"
                     />
                   )}
@@ -123,7 +123,7 @@ export const DirectoryStudentCard: React.FC<DirectoryStudentCardProps> = ({
                 <Badge key={skill} label={skill} variant="neutral" dot={false} />
               ))}
               {studentSkills.length > (hasResume ? 2 : 3) && (
-                <span className="self-center font-mono text-[11px] tabular-nums text-ink-muted">
+                <span className="self-center font-mono text-xs tabular-nums text-ink-muted">
                   +{studentSkills.length - (hasResume ? 2 : 3)}
                 </span>
               )}

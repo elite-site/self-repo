@@ -41,7 +41,7 @@ export const GithubRepoRow: React.FC<GithubRepoRowProps> = ({
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             {isShowcased && typeof showcaseRank === 'number' && showcaseRank >= 0 && (
-              <span className="inline-flex size-6 items-center justify-center rounded-full bg-brand font-mono text-[11px] font-bold tabular-nums text-on-primary">
+              <span className="inline-flex size-6 items-center justify-center rounded-full bg-brand font-mono text-xs font-bold tabular-nums text-on-primary">
                 #{showcaseRank + 1}
               </span>
             )}

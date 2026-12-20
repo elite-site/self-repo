@@ -72,33 +72,38 @@ export const transitionReduced: Transition = {
 
 // ─── Page Transitions ────────────────────────────────────────────────────────
 
+const pageTransitionSmooth: Transition = {
+  duration: MOTION_DURATIONS.moderate,
+  ease: MOTION_EASINGS.inOut,
+};
+
 export const pageVariants: Variants = {
-  initial: { opacity: 0, x: 20 },
-  animate: { opacity: 1, x: 0 },
-  exit: { opacity: 0, x: -20 },
+  initial: { opacity: 0, x: 10 },
+  animate: { opacity: 1, x: 0, transition: pageTransitionSmooth },
+  exit: { opacity: 0, x: -10, transition: { duration: MOTION_DURATIONS.normal, ease: MOTION_EASINGS.inOut } },
 };
 
 export const reducedPageVariants: Variants = {
   initial: { opacity: 0 },
-  animate: { opacity: 1, transition: transitionQuick },
-  exit: { opacity: 0, transition: transitionFast },
+  animate: { opacity: 1, transition: transitionNormal },
+  exit: { opacity: 0, transition: transitionQuick },
 };
 
 export const pageVariantsBack: Variants = {
-  initial: { opacity: 0, x: -20 },
-  animate: { opacity: 1, x: 0 },
-  exit: { opacity: 0, x: 20 },
+  initial: { opacity: 0, x: -10 },
+  animate: { opacity: 1, x: 0, transition: pageTransitionSmooth },
+  exit: { opacity: 0, x: 10, transition: { duration: MOTION_DURATIONS.normal, ease: MOTION_EASINGS.inOut } },
 };
 
 export const reducedPageVariantsBack: Variants = reducedPageVariants;
 
 export const pageFadeVariants: Variants = {
-  initial: { opacity: 0 },
-  animate: { opacity: 1, transition: transitionQuick },
-  exit: { opacity: 0, transition: transitionFast },
+  initial: { opacity: 0, y: 4 },
+  animate: { opacity: 1, y: 0, transition: pageTransitionSmooth },
+  exit: { opacity: 0, y: -4, transition: { duration: MOTION_DURATIONS.normal, ease: MOTION_EASINGS.inOut } },
 };
 
-export const reducedPageFadeVariants: Variants = pageFadeVariants;
+export const reducedPageFadeVariants: Variants = reducedPageVariants;
 
 // ─── Modal & Sheet ───────────────────────────────────────────────────────────
 
@@ -278,6 +283,6 @@ export function usePageTransitionVariants(direction: 'forward' | 'back' | 'tab' 
 
   return {
     variants,
-    transition: selectVariants(shouldReduce, transitionSnappy, transitionReduced),
+    transition: selectVariants(shouldReduce, pageTransitionSmooth, transitionReduced),
   };
 }

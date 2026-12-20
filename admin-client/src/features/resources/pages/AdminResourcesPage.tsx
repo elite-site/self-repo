@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { safeUrl } from '@/shared/utils/safeUrl';
 import {
   BookOpen,
   Plus,
@@ -296,11 +297,11 @@ export const AdminResourcesPage: React.FC = () => {
               </p>
               <div className="mt-4 pt-3 border-t border-brand/20 grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Supported Types</span>
+                  <span className="text-ink-muted block text-xs">Supported Types</span>
                   <span className="font-bold text-ink text-sm">Notes, PYQs, Lab</span>
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">File Delivery</span>
+                  <span className="text-ink-muted block text-xs">File Delivery</span>
                   <span className="font-bold text-status-approved text-sm">Direct / Proxy</span>
                 </div>
               </div>
@@ -445,16 +446,18 @@ export const AdminResourcesPage: React.FC = () => {
                           {item.uploadedBy || 'Admin'}
                         </td>
                         <td className="py-3.5 px-4 text-right whitespace-nowrap space-x-1.5">
-                          <a
-                            href={item.previewUrl || item.driveLink}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="btn btn-secondary py-1.5 px-2.5 text-xs min-h-[44px] inline-flex items-center gap-1 cursor-pointer shadow-2xs"
-                            title="Open in Google Drive"
-                          >
-                            <ExternalLink className="size-3.5 text-brand" />
-                            <span className="hidden sm:inline">Drive</span>
-                          </a>
+                          {safeUrl(item.previewUrl || item.driveLink) && (
+                            <a
+                              href={safeUrl(item.previewUrl || item.driveLink)!}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="btn btn-secondary py-1.5 px-2.5 text-xs min-h-[44px] inline-flex items-center gap-1 cursor-pointer shadow-2xs"
+                              title="Open in Google Drive"
+                            >
+                              <ExternalLink className="size-3.5 text-brand" />
+                              <span className="hidden sm:inline">Drive</span>
+                            </a>
+                          )}
                           <button
                             type="button"
                             onClick={() => openEditDialog(item)}
@@ -505,15 +508,17 @@ export const AdminResourcesPage: React.FC = () => {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5 border-t border-edge pt-3">
-                      <a
-                        href={item.previewUrl || item.driveLink}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn btn-secondary min-h-[44px] flex-1 px-3 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                      >
-                        <ExternalLink className="size-3.5 text-brand" />
-                        <span>Open Drive</span>
-                      </a>
+                      {safeUrl(item.previewUrl || item.driveLink) && (
+                        <a
+                          href={safeUrl(item.previewUrl || item.driveLink)!}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn-secondary min-h-[44px] flex-1 px-3 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <ExternalLink className="size-3.5 text-brand" />
+                          <span>Open Drive</span>
+                        </a>
+                      )}
                       <button
                         type="button"
                         onClick={() => openEditDialog(item)}
@@ -644,7 +649,7 @@ export const AdminResourcesPage: React.FC = () => {
               placeholder="https://drive.google.com/file/d/... or /folders/..."
               className="input text-sm px-3 py-2 min-h-[44px] w-full font-mono text-xs"
             />
-            <p className="text-[11px] text-ink-muted mt-1">
+            <p className="text-xs text-ink-muted mt-1">
               File or folder link from Google Drive. Ensure file sharing permissions match your cohort.
             </p>
           </div>

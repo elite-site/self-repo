@@ -33,8 +33,8 @@ export const EmailAutomationPage: React.FC = () => {
     return (
       <div className="space-y-6" aria-busy="true">
         <div className="space-y-2">
-          <div className="skeleton h-8 w-72 rounded-lg" />
-          <div className="skeleton h-4 w-96 rounded-lg" />
+          <div className="skeleton h-8 w-72 max-w-full rounded-lg" />
+          <div className="skeleton h-4 w-96 max-w-full rounded-lg" />
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {[0, 1, 2].map((i) => (
@@ -109,11 +109,11 @@ export const EmailAutomationPage: React.FC = () => {
               </p>
               <div className="mt-4 pt-3 border-t border-brand/20 grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Workflow Rules</span>
+                  <span className="text-ink-muted block text-xs">Workflow Rules</span>
                   <CountUpNumber value={automations.length} className="font-bold text-ink text-sm" />
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Email Engine</span>
+                  <span className="text-ink-muted block text-xs">Email Engine</span>
                   <span className="font-bold text-status-approved text-sm">Resend API</span>
                 </div>
               </div>

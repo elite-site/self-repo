@@ -6,6 +6,7 @@ import {
   Outlet,
   useLocation,
   useNavigate,
+  useNavigationType,
 } from 'react-router-dom';
 import type { RouteObject } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -93,6 +94,14 @@ export const ProtectedLayout: React.FC = () => {
   const portalStats = usePortalStats();
   const location = useLocation();
   const navigate = useNavigate();
+  const navigationType = useNavigationType();
+
+  // Reset the admin workspace scroll container when navigating to a new route
+  // (preserving scroll position on browser back/forward POP transitions).
+  useEffect(() => {
+    if (navigationType === 'POP' || location.hash) return;
+    scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, [location.pathname, location.hash, navigationType]);
 
   // After sign-in, warm the JS chunks of the busiest tabs while the browser is
   // idle. Data is prefetched on hover/focus/touch, so this only costs bandwidth
@@ -221,7 +230,7 @@ export const ProtectedLayout: React.FC = () => {
         {/* 3. RIGHT MAIN CONTENT AREA */}
         <div
           ref={scrollContainerRef}
-          className="flex-1 flex flex-col min-w-0 h-[100dvh] overflow-y-auto bg-surface-canvas"
+          className="flex-1 flex flex-col min-w-0 h-[100dvh] overflow-y-auto overscroll-y-contain scroll-smooth bg-surface-canvas"
         >
           {/* TOP HEADER BAR */}
           <AdminHeader
@@ -232,7 +241,7 @@ export const ProtectedLayout: React.FC = () => {
           />
 
           {/* MAIN WORKSPACE VIEW */}
-          <main className="flex-1 p-5 pb-24 sm:p-8 md:pb-8 max-w-canvas w-full mx-auto">
+          <main className="safe-area-px flex-1 p-5 pb-[calc(6rem+var(--safe-area-bottom))] sm:p-8 md:pb-8 max-w-canvas w-full mx-auto">
             <ErrorBoundary>
               <Suspense fallback={<PageLoadingFallback />}>
                 <PageTransition>
@@ -269,7 +278,7 @@ export const ProtectedLayout: React.FC = () => {
 // ──────────────────────────────────────────────
 // Router creation
 const RootRouterError: React.FC = () => (
-  <div className="min-h-screen bg-surface-canvas flex items-center justify-center p-6 text-center">
+  <div className="min-h-[100dvh] bg-surface-canvas flex items-center justify-center p-6 text-center">
     <div className="surface p-8 rounded-xl max-w-md w-full border border-edge">
       <h2 className="text-lg font-semibold text-ink mb-2">Something went wrong</h2>
       <p className="text-sm text-ink-muted mb-4">We were unable to load this section of the portal.</p>

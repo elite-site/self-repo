@@ -210,14 +210,6 @@ export const SparkMascot: React.FC<SparkMascotProps> = ({
   return (
     <div
       className={cn('relative inline-flex select-none items-center justify-center', className)}
-      style={
-        shouldReduce
-          ? undefined
-          : {
-              background:
-                'radial-gradient(circle at center, rgba(225, 29, 72, 0.22) 0%, rgba(225, 29, 72, 0.06) 46%, transparent 72%)',
-            }
-      }
     >
       <svg
         ref={svgRef}

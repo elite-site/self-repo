@@ -134,7 +134,7 @@ export const PublicSparkCompanion: React.FC = () => {
                 type="button"
                 onClick={handleDismiss}
                 aria-label="Dismiss Spark companion"
-                className="-mr-1 -mt-1 flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring"
+                className="-mr-1 -mt-1 flex size-11 sm:size-8 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring"
               >
                 <X size={14} aria-hidden="true" />
               </button>

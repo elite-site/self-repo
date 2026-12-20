@@ -75,13 +75,13 @@ export const ModerationPage: React.FC = () => {
               </p>
               <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-brand/20 text-xs">
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Videos &amp; Resumes</span>
+                  <span className="text-ink-muted block text-xs">Videos &amp; Resumes</span>
                   <span className="font-mono font-bold text-ink text-sm tabular-nums">
                     <CountUpNumber value={counts.videos + counts.resumes} />
                   </span>
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Projects &amp; Awards</span>
+                  <span className="text-ink-muted block text-xs">Projects &amp; Awards</span>
                   <span className="font-mono font-bold text-ink text-sm tabular-nums">
                     <CountUpNumber value={counts.projects + counts.certificates + counts.achievements} />
                   </span>

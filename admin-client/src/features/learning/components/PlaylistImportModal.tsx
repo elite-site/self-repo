@@ -108,7 +108,7 @@ export const PlaylistImportModal: React.FC<PlaylistImportModalProps> = ({
               {loading ? 'Fetching...' : 'Fetch'}
             </button>
           </div>
-          <p className="text-[11px] text-ink-muted">
+          <p className="text-xs text-ink-muted">
             Paste any public YouTube playlist URL or video link containing <code className="font-mono text-xs">list=...</code>
           </p>
           {error && (
@@ -126,7 +126,7 @@ export const PlaylistImportModal: React.FC<PlaylistImportModalProps> = ({
                 <img
                   src={playlistData.thumbnailUrl}
                   alt={playlistData.title || 'Playlist'}
-                  className="w-24 h-16 object-cover rounded border border-edge shrink-0"
+                  className="w-24 h-16 object-cover rounded border border-edge shrink-0" loading="lazy" decoding="async"
                 />
               )}
               <div className="flex-1 min-w-0">
@@ -171,12 +171,12 @@ export const PlaylistImportModal: React.FC<PlaylistImportModalProps> = ({
                     <img
                       src={vid.thumbnailUrl}
                       alt=""
-                      className="w-12 h-8 object-cover rounded border border-edge shrink-0"
+                      className="w-12 h-8 object-cover rounded border border-edge shrink-0" loading="lazy" decoding="async"
                     />
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-medium text-ink truncate">{vid.title}</p>
                       {vid.durationText && (
-                        <p className="text-[11px] text-ink-muted">{vid.durationText}</p>
+                        <p className="text-xs text-ink-muted">{vid.durationText}</p>
                       )}
                     </div>
                   </div>

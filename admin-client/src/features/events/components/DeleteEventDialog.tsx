@@ -108,7 +108,7 @@ export const DeleteEventDialog: React.FC<DeleteEventDialogProps> = ({
                   </li>
                 ))}
               </ul>
-              <p className="text-[11px] text-status-rejected pt-1 border-t border-status-rejected/20">
+              <p className="text-xs text-status-rejected pt-1 border-t border-status-rejected/20">
                 This cannot be undone.
               </p>
             </div>

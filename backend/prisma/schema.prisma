@@ -294,7 +294,6 @@ model Event {
   // Declared here as well as in the migration SQL. Prisma introspects indexes as
   // unmanaged objects when they exist in the database but not in the schema, and
   // the next `migrate dev` would then generate a `DROP INDEX` for both.
-  @@index([status])
   @@index([status, registrationEnd])
 }
 
@@ -333,11 +332,10 @@ model Submission {
   updatedAt   DateTime @default(now()) @updatedAt
 
   @@unique([eventId, rollNo, year, branch, section])
-  @@index([eventId, rollNo])
   @@index([eventId, branch, section, year])
-  @@index([rollNo])
   @@index([eventId, status])
   @@index([eventId, submittedAt])
+  @@index([rollNo, submittedAt])
 }
 
 model AdminUser {
@@ -504,6 +502,8 @@ model Skill {
   studentSkills       StudentSkill[]
   sourceMaps          SkillSourceMap[]
   githubStudentSkills GithubStudentSkill[]
+
+  @@index([isActive, name])
 }
 
 model StudentSkill {
@@ -563,7 +563,7 @@ model Project {
   updatedAt DateTime @updatedAt
 
   @@index([studentId, displayOrder])
-  @@index([status])
+  @@index([status, createdAt])
   @@index([githubRepoId])
   @@index([teamId])
 }
@@ -605,7 +605,7 @@ model Achievement {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([status])
+  @@index([status, createdAt])
   @@index([studentId, achievedAt])
   @@index([categoryId])
 }
@@ -634,6 +634,7 @@ model Certificate {
 
   @@index([studentId, issuedAt])
   @@index([isPublic, status])
+  @@index([status, createdAt])
 }
 
 // ── Intro Video ─────────────────────────────────────────────
@@ -666,7 +667,9 @@ model IntroVideo {
   changeRequestNote String?
 
   @@index([studentId, isActive])
+  @@index([studentId, submittedAt])
   @@index([isPublic, status])
+  @@index([status, submittedAt])
 }
 
 // ── Resume ──────────────────────────────────────────────────
@@ -694,6 +697,7 @@ model Resume {
   @@index([studentId, isActive])
   @@index([studentId, submittedAt])
   @@index([isPublic, status])
+  @@index([status, submittedAt])
 }
 
 // ── Academic Change Requests ─────────────────────────────────
@@ -756,6 +760,8 @@ model EventRegistration {
 
   @@unique([eventId, studentId])
   @@index([eventId, status])
+  @@index([status])
+  @@index([registeredAt])
   @@index([studentId])
   @@index([teamId])
 }
@@ -770,6 +776,7 @@ model RegistrationAnswer {
   value String? @db.Text
 
   @@unique([registrationId, fieldId])
+  @@index([fieldId])
 }
 
 // ── Teams ────────────────────────────────────────────────────
@@ -908,7 +915,7 @@ model Notification {
   createdAt DateTime           @default(now())
   readAt    DateTime?
 
-  @@index([studentId, status])
+  @@index([studentId, status, createdAt])
   @@index([studentId, createdAt])
   @@index([createdAt])
 }
@@ -935,6 +942,7 @@ model Announcement {
   updatedAt DateTime @updatedAt
 
   @@index([status, scheduledAt])
+  @@index([createdAt])
 }
 
 // ── Email Automation ─────────────────────────────────────────
@@ -976,6 +984,8 @@ model EmailAutomation {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([templateId])
 }
 
 model EmailAutomationRun {
@@ -1099,6 +1109,7 @@ model GithubRepo {
   @@unique([studentId, githubRepoId])
   @@unique([studentId, showcaseRank])
   @@index([studentId, isShowcased])
+  @@index([studentId, removedFromGithub])
 }
 
 model SkillSourceMap {
@@ -1124,7 +1135,6 @@ model GithubStudentSkill {
   lastEvidenceAt DateTime?
 
   @@unique([studentId, skillId])
-  @@index([studentId])
   @@index([skillId])
 }
 
@@ -1274,6 +1284,7 @@ model Lesson {
   progress       LessonProgress[]
 
   @@index([courseId, order])
+  @@index([driveFileId])
 }
 
 model CourseTarget {
@@ -1288,6 +1299,7 @@ model CourseTarget {
 
   @@index([courseId])
   @@index([targetType, year, section])
+  @@index([studentId])
 }
 
 model Enrollment {
@@ -1303,7 +1315,7 @@ model Enrollment {
   lastAccessedAt DateTime         @default(now())
 
   @@unique([studentId, courseId])
-  @@index([courseId])
+  @@index([courseId, status])
   @@index([studentId, status])
   @@index([studentId, lastAccessedAt])
 }
@@ -1325,6 +1337,7 @@ model LessonProgress {
   @@unique([studentId, lessonId])
   @@index([courseId, studentId])
   @@index([studentId, updatedAt])
+  @@index([lessonId])
 }
 
 model Quiz {
@@ -1385,6 +1398,7 @@ model QuizAttempt {
   answers     Json
 
   @@index([quizId, studentId])
+  @@index([studentId])
 }
 
 model Resource {
@@ -1545,7 +1559,6 @@ model ResumeDraft {
 
   // One draft per student per step.
   @@unique([studentId, step])
-  @@index([studentId])
   @@index([updatedAt])
 }
 

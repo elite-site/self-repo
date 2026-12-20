@@ -144,7 +144,7 @@ export const GithubPage: React.FC = () => {
                   <GitBranch size={16} className="shrink-0 text-brand" aria-hidden="true" />
                   <span>GitHub Sync</span>
                 </h2>
-                <span className="badge badge-brand text-[11px]">
+                <span className="badge badge-brand text-xs">
                   {isSyncActive ? 'Syncing…' : 'Active'}
                 </span>
               </div>

@@ -9,6 +9,7 @@ vi.mock('../src/infrastructure/prisma', () => ({
   prisma: {
     eventRegistration: {
       count: vi.fn(),
+      groupBy: vi.fn(),
       findMany: vi.fn(),
       findUnique: vi.fn(),
       update: vi.fn(),
@@ -18,6 +19,7 @@ vi.mock('../src/infrastructure/prisma', () => ({
     },
     team: {
       count: vi.fn(),
+      groupBy: vi.fn(),
       findMany: vi.fn(),
       findUnique: vi.fn(),
       update: vi.fn(),
@@ -73,8 +75,10 @@ describe('Admin Event Registrations & Teams API', () => {
   });
 
   it('returns registrations and calculated stats on GET /admin/api/registrations', async () => {
-    (prisma.eventRegistration.count as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(1);
-    (prisma.team.count as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(0);
+    (prisma.eventRegistration.groupBy as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([
+      { status: 'CONFIRMED', _count: { _all: 1 } },
+    ]);
+    (prisma.team.groupBy as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([]);
     (prisma.eventRegistration.findMany as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([
       {
         id: 'reg-1',

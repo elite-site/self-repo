@@ -177,7 +177,7 @@ export const DriveConnectorCard: React.FC<DriveConnectorCardProps> = ({
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-ink-muted">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums text-ink-muted">
             <span>Drive files: {formatQuotaBytes(quota.usageInDriveBytes)}</span>
             <span>Available: {formatQuotaBytes(availableBytes)}</span>
           </div>

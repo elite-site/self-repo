@@ -243,7 +243,7 @@ describe('Direct-to-Drive Video Upload Endpoints', () => {
       expect(res.status).toBe(201);
       expect(res.body.success).toBe(true);
       expect(res.body.id).toBe('sub_direct_1');
-      expect(res.body.videoDriveId).toBe('drive_verified_123');
+      expect(res.body.videoDriveId).toBeUndefined();
       expect(prisma.submission.create).toHaveBeenCalled();
       expect(prisma.introVideo.create).toHaveBeenCalled();
     });

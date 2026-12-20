@@ -44,58 +44,6 @@
   }
 }
 
-/* ── Legacy component classes ───────────────────────────────
-   Still consumed by roughly 200 files, so they stay until the page-migration
-   batches replace them with the shared `.btn-*` / `.surface` classes. Each one
-   now reads a semantic token, so none of them carries a hex. Delete this block
-   once the last `elite-*` reference is gone; `grep -rn 'elite-' src/` should
-   return nothing. */
-@layer components {
-  .elite-badge {
-    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold;
-  }
-  .elite-badge--draft    { @apply bg-status-bg-draft    text-status-draft; }
-  .elite-badge--pending  { @apply bg-status-bg-pending  text-status-pending; }
-  .elite-badge--review   { @apply bg-status-bg-review   text-status-review; }
-  .elite-badge--approved { @apply bg-status-bg-approved text-status-approved; }
-  .elite-badge--rejected { @apply bg-status-bg-rejected text-status-rejected; }
-  .elite-badge--changes  { @apply bg-status-bg-changes  text-status-changes; }
-
-  .elite-card {
-    @apply bg-surface border border-edge rounded-lg shadow-card;
-  }
-
-  .elite-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5
-           bg-brand text-on-primary font-semibold text-sm
-           rounded-lg transition-colors duration-fast shadow-card cursor-pointer;
-  }
-  .elite-btn-primary:hover:not(:disabled) { @apply bg-brand-hover; }
-  .elite-btn-primary:active:not(:disabled) { @apply bg-brand-active scale-[0.99] transition-none; }
-
-  .elite-btn-accent {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5
-           bg-accent text-on-primary font-semibold text-sm
-           rounded-lg transition-colors duration-fast shadow-card cursor-pointer;
-  }
-  .elite-btn-accent:hover:not(:disabled) { @apply bg-accent-hover; }
-  .elite-btn-accent:active:not(:disabled) { @apply scale-[0.99] transition-none; }
-
-  .elite-btn-outline {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5
-           bg-surface border border-edge text-ink
-           hover:bg-surface-sunken hover:border-edge-strong
-           font-semibold text-sm rounded-lg transition-colors duration-fast shadow-card cursor-pointer;
-  }
-
-  .elite-input {
-    @apply w-full bg-surface border border-edge rounded-lg px-3 py-2
-           text-sm text-ink placeholder:text-ink-muted
-           focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand
-           transition-shadow;
-  }
-}
-
 /* ── Bootstrap Grid System Compatibility Layer ───────────────
    A handful of pages were scaffolded with Bootstrap's grid classes before the
    app moved to Tailwind. Pure CSS, ~50 lines, cheaper to keep than to unpick
@@ -177,6 +125,16 @@
 }
 .safe-area-pt {
   padding-top: var(--safe-area-top);
+}
+.safe-area-pl {
+  padding-left: var(--safe-area-left);
+}
+.safe-area-pr {
+  padding-right: var(--safe-area-right);
+}
+.safe-area-px {
+  padding-left: var(--safe-area-left);
+  padding-right: var(--safe-area-right);
 }
 /* Fallback for a browser with no safe-area support. */
 @supports not (padding-bottom: env(safe-area-inset-bottom)) {

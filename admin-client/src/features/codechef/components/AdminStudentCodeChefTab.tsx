@@ -44,7 +44,7 @@ export const AdminStudentCodeChefTab: React.FC<AdminStudentCodeChefTabProps> = (
       <div className="p-5 bg-surface-sunken rounded-xl border border-edge flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           {details.profile.avatar ? (
-            <img src={details.profile.avatar} alt={details.handle} className="w-12 h-12 rounded-full object-cover border border-edge" />
+            <img src={details.profile.avatar} alt={details.handle} className="w-12 h-12 rounded-full object-cover border border-edge" loading="lazy" decoding="async" />
           ) : (
             <div className="w-12 h-12 rounded-full bg-brand-soft text-brand-soft-text border border-brand/25 flex items-center justify-center font-bold">
               {details.handle.charAt(0).toUpperCase()}
@@ -66,9 +66,9 @@ export const AdminStudentCodeChefTab: React.FC<AdminStudentCodeChefTabProps> = (
             <div className="text-xs text-ink-muted flex items-center gap-2 mt-0.5 font-mono">
               <span>@{details.handle}</span>
               <a
-                href={`https://www.codechef.com/users/${details.handle}`}
+                href={`https://www.codechef.com/users/${encodeURIComponent(details.handle)}`}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="text-brand hover:underline flex items-center gap-0.5"
               >
                 CodeChef <ExternalLink className="w-3 h-3" />

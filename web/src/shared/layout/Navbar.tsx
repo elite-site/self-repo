@@ -121,7 +121,7 @@ export const Navbar: React.FC<NavbarProps> = ({ session, onLogout }) => {
         <div
           className={cn(
             'mx-auto flex items-center gap-3 transition-[height,padding,max-width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
-            scrolled ? 'h-16 max-w-[1240px] px-4 sm:px-6 md:h-14 md:px-5' : 'h-16 max-w-canvas px-6 sm:px-10',
+            scrolled ? 'h-16 max-w-[1240px] px-4 sm:px-6 md:h-14 md:px-5' : 'h-16 max-w-canvas px-4 sm:px-10',
           )}
         >
         <Link

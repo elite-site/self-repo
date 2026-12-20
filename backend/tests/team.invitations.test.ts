@@ -12,6 +12,7 @@ vi.mock('../src/infrastructure/prisma', () => ({
       findUnique: vi.fn(),
     },
     team: {
+      findFirst: vi.fn(),
       findMany: vi.fn(),
       findUnique: vi.fn(),
       delete: vi.fn(),
@@ -127,6 +128,16 @@ describe('Team invitations and team removal', () => {
         studentId: memberId,
         status: 'PENDING',
       });
+      mock<{ mockResolvedValue: (v: unknown) => void }>(prisma.team.findUnique).mockResolvedValue({
+        id: 'team_1',
+        name: 'Alpha Squad',
+        eventId: null,
+        maxMembers: 6,
+        minMembers: 2,
+        status: 'FORMING',
+        event: null,
+        members: [{ studentId: leaderId }],
+      });
       mock<{ mockResolvedValue: (v: unknown) => void }>(prisma.$transaction).mockResolvedValue([]);
 
       const res = await request(app)
@@ -150,6 +161,16 @@ describe('Team invitations and team removal', () => {
         teamId: 'team_1',
         studentId: memberId,
         status: 'PENDING',
+      });
+      mock<{ mockResolvedValue: (v: unknown) => void }>(prisma.team.findUnique).mockResolvedValue({
+        id: 'team_1',
+        name: 'Alpha Squad',
+        eventId: null,
+        maxMembers: 6,
+        minMembers: 2,
+        status: 'FORMING',
+        event: null,
+        members: [{ studentId: leaderId }],
       });
       mock<{ mockRejectedValue: (v: unknown) => void }>(prisma.$transaction).mockRejectedValue(
         Object.assign(new Error('Unique constraint failed'), { code: 'P2002' }),

@@ -191,7 +191,7 @@ export const MascotCompanion: React.FC = () => {
           >
             <p className="font-body text-xs leading-relaxed text-ink">{copy.message}</p>
             {routeCtx.tip ? (
-              <p className="mt-1.5 border-t border-edge pt-1.5 font-body text-[11px] leading-relaxed text-ink-muted">
+              <p className="mt-1.5 border-t border-edge pt-1.5 font-body text-xs leading-relaxed text-ink-muted">
                 {routeCtx.tip}
               </p>
             ) : null}

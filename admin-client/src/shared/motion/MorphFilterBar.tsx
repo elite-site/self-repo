@@ -64,7 +64,7 @@ export function MorphFilterBar<T extends string = string>({
               <span>{option.label}</span>
               {typeof option.count === 'number' ? (
                 <span
-                  className={`rounded-full px-1.5 py-0.5 font-mono text-[11px] tabular-nums leading-none ${
+                  className={`rounded-full px-1.5 py-0.5 font-mono text-xs tabular-nums leading-none ${
                     isActive
                       ? 'bg-brand-soft text-brand-soft-text'
                       : 'bg-surface-inset text-ink-muted'

@@ -112,32 +112,37 @@ export const transitionReduced: Transition = {
 
 // ─── Page Transitions ────────────────────────────────────────────────────────
 
+const pageTransitionSmooth: Transition = {
+  duration: MOTION_DURATIONS.moderate,
+  ease: MOTION_EASINGS.inOut,
+};
+
 export const pageVariants: Variants = {
-  initial: { opacity: 0, x: 20 },
-  animate: { opacity: 1, x: 0 },
-  exit: { opacity: 0, x: -20 },
+  initial: { opacity: 0, x: 10 },
+  animate: { opacity: 1, x: 0, transition: pageTransitionSmooth },
+  exit: { opacity: 0, x: -10, transition: { duration: MOTION_DURATIONS.normal, ease: MOTION_EASINGS.inOut } },
 };
 export const reducedPageVariants: Variants = {
   initial: { opacity: 0 },
-  animate: { opacity: 1, transition: transitionQuick },
-  exit: { opacity: 0, transition: transitionFast },
+  animate: { opacity: 1, transition: transitionNormal },
+  exit: { opacity: 0, transition: transitionQuick },
 };
 
 export const pageVariantsBack: Variants = {
-  initial: { opacity: 0, x: -20 },
-  animate: { opacity: 1, x: 0 },
-  exit: { opacity: 0, x: 20 },
+  initial: { opacity: 0, x: -10 },
+  animate: { opacity: 1, x: 0, transition: pageTransitionSmooth },
+  exit: { opacity: 0, x: 10, transition: { duration: MOTION_DURATIONS.normal, ease: MOTION_EASINGS.inOut } },
 };
 /** Direction does not change the reduced-motion page transition — it is a fade. */
 export const reducedPageVariantsBack: Variants = reducedPageVariants;
 
-/** Tab switches fade rather than slide, so the reduced form is the same fade. */
+/** Tab switches use a gentle ease-in-out fade + micro lift instead of snapping. */
 export const pageFadeVariants: Variants = {
-  initial: { opacity: 0 },
-  animate: { opacity: 1, transition: transitionQuick },
-  exit: { opacity: 0, transition: transitionFast },
+  initial: { opacity: 0, y: 4 },
+  animate: { opacity: 1, y: 0, transition: pageTransitionSmooth },
+  exit: { opacity: 0, y: -4, transition: { duration: MOTION_DURATIONS.normal, ease: MOTION_EASINGS.inOut } },
 };
-export const reducedPageFadeVariants: Variants = pageFadeVariants;
+export const reducedPageFadeVariants: Variants = reducedPageVariants;
 
 // ─── Modal ───────────────────────────────────────────────────────────────────
 

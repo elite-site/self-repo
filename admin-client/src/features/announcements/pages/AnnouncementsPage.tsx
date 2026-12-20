@@ -107,11 +107,11 @@ export const AnnouncementsPage: React.FC = () => {
               </p>
               <div className="mt-4 pt-3 border-t border-brand/20 grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Audience Scope</span>
+                  <span className="text-ink-muted block text-xs">Audience Scope</span>
                   <span className="font-bold text-ink text-sm">Year / Sec / All</span>
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Dispatch Engine</span>
+                  <span className="text-ink-muted block text-xs">Dispatch Engine</span>
                   <span className="font-bold text-status-approved text-sm">Instant</span>
                 </div>
               </div>

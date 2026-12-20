@@ -48,7 +48,7 @@ const STATUS_BADGES: Record<ActivityLogStatus, { label: string; className: strin
 const StatusBadge: React.FC<{ status: ActivityLogStatus }> = ({ status }) => {
   const { label, className, Icon } = STATUS_BADGES[status] ?? STATUS_BADGES.ERROR;
   return (
-    <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${className}`}>
+    <span className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full ${className}`}>
       <Icon className="w-3 h-3" />
       {label}
     </span>
@@ -114,7 +114,7 @@ export const AuditLogsTable: React.FC<AuditLogsTableProps> = ({
                         {new Date(log.createdAt).toLocaleString()}
                       </td>
                       <td className="px-5 py-3.5 whitespace-nowrap">
-                        <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-full bg-surface-sunken text-ink border border-edge">
+                        <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-surface-sunken text-ink border border-edge">
                           {log.category}
                         </span>
                       </td>
@@ -161,7 +161,7 @@ export const AuditLogsTable: React.FC<AuditLogsTableProps> = ({
                             title={`Audit Payload · ${log.action}`}
                             subtitle={`ID: ${log.id} · ${new Date(log.createdAt).toISOString()}`}
                           >
-                            <pre className="font-mono text-[11px] text-ink-secondary whitespace-pre-wrap break-all bg-surface-inset p-3 rounded-lg border border-edge">
+                            <pre className="font-mono text-xs text-ink-secondary whitespace-pre-wrap break-all bg-surface-inset p-3 rounded-lg border border-edge">
                               {JSON.stringify(log, null, 2)}
                             </pre>
                           </MorphAccordion>

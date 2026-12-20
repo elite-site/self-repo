@@ -40,8 +40,8 @@ export const PublicBottomTabBar: React.FC<PublicBottomTabBarProps> = ({ session 
     <nav
       aria-label="Public mobile navigation"
       className={cn(
-        'fixed inset-x-3 bottom-[max(0.625rem,var(--safe-area-bottom))] z-sticky rounded-[28px] border border-edge-strong/70 bg-surface/85 px-1.5 backdrop-blur-2xl shadow-drawer transition-[transform,opacity] duration-moderate md:hidden print:hidden',
-        'before:pointer-events-none before:absolute before:inset-x-6 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-edge-strong before:to-transparent',
+        'fixed left-[max(0.75rem,var(--safe-area-left))] right-[max(0.75rem,var(--safe-area-right))] bottom-[max(0.625rem,var(--safe-area-bottom))] z-sticky rounded-[28px] border border-edge-strong/70 bg-surface/85 px-1.5 backdrop-blur-2xl shadow-drawer transition-[transform,opacity,padding] duration-moderate md:hidden print:hidden',
+        'before:pointer-events-none before:absolute before:inset-x-6 before:top-0 before:h-px before:bg-edge-strong',
         compact ? 'py-1 opacity-95' : 'py-1.5',
         keyboardOpen && 'pointer-events-none translate-y-24 opacity-0',
       )}
@@ -57,7 +57,7 @@ export const PublicBottomTabBar: React.FC<PublicBottomTabBarProps> = ({ session 
                 end={tab.end}
                 onMouseEnter={() => prefetchRoute(tab.to)}
                 className={cn(
-                  'relative flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-[22px] px-1 py-1 text-center font-ui text-[11px] leading-tight transition-colors duration-quick',
+                  'relative flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-[22px] px-1 py-1 text-center font-ui text-xs leading-tight transition-colors duration-quick',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
                   active ? 'font-semibold text-brand-soft-text' : 'text-ink-muted hover:text-ink',
                 )}
@@ -98,7 +98,7 @@ export const PublicBottomTabBar: React.FC<PublicBottomTabBarProps> = ({ session 
             to={portalPath}
             onMouseEnter={() => prefetchRoute(portalPath)}
             className={cn(
-              'relative flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-[22px] px-1 py-1 text-center font-ui text-[11px] leading-tight transition-colors duration-quick',
+              'relative flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-[22px] px-1 py-1 text-center font-ui text-xs leading-tight transition-colors duration-quick',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
               pathname.startsWith(portalPath)
                 ? 'font-semibold text-brand-soft-text'

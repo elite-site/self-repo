@@ -258,7 +258,7 @@ export const NavItem: React.FC<NavItemProps> = ({
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring',
           'focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
           stacked
-            ? 'flex-col items-center gap-0.5 rounded-[22px] px-1 py-1 text-center text-[11px] leading-tight'
+            ? 'flex-col items-center justify-center gap-0.5 rounded-[22px] px-1 py-1 text-center text-xs leading-tight'
             : collapsed
               ? 'mx-auto size-11 items-center justify-center rounded-full px-0 py-0'
               : 'w-full items-center gap-3 rounded-full px-3.5 py-2.5',

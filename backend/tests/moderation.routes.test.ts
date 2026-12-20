@@ -140,6 +140,7 @@ describe('Admin moderation routes', () => {
         expect(delegates[type].update).toHaveBeenCalledWith({
           where: { id: 'item-1' },
           data: expect.objectContaining({ status: 'APPROVED' }),
+          select: expect.anything(),
         });
       }
     );
@@ -171,6 +172,7 @@ describe('Admin moderation routes', () => {
           reviewNote: null,
           reviewedBy: 'admin',
         }),
+        select: expect.anything(),
       });
     });
 
@@ -191,6 +193,7 @@ describe('Admin moderation routes', () => {
           status: 'CHANGES_REQUESTED',
           reviewNote: 'Add the missing page',
         }),
+        select: expect.anything(),
       });
     });
 
@@ -248,6 +251,7 @@ describe('Admin moderation routes', () => {
       expect(delegates.certificates.update).toHaveBeenCalledWith({
         where: { id: 'item-1' },
         data: { isPublic: false },
+        select: expect.anything(),
       });
     });
 
@@ -346,6 +350,7 @@ describe('Admin moderation routes', () => {
           status: 'CHANGES_REQUESTED',
           reviewNote: 'Please add page two',
         }),
+        select: expect.anything(),
       });
     });
 

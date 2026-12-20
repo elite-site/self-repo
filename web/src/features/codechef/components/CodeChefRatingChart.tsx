@@ -135,7 +135,7 @@ export const CodeChefRatingChart: React.FC<CodeChefRatingChartProps> = ({ contes
                   y={y + 3}
                   fill="currentColor"
                   textAnchor="end"
-                  className="fill-current font-mono text-[10px] text-ink-muted opacity-70"
+                  className="fill-current font-mono text-xs text-ink-muted opacity-70"
                 >
                   {tier}
                 </text>

@@ -131,7 +131,7 @@ export const SettingsPage: React.FC = () => {
                       </span>
                       <span
                         className={cn(
-                          'font-mono text-[11px] font-semibold uppercase',
+                          'font-mono text-xs font-semibold uppercase',
                           active ? 'text-ink-brand' : 'text-ink-muted',
                         )}
                       >

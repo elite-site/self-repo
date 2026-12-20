@@ -219,7 +219,7 @@ export async function getStudentRoster(query: StudentRosterQueryParams) {
             id: submission.id,
             status: submission.status,
             submittedAt: submission.submittedAt,
-            videoDriveId: submission.videoDriveId,
+            hasVideo: Boolean(submission.videoDriveId),
             reviewText: submission.reviewText,
             reviewPros: submission.reviewPros,
             reviewCons: submission.reviewCons,
@@ -284,8 +284,6 @@ export async function exportRosterWorkbook(eventId: string) {
     { header: 'Cons / Keywords', key: 'cons', width: 32 },
     { header: 'Reviewed At', key: 'reviewedAt', width: 22 },
     { header: 'Reviewed By', key: 'reviewedBy', width: 14 },
-    { header: 'Drive Folder Path', key: 'driveFolderPath', width: 48 },
-    { header: 'Video Drive ID', key: 'videoDriveId', width: 30 },
   ];
 
   const headerRow = worksheet.getRow(1);
@@ -327,8 +325,6 @@ export async function exportRosterWorkbook(eventId: string) {
       cons: (sub?.reviewCons || []).join(', '),
       reviewedAt: sub?.reviewedAt ? new Date(sub.reviewedAt).toLocaleString() : '',
       reviewedBy: sub?.reviewedBy || '',
-      driveFolderPath: sub?.driveFolderPath || '',
-      videoDriveId: sub?.videoDriveId || '',
     });
     if (sub) exported += 1;
   });

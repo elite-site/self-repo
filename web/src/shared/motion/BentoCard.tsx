@@ -66,12 +66,8 @@ export const BentoCard: React.FC<BentoCardProps> = ({
       {spotlightActive ? (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 transition-opacity duration-moderate"
-          style={{
-            opacity: 'var(--spot-opacity, 0)',
-            background:
-              'radial-gradient(380px circle at var(--spot-x, 50%) var(--spot-y, 50%), color-mix(in srgb, var(--brand) 11%, transparent), transparent 70%)',
-          }}
+          className="pointer-events-none absolute inset-0 bg-brand/5 transition-opacity duration-moderate"
+          style={{ opacity: 'var(--spot-opacity, 0)' }}
         />
       ) : null}
 

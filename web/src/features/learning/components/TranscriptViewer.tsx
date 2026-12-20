@@ -52,7 +52,7 @@ const HighlightedText: React.FC<{ text: string; query: string }> = memo(({ text,
         part.toLowerCase() === trimmed.toLowerCase() ? (
           <mark
             key={index}
-            className="rounded bg-brand/20 px-0.5 font-medium text-brand dark:bg-brand/35 dark:text-brand"
+            className="rounded bg-brand-soft px-0.5 font-medium text-brand-soft-text"
           >
             {part}
           </mark>
@@ -84,7 +84,7 @@ const SegmentRow: React.FC<SegmentRowProps> = memo(({ seg, isActive, query, onSe
     className={cn(
       'group flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left text-label-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand',
       isActive
-        ? 'border-l-2 border-brand bg-brand-soft/20 font-semibold text-ink dark:bg-brand/20'
+        ? 'border-l-2 border-brand bg-brand-soft/60 font-semibold text-ink'
         : 'text-ink-secondary hover:bg-surface-sunken hover:text-ink',
     )}
   >
@@ -353,7 +353,7 @@ export const TranscriptViewer: React.FC<TranscriptViewerProps> = ({
               className={cn(
                 'inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-md px-2.5 py-1 text-label-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand',
                 following
-                  ? 'bg-brand-soft/30 text-brand dark:bg-brand/20'
+                  ? 'bg-brand-soft text-brand-soft-text'
                   : 'text-ink-secondary hover:bg-surface-sunken hover:text-ink',
               )}
             >
@@ -366,7 +366,7 @@ export const TranscriptViewer: React.FC<TranscriptViewerProps> = ({
               <button
                 type="button"
                 onClick={handleJumpToCurrent}
-                className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-md bg-brand-soft/30 px-2.5 py-1 text-label-xs font-medium text-brand transition-colors hover:bg-brand-soft/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand dark:bg-brand/20"
+                className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-md bg-brand-soft px-2.5 py-1 text-label-xs font-medium text-brand-soft-text transition-colors hover:bg-brand-soft/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand"
               >
                 <Navigation className="size-3.5" aria-hidden="true" />
                 Jump to current line

@@ -283,6 +283,7 @@ describe('Public introduction videos are approval-gated', () => {
       expect(prisma.introVideo.update).toHaveBeenCalledWith({
         where: { id: 'iv_1' },
         data: expect.objectContaining({ status: 'APPROVED', isPublic: true }),
+        select: expect.anything(),
       });
 
       const reject = await request(app)
@@ -294,6 +295,7 @@ describe('Public introduction videos are approval-gated', () => {
       expect(prisma.introVideo.update).toHaveBeenLastCalledWith({
         where: { id: 'iv_1' },
         data: expect.objectContaining({ status: 'REJECTED', isPublic: false, publishedAt: null }),
+        select: expect.anything(),
       });
     });
 

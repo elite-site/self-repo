@@ -210,7 +210,7 @@ export const VideoCacheCard: React.FC = () => {
             <h2 className="font-ui text-headline-sm font-bold text-ink flex flex-wrap items-center gap-2">
               <span>Cloudflare R2 Video Cache</span>
               {hasCopyingEntries && (
-                <span className="badge badge-pending border border-edge text-[11px]">
+                <span className="badge badge-pending border border-edge text-xs">
                   <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
                   Live syncing
                 </span>
@@ -339,7 +339,7 @@ export const VideoCacheCard: React.FC = () => {
             />
           </div>
 
-          <p className="text-[11px] text-ink-muted leading-tight">
+          <p className="text-xs text-ink-muted leading-tight">
             LRU eviction automatically rotates idle videos when approaching the 9 GiB R2 cap.
           </p>
         </div>
@@ -350,7 +350,7 @@ export const VideoCacheCard: React.FC = () => {
             <div className="text-xl font-mono tabular-nums font-bold text-status-approved">
               {data?.totals.counts.ready ?? 0}
             </div>
-            <span className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider">
+            <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider">
               Ready
             </span>
           </div>
@@ -359,7 +359,7 @@ export const VideoCacheCard: React.FC = () => {
             <div className="text-xl font-mono tabular-nums font-bold text-status-pending">
               {data?.totals.counts.copying ?? 0}
             </div>
-            <span className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider">
+            <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider">
               Copying
             </span>
           </div>
@@ -368,7 +368,7 @@ export const VideoCacheCard: React.FC = () => {
             <div className="text-xl font-mono tabular-nums font-bold text-status-rejected">
               {data?.totals.counts.failed ?? 0}
             </div>
-            <span className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider">
+            <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider">
               Failed
             </span>
           </div>
@@ -457,7 +457,7 @@ export const VideoCacheCard: React.FC = () => {
           <p className="font-medium text-ink">
             {searchInput.trim() ? 'No matching cached videos' : 'No cached videos yet'}
           </p>
-          <p className="text-[11px] text-ink-muted mt-1">
+          <p className="text-xs text-ink-muted mt-1">
             {searchInput.trim()
               ? 'Try another course title, lesson title, or cache ID.'
               : 'When students stream Google Drive lesson videos, R2 cache copies will appear here.'}
@@ -503,14 +503,14 @@ export const VideoCacheCard: React.FC = () => {
                               </CourseEditLink>
                             </div>
                           ))}
-                          <div className="font-mono text-[11px] text-ink-muted truncate" title={entry.id}>
+                          <div className="font-mono text-xs text-ink-muted truncate" title={entry.id}>
                             ID: {entry.id}
                           </div>
                         </div>
                       ) : (
                         <div>
                           <span className="font-medium text-ink block">Unlinked cache entry</span>
-                          <span className="font-mono text-[11px] text-ink-muted block truncate" title={entry.id}>
+                          <span className="font-mono text-xs text-ink-muted block truncate" title={entry.id}>
                             ID: {entry.id}
                           </span>
                         </div>

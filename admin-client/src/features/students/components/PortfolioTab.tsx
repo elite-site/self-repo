@@ -13,6 +13,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { ItemStatusBadge } from './ItemStatusBadge';
+import { safeUrl } from '@/shared/utils/safeUrl';
 
 export interface PortfolioTabProps {
   student: any;
@@ -68,9 +69,9 @@ export const PortfolioTab: React.FC<PortfolioTabProps> = ({
               <div>
                 <span className="text-ink-muted">GitHub Account: </span>
                 <a
-                  href={`https://github.com/${githubAccount.login}`}
+                  href={`https://github.com/${encodeURIComponent(githubAccount.login)}`}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="font-bold text-ink hover:underline inline-flex items-center gap-1"
                 >
                   @{githubAccount.login}
@@ -111,7 +112,7 @@ export const PortfolioTab: React.FC<PortfolioTabProps> = ({
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-surface-inset text-ink border border-edge"
                     >
                       <span>{gs.skill?.name || 'Skill'}</span>
-                      <span className="text-ink-muted text-[10px]">({gs.repoCount} repos)</span>
+                      <span className="text-ink-muted text-xs">({gs.repoCount} repos)</span>
                     </span>
                   ))}
                 </div>
@@ -141,18 +142,22 @@ export const PortfolioTab: React.FC<PortfolioTabProps> = ({
                       >
                         <div>
                           <div className="flex items-center justify-between gap-2 mb-1">
-                            <a
-                              href={repo.htmlUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="font-bold text-xs text-ink hover:underline inline-flex items-center gap-1 min-w-0 truncate"
-                            >
-                              <span className="truncate">{repo.name}</span>
-                              <ExternalLink className="w-3 h-3 shrink-0" />
-                            </a>
+                            {safeUrl(repo.htmlUrl) ? (
+                              <a
+                                href={safeUrl(repo.htmlUrl)!}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-bold text-xs text-ink hover:underline inline-flex items-center gap-1 min-w-0 truncate"
+                              >
+                                <span className="truncate">{repo.name}</span>
+                                <ExternalLink className="w-3 h-3 shrink-0" />
+                              </a>
+                            ) : (
+                              <span className="font-bold text-xs text-ink min-w-0 truncate">{repo.name}</span>
+                            )}
                             <div className="flex items-center gap-2 shrink-0">
                               {repo.primaryLanguage && (
-                                <span className="text-[11px] font-semibold text-ink-secondary px-1.5 py-0.5 rounded bg-surface-inset">
+                                <span className="text-xs font-semibold text-ink-secondary px-1.5 py-0.5 rounded bg-surface-inset">
                                   {repo.primaryLanguage}
                                 </span>
                               )}
@@ -164,7 +169,7 @@ export const PortfolioTab: React.FC<PortfolioTabProps> = ({
                           </div>
 
                           {repo.readmeExcerpt ? (
-                            <div className="mt-1.5 mb-2 p-2 rounded-lg bg-surface-inset border border-edge text-[11px] text-ink-muted line-clamp-3 font-mono">
+                            <div className="mt-1.5 mb-2 p-2 rounded-lg bg-surface-inset border border-edge text-xs text-ink-muted line-clamp-3 font-mono">
                               {repo.readmeExcerpt}
                             </div>
                           ) : repo.description ? (
@@ -173,7 +178,7 @@ export const PortfolioTab: React.FC<PortfolioTabProps> = ({
                             </p>
                           ) : null}
 
-                          <div className="flex items-center gap-2 text-[11px] text-ink-muted">
+                          <div className="flex items-center gap-2 text-xs text-ink-muted">
                             <GitBranch className="w-3 h-3" />
                             <span>{repo.commitCount ?? 0} commits</span>
                           </div>
@@ -182,18 +187,18 @@ export const PortfolioTab: React.FC<PortfolioTabProps> = ({
                           {(isFork || isLowCommit || isEmpty) && (
                             <div className="mt-2.5 pt-2 border-t border-edge flex flex-wrap gap-1">
                               {isFork && (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-status-bg-review text-status-review border border-edge">
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-semibold bg-status-bg-review text-status-review border border-edge">
                                   <AlertTriangle className="w-2.5 h-2.5" />
                                   Forked repository
                                 </span>
                               )}
                               {isEmpty ? (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-status-bg-rejected text-status-rejected border border-edge">
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-semibold bg-status-bg-rejected text-status-rejected border border-edge">
                                   <AlertTriangle className="w-2.5 h-2.5" />
                                   Empty repository
                                 </span>
                               ) : isLowCommit ? (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-status-bg-pending text-status-pending border border-edge">
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-semibold bg-status-bg-pending text-status-pending border border-edge">
                                   <AlertTriangle className="w-2.5 h-2.5" />
                                   &lt; 3 commits
                                 </span>
@@ -330,22 +335,22 @@ export const PortfolioTab: React.FC<PortfolioTabProps> = ({
                   {/* Certificate Link */}
                   {(c.fileUrl || c.watchUrl) && (
                     <div className="mt-3 flex items-center gap-2">
-                      {c.fileUrl && (
+                      {safeUrl(c.fileUrl) && (
                         <a
-                          href={c.fileUrl}
+                          href={safeUrl(c.fileUrl)!}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-xs font-bold text-status-rejected hover:underline"
                         >
                           <span>View Certificate</span>
                           <ExternalLink className="w-3 h-3" />
                         </a>
                       )}
-                      {c.watchUrl && (
+                      {safeUrl(c.watchUrl) && (
                         <a
-                          href={c.watchUrl}
+                          href={safeUrl(c.watchUrl)!}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-xs font-bold text-status-approved hover:underline"
                         >
                           <span>File</span>
@@ -411,7 +416,7 @@ export const PortfolioTab: React.FC<PortfolioTabProps> = ({
                     <div className="min-w-0 flex flex-wrap items-center gap-1.5">
                       <h4 className="font-bold text-xs sm:text-sm text-ink truncate">{p.title}</h4>
                       {p.team && (
-                        <span className="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-brand-soft text-brand-soft-text">
+                        <span className="px-1.5 py-0.5 rounded text-xs font-semibold bg-brand-soft text-brand-soft-text">
                           Team: {p.team.name}
                         </span>
                       )}
@@ -435,21 +440,21 @@ export const PortfolioTab: React.FC<PortfolioTabProps> = ({
                   )}
 
                   <div className="flex items-center gap-3 text-xs">
-                    {p.githubUrl && (
+                    {safeUrl(p.githubUrl) && (
                       <a
-                        href={p.githubUrl}
+                        href={safeUrl(p.githubUrl)!}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 font-bold text-ink-secondary hover:text-ink hover:underline"
                       >
                         <Github className="w-3.5 h-3.5" /> Repository
                       </a>
                     )}
-                    {p.driveVideoUrl && (
+                    {safeUrl(p.driveVideoUrl) && (
                       <a
-                        href={p.driveVideoUrl}
+                        href={safeUrl(p.driveVideoUrl)!}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 font-bold text-status-approved hover:underline"
                       >
                         <ExternalLink className="w-3.5 h-3.5" /> Demo Video

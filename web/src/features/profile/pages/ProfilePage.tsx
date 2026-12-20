@@ -73,7 +73,7 @@ export const ProfilePage: React.FC = () => {
                   <ShieldCheck size={16} className="text-brand shrink-0" aria-hidden="true" />
                   <span>Academic Profile</span>
                 </h2>
-                <span className="badge badge-brand text-[11px]">Verified</span>
+                <span className="badge badge-brand text-xs">Verified</span>
               </div>
               <p className="text-body-xs text-ink-secondary leading-relaxed">
                 Official academic records are synchronized with the Department of Information Technology. If any information needs updating, submit a change request.

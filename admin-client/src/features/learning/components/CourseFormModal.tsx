@@ -391,7 +391,7 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
           >
             <Sparkles className="w-3.5 h-3.5" /> Instructor & Curriculum
             {stagedLessons.length > 0 && !course && (
-              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-brand/10 text-brand font-semibold">
+              <span className="text-xs px-1.5 py-0.2 rounded-full bg-brand/10 text-brand font-semibold">
                 {stagedLessons.length}
               </span>
             )}
@@ -417,7 +417,7 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
                   <ListVideo className="w-4 h-4" />
                   <span>Quick Start from YouTube Video or Playlist (Optional)</span>
                 </div>
-                <p className="text-[11px] text-ink-muted">
+                <p className="text-xs text-ink-muted">
                   Paste a YouTube video or playlist link to auto-fill course details and automatically stage lessons.
                 </p>
                 <div className="flex gap-2">
@@ -514,7 +514,7 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
                     key={cat}
                     type="button"
                     onClick={() => setCategory(cat)}
-                    className="text-[11px] px-2 py-0.5 rounded-full border border-edge bg-surface-sunken hover:bg-surface text-ink-secondary hover:text-ink transition-colors cursor-pointer"
+                    className="text-xs px-2 py-0.5 rounded-full border border-edge bg-surface-sunken hover:bg-surface text-ink-secondary hover:text-ink transition-colors cursor-pointer"
                   >
                     {cat}
                   </button>
@@ -572,6 +572,8 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
                     src={thumbnailUrl}
                     alt="Preview"
                     className="w-12 h-9 object-cover rounded border border-edge shrink-0"
+                    loading="lazy"
+                    decoding="async"
                     onError={() => {}}
                   />
                 )}
@@ -587,7 +589,7 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
                       <label htmlFor="cf-drive-folder-toggle" className="text-xs font-semibold text-ink cursor-pointer">
                         Create dedicated Google Drive folder (<span className="font-mono">Courses/{slug || 'slug'}</span>)
                       </label>
-                      <p className="text-[11px] text-ink-muted mt-0.5">
+                      <p className="text-xs text-ink-muted mt-0.5">
                         Organizes uploaded lecture videos inside one course vault folder automatically.
                       </p>
                     </div>
@@ -632,7 +634,7 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>Staged Curriculum Lessons ({stagedLessons.length})</span>
                   </div>
-                  <span className="text-[10px] text-ink-muted">Auto-created on course save</span>
+                  <span className="text-xs text-ink-muted">Auto-created on course save</span>
                 </div>
                 <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                   {stagedLessons.map((lesson, idx) => (
@@ -641,7 +643,7 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
                       className="flex items-center justify-between p-2 rounded-lg bg-surface border border-edge text-xs gap-2"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="w-5 h-5 rounded-full bg-brand/10 text-brand text-[10px] font-bold flex items-center justify-center shrink-0">
+                        <span className="w-5 h-5 rounded-full bg-brand/10 text-brand text-xs font-bold flex items-center justify-center shrink-0">
                           {idx + 1}
                         </span>
                         {lesson.thumbnailUrl && (
@@ -649,12 +651,14 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
                             src={lesson.thumbnailUrl}
                             alt=""
                             className="w-10 h-7 object-cover rounded border border-edge shrink-0"
-                            onError={() => {}}
+                            loading="lazy"
+                    decoding="async"
+                    onError={() => {}}
                           />
                         )}
                         <div className="min-w-0">
                           <p className="font-medium text-ink truncate">{lesson.title}</p>
-                          <p className="text-[10px] text-ink-muted flex items-center gap-1.5">
+                          <p className="text-xs text-ink-muted flex items-center gap-1.5">
                             <span className="font-mono">YouTube: {lesson.videoId}</span>
                             {lesson.durationText && <span>• {lesson.durationText}</span>}
                           </p>
@@ -663,7 +667,7 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setStagedLessons((prev) => prev.filter((_, i) => i !== idx))}
-                        className="text-ink-muted hover:text-status-rejected text-[11px] px-1.5 py-0.5 rounded transition-colors shrink-0"
+                        className="text-ink-muted hover:text-status-rejected text-xs px-1.5 py-0.5 rounded transition-colors shrink-0"
                         title="Remove staged lesson"
                       >
                         Remove
@@ -685,7 +689,7 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
                 className="input text-sm"
                 placeholder="e.g. Dr. Rajesh Sharma (Dept of CSE) or Industry Mentor"
               />
-              <p className="text-[11px] text-ink-muted mt-0.5">Displayed prominently on the course syllabus for students.</p>
+              <p className="text-xs text-ink-muted mt-0.5">Displayed prominently on the course syllabus for students.</p>
             </div>
 
             <div>
@@ -699,7 +703,7 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
                 className="input text-sm"
                 placeholder="e.g. React, TypeScript, Docker, REST APIs, Git"
               />
-              <p className="text-[11px] text-ink-muted mt-0.5">
+              <p className="text-xs text-ink-muted mt-0.5">
                 Students will see these skill badges and associate them with their learning profile.
               </p>
             </div>
@@ -790,7 +794,7 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
                   <div className="w-9 h-5 bg-edge peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-surface after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface after:border-edge after:border after:rounded-full after:h-4 after:w-4 after:transition-transform peer-checked:bg-brand"></div>
                 </label>
               </div>
-              <p className="text-[11px] text-ink-muted">
+              <p className="text-xs text-ink-muted">
                 Enable a target submission deadline for student coursework. Students will see remaining time and overdue notices.
               </p>
               {hasDeadline && (
@@ -826,7 +830,7 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
                     }`}
                   >
                     Open Catalog
-                    <span className="block text-[10px] font-normal text-ink-muted mt-0.5">Students discover and enroll on demand</span>
+                    <span className="block text-xs font-normal text-ink-muted mt-0.5">Students discover and enroll on demand</span>
                   </button>
                   <button
                     type="button"
@@ -836,7 +840,7 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
                     }`}
                   >
                     All Students
-                    <span className="block text-[10px] font-normal text-ink-muted mt-0.5">Enrolls all students immediately</span>
+                    <span className="block text-xs font-normal text-ink-muted mt-0.5">Enrolls all students immediately</span>
                   </button>
                   <button
                     type="button"
@@ -846,7 +850,7 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
                     }`}
                   >
                     Specific Batch
-                    <span className="block text-[10px] font-normal text-ink-muted mt-0.5">Filter by graduation year & section</span>
+                    <span className="block text-xs font-normal text-ink-muted mt-0.5">Filter by graduation year & section</span>
                   </button>
                 </div>
 
@@ -893,7 +897,7 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
               </label>
             </div>
 
-            <div className="text-[11px] text-ink-muted bg-surface-sunken p-2.5 rounded-lg border border-edge flex items-start gap-2">
+            <div className="text-xs text-ink-muted bg-surface-sunken p-2.5 rounded-lg border border-edge flex items-start gap-2">
               <Info className="w-3.5 h-3.5 text-brand shrink-0 mt-0.5" aria-hidden="true" />
               <span>Courses provide progress tracking and optional quiz assessments. Certificate generation is disabled.</span>
             </div>

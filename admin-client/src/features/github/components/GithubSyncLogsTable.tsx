@@ -66,16 +66,16 @@ export const GithubSyncLogsTable: React.FC<GithubSyncLogsTableProps> = ({
                   </td>
                   <td className="p-3.5">
                     <div className="font-semibold text-ink">{log.student?.name || '—'}</div>
-                    <div className="text-[11px] text-ink-muted font-mono tabular-nums">{log.student?.rollNo}</div>
+                    <div className="text-xs text-ink-muted font-mono tabular-nums">{log.student?.rollNo}</div>
                   </td>
                   <td className="p-3.5">
-                    <span className="px-2 py-0.5 rounded-full bg-surface-sunken border border-edge text-[11px] font-mono">
+                    <span className="px-2 py-0.5 rounded-full bg-surface-sunken border border-edge text-xs font-mono">
                       {log.trigger}
                     </span>
                   </td>
                   <td className="p-3.5">
                     <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
                         log.status === 'SUCCESS'
                           ? 'bg-status-approved/10 text-status-approved border border-status-approved/20'
                           : log.status === 'FAILED'
@@ -90,7 +90,7 @@ export const GithubSyncLogsTable: React.FC<GithubSyncLogsTableProps> = ({
                   <td className="p-3.5 text-right font-mono tabular-nums">{log.rateRemaining ?? '—'}</td>
                   <td className="p-3.5 pr-5 max-w-xs truncate text-ink-muted">
                     {log.error || log.details ? (
-                      <span className="text-status-rejected font-mono text-[11px]">{log.error || log.details}</span>
+                      <span className="text-status-rejected font-mono text-xs">{log.error || log.details}</span>
                     ) : (
                       'Completed without errors'
                     )}

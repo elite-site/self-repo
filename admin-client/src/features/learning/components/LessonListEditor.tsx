@@ -416,7 +416,7 @@ export const LessonListEditor: React.FC<LessonListEditorProps> = ({
                         </span>
                       )}
                       {lesson.youtubeVideoId && (
-                        <span className="text-[11px] font-mono text-ink-muted truncate">
+                        <span className="text-xs font-mono text-ink-muted truncate">
                           ID: {lesson.youtubeVideoId}
                         </span>
                       )}
@@ -671,7 +671,7 @@ export const LessonListEditor: React.FC<LessonListEditorProps> = ({
                         <CheckCircle2 className="w-4 h-4 shrink-0" />
                         <span>Accessible by service account</span>
                       </div>
-                      <p className="text-[11px] font-mono tabular-nums text-ink-secondary">
+                      <p className="text-xs font-mono tabular-nums text-ink-secondary">
                         {probeResult.name || 'Drive video'}
                         {probeResult.sizeBytes !== null && probeResult.sizeBytes !== undefined
                           ? ` · ${formatBytes(probeResult.sizeBytes)}`
@@ -727,7 +727,7 @@ export const LessonListEditor: React.FC<LessonListEditorProps> = ({
                             >
                               <div className="min-w-0">
                                 <p className="text-xs font-medium text-ink truncate">{vid.name}</p>
-                                <p className="text-[11px] font-mono tabular-nums text-ink-muted">
+                                <p className="text-xs font-mono tabular-nums text-ink-muted">
                                   {formatBytes(vid.sizeBytes)}
                                   {vid.durationSec !== null && vid.durationSec !== undefined
                                     ? ` · ${formatDuration(vid.durationSec)}`
@@ -746,7 +746,7 @@ export const LessonListEditor: React.FC<LessonListEditorProps> = ({
                     </div>
                   )}
 
-                  <p className="text-[11px] text-ink-muted">
+                  <p className="text-xs text-ink-muted">
                     Students stream this video securely through Cloudflare R2 cache. Raw Drive links are never exposed.
                   </p>
                 </div>

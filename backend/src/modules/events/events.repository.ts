@@ -91,6 +91,14 @@ export async function countRegistrations(where: Prisma.EventRegistrationWhereInp
   return prisma.eventRegistration.count({ where });
 }
 
+export async function countRegistrationsByStatus(where: Prisma.EventRegistrationWhereInput) {
+  return prisma.eventRegistration.groupBy({
+    by: ['status'],
+    where,
+    _count: { _all: true },
+  });
+}
+
 export async function findRegistrations(where: Prisma.EventRegistrationWhereInput, skip: number, take: number) {
   return prisma.eventRegistration.findMany({
     where,
@@ -195,10 +203,19 @@ export async function countTeams(where: Prisma.TeamWhereInput) {
   return prisma.team.count({ where });
 }
 
+export async function countTeamsByStatus(where: Prisma.TeamWhereInput) {
+  return prisma.team.groupBy({
+    by: ['status'],
+    where,
+    _count: { _all: true },
+  });
+}
+
 export async function findTeams(where: Prisma.TeamWhereInput) {
   return prisma.team.findMany({
     where,
     orderBy: { createdAt: 'desc' },
+    take: 500,
     include: {
       event: true,
       members: {

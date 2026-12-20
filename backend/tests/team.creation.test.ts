@@ -15,6 +15,7 @@ vi.mock('../src/infrastructure/prisma', () => ({
     },
     team: {
       create: vi.fn(),
+      findFirst: vi.fn(),
       findMany: vi.fn(),
       findUnique: vi.fn(),
     },
@@ -112,6 +113,7 @@ describe('Team Creation API (POST /api/student/teams)', () => {
     };
 
     (prisma.event.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(mockEvent);
+    (prisma.team.findFirst as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null);
     (prisma.team.create as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(mockCreatedTeam);
 
     const res = await request(app)

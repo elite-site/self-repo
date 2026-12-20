@@ -451,7 +451,6 @@ export const SKILL_CATALOG: SeedSkill[] = [
     category: 'Databases',
     mappings: [
       { sourceType: SkillSourceType.DEPENDENCY, ecosystem: 'npm', sourceKey: 'mongodb' },
-      { sourceType: SkillSourceType.DEPENDENCY, ecosystem: 'npm', sourceKey: 'mongoose' },
       { sourceType: SkillSourceType.DEPENDENCY, ecosystem: 'pip', sourceKey: 'pymongo' },
       { sourceType: SkillSourceType.TOPIC, sourceKey: 'mongodb' },
       { sourceType: SkillSourceType.TOPIC, sourceKey: 'mongo' },

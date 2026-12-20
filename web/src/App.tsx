@@ -1,5 +1,5 @@
-import React, { useCallback, lazy, Suspense } from 'react';
-import { Routes, Route, Navigate, useLocation, useNavigate, BrowserRouter } from 'react-router-dom';
+import React, { useCallback, useEffect, lazy, Suspense } from 'react';
+import { Routes, Route, Navigate, useLocation, useNavigate, useNavigationType, BrowserRouter } from 'react-router-dom';
 import { StudentThemeProvider } from './context/ThemeContext';
 import { PublicLayout } from '@/shared/layout/PublicLayout';
 import { SessionProvider, useSession } from './context/SessionContext';
@@ -261,12 +261,25 @@ const AuthWrapper: React.FC = () => {
   );
 };
 
+const RouteScrollReset: React.FC = () => {
+  const { pathname, hash } = useLocation();
+  const navigationType = useNavigationType();
+
+  useEffect(() => {
+    if (navigationType === 'POP' || hash) return;
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, [pathname, hash, navigationType]);
+
+  return null;
+};
+
 export const App: React.FC = () => {
   useSmoothScroll();
 
   return (
     <ErrorBoundary>
       <BrowserRouter>
+        <RouteScrollReset />
         <ToastProvider>
           <ConfirmProvider>
             <SessionProvider>

@@ -298,22 +298,41 @@ export async function findLeaderboard(year?: number, limit = 10) {
 }
 
 export async function findStatsAggregate() {
-  const [totalStudents, connectedCount, verifiedCount, activeAccounts, staleCount, errorCount, starGroups] =
-    await Promise.all([
-      prisma.student.count(),
-      prisma.codeChefAccount.count(),
-      prisma.codeChefAccount.count({ where: { verified: true } }),
-      prisma.codeChefAccount.count({
-        where: { lastSyncedAt: { gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) } },
-      }),
-      prisma.codeChefAccount.count({ where: { status: 'STALE' } }),
-      prisma.codeChefAccount.count({ where: { status: 'ERROR' } }),
-      prisma.codeChefAccount.groupBy({
-        by: ['stars'],
-        _count: { stars: true },
-        where: { stars: { not: null } },
-      }),
-    ]);
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  // Collapse 6 separate COUNT(*) roundtrips into one scalar SQL query + 1 groupBy.
+  const [scalarRows, starGroups] = await Promise.all([
+    prisma.$queryRaw<
+      Array<{
+        totalStudents: number;
+        connectedCount: number;
+        verifiedCount: number;
+        activeAccounts: number;
+        staleCount: number;
+        errorCount: number;
+      }>
+    >`
+      SELECT
+        (SELECT count(*)::int FROM "Student") AS "totalStudents",
+        (SELECT count(*)::int FROM "CodeChefAccount") AS "connectedCount",
+        (SELECT count(*)::int FROM "CodeChefAccount" WHERE "verified" = true) AS "verifiedCount",
+        (SELECT count(*)::int FROM "CodeChefAccount" WHERE "lastSyncedAt" >= ${since}) AS "activeAccounts",
+        (SELECT count(*)::int FROM "CodeChefAccount" WHERE "status" = 'STALE') AS "staleCount",
+        (SELECT count(*)::int FROM "CodeChefAccount" WHERE "status" = 'ERROR') AS "errorCount"
+    `,
+    prisma.codeChefAccount.groupBy({
+      by: ['stars'],
+      _count: { stars: true },
+      where: { stars: { not: null } },
+    }),
+  ]);
+
+  const counts = scalarRows[0];
+  const totalStudents = Number(counts?.totalStudents ?? 0);
+  const connectedCount = Number(counts?.connectedCount ?? 0);
+  const verifiedCount = Number(counts?.verifiedCount ?? 0);
+  const activeAccounts = Number(counts?.activeAccounts ?? 0);
+  const staleCount = Number(counts?.staleCount ?? 0);
+  const errorCount = Number(counts?.errorCount ?? 0);
 
   const starsDistribution: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 };
   for (const group of starGroups) {

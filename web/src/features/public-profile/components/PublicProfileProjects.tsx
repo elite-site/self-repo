@@ -42,16 +42,16 @@ export const PublicProfileProjects: React.FC<PublicProfileProjectsProps> = ({ pr
                   </div>
                   <div className="flex items-center gap-1.5">
                     {project.source === 'GITHUB' && project.isFork && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-edge bg-surface-sunken px-2 py-0.5 font-mono text-[10px] font-semibold text-ink-muted">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-edge bg-surface-sunken px-2 py-0.5 font-mono text-xs font-semibold text-ink-muted">
                         <GitFork size={10} aria-hidden="true" /> Fork
                       </span>
                     )}
                     {project.source === 'GITHUB' && typeof project.stars === 'number' && project.stars > 0 && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-edge bg-surface-sunken px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-ink-muted">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-edge bg-surface-sunken px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-ink-muted">
                         <Star size={10} aria-hidden="true" /> {project.stars}
                       </span>
                     )}
-                    <span className="rounded-full border border-edge bg-surface-canvas px-2 py-0.5 font-mono text-[10px] font-semibold text-ink-muted">
+                    <span className="rounded-full border border-edge bg-surface-canvas px-2 py-0.5 font-mono text-xs font-semibold text-ink-muted">
                       {project.source === 'GITHUB' ? 'GitHub' : `#${index + 1}`}
                     </span>
                   </div>
@@ -94,7 +94,7 @@ export const PublicProfileProjects: React.FC<PublicProfileProjectsProps> = ({ pr
 
                 {project.team && (
                   <div className="rounded-lg border border-edge bg-surface-sunken/70 p-2.5 space-y-1.5">
-                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-ink">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-ink">
                       <Users size={12} className="text-brand shrink-0" aria-hidden="true" />
                       <span>Team: {project.team.name}</span>
                     </div>
@@ -104,7 +104,7 @@ export const PublicProfileProjects: React.FC<PublicProfileProjectsProps> = ({ pr
                           <Link
                             key={m.rollNo}
                             to={`/students/${encodeURIComponent(m.rollNo)}`}
-                            className="rounded-full border border-edge bg-surface px-2 py-0.5 text-[10px] font-medium text-ink-secondary hover:text-ink-brand hover:border-brand-ring transition-colors"
+                            className="rounded-full border border-edge bg-surface px-2 py-0.5 text-xs font-medium text-ink-secondary hover:text-ink-brand hover:border-brand-ring transition-colors"
                           >
                             {m.name}
                           </Link>

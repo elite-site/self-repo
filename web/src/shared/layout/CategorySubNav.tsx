@@ -175,7 +175,7 @@ export const CategorySubNav: React.FC<{ unreadCount?: number }> = ({ unreadCount
                     <Icon size={14} strokeWidth={active ? 2 : 1.75} className="relative z-10" aria-hidden="true" />
                     <span className="relative z-10 whitespace-nowrap">{item.label}</span>
                     {item.path === '/notifications' && badgeText ? (
-                      <span className="relative z-10 rounded-full bg-brand px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none tabular-nums text-on-brand">
+                      <span className="relative z-10 rounded-full bg-brand px-1.5 py-0.5 font-mono text-xs font-bold leading-none tabular-nums text-on-brand">
                         {badgeText}
                       </span>
                     ) : null}

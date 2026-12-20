@@ -296,7 +296,7 @@ export const ActResumeDrop: React.FC<ActResumeDropProps> = ({
                       <span className="truncate font-mono text-ink-secondary">{item.url}</span>
                     </span>
                     {item.alreadySet && (
-                      <span className="shrink-0 rounded-full bg-surface-sunken px-2 py-0.5 font-ui text-[11px] text-ink-muted">
+                      <span className="shrink-0 rounded-full bg-surface-sunken px-2 py-0.5 font-ui text-xs text-ink-muted">
                         Already set
                       </span>
                     )}

@@ -103,7 +103,7 @@ export const EmailRunsTable: React.FC<EmailRunsTableProps> = ({ runs }) => {
                         title={`Execution Run · ${run.automation?.name || run.trigger}`}
                         subtitle={`Run ID: ${run.id}`}
                       >
-                        <pre className="font-mono text-[11px] text-ink-secondary whitespace-pre-wrap break-all bg-surface-inset p-3 rounded-lg border border-edge">
+                        <pre className="font-mono text-xs text-ink-secondary whitespace-pre-wrap break-all bg-surface-inset p-3 rounded-lg border border-edge">
                           {JSON.stringify(run, null, 2)}
                         </pre>
                       </MorphAccordion>

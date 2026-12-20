@@ -150,14 +150,14 @@ export const AdminCoursesPage: React.FC = () => {
               </p>
               <div className="mt-4 pt-3 border-t border-brand/20 grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Enrolled Students</span>
+                  <span className="text-ink-muted block text-xs">Enrolled Students</span>
                   <CountUpNumber
                     value={totalEnrollments}
                     className="font-bold text-ink text-sm"
                   />
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Catalog Status</span>
+                  <span className="text-ink-muted block text-xs">Catalog Status</span>
                   <span className="font-bold text-status-approved text-sm">Live</span>
                 </div>
               </div>
@@ -227,7 +227,7 @@ export const AdminCoursesPage: React.FC = () => {
                       <BentoCard className="flex flex-col justify-between gap-4">
                         <div className="space-y-3">
                           <div className="flex items-start justify-between gap-2">
-                            <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+                            <span className="font-mono text-xs uppercase tracking-wider text-ink-muted">
                               {course.category || 'General'} • {course.level || '—'}
                             </span>
                             {statusBadge(course.status)}
@@ -236,7 +236,7 @@ export const AdminCoursesPage: React.FC = () => {
                             <h3 className="font-ui text-base font-bold text-ink leading-snug">
                               {course.title || 'Untitled Course'}
                             </h3>
-                            <p className="mt-1 font-mono text-[11px] text-ink-muted truncate">
+                            <p className="mt-1 font-mono text-xs text-ink-muted truncate">
                               {course.slug}
                             </p>
                           </div>
@@ -247,19 +247,19 @@ export const AdminCoursesPage: React.FC = () => {
                           ) : null}
                           <div className="grid grid-cols-3 gap-2 rounded-xl bg-surface-sunken p-2.5 text-center">
                             <div>
-                              <span className="block text-[10px] uppercase text-ink-muted">Lessons</span>
+                              <span className="block text-xs uppercase text-ink-muted">Lessons</span>
                               <span className="font-mono text-sm font-bold text-ink tabular-nums">
                                 {course.lessonCount ?? 0}
                               </span>
                             </div>
                             <div>
-                              <span className="block text-[10px] uppercase text-ink-muted">Enrolled</span>
+                              <span className="block text-xs uppercase text-ink-muted">Enrolled</span>
                               <span className="font-mono text-sm font-bold text-ink tabular-nums">
                                 {course.enrollmentCount ?? 0}
                               </span>
                             </div>
                             <div>
-                              <span className="block text-[10px] uppercase text-ink-muted">Mode</span>
+                              <span className="block text-xs uppercase text-ink-muted">Mode</span>
                               <span className="text-xs font-semibold text-ink">
                                 {course.enrolment === 'ASSIGNED_ONLY' ? 'Assigned' : 'Open'}
                               </span>

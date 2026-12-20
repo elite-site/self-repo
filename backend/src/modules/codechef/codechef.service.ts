@@ -1,10 +1,21 @@
 import { AppError } from '../../utils/appError';
 import { logger } from '../../utils/logger';
 import { isTestEnv } from '../../config/env';
+import { TtlCache } from '../../utils/ttlCache';
+import { onPrismaModelMutation } from '../../infrastructure/prismaMutationHook';
 import * as repo from './codechef.repository';
 import { executeSync } from './services/codechef.sync.service';
 import { CODECHEF_LIMITS, extractCodeChefHandle } from './codechef.constants';
 import type { CodeChefStatusDto, CodeChefDetailsDto, AdminCodeChefFilterParams } from './codechef.types';
+
+const BACKFILL_SYNC_CAP = 10;
+const codechefAdminCache = new TtlCache<unknown>(60_000, 30);
+
+if (typeof onPrismaModelMutation === 'function') {
+  onPrismaModelMutation(['CodeChefAccount', 'CodeChefProfileData'], () => {
+    codechefAdminCache.clear();
+  });
+}
 
 export async function getStatus(studentId: string, skipProfileAutoConnect = false): Promise<CodeChefStatusDto> {
   let account = await repo.findAccountByStudentId(studentId);
@@ -272,8 +283,10 @@ export async function backfillUnlinkedProfileAccounts(): Promise<number> {
         status: 'CONNECTED',
       });
 
-      // Non-blocking initial sync
-      void executeSync(account.id, handle, 'CONNECT');
+      // Throttle initial background syncs to avoid a burst storm against CodeChef
+      if (count < BACKFILL_SYNC_CAP) {
+        void executeSync(account.id, handle, 'CONNECT');
+      }
       count++;
     } catch (err: any) {
       logger.warn(`[CodeChefService] Backfill failed for studentId=${p.studentId}:`, { err });
@@ -315,25 +328,28 @@ export async function getAdminStudents(params: AdminCodeChefFilterParams) {
 }
 
 export async function getAdminLeaderboard(year?: number, limit = 10) {
-  const entries = await repo.findLeaderboard(year, limit);
-  return {
-    leaderboard: entries.map((e, index) => ({
-      rank: index + 1,
-      studentId: e.studentId,
-      name: e.student.name,
-      rollNo: e.student.rollNo,
-      year: e.student.year,
-      handle: e.handle,
-      currentRating: Math.round(e.currentRating || 0),
-      stars: e.stars || 1,
-      totalSolved: e.totalSolved || 0,
-      totalContests: e.totalContests || 0,
-    })),
-  };
+  const cacheKey = `leaderboard:${year ?? 'all'}:${limit}`;
+  return codechefAdminCache.wrap(cacheKey, async () => {
+    const entries = await repo.findLeaderboard(year, limit);
+    return {
+      leaderboard: entries.map((e, index) => ({
+        rank: index + 1,
+        studentId: e.studentId,
+        name: e.student.name,
+        rollNo: e.student.rollNo,
+        year: e.student.year,
+        handle: e.handle,
+        currentRating: Math.round(e.currentRating || 0),
+        stars: e.stars || 1,
+        totalSolved: e.totalSolved || 0,
+        totalContests: e.totalContests || 0,
+      })),
+    };
+  });
 }
 
 export async function getAdminStats() {
-  return repo.findStatsAggregate();
+  return codechefAdminCache.wrap('stats', () => repo.findStatsAggregate());
 }
 
 export async function adminResync(studentId: string) {

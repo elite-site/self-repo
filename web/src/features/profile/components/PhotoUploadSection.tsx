@@ -54,6 +54,8 @@ export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
               alt=""
               className="absolute inset-0 w-full h-full object-cover"
               style={getPhotoStyle(profile)}
+              loading="lazy"
+              decoding="async"
               onError={(e) => {
                 (e.currentTarget as HTMLElement).style.display = 'none';
               }}

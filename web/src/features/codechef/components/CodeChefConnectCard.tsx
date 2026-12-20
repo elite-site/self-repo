@@ -79,7 +79,7 @@ export const CodeChefConnectCard: React.FC<CodeChefConnectCardProps> = ({ onConn
               <strong>Auto-Sync with Profile:</strong> Connecting your handle here will automatically link it to your student profile links as well.
             </span>
           </div>
-          <p className="text-[11px] text-foreground-muted/80 pl-6">
+          <p className="text-xs text-foreground-muted/80 pl-6">
             Your handle will be linked immediately and data will sync automatically.
           </p>
         </div>

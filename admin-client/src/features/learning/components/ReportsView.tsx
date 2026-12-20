@@ -124,14 +124,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ report }) => {
               </p>
               <div className="mt-4 pt-3 border-t border-brand/20 grid grid-cols-3 gap-2 text-xs">
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10 text-center">
-                  <span className="text-ink-muted block text-[10px] uppercase font-semibold">Attempts</span>
+                  <span className="text-ink-muted block text-xs uppercase font-semibold">Attempts</span>
                   <CountUpNumber
                     value={report.quizStats?.totalAttempts ?? 0}
                     className="font-bold text-ink text-base"
                   />
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10 text-center">
-                  <span className="text-ink-muted block text-[10px] uppercase font-semibold">Avg Score</span>
+                  <span className="text-ink-muted block text-xs uppercase font-semibold">Avg Score</span>
                   <CountUpNumber
                     value={report.quizStats ? Math.round(report.quizStats.averageScore) : 0}
                     suffix="%"
@@ -139,7 +139,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ report }) => {
                   />
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10 text-center">
-                  <span className="text-ink-muted block text-[10px] uppercase font-semibold">Pass Rate</span>
+                  <span className="text-ink-muted block text-xs uppercase font-semibold">Pass Rate</span>
                   <CountUpNumber
                     value={report.quizStats ? Math.round(report.quizStats.passRate) : 0}
                     suffix="%"

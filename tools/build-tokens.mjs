@@ -34,7 +34,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(here, '../shared/tokens.css');
 
 /** kebab-case a camelCase token key: `surfaceRaised` -> `surface-raised`. */
-const kebab = (s) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+const kebab = (s) => (s === 'DEFAULT' ? 'default' : s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`));
 
 /**
  * Collapse the raw ramps into one namespaced map. They all use the same numeric
@@ -398,7 +398,7 @@ ${block(':root', {
   /* Content that swaps in after a route change. Paired classes: the same
      animation on the outgoing node would double the perceived wait. */
   .page-enter {
-    animation: page-enter var(--dur-slow) var(--ease-entrance) both;
+    animation: page-enter var(--dur-moderate) var(--ease-in-out) both;
   }
 
   /* Skeletons. Static, not a looping shimmer: the loading states here last

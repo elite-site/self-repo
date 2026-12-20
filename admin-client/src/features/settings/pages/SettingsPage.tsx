@@ -121,11 +121,11 @@ export const SettingsPage: React.FC = () => {
               </p>
               <div className="mt-4 pt-3 border-t border-brand/20 grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Storage Engine</span>
+                  <span className="text-ink-muted block text-xs">Storage Engine</span>
                   <span className="font-bold text-ink text-sm">Postgres Settings</span>
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Validation Gate</span>
+                  <span className="text-ink-muted block text-xs">Validation Gate</span>
                   <span className="font-bold text-status-approved text-sm">Active</span>
                 </div>
               </div>

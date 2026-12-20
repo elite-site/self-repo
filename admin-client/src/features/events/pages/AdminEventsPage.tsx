@@ -84,7 +84,7 @@ export const AdminEventsPage: React.FC = () => {
       {/* Toast Notification */}
       {toast && (
         <div
-          className={`fixed bottom-20 md:bottom-5 right-5 z-overlay text-xs font-semibold px-4 py-3 rounded-xl shadow-modal animate-fade-in flex items-center gap-2 ${
+          className={`fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] right-4 md:bottom-5 md:right-5 z-overlay text-xs font-semibold px-4 py-3 rounded-xl shadow-modal animate-fade-in flex items-center gap-2 ${
             toast.type === 'error' ? 'bg-status-rejected/10 text-status-rejected border border-status-rejected/30' : 'bg-surface-inverse text-ink-inverse'
           }`}
           role={toast.type === 'error' ? 'alert' : 'status'}
@@ -198,11 +198,11 @@ export const AdminEventsPage: React.FC = () => {
               </p>
               <div className="mt-4 pt-3 border-t border-brand/20 grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Total Signups</span>
+                  <span className="text-ink-muted block text-xs">Total Signups</span>
                   <CountUpNumber value={totalRegistrations} className="font-bold text-ink text-sm" />
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Status</span>
+                  <span className="text-ink-muted block text-xs">Status</span>
                   <span className="font-bold text-status-approved text-sm">Operational</span>
                 </div>
               </div>
@@ -288,7 +288,7 @@ export const AdminEventsPage: React.FC = () => {
                   <BentoCard className="flex flex-col justify-between gap-4">
                     <div className="space-y-3">
                       <div className="flex items-start justify-between gap-2">
-                        <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+                        <span className="font-mono text-xs uppercase tracking-wider text-ink-muted">
                           {formatEventType(ev.type)}
                         </span>
                         <EventStatusBadge status={ev.status} />

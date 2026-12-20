@@ -4,6 +4,7 @@ import { logger } from '../../../utils/logger';
 import { AppError } from '../../../utils/appError';
 import { createVideoPlaybackTicket } from '../../../middleware/studentAuth';
 import { driveService } from '../../media';
+import { buildMediaVersionToken } from '../../public';
 import { resolveContentRange } from '../../../utils/rangeParser';
 import {
   withdrawStudentVideo,
@@ -71,7 +72,6 @@ export async function completeVideo(req: Request, res: Response): Promise<void> 
   res.status(201).json({
     success: true,
     id: submission.id,
-    videoDriveId: driveFileId,
     message: 'Your introduction video has been submitted successfully.',
   });
 }
@@ -82,7 +82,6 @@ export async function streamUpload(req: Request, res: Response): Promise<void> {
   res.status(201).json({
     success: true,
     id: submission.id,
-    videoDriveId: submission.videoDriveId,
     message: 'Your introduction video has been submitted successfully.',
   });
 }
@@ -101,7 +100,7 @@ export async function streamVideo(
   const rollNo = req.student?.rollNo;
 
   const { driveFileId, driveFolderPath, rollNo: effectiveRollNo } = await resolveStudentVideoForStream(studentId, rollNo);
-  const etag = `"${driveFileId}"`;
+  const etag = `"${buildMediaVersionToken(driveFileId)}"`;
 
   if (req.headers['if-none-match'] === etag) {
     res.status(304).end();

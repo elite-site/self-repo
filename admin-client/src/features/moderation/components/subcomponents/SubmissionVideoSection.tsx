@@ -108,9 +108,9 @@ export const SubmissionVideoSection: React.FC<SubmissionVideoSectionProps> = ({
               </button>
               {submission.videoDriveId && (
                 <a
-                  href={`https://drive.google.com/file/d/${submission.videoDriveId.trim()}/view`}
+                  href={`https://drive.google.com/file/d/${encodeURIComponent(submission.videoDriveId.trim())}/view`}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="btn btn-primary text-xs inline-flex items-center gap-1.5"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -125,7 +125,7 @@ export const SubmissionVideoSection: React.FC<SubmissionVideoSectionProps> = ({
               key={`${submission.id}-${videoRetryKey}`}
               src={
                 videoRetryKey > 0 && submission.videoDriveId
-                  ? `/api/public/media/video/${submission.videoDriveId.trim()}?stream=true&retry=${videoRetryKey}`
+                  ? `/api/public/media/video/${encodeURIComponent(submission.videoDriveId.trim())}?stream=true&retry=${videoRetryKey}`
                   : videoUrl
               }
               controls

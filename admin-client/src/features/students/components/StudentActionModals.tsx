@@ -58,8 +58,10 @@ export const StudentActionModals: React.FC<StudentActionModalsProps> = ({
                 </h3>
               </div>
               <button
+                type="button"
+                aria-label="Close"
                 onClick={onRequestClose}
-                className="p-1 text-ink-muted hover:text-ink-secondary rounded-lg cursor-pointer"
+                className="flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center p-1 text-ink-muted hover:text-ink-secondary rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -141,8 +143,10 @@ export const StudentActionModals: React.FC<StudentActionModalsProps> = ({
                 <h3 className="text-base font-semibold">Delete {deleteModal.title}?</h3>
               </div>
               <button
+                type="button"
+                aria-label="Close"
                 onClick={onDeleteClose}
-                className="p-1 text-ink-muted hover:text-ink-secondary rounded-lg cursor-pointer"
+                className="flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center p-1 text-ink-muted hover:text-ink-secondary rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>

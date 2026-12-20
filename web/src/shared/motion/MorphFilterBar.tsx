@@ -123,7 +123,7 @@ export function MorphFilterBar<T extends string = string>({
             {typeof item.count === 'number' && (
               <span
                 className={cn(
-                  'relative z-10 rounded-full px-1.5 py-0.5 font-mono text-[11px] font-semibold leading-none tabular-nums',
+                  'relative z-10 rounded-full px-1.5 py-0.5 font-mono text-xs font-semibold leading-none tabular-nums',
                   active ? 'bg-on-primary/20 text-on-primary' : 'bg-surface text-ink-muted',
                 )}
               >

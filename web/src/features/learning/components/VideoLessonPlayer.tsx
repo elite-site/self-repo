@@ -1237,7 +1237,7 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
                       >
                         <span>{rate}x</span>
                         {isSelected && (
-                          <span className="text-[10px] text-brand" aria-hidden="true">
+                          <span className="text-xs text-brand" aria-hidden="true">
                             ✓
                           </span>
                         )}

@@ -4,6 +4,7 @@ import { parseModerationStatus } from './moderation.schemas';
 import { ConflictError, NotFoundError, ValidationError } from '../../utils/appError';
 import { notifyStudent, notifyVideoChangeRequested } from '../students';
 import { driveService } from '../media';
+import { buildMediaVersionToken } from '../public';
 import { logger } from '../../utils/logger';
 import { TtlCache } from '../../utils/ttlCache';
 import { onPrismaModelMutation } from '../../infrastructure/prismaMutationHook';
@@ -138,29 +139,31 @@ export async function getUnifiedModerationItems(rawType: string = 'all', rawStat
         : Promise.resolve([]),
     ]);
 
-    const mappedVideos = videos.map((v) => ({
-      id: v.id,
-      type: 'videos' as const,
-      itemType: 'video' as const,
-      studentId: v.studentId,
-      studentName: v.student?.name || 'Unknown',
-      studentRoll: v.student?.rollNo || 'Unknown',
-      studentYear: v.student?.year,
-      studentSection: v.student?.section,
-      studentBranch: v.student?.branch,
-      title: `${v.student?.name || 'Student'} (${v.student?.rollNo || 'Unknown'})`,
-      description: null,
-      fileUrl: (v.driveFileId && v.driveFileId.trim())
-        ? `/api/public/media/video/${v.driveFileId.trim()}?stream=true`
-        : (v.id ? `/api/public/media/video/${v.id}?stream=true` : null),
-      thumbnailUrl: (v.driveFileId && v.driveFileId.trim()) ? `/api/public/media/thumbnail/video/${v.id}?v=${encodeURIComponent(v.driveFileId.trim())}` : null,
-      driveFileId: v.driveFileId ? v.driveFileId.trim() : null,
-      status: v.status,
-      submittedAt: v.submittedAt?.toISOString() || (v as any).createdAt?.toISOString() || new Date().toISOString(),
-      isPublic: Boolean(v.isPublic),
-      publicUrl: v.isPublic && v.status === 'APPROVED' ? `/api/public/videos/stream/${v.id}` : null,
-      reviewNote: v.reviewNote,
-    }));
+    const mappedVideos = videos.map((v) => {
+      const driveId = v.driveFileId?.trim() || null;
+      return {
+        id: v.id,
+        type: 'videos' as const,
+        itemType: 'video' as const,
+        studentId: v.studentId,
+        studentName: v.student?.name || 'Unknown',
+        studentRoll: v.student?.rollNo || 'Unknown',
+        studentYear: v.student?.year,
+        studentSection: v.student?.section,
+        studentBranch: v.student?.branch,
+        title: `${v.student?.name || 'Student'} (${v.student?.rollNo || 'Unknown'})`,
+        description: null,
+        fileUrl: v.id ? `/api/public/media/video/${v.id}?stream=true` : null,
+        thumbnailUrl: driveId
+          ? `/api/public/media/thumbnail/video/${v.id}?v=${encodeURIComponent(buildMediaVersionToken(driveId))}`
+          : null,
+        status: v.status,
+        submittedAt: v.submittedAt?.toISOString() || (v as any).createdAt?.toISOString() || new Date().toISOString(),
+        isPublic: Boolean(v.isPublic),
+        publicUrl: v.isPublic && v.status === 'APPROVED' ? `/api/public/videos/stream/${v.id}` : null,
+        reviewNote: v.reviewNote,
+      };
+    });
 
     const mappedResumes = resumes.map((r) => ({
       id: r.id,
@@ -175,8 +178,9 @@ export async function getUnifiedModerationItems(rawType: string = 'all', rawStat
       title: `${r.student?.name || 'Student'} — Resume`,
       description: null,
       fileUrl: r.driveFileId ? `/api/public/media/resume/${r.id}` : null,
-      thumbnailUrl: r.driveFileId ? `/api/public/media/thumbnail/resume/${r.id}?v=${encodeURIComponent(r.driveFileId)}` : null,
-      driveFileId: r.driveFileId,
+      thumbnailUrl: r.driveFileId
+        ? `/api/public/media/thumbnail/resume/${r.id}?v=${encodeURIComponent(buildMediaVersionToken(r.driveFileId))}`
+        : null,
       status: r.status,
       submittedAt: r.submittedAt?.toISOString() || (r as any).createdAt?.toISOString() || new Date().toISOString(),
       isPublic: Boolean(r.isPublic),
@@ -185,7 +189,9 @@ export async function getUnifiedModerationItems(rawType: string = 'all', rawStat
 
     const mappedAchievements = achievements.map((a) => {
       const proofUrl = a.proofUrl || (a.proofDriveId ? `/api/public/media/achievement/${a.id}` : null);
-      const thumbnailUrl = a.proofDriveId ? `/api/public/media/thumbnail/achievement/${a.id}?v=${encodeURIComponent(a.proofDriveId)}` : null;
+      const thumbnailUrl = a.proofDriveId
+        ? `/api/public/media/thumbnail/achievement/${a.id}?v=${encodeURIComponent(buildMediaVersionToken(a.proofDriveId))}`
+        : null;
       return {
         id: a.id,
         type: 'achievements' as const,
@@ -203,7 +209,6 @@ export async function getUnifiedModerationItems(rawType: string = 'all', rawStat
         proofUrl,
         fileUrl: proofUrl,
         thumbnailUrl,
-        proofDriveId: a.proofDriveId,
         status: a.status,
         submittedAt: (a as any).createdAt?.toISOString() || new Date().toISOString(),
         isPublic: Boolean(a.isPublic),
@@ -224,8 +229,9 @@ export async function getUnifiedModerationItems(rawType: string = 'all', rawStat
       title: c.title,
       description: c.issuer || null,
       fileUrl: c.fileDriveId ? `/api/public/media/certificate/${c.id}` : null,
-      thumbnailUrl: c.fileDriveId ? `/api/public/media/thumbnail/certificate/${c.id}?v=${encodeURIComponent(c.fileDriveId)}` : null,
-      fileDriveId: c.fileDriveId,
+      thumbnailUrl: c.fileDriveId
+        ? `/api/public/media/thumbnail/certificate/${c.id}?v=${encodeURIComponent(buildMediaVersionToken(c.fileDriveId))}`
+        : null,
       status: c.status,
       submittedAt: (c as any).createdAt?.toISOString() || new Date().toISOString(),
       isPublic: Boolean(c.isPublic),
@@ -254,18 +260,40 @@ export async function getUnifiedModerationItems(rawType: string = 'all', rawStat
 /**
  * Returns pre-serialized JSON and a deterministic ETag computed once per cache fill
  * so conditional GET /admin/api/moderation polls short-circuit to 304 without
- * re-hashing or re-serializing on every request.
+ * re-hashing or re-serializing on every request. Optional `page`/`limit`
+ * params slice the cached unified list so large queues can be paged cleanly.
  */
 export async function getUnifiedModerationItemsWithEtag(
   rawType: string = 'all',
   rawStatus: string = 'ALL',
+  pagination?: { page?: number; limit?: number },
 ): Promise<CachedModerationList> {
   const normalizedType = rawType.toLowerCase();
   const normalizedStatus = String(rawStatus || 'ALL').toUpperCase();
-  const cacheKey = `unified-http:${normalizedType}:${normalizedStatus}`;
+  const hasPagination =
+    pagination &&
+    ((typeof pagination.page === 'number' && Number.isFinite(pagination.page)) ||
+      (typeof pagination.limit === 'number' && Number.isFinite(pagination.limit)));
+
+  const page = hasPagination ? Math.max(1, Math.floor(pagination?.page || 1)) : 1;
+  const limit = hasPagination
+    ? Math.min(200, Math.max(1, Math.floor(pagination?.limit || 50)))
+    : 0;
+  const cacheKey = hasPagination
+    ? `unified-http:${normalizedType}:${normalizedStatus}:p${page}:l${limit}`
+    : `unified-http:${normalizedType}:${normalizedStatus}`;
 
   return moderationQueueCache.wrap(cacheKey, async () => {
-    const payload = await getUnifiedModerationItems(rawType, rawStatus);
+    const full = await getUnifiedModerationItems(rawType, rawStatus);
+    const payload = hasPagination
+      ? {
+          items: full.items.slice((page - 1) * limit, page * limit),
+          total: full.total,
+          page,
+          limit,
+          totalPages: Math.max(1, Math.ceil(full.total / limit)),
+        }
+      : full;
     const body = JSON.stringify(payload);
     const hash = crypto.createHash('sha1').update(body).digest('base64url');
     return { body, etag: `"${hash}"` };
@@ -275,30 +303,33 @@ export async function getUnifiedModerationItemsWithEtag(
 export async function getVideoModerationQueue() {
   return moderationQueueCache.wrap('queue:videos', async () => {
     const videos = await repo.findVideosQueue(200);
-    return videos.map((v) => ({
-      ...v,
-      studentName: v.student?.name || 'Unknown',
-      studentRoll: v.student?.rollNo || 'Unknown',
-      title: `${v.student?.name} (${v.student?.rollNo})`,
-      fileUrl: (v.driveFileId && v.driveFileId.trim())
-        ? `/api/public/media/video/${v.driveFileId.trim()}?stream=true`
-        : (v.id ? `/api/public/media/video/${v.id}?stream=true` : null),
-      thumbnailUrl: (v.driveFileId && v.driveFileId.trim()) ? `/api/public/media/thumbnail/video/${v.id}?v=${encodeURIComponent(v.driveFileId.trim())}` : null,
-      isPublic: Boolean(v.isPublic),
-      publicUrl: v.isPublic && v.status === 'APPROVED' ? `/api/public/videos/stream/${v.id}` : null,
-    }));
+    return videos.map(({ driveFileId, ...v }) => {
+      const trimmedDriveId = driveFileId?.trim() || null;
+      return {
+        ...v,
+        studentName: v.student?.name || 'Unknown',
+        studentRoll: v.student?.rollNo || 'Unknown',
+        title: `${v.student?.name} (${v.student?.rollNo})`,
+        fileUrl: v.id ? `/api/public/media/video/${v.id}?stream=true` : null,
+        thumbnailUrl: trimmedDriveId
+          ? `/api/public/media/thumbnail/video/${v.id}?v=${encodeURIComponent(buildMediaVersionToken(trimmedDriveId))}`
+          : null,
+        isPublic: Boolean(v.isPublic),
+        publicUrl: v.isPublic && v.status === 'APPROVED' ? `/api/public/videos/stream/${v.id}` : null,
+      };
+    });
   });
 }
 
 export async function getResumeModerationQueue() {
   return moderationQueueCache.wrap('queue:resumes', async () => {
     const resumes = await repo.findResumesQueue(200);
-    return resumes.map((r) => ({
+    return resumes.map(({ driveFileId, ...r }) => ({
       ...r,
       studentName: r.student?.name || 'Unknown',
       studentRoll: r.student?.rollNo || 'Unknown',
       title: `${r.student?.name} (${r.student?.rollNo})`,
-      fileUrl: r.driveFileId ? `/api/public/media/resume/${r.id}` : null,
+      fileUrl: driveFileId ? `/api/public/media/resume/${r.id}` : null,
     }));
   });
 }
@@ -306,8 +337,8 @@ export async function getResumeModerationQueue() {
 export async function getAchievementModerationQueue() {
   return moderationQueueCache.wrap('queue:achievements', async () => {
     const achievements = await repo.findAchievementsQueue();
-    return achievements.map((a) => {
-      const proofUrl = a.proofUrl || (a.proofDriveId ? `/api/public/media/achievement/${a.id}` : null);
+    return achievements.map(({ proofDriveId, thumbnail: _thumbnail, ...a }) => {
+      const proofUrl = a.proofUrl || (proofDriveId ? `/api/public/media/achievement/${a.id}` : null);
       return {
         ...a,
         studentName: a.student?.name || 'Unknown',
@@ -327,12 +358,12 @@ export async function getAchievementModerationQueue() {
 export async function getCertificateModerationQueue() {
   return moderationQueueCache.wrap('queue:certificates', async () => {
     const certificates = await repo.findCertificatesQueue();
-    return certificates.map((c) => ({
+    return certificates.map(({ fileDriveId, thumbnail: _thumbnail, ...c }) => ({
       ...c,
       studentName: c.student?.name || 'Unknown',
       studentRoll: c.student?.rollNo || 'Unknown',
       submittedAt: c.createdAt,
-      fileUrl: c.fileDriveId ? `/api/public/media/certificate/${c.id}` : null,
+      fileUrl: fileDriveId ? `/api/public/media/certificate/${c.id}` : null,
     }));
   });
 }
@@ -623,6 +654,7 @@ export async function handlePortalModerationDecision(
       }
 
       const updated = await repo.updateVideo(id, data);
+      clearModerationQueueCache();
       const video = await repo.findVideoById(id);
 
       if (video?.student?.id) {

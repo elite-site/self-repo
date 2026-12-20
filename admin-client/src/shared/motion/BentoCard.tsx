@@ -62,11 +62,8 @@ export const BentoCard: React.FC<BentoCardProps> = ({
       {spotlight && !shouldReduce ? (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 transition-opacity duration-normal"
-          style={{
-            opacity: cursor.active ? 1 : 0,
-            background: `radial-gradient(280px circle at ${cursor.x}px ${cursor.y}px, color-mix(in srgb, var(--brand) 10%, transparent), transparent 70%)`,
-          }}
+          className="pointer-events-none absolute inset-0 bg-brand/5 transition-opacity duration-normal"
+          style={{ opacity: cursor.active ? 1 : 0 }}
         />
       ) : null}
       <div className="relative z-10">{children}</div>

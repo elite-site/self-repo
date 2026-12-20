@@ -284,7 +284,7 @@ const ToastItem: React.FC<ToastItemProps> = ({
           type="button"
           onClick={dismiss}
           aria-label="Dismiss notification"
-          className="-mr-1 -mt-1 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink"
+          className="-mr-1 -mt-1 flex size-11 sm:size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink"
         >
           <X size={16} strokeWidth={2} aria-hidden="true" />
         </button>

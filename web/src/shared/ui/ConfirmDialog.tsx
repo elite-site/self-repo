@@ -1,5 +1,6 @@
-import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
-import { Modal } from './Modal';
+import React, { createContext, lazy, Suspense, useCallback, useContext, useMemo, useRef, useState } from 'react';
+
+const LazyModal = lazy(() => import('./Modal').then((m) => ({ default: m.Modal })));
 
 export interface ConfirmOptions {
   title: string;
@@ -51,28 +52,32 @@ export const ConfirmProvider: React.FC<{ children: React.ReactNode }> = ({ child
   return (
     <ConfirmContext.Provider value={value}>
       {children}
-      <Modal
-        open={request !== null}
-        onClose={handleClose}
-        title={request?.title ?? ''}
-        description={request?.description}
-        size="sm"
-        initialFocusRef={cancelRef}
-        footer={
-          <>
-            <button ref={cancelRef} type="button" onClick={() => settle(false)} className="btn btn-secondary">
-              {request?.cancelLabel ?? 'Cancel'}
-            </button>
-            <button
-              type="button"
-              onClick={() => settle(true)}
-              className={`btn ${request?.tone === 'danger' ? 'btn-danger' : 'btn-primary'}`}
-            >
-              {request?.confirmLabel ?? 'Confirm'}
-            </button>
-          </>
-        }
-      />
+      {request !== null && (
+        <Suspense fallback={null}>
+          <LazyModal
+            open
+            onClose={handleClose}
+            title={request.title}
+            description={request.description}
+            size="sm"
+            initialFocusRef={cancelRef}
+            footer={
+              <>
+                <button ref={cancelRef} type="button" onClick={() => settle(false)} className="btn btn-secondary">
+                  {request.cancelLabel ?? 'Cancel'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => settle(true)}
+                  className={`btn ${request.tone === 'danger' ? 'btn-danger' : 'btn-primary'}`}
+                >
+                  {request.confirmLabel ?? 'Confirm'}
+                </button>
+              </>
+            }
+          />
+        </Suspense>
+      )}
     </ConfirmContext.Provider>
   );
 };

@@ -231,7 +231,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {item.superAdminScoped && (
               <span
                 aria-hidden="true"
-                className="shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider bg-surface-sunken border border-edge text-ink-muted"
+                className="shrink-0 rounded px-1.5 py-0.5 font-mono text-xs font-semibold uppercase tracking-wider bg-surface-sunken border border-edge text-ink-muted"
               >
                 SA
               </span>
@@ -271,11 +271,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <span className="text-brand">Admin</span>
                 </div>
                 {isTeacher ? (
-                  <div className="text-[11px] font-mono font-semibold uppercase tracking-[0.12em] text-brand truncate">
+                  <div className="text-xs font-mono font-semibold uppercase tracking-[0.12em] text-brand truncate">
                     Teacher reviewer
                   </div>
                 ) : (
-                  <div className="text-[11px] font-mono text-ink-muted truncate">Control Studio</div>
+                  <div className="text-xs font-mono text-ink-muted truncate">Control Studio</div>
                 )}
               </div>
             </div>
@@ -321,7 +321,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <button
                       type="button"
                       onClick={() => toggle(group.label)}
-                      className="w-full min-h-[36px] flex items-center justify-between px-2.5 py-1.5 font-ui text-[11px] uppercase tracking-wider font-semibold text-ink-muted hover:text-ink transition-colors duration-fast cursor-pointer"
+                      className="w-full min-h-[36px] flex items-center justify-between px-2.5 py-1.5 font-ui text-xs uppercase tracking-wider font-semibold text-ink-muted hover:text-ink transition-colors duration-fast cursor-pointer"
                       aria-expanded={isOpen}
                       aria-controls={`nav-group-${groupSlug}`}
                     >

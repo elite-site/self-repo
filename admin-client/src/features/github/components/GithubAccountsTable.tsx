@@ -81,9 +81,9 @@ export const GithubAccountsTable: React.FC<GithubAccountsTableProps> = ({
                   </td>
                   <td className="p-3.5">
                     <a
-                      href={`https://github.com/${acc.login}`}
+                      href={`https://github.com/${encodeURIComponent(acc.login)}`}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-brand hover:underline font-mono text-xs font-semibold"
                     >
                       @{acc.login}

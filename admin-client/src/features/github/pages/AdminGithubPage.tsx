@@ -67,13 +67,13 @@ export const AdminGithubPage: React.FC = () => {
               </p>
               <div className="mt-4 pt-3 border-t border-brand/20 grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Successful Syncs</span>
+                  <span className="text-ink-muted block text-xs">Successful Syncs</span>
                   <span className="font-mono font-bold text-status-approved text-sm tabular-nums">
                     <CountUpNumber value={activeSyncs} />
                   </span>
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Errors / Blocked</span>
+                  <span className="text-ink-muted block text-xs">Errors / Blocked</span>
                   <span className={`font-mono font-bold text-sm tabular-nums ${syncErrors > 0 ? 'text-status-rejected' : 'text-ink'}`}>
                     <CountUpNumber value={syncErrors} />
                   </span>

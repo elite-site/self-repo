@@ -61,7 +61,7 @@ const AvatarChip: React.FC<{ student: StudentChip }> = ({ student }) => {
       </span>
 
       {student.year && (
-        <span className="font-mono text-[11px] tabular-nums text-ink-muted">
+        <span className="font-mono text-xs tabular-nums text-ink-muted">
           Y{student.year}
         </span>
       )}
@@ -102,7 +102,7 @@ export const HomeStudentStrip: React.FC<HomeStudentStripProps> = ({ students, lo
 
   return (
     <div
-      className="relative overflow-hidden border-b border-edge bg-surface-sunken py-4 [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]"
+      className="relative overflow-hidden border-b border-edge bg-surface-sunken py-4"
       aria-hidden="true"
     >
       <div className="animate-marquee flex w-max gap-3 will-change-transform">

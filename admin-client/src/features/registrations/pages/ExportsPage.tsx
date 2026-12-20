@@ -126,18 +126,18 @@ export const ExportsPage: React.FC = () => {
               </p>
               <div className="mt-4 pt-3 border-t border-brand/20 grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Format</span>
+                  <span className="text-ink-muted block text-xs">Format</span>
                   <span className="font-bold text-ink text-sm">.xlsx (OpenXML)</span>
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Datasets</span>
+                  <span className="text-ink-muted block text-xs">Datasets</span>
                   <span className="font-bold text-brand text-sm font-mono tabular-nums">
                     <CountUpNumber value={exportDatasets.length} suffix=" Available" />
                   </span>
                 </div>
               </div>
             </div>
-            <div className="mt-4 flex items-center gap-2 text-xs text-ink-muted font-mono text-[11px]">
+            <div className="mt-4 flex items-center gap-2 text-xs text-ink-muted font-mono text-xs">
               <Layers size={13} className="text-brand shrink-0" />
               <span className="truncate">Content-Type: application/vnd.openxmlformats</span>
             </div>

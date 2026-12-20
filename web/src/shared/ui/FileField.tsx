@@ -110,7 +110,7 @@ export const FileField: React.FC<FileFieldProps> = ({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={disabled}
-              className="btn btn-secondary px-2.5 py-1 text-xs"
+              className="btn btn-secondary min-h-[44px] sm:min-h-0 px-2.5 py-1 text-xs"
             >
               Replace file
             </button>
@@ -118,7 +118,7 @@ export const FileField: React.FC<FileFieldProps> = ({
               type="button"
               onClick={handleRemove}
               disabled={disabled}
-              className="btn btn-ghost px-2 py-1 text-xs text-status-rejected hover:bg-status-bg-rejected hover:border-status-rejected"
+              className="btn btn-ghost min-h-[44px] sm:min-h-0 px-2 py-1 text-xs text-status-rejected hover:bg-status-bg-rejected hover:border-status-rejected"
             >
               <X className="w-3 h-3" />
               <span>Remove file</span>

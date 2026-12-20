@@ -132,6 +132,7 @@ describe('Public Media Streaming Proxy & Drive Masking', () => {
       where: {
         id: 'resume_cuid_789',
         status: 'APPROVED',
+        isPublic: true,
         student: { status: { in: ['ACTIVE', 'GRADUATED'] } },
       },
     });

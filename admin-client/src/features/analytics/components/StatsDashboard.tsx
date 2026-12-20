@@ -44,8 +44,8 @@ const DashboardSkeleton: React.FC = () => (
       Loading portal statistics
     </span>
     <div className="space-y-2">
-      <div className="skeleton h-8 w-72" />
-      <div className="skeleton h-4 w-96" />
+      <div className="skeleton h-8 w-72 max-w-full" />
+      <div className="skeleton h-4 w-96 max-w-full" />
     </div>
     <div className="asym-grid">
       <div className="asym-featured skeleton h-64" />
@@ -203,13 +203,13 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
                   onClick={() => handleNavigate(kpi.tab)}
                   className={`min-h-[152px] h-full flex flex-col justify-between group p-4 sm:p-5 rounded-xl ${
                     isZero
-                      ? 'bg-surface-sunken/40 border-edge/60 text-[#94a3b8] shadow-none'
+                      ? 'bg-surface-sunken/40 border-edge/60 text-ink-muted shadow-none'
                       : 'hover:border-brand/40 hover:bg-surface-raised'
                   }`}
                 >
                   <div className="flex h-full flex-col justify-between gap-2">
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className={`font-medium ${isZero ? 'text-[#94a3b8]' : 'text-ink-muted'}`}>
+                      <span className={`font-medium ${isZero ? 'text-ink-muted' : 'text-ink-muted'}`}>
                         {kpi.label}
                       </span>
                       <kpi.icon
@@ -217,7 +217,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
                         strokeWidth={1.75}
                         className={`shrink-0 transition-transform duration-fast ${
                           isZero
-                            ? 'text-[#94a3b8]'
+                            ? 'text-ink-muted'
                             : 'text-brand group-hover:scale-110'
                         }`}
                         aria-hidden="true"
@@ -226,16 +226,16 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
 
                     <div
                       className={`my-2 block font-mono font-bold text-3xl sm:text-4xl tabular-nums tracking-tight ${
-                        isZero ? 'text-[#94a3b8]' : 'text-ink'
+                        isZero ? 'text-ink-muted' : 'text-ink'
                       }`}
                     >
                       {kpi.value !== null ? <CountUpNumber value={kpi.value} /> : '—'}
                     </div>
 
                     {isZero ? (
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#94a3b8]">
-                        <CheckCircle2 size={13} strokeWidth={2.5} className="shrink-0 text-[#94a3b8]" aria-hidden="true" />
-                        <span className="truncate text-[#94a3b8]">{kpi.hint}</span>
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-muted">
+                        <CheckCircle2 size={13} strokeWidth={2.5} className="shrink-0 text-ink-muted" aria-hidden="true" />
+                        <span className="truncate text-ink-muted">{kpi.hint}</span>
                       </div>
                     ) : (
                       <button
@@ -350,7 +350,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
                   <div className="flex items-center justify-between gap-2 text-xs font-medium text-ink-muted mb-2.5 flex-wrap">
                     <span className="font-medium text-ink-secondary">Evaluation coverage</span>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono tabular-nums font-semibold text-ink px-2 py-1 rounded-md bg-surface-sunken border border-edge text-[11px]">
+                      <span className="font-mono tabular-nums font-semibold text-ink px-2 py-1 rounded-md bg-surface-sunken border border-edge text-xs">
                         {ratedPct}% complete
                       </span>
                       <button
@@ -457,7 +457,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
                               <span className="truncate text-ink font-medium group-hover:text-brand transition-colors">
                                 Section {sec.label}
                               </span>
-                              <ArrowRight size={12} className="text-ink-muted opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
+                              <ArrowRight size={12} className="text-ink-muted opacity-100 sm:opacity-0 sm:group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
                             </div>
                             <span className="shrink-0 font-mono tabular-nums text-ink-secondary font-semibold group-hover:text-ink">
                               {sec.submitted}
@@ -518,7 +518,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
                             <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
                           </div>
                           {isModeration && pendingModeration > 0 ? (
-                            <span className="px-2 py-0.5 text-[11px] font-mono tabular-nums font-bold rounded-full bg-[#E11D48] text-white leading-none">
+                            <span className="px-2 py-0.5 text-xs font-mono tabular-nums font-bold rounded-full bg-brand text-on-primary leading-none">
                               {pendingModeration}
                             </span>
                           ) : (

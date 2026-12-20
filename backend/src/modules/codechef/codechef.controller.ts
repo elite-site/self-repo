@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { Request, Response } from 'express';
 import { env } from '../../config/env';
 import { UnauthorizedError } from '../../utils/appError';
@@ -112,6 +113,12 @@ export async function adminUnlinkStudent(req: Request, res: Response): Promise<v
   res.json(result);
 }
 
+function escapeCsvCell(value: unknown): string {
+  const raw = value === null || value === undefined ? '' : String(value);
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 export async function exportStudentsCsv(req: Request, res: Response): Promise<void> {
   const query = parseAdminFilterQuery(req.query as Record<string, unknown>);
   const result = await service.getAdminStudents({ ...query, page: 1, limit: 100 });
@@ -119,9 +126,21 @@ export async function exportStudentsCsv(req: Request, res: Response): Promise<vo
   res.setHeader('Content-Disposition', 'attachment; filename="codechef_students.csv"');
   res.write('Roll No,Name,Year,Section,Handle,Verified,Status,Rating,Stars,Solved,Contests,Last Synced\n');
   for (const s of result.students) {
-    res.write(
-      `"${s.rollNo}","${s.name}",${s.year},"${s.section}","${s.handle || ''}",${s.verified},"${s.status}",${s.currentRating ?? ''},${s.stars ?? ''},${s.totalSolved ?? ''},${s.totalContests ?? ''},"${s.lastSyncedAt || ''}"\n`,
-    );
+    const row = [
+      escapeCsvCell(s.rollNo),
+      escapeCsvCell(s.name),
+      s.year,
+      escapeCsvCell(s.section),
+      escapeCsvCell(s.handle || ''),
+      s.verified,
+      escapeCsvCell(s.status),
+      s.currentRating ?? '',
+      s.stars ?? '',
+      s.totalSolved ?? '',
+      s.totalContests ?? '',
+      escapeCsvCell(s.lastSyncedAt || ''),
+    ];
+    res.write(`${row.join(',')}\n`);
   }
   res.end();
 }
@@ -131,11 +150,15 @@ export async function handleInternalSyncTick(req: Request, res: Response): Promi
     (req.headers['x-internal-secret'] as string | undefined) ||
     ((req.headers['authorization'] as string | undefined) || '').replace(/^Bearer\s+/i, '');
 
-  if (!env.INTERNAL_SYNC_SECRET || secretHeader !== env.INTERNAL_SYNC_SECRET) {
+  const expected = env.INTERNAL_SYNC_SECRET || '';
+  const a = Buffer.from(secretHeader, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (!expected || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
     throw new UnauthorizedError('Invalid or missing internal sync secret');
   }
 
-  const limit = parseInt((req.query.limit as string) || '10', 10);
+  const parsedLimit = parseInt((req.query.limit as string) || '10', 10);
+  const limit = Number.isFinite(parsedLimit) ? Math.min(100, Math.max(1, parsedLimit)) : 10;
   const result = await service.syncScheduledBatch(limit);
   res.json(result);
 }

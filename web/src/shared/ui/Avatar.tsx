@@ -87,6 +87,8 @@ export const Avatar: React.FC<AvatarProps> = ({
           src={src}
           alt=""
           aria-hidden="true"
+          loading="lazy"
+          decoding="async"
           onError={() => setFailedSrc(src ?? null)}
           className="size-full object-cover"
         />

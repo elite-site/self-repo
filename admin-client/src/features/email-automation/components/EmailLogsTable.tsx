@@ -94,7 +94,7 @@ export const EmailLogsTable: React.FC<EmailLogsTableProps> = ({ logs }) => {
                         title={`Dispatch Receipt · ${log.recipientEmail}`}
                         subtitle={`ID: ${log.id} · Sent: ${new Date(log.sentAt).toISOString()}`}
                       >
-                        <pre className="font-mono text-[11px] text-ink-secondary whitespace-pre-wrap break-all bg-surface-inset p-3 rounded-lg border border-edge">
+                        <pre className="font-mono text-xs text-ink-secondary whitespace-pre-wrap break-all bg-surface-inset p-3 rounded-lg border border-edge">
                           {JSON.stringify(log, null, 2)}
                         </pre>
                       </MorphAccordion>

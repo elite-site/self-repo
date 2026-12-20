@@ -131,7 +131,7 @@ export const GithubSkillsSection: React.FC<GithubSkillsSectionProps> = ({
               type="button"
               onClick={onSelectAll}
               disabled={savingSkills || selectedSkillIds.length === skills.length}
-              className="text-label-xs font-semibold text-brand hover:underline min-h-[32px] px-2 py-1 rounded"
+              className="text-label-xs font-semibold text-brand hover:underline min-h-[44px] sm:min-h-[32px] px-2 py-1 rounded"
             >
               Select All ({skills.length})
             </button>
@@ -140,7 +140,7 @@ export const GithubSkillsSection: React.FC<GithubSkillsSectionProps> = ({
               type="button"
               onClick={onClearAll}
               disabled={savingSkills || selectedSkillIds.length === 0}
-              className="text-label-xs font-semibold text-ink-secondary hover:text-ink hover:underline min-h-[32px] px-2 py-1 rounded"
+              className="text-label-xs font-semibold text-ink-secondary hover:text-ink hover:underline min-h-[44px] sm:min-h-[32px] px-2 py-1 rounded"
             >
               Clear All
             </button>

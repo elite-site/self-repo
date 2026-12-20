@@ -86,16 +86,16 @@ export const VideoUploadCard: React.FC<VideoUploadCardProps> = ({
 
           {videoMeta && (
             <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-xs">
-              <span className="px-2.5 py-1 rounded-full bg-surface border border-edge font-mono text-[11px] font-medium text-ink-secondary tabular-nums">
+              <span className="px-2.5 py-1 rounded-full bg-surface border border-edge font-mono text-xs font-medium text-ink-secondary tabular-nums">
                 File: {videoMeta.sizeMb} MB
               </span>
               {videoMeta.durationFormatted && (
-                <span className="px-2.5 py-1 rounded-full bg-surface border border-edge font-mono text-[11px] font-medium text-ink-secondary tabular-nums">
+                <span className="px-2.5 py-1 rounded-full bg-surface border border-edge font-mono text-xs font-medium text-ink-secondary tabular-nums">
                   Duration: {videoMeta.durationFormatted}
                 </span>
               )}
               {videoMeta.resolutionFormatted && (
-                <span className="px-2.5 py-1 rounded-full bg-surface border border-edge font-mono text-[11px] font-medium text-ink-secondary tabular-nums">
+                <span className="px-2.5 py-1 rounded-full bg-surface border border-edge font-mono text-xs font-medium text-ink-secondary tabular-nums">
                   Resolution: {videoMeta.resolutionFormatted}
                 </span>
               )}

@@ -28,17 +28,28 @@ export async function processQuizReminders(
 
     const actionUrl = `/learning/lessons/${quiz.lessonId}`;
     const formattedDue = quiz.dueAt ? quiz.dueAt.toISOString() : 'soon';
+    const title = `Quiz Due Soon: ${quiz.lesson.title}`;
+    const message = `Your quiz for "${quiz.lesson.title}" in course "${quiz.course.title}" is due on ${formattedDue}. Don't forget to complete it!`;
+
+    if (
+      typeof repo.findExistingReminderStudentIds === 'function' &&
+      typeof repo.createNotificationsBulk === 'function'
+    ) {
+      const alreadySentIds = await repo.findExistingReminderStudentIds(uncompletedStudentIds, actionUrl);
+      const pending = uncompletedStudentIds
+        .filter((studentId) => !alreadySentIds.has(studentId))
+        .map((studentId) => ({ studentId, title, message, actionUrl }));
+      if (pending.length > 0) {
+        totalNotifications += await repo.createNotificationsBulk(pending);
+      }
+      continue;
+    }
 
     for (const studentId of uncompletedStudentIds) {
       const alreadySent = await repo.hasRecentReminder(studentId, actionUrl);
       if (alreadySent) continue;
 
-      await repo.createNotification({
-        studentId,
-        title: `Quiz Due Soon: ${quiz.lesson.title}`,
-        message: `Your quiz for "${quiz.lesson.title}" in course "${quiz.course.title}" is due on ${formattedDue}. Don't forget to complete it!`,
-        actionUrl,
-      });
+      await repo.createNotification({ studentId, title, message, actionUrl });
       totalNotifications++;
     }
   }

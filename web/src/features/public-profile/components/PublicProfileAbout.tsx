@@ -82,7 +82,7 @@ export const PublicProfileAbout: React.FC<PublicProfileAboutProps> = ({
                 <VideoIcon size={18} className="text-ink-brand" aria-hidden="true" />
                 <h3 className="font-display text-base font-bold text-ink">Introduction Video</h3>
               </div>
-              <span className="font-mono text-[11px] text-ink-muted">60s Pitch</span>
+              <span className="font-mono text-xs text-ink-muted">60s Pitch</span>
             </div>
 
             {safeVideoSrc ? (

@@ -35,7 +35,7 @@ export const CodeChefBadges: React.FC<CodeChefBadgesProps> = ({ badges }) => {
               className="flex flex-col items-center rounded-xl border border-edge bg-surface-sunken/50 p-3 text-center transition-colors hover:bg-surface-sunken"
             >
               {safeHttpsIcon ? (
-                <img src={safeHttpsIcon} alt={b.title || 'Badge'} className="mb-2 h-12 w-12 object-contain" />
+                <img src={safeHttpsIcon} alt={b.title || 'Badge'} className="mb-2 h-12 w-12 object-contain" loading="lazy" decoding="async" />
               ) : (
                 <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-2xl text-ink-brand">
                   {b.icon || '🏅'}
@@ -43,7 +43,7 @@ export const CodeChefBadges: React.FC<CodeChefBadgesProps> = ({ badges }) => {
               )}
               <h4 className="w-full truncate font-ui text-xs font-bold text-ink">{b.title || b.name || 'Achievement'}</h4>
               {b.description && (
-                <p className="mt-0.5 line-clamp-2 text-[11px] text-ink-muted">{b.description}</p>
+                <p className="mt-0.5 line-clamp-2 text-xs text-ink-muted">{b.description}</p>
               )}
             </div>
           );

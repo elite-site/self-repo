@@ -667,7 +667,7 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
                               {activeStudent.rollNo || 'SASI IT'}
                             </span>
                             <span
-                              className="inline-flex items-center rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold"
+                              className="inline-flex items-center rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold"
                               style={{
                                 backgroundColor: studentAccent.soft,
                                 color: studentAccent.hex,
@@ -722,7 +722,7 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
                               {resolvedSkills.map((skill) => (
                                 <span
                                   key={skill}
-                                  className="rounded-full border border-edge bg-surface-sunken px-2.5 py-0.5 font-mono text-[11px] text-ink-secondary"
+                                  className="rounded-full border border-edge bg-surface-sunken px-2.5 py-0.5 font-mono text-xs text-ink-secondary"
                                 >
                                   {skill}
                                 </span>
@@ -737,7 +737,7 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
                     <div className="mt-4 flex items-center justify-between border-t border-edge pt-3">
                       <Link
                         to={`/students/${activeRollKey}`}
-                        className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-ink-brand transition-colors hover:text-brand-hover"
+                        className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1 text-xs font-semibold text-ink-brand transition-colors hover:text-brand-hover"
                       >
                         <span>View portfolio</span>
                         <ArrowUpRight size={14} strokeWidth={2} aria-hidden="true" />
@@ -749,7 +749,7 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
                             type="button"
                             onClick={handlePrevStudent}
                             aria-label="Previous student"
-                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-edge bg-surface-sunken text-ink-secondary transition-colors hover:border-edge-strong hover:text-ink"
+                            className="flex h-11 w-11 sm:h-8 sm:w-8 cursor-pointer items-center justify-center rounded-full border border-edge bg-surface-sunken text-ink-secondary transition-colors hover:border-edge-strong hover:text-ink"
                           >
                             <ChevronLeft size={14} aria-hidden="true" />
                           </button>
@@ -757,11 +757,8 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
                             {featuredStudents.slice(0, 6).map((s, idx) => {
                               const isActive = idx === currentIndex % Math.min(safeCount, 6);
                               return (
-                                <button
+                                <span
                                   key={s.id}
-                                  type="button"
-                                  tabIndex={-1}
-                                  onClick={() => setActiveIndex(idx)}
                                   className="h-1.5 rounded-full transition-all duration-300"
                                   style={{
                                     width: isActive ? 14 : 6,
@@ -775,7 +772,7 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
                             type="button"
                             onClick={handleNextStudent}
                             aria-label="Next student"
-                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-edge bg-surface-sunken text-ink-secondary transition-colors hover:border-edge-strong hover:text-ink"
+                            className="flex h-11 w-11 sm:h-8 sm:w-8 cursor-pointer items-center justify-center rounded-full border border-edge bg-surface-sunken text-ink-secondary transition-colors hover:border-edge-strong hover:text-ink"
                           >
                             <ChevronRight size={14} aria-hidden="true" />
                           </button>
@@ -822,10 +819,10 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
             >
               <SparkMascot mood={activeSparkMood} stage={0} compact />
               <div className="text-left">
-                <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-brand">
+                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-ink-brand">
                   Spark
                 </p>
-                <p className="text-[11px] font-semibold text-ink">
+                <p className="text-xs font-semibold text-ink">
                   {activeSparkMood === 'curious'
                     ? 'Searching…'
                     : activeSparkMood === 'celebrating'

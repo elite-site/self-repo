@@ -1,9 +1,39 @@
 import * as repo from '../students.repository';
 import { EXCLUDE_INTERNAL_EVENT } from '../../../config/constants';
+import { isTestEnv } from '../../../config/env';
+import { onPrismaModelMutation } from '../../../infrastructure/prismaMutationHook';
 import { AppError } from '../../../utils/appError';
 import { logger } from '../../../utils/logger';
+import { TtlCache } from '../../../utils/ttlCache';
+
+const DASHBOARD_CACHE_TTL_MS = 15_000;
+const DASHBOARD_CACHE_MAX_ENTRIES = 500;
+const dashboardCache = new TtlCache<Awaited<ReturnType<typeof loadStudentDashboardData>>>(
+  DASHBOARD_CACHE_TTL_MS,
+  DASHBOARD_CACHE_MAX_ENTRIES,
+);
+
+export function clearDashboardCache(): void {
+  dashboardCache.clear();
+}
+
+if (typeof onPrismaModelMutation === 'function') {
+  onPrismaModelMutation(
+    ['Event', 'VotingCampaign'],
+    clearDashboardCache,
+  );
+}
 
 export async function getStudentDashboardData(studentId: string, rollNo?: string) {
+  if (isTestEnv()) {
+    return loadStudentDashboardData(studentId, rollNo);
+  }
+  return dashboardCache.wrap(`${studentId}:${rollNo || ''}`, () =>
+    loadStudentDashboardData(studentId, rollNo),
+  );
+}
+
+async function loadStudentDashboardData(studentId: string, rollNo?: string) {
   try {
     const [
       student,

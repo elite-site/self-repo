@@ -99,7 +99,7 @@ export const CourseDetailPage: React.FC = () => {
       title: `Module ${String(modNum).padStart(2, '0')} · Lessons ${i + 1}–${i + slice.length}`,
       subtitle: `${modDone} of ${slice.length} completed`,
       badge: (
-        <span className="badge badge-brand font-mono text-[11px] tabular-nums">
+        <span className="badge badge-brand font-mono text-xs tabular-nums">
           {slice.length} {slice.length === 1 ? 'lesson' : 'lessons'}
         </span>
       ),

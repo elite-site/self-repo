@@ -174,13 +174,13 @@ export const ActInterestsAndBio: React.FC<ActInterestsAndBioProps> = ({
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <div className="rounded-lg border border-edge bg-surface-sunken/50 px-3 py-2">
             <p className="font-ui text-xs font-semibold text-ink">Certificates (what to add)</p>
-            <p className="mt-0.5 font-body text-[11px] text-ink-secondary">
+            <p className="mt-0.5 font-body text-xs text-ink-secondary">
               Course/professional certificates (issuer + skill). Add them from your profile/resume builder after onboarding.
             </p>
           </div>
           <div className="rounded-lg border border-edge bg-surface-sunken/50 px-3 py-2">
             <p className="font-ui text-xs font-semibold text-ink">Achievements (what to add)</p>
-            <p className="mt-0.5 font-body text-[11px] text-ink-secondary">
+            <p className="mt-0.5 font-body text-xs text-ink-secondary">
               Hackathon wins, awards, leadership, scholarships—include a short impact description.
             </p>
           </div>

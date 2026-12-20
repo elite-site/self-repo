@@ -67,7 +67,7 @@ export const EventRegistrationsPage: React.FC = () => {
               </p>
               <div className="mt-4 pt-3 border-t border-brand/20 grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Approved Rate</span>
+                  <span className="text-ink-muted block text-xs">Approved Rate</span>
                   <CountUpNumber
                     value={approvedPct}
                     suffix="%"
@@ -75,7 +75,7 @@ export const EventRegistrationsPage: React.FC = () => {
                   />
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Pending Review</span>
+                  <span className="text-ink-muted block text-xs">Pending Review</span>
                   <CountUpNumber
                     value={reg.stats?.pending ?? 0}
                     className="font-bold text-status-pending text-sm"

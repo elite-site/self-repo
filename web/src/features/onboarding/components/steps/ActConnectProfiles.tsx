@@ -315,7 +315,7 @@ export const ActConnectProfiles: React.FC<ActConnectProfilesProps> = ({
                 {projectHelpDescription || 'We pulled repo descriptions and README excerpts where available. You can edit project details later in Resume Builder.'}
               </p>
             </div>
-            <span className="rounded-full bg-surface px-2.5 py-1 font-mono text-[11px] text-ink-muted">
+            <span className="rounded-full bg-surface px-2.5 py-1 font-mono text-xs text-ink-muted">
               {projectSuggestions.length} suggestion{projectSuggestions.length === 1 ? '' : 's'}
             </span>
           </div>
@@ -326,12 +326,12 @@ export const ActConnectProfiles: React.FC<ActConnectProfilesProps> = ({
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-ui text-sm font-semibold text-ink">{project.name}</p>
                   {project.language && (
-                    <span className="rounded-full border border-edge bg-surface-sunken px-2 py-0.5 font-ui text-[11px] text-ink-secondary">
+                    <span className="rounded-full border border-edge bg-surface-sunken px-2 py-0.5 font-ui text-xs text-ink-secondary">
                       {project.language}
                     </span>
                   )}
                   {project.isShowcased && (
-                    <span className="rounded-full bg-status-bg-approved px-2 py-0.5 font-ui text-[11px] font-semibold text-status-approved">
+                    <span className="rounded-full bg-status-bg-approved px-2 py-0.5 font-ui text-xs font-semibold text-status-approved">
                       Featured
                     </span>
                   )}
@@ -340,7 +340,7 @@ export const ActConnectProfiles: React.FC<ActConnectProfilesProps> = ({
                   {project.description || 'No repo description yet. Add one in GitHub or edit this project in Resume Builder.'}
                 </p>
                 {project.readmeExcerpt && (
-                  <p className="mt-2 rounded-md bg-surface-sunken px-2.5 py-2 font-body text-[11px] leading-relaxed text-ink-muted">
+                  <p className="mt-2 rounded-md bg-surface-sunken px-2.5 py-2 font-body text-xs leading-relaxed text-ink-muted">
                     <span className="font-ui font-semibold text-ink-secondary">README excerpt:</span> {project.readmeExcerpt}
                   </p>
                 )}
@@ -376,7 +376,7 @@ export const ActConnectProfiles: React.FC<ActConnectProfilesProps> = ({
                   onChange={(e) => handleFieldChange(cfg.field, e.target.value)}
                 />
                 {isSuggested && !fieldErrors[cfg.field] && (
-                  <p className="px-1 font-ui text-[11px] text-ink-brand">
+                  <p className="px-1 font-ui text-xs text-ink-brand">
                     Suggested from your connected profile. Confirm or edit if needed.
                   </p>
                 )}

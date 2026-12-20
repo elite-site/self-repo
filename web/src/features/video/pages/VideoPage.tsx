@@ -253,7 +253,7 @@ export const VideoPage: React.FC = () => {
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={shouldReduce ? { opacity: 0 } : { opacity: 0, scale: 0.9, y: 4 }}
                     transition={shouldReduce ? transitionReduced : MOTION_SPRINGS.spring}
-                    className={`badge ${statusBadgeClass} text-[11px]`}
+                    className={`badge ${statusBadgeClass} text-xs`}
                   >
                     {statusLabel}
                   </motion.span>

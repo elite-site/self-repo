@@ -119,7 +119,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               </button>
 
               <div className="space-y-2 rounded-2xl border border-edge bg-surface/90 px-4 py-3 shadow-xs backdrop-blur-md">
-                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-brand">
+                <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-ink-brand">
                   Spark · Welcome
                 </p>
                 <p className="max-w-[34ch] text-body-sm leading-relaxed text-ink-secondary">
@@ -158,7 +158,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                       </span>
                       <div className="min-w-0">
                         <p className="truncate text-xs font-bold text-ink">{item.label}</p>
-                        <p className="truncate font-mono text-[11px] text-ink-muted">
+                        <p className="truncate font-mono text-xs text-ink-muted">
                           {item.detail}
                         </p>
                       </div>

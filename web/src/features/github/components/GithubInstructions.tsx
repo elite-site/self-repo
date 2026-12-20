@@ -369,7 +369,7 @@ const CopyButton: React.FC<{ code: string; labelText?: string }> = ({ code, labe
     <button
       type="button"
       onClick={handleCopy}
-      className="btn btn-ghost shrink-0 h-7 sm:h-8 px-2.5 text-label-xs font-semibold inline-flex items-center gap-1.5 rounded-lg border border-edge bg-surface hover:bg-surface-raised text-ink-secondary hover:text-ink transition-colors cursor-pointer"
+      className="btn btn-ghost shrink-0 min-h-[44px] sm:min-h-0 sm:h-8 px-2.5 text-label-xs font-semibold inline-flex items-center gap-1.5 rounded-lg border border-edge bg-surface hover:bg-surface-raised text-ink-secondary hover:text-ink transition-colors cursor-pointer"
       aria-label={`Copy command: ${code.slice(0, 40)}`}
       title="Copy to clipboard"
     >
@@ -605,7 +605,7 @@ export const GithubInstructionsModal: React.FC<GithubInstructionsModalProps> = (
           ref={sidebarRef}
           className="hidden md:block w-48 shrink-0 sticky top-0 self-start max-h-[calc(80vh-8rem)] overflow-y-auto pr-2 border-r border-edge space-y-1 text-label-xs"
         >
-          <div className="font-bold text-ink-muted uppercase tracking-wider px-2 py-1 mb-1 text-[10px]">
+          <div className="font-bold text-ink-muted uppercase tracking-wider px-2 py-1 mb-1 text-xs">
             Steps & Topics
           </div>
           {INSTRUCTION_STEPS.map((step) => {

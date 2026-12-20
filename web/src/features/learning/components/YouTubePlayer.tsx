@@ -1207,7 +1207,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
                       >
                         <span>{rate}x</span>
                         {isSelected && (
-                          <span className="text-[10px] text-brand" aria-hidden="true">✓</span>
+                          <span className="text-xs text-brand" aria-hidden="true">✓</span>
                         )}
                       </button>
                     );

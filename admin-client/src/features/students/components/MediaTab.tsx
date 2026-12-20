@@ -11,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { ItemStatusBadge } from './ItemStatusBadge';
+import { safeUrl } from '@/shared/utils/safeUrl';
 
 export interface MediaTabProps {
   introVideo: any;
@@ -46,8 +47,8 @@ export const MediaTab: React.FC<MediaTabProps> = ({
             </div>
 
             {introVideo ? (() => {
-              const videoStreamUrl = introVideo.streamUrl || (introVideo.driveFileId ? `/api/public/media/video/${introVideo.driveFileId.trim()}?stream=true` : (introVideo.id ? `/api/public/media/video/${introVideo.id}?stream=true` : null));
-              const introDriveUrl = introVideo.watchUrl || (introVideo.driveFileId ? `https://drive.google.com/file/d/${introVideo.driveFileId}/view` : null);
+              const videoStreamUrl = safeUrl(introVideo.streamUrl || (introVideo.id ? `/api/public/media/video/${encodeURIComponent(introVideo.id)}?stream=true` : null));
+              const introDriveUrl = safeUrl(introVideo.watchUrl);
 
               return (
               <div className="space-y-3">
@@ -74,7 +75,7 @@ export const MediaTab: React.FC<MediaTabProps> = ({
                             <a
                               href={introDriveUrl}
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener noreferrer"
                               className="btn btn-primary text-xs inline-flex items-center gap-1"
                             >
                               <ExternalLink className="w-3 h-3" />
@@ -116,11 +117,11 @@ export const MediaTab: React.FC<MediaTabProps> = ({
                     {new Date(introVideo.submittedAt).toLocaleDateString()}
                   </span>
                   <div className="flex items-center gap-2">
-                    {introVideo.watchUrl && (
+                    {safeUrl(introVideo.watchUrl) && (
                       <a
-                        href={introVideo.watchUrl}
+                        href={safeUrl(introVideo.watchUrl)!}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="text-status-approved hover:underline font-bold text-xs inline-flex items-center gap-1"
                       >
                         <span>Open in Drive</span>
@@ -202,20 +203,20 @@ export const MediaTab: React.FC<MediaTabProps> = ({
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    {(resume.watchUrl || resume.previewUrl) && (
+                    {safeUrl(resume.watchUrl || resume.previewUrl) && (
                       <a
-                        href={resume.watchUrl || resume.previewUrl}
+                        href={safeUrl(resume.watchUrl || resume.previewUrl)!}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 px-3 py-1.5 bg-status-bg-approved text-status-approved rounded-lg text-xs font-bold hover:bg-status-bg-approved transition-colors"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         <span>Preview</span>
                       </a>
                     )}
-                    {resume.fileUrl && (
+                    {safeUrl(resume.fileUrl) && (
                       <a
-                        href={`${resume.fileUrl}?download=1`}
+                        href={`${safeUrl(resume.fileUrl)!}?download=1`}
                         className="inline-flex items-center gap-1 px-3 py-1.5 bg-surface-sunken text-ink-secondary rounded-lg text-xs font-bold hover:bg-surface-inset transition-colors"
                       >
                         <Download className="w-3.5 h-3.5" />

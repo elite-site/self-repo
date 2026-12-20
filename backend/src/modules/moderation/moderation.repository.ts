@@ -241,6 +241,24 @@ export async function updateVideo(id: string, data: ModerationUpdate) {
   return prisma.introVideo.update({
     where: { id },
     data,
+    select: {
+      id: true,
+      studentId: true,
+      mimeType: true,
+      sizeMb: true,
+      filename: true,
+      status: true,
+      reviewNote: true,
+      reviewedBy: true,
+      reviewedAt: true,
+      isActive: true,
+      isPublic: true,
+      submittedAt: true,
+      publishedAt: true,
+      changeRequestedAt: true,
+      changeRequestNote: true,
+      updatedAt: true,
+    },
   });
 }
 
@@ -259,6 +277,20 @@ export async function updateResume(id: string, data: ModerationUpdate) {
   return prisma.resume.update({
     where: { id },
     data,
+    select: {
+      id: true,
+      studentId: true,
+      filename: true,
+      sizeMb: true,
+      status: true,
+      reviewNote: true,
+      reviewedBy: true,
+      reviewedAt: true,
+      isActive: true,
+      isPublic: true,
+      submittedAt: true,
+      updatedAt: true,
+    },
   });
 }
 
@@ -266,6 +298,23 @@ export async function updateAchievement(id: string, data: ModerationUpdate) {
   return prisma.achievement.update({
     where: { id },
     data,
+    select: {
+      id: true,
+      studentId: true,
+      title: true,
+      description: true,
+      organization: true,
+      categoryId: true,
+      achievedAt: true,
+      proofUrl: true,
+      status: true,
+      reviewNote: true,
+      reviewedBy: true,
+      reviewedAt: true,
+      isPublic: true,
+      createdAt: true,
+      updatedAt: true,
+    },
   });
 }
 
@@ -273,6 +322,20 @@ export async function updateCertificate(id: string, data: ModerationUpdate) {
   return prisma.certificate.update({
     where: { id },
     data,
+    select: {
+      id: true,
+      studentId: true,
+      title: true,
+      issuer: true,
+      issuedAt: true,
+      status: true,
+      reviewNote: true,
+      reviewedBy: true,
+      reviewedAt: true,
+      isPublic: true,
+      createdAt: true,
+      updatedAt: true,
+    },
   });
 }
 
@@ -280,6 +343,26 @@ export async function updateProject(id: string, data: ModerationUpdate) {
   return prisma.project.update({
     where: { id },
     data,
+    select: {
+      id: true,
+      studentId: true,
+      title: true,
+      description: true,
+      technologies: true,
+      githubUrl: true,
+      driveVideoUrl: true,
+      displayOrder: true,
+      source: true,
+      githubRepoId: true,
+      teamId: true,
+      status: true,
+      reviewNote: true,
+      reviewedBy: true,
+      reviewedAt: true,
+      isPublic: true,
+      createdAt: true,
+      updatedAt: true,
+    },
   });
 }
 

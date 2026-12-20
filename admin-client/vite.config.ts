@@ -19,6 +19,8 @@ export default defineConfig({
         // admin UI change does not invalidate the whole ~350 kB bundle.
         manualChunks: {
           react: ['react', 'react-dom', 'react-router-dom'],
+          motion: ['framer-motion'],
+          vendor: ['axios', 'lucide-react'],
         },
       },
     },

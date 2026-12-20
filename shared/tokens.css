@@ -229,7 +229,7 @@
 :root {
   --none: 0;
   --sm: 4px;
-  ---d-e-f-a-u-l-t: 6px;
+  --default: 6px;
   --md: 8px;
   --lg: 12px;
   --xl: 16px;
@@ -547,7 +547,7 @@
   /* Content that swaps in after a route change. Paired classes: the same
      animation on the outgoing node would double the perceived wait. */
   .page-enter {
-    animation: page-enter var(--dur-slow) var(--ease-entrance) both;
+    animation: page-enter var(--dur-moderate) var(--ease-in-out) both;
   }
 
   /* Skeletons. Static, not a looping shimmer: the loading states here last

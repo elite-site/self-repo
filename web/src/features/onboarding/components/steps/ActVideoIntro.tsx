@@ -250,7 +250,7 @@ export const ActVideoIntro: React.FC<ActVideoIntroProps> = ({
         <ol className="space-y-2 font-body text-xs leading-relaxed text-ink sm:text-sm">
           {teleprompterBullets.map((line, index) => (
             <li key={index} className="flex items-start gap-2">
-              <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-brand text-[11px] font-bold text-on-primary">
+              <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-on-primary">
                 {index + 1}
               </span>
               <span>{line}</span>

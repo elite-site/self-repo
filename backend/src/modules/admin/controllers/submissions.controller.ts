@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { driveService } from '../../media';
+import { buildMediaVersionToken } from '../../public';
 import { resolveContentRange } from '../../../utils/rangeParser';
 import { NotFoundError } from '../../../utils/appError';
 import { logger } from '../../../utils/logger';
@@ -22,7 +23,7 @@ export async function streamMedia(req: Request, res: Response): Promise<void> {
   const { id, fileKey } = req.params;
   const { driveFileId, driveFolderPath } = await adminService.getMediaStreamInfo(id, fileKey);
 
-  const etag = `"${driveFileId}"`;
+  const etag = `"${buildMediaVersionToken(driveFileId)}"`;
   if (req.headers['if-none-match'] === etag) {
     res.status(304).end();
     return;

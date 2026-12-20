@@ -126,7 +126,7 @@ describe('Student Video Upload & Playback Lifecycle Flow', () => {
 
     expect(res.status).toBe(201);
     expect(res.body.success).toBe(true);
-    expect(res.body.videoDriveId).toBe('drive_video_permanent_id_123');
+    expect(res.body.videoDriveId).toBeUndefined();
 
     // Verify submission creation in database
     expect(prisma.submission.create).toHaveBeenCalledWith(
@@ -193,7 +193,9 @@ describe('Student Video Upload & Playback Lifecycle Flow', () => {
     expect(streamRes.headers['content-type']).toContain('video/mp4');
     expect(streamRes.headers['accept-ranges']).toBe('bytes');
     expect(streamRes.headers['cache-control']).toContain('no-cache');
-    expect(streamRes.headers['etag']).toBe('"drive_video_permanent_id_123"');
+    const { buildMediaVersionToken } = await import('../src/modules/public/mediaStream.helper');
+    expect(streamRes.headers['etag']).toBe(`"${buildMediaVersionToken('drive_video_permanent_id_123')}"`);
+    expect(streamRes.headers['etag']).not.toContain('drive_video_permanent_id_123');
 
     // Seeking (Range header)
     const rangeRes = await request(app)
@@ -301,7 +303,9 @@ describe('Student Video Upload & Playback Lifecycle Flow', () => {
       .set('Cookie', `pc_student_session=${token}`);
 
     expect(playAgainRes.status).toBe(200);
-    expect(playAgainRes.headers['etag']).toBe('"drive_video_permanent_id_123"');
+    const { buildMediaVersionToken } = await import('../src/modules/public/mediaStream.helper');
+    expect(playAgainRes.headers['etag']).toBe(`"${buildMediaVersionToken('drive_video_permanent_id_123')}"`);
+    expect(playAgainRes.headers['etag']).not.toContain('drive_video_permanent_id_123');
   });
 
   it('issues a short-lived video playback ticket that works ONLY on the video stream endpoint', async () => {

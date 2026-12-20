@@ -112,7 +112,7 @@ export const CodeChefPage: React.FC = () => {
                   <Star size={16} className="shrink-0 fill-award-gold text-award-gold" aria-hidden="true" />
                   <span>CodeChef Sync</span>
                 </h2>
-                <span className="badge badge-approved text-[11px]">Connected</span>
+                <span className="badge badge-approved text-xs">Connected</span>
               </div>
               <p className="text-body-xs leading-relaxed text-ink-secondary">
                 Competitive programming rating, contest rank, and badges are highlighted on your student profile.

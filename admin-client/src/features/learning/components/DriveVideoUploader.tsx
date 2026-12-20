@@ -211,7 +211,7 @@ export const DriveVideoUploader: React.FC<DriveVideoUploaderProps> = ({
               <p className="text-xs font-semibold text-ink">
                 Drag and drop a lecture video here, or browse from your device
               </p>
-              <p className="text-[11px] text-ink-muted">
+              <p className="text-xs text-ink-muted">
                 MP4, MOV, WebM, or MKV up to 1 GB · Uploads directly to your Course Drive Vault
               </p>
             </div>
@@ -232,7 +232,7 @@ export const DriveVideoUploader: React.FC<DriveVideoUploaderProps> = ({
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-ink truncate">{selectedFile.name}</p>
-                  <p className="text-[11px] font-mono tabular-nums text-ink-muted mt-0.5">
+                  <p className="text-xs font-mono tabular-nums text-ink-muted mt-0.5">
                     {formatBytes(selectedFile.size)}
                     {detectedDurationSec !== null &&
                       detectedDurationSec !== undefined &&
@@ -271,7 +271,7 @@ export const DriveVideoUploader: React.FC<DriveVideoUploaderProps> = ({
                     style={{ transform: `scaleX(${Math.max(0, Math.min(1, progress.percent / 100))})` }}
                   />
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-ink-muted">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums text-ink-muted">
                   <span>
                     {progress.percent}% ({formatBytes(progress.loaded)} / {formatBytes(progress.total)})
                   </span>
@@ -289,7 +289,7 @@ export const DriveVideoUploader: React.FC<DriveVideoUploaderProps> = ({
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
                   Uploaded to Google Drive ({formatDuration(detectedDurationSec)})
                 </span>
-                <span className="font-mono text-[11px] truncate max-w-[140px]">
+                <span className="font-mono text-xs truncate max-w-[140px]">
                   {uploadedFileId}
                 </span>
               </div>

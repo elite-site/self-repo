@@ -483,7 +483,7 @@ export const CertificatesTab: React.FC = () => {
                   <img
                     src={safeThumbUrl}
                     alt={`Preview of ${previewCert.title}`}
-                    className="max-h-72 w-full object-contain"
+                    className="max-h-72 w-full object-contain" loading="lazy" decoding="async"
                   />
                 </div>
               ) : null;

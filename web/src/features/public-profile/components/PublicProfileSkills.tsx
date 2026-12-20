@@ -29,7 +29,7 @@ export const PublicProfileSkills: React.FC<PublicProfileSkillsProps> = ({ skills
             >
               <Github size={13} className="shrink-0 text-ink-muted" aria-hidden="true" />
               <span>{skill.name}</span>
-              <span className="rounded-md bg-surface-sunken px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-ink-muted">
+              <span className="rounded-md bg-surface-sunken px-1.5 py-0.5 font-mono text-xs tabular-nums text-ink-muted">
                 {skill.repoCount} {skill.repoCount === 1 ? 'repo' : 'repos'}
               </span>
             </span>

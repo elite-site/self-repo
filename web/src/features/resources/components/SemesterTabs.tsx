@@ -68,7 +68,7 @@ export const SemesterTabs: React.FC<SemesterTabsProps> = ({
             <span>Semester {sem}</span>
             <span
               className={cn(
-                'text-[10px] uppercase font-mono px-1.5 py-0.5 rounded-md transition-colors tabular-nums',
+                'text-xs uppercase font-mono px-1.5 py-0.5 rounded-md transition-colors tabular-nums',
                 isSelected
                   ? 'bg-on-primary/20 text-on-primary'
                   : 'bg-surface-sunken text-ink-muted group-hover:text-ink'

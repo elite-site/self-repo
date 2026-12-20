@@ -61,7 +61,7 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({ ac
   };
 
   return (
-    <section aria-labelledby="quick-actions-heading" className="relative group">
+    <section aria-labelledby="quick-actions-heading" className="relative">
       <h2 id="quick-actions-heading" className="sr-only">
         Quick actions
       </h2>
@@ -97,9 +97,9 @@ export const DashboardQuickActions: React.FC<DashboardQuickActionsProps> = ({ ac
           <Link
             key={action.to + action.label}
             to={action.to}
-            className="group/pill inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-full border border-edge/80 bg-surface/75 px-3.5 py-2 transition-all duration-normal ease-in-out hover:border-brand/45 hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="group inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-full border border-edge/80 bg-surface/75 px-3.5 py-2 transition-all duration-normal ease-in-out hover:border-brand/45 hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-soft-text transition-colors duration-quick ease-in-out group-hover/pill:bg-brand group-hover/pill:text-on-brand">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-soft-text transition-colors duration-quick ease-in-out group-hover:bg-brand group-hover:text-on-brand">
               <action.icon className="size-3.5" strokeWidth={2} aria-hidden="true" />
             </span>
             <span className="whitespace-nowrap font-ui text-label-md font-semibold text-ink">

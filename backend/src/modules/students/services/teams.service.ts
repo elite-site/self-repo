@@ -106,7 +106,7 @@ export async function createTeam(
       }
 
       if (typeof (repo as any).findStudentTeamInEvent === 'function') {
-        const existingTeam = await repo.findStudentTeamInEvent(studentId, existingEvent.id).catch(() => null);
+        const existingTeam = await repo.findStudentTeamInEvent(studentId, existingEvent.id);
         if (existingTeam) {
           throw new AppError(
             'ALREADY_IN_TEAM',

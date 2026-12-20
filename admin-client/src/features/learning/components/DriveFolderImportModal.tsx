@@ -9,6 +9,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { Dialog } from '@/shared/ui/Dialog';
+import { safeUrl } from '@/shared/utils/safeUrl';
 import { deriveTitleFromFilename, formatBytes, formatDuration } from '@/shared/api/driveUpload';
 import { learningAdminApi } from '../api';
 import { AdminLessonItem, DriveFolderVideoItem, LessonCacheStatus } from '../types';
@@ -144,15 +145,15 @@ export const DriveFolderImportModal: React.FC<DriveFolderImportModalProps> = ({
               <p className="text-xs font-semibold text-ink">
                 {videos.length} video{videos.length === 1 ? '' : 's'} found in Course Drive Vault
               </p>
-              <p className="text-[11px] text-ink-muted">
+              <p className="text-xs text-ink-muted">
                 {unlinkedVideos.length} unlinked · {selectedIds.size} selected for import
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            {folderUrl && (
+            {safeUrl(folderUrl) && (
               <a
-                href={folderUrl}
+                href={safeUrl(folderUrl)!}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-secondary min-h-[44px] px-3 text-xs inline-flex items-center gap-1.5"
@@ -192,7 +193,7 @@ export const DriveFolderImportModal: React.FC<DriveFolderImportModalProps> = ({
           <div className="py-10 px-4 text-center border border-edge rounded-xl bg-surface-sunken space-y-1">
             <Video className="w-6 h-6 text-ink-muted mx-auto" aria-hidden="true" />
             <p className="text-xs font-semibold text-ink">No videos in this Drive folder yet</p>
-            <p className="text-[11px] text-ink-muted">
+            <p className="text-xs text-ink-muted">
               Upload videos directly from Add Lesson or place MP4/MOV/WebM/MKV files into the Drive folder.
             </p>
           </div>
@@ -235,7 +236,7 @@ export const DriveFolderImportModal: React.FC<DriveFolderImportModalProps> = ({
                       <img
                         src={vid.thumbnailLink}
                         alt=""
-                        className="w-12 h-8 object-cover rounded border border-edge shrink-0"
+                        className="w-12 h-8 object-cover rounded border border-edge shrink-0" loading="lazy" decoding="async"
                       />
                     ) : (
                       <div className="w-12 h-8 rounded border border-edge bg-surface-sunken flex items-center justify-center shrink-0 text-ink-muted">
@@ -244,7 +245,7 @@ export const DriveFolderImportModal: React.FC<DriveFolderImportModalProps> = ({
                     )}
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-medium text-ink truncate">{vid.name}</p>
-                      <div className="flex flex-wrap items-center gap-2 mt-0.5 text-[11px] font-mono tabular-nums text-ink-muted">
+                      <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs font-mono tabular-nums text-ink-muted">
                         <span>{formatBytes(vid.sizeBytes)}</span>
                         {vid.durationSec !== null && vid.durationSec !== undefined && (
                           <span>· {formatDuration(vid.durationSec)}</span>

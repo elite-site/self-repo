@@ -147,8 +147,11 @@ export async function acceptTeamInvitation(inviteId: string, studentId: string) 
       );
     }
 
-    const team: any = await repo.findTeamWithDetails(invite.teamId).catch(() => null);
-    if (team) {
+    const team: any = await repo.findTeamWithDetails(invite.teamId);
+    if (!team) {
+      throw new AppError('TEAM_NOT_FOUND', 'This team no longer exists.', 404);
+    }
+    {
       const maxMembers = team.event?.teamEnabled
         ? team.event.teamMax
         : (team.maxMembers ?? DEFAULT_TEAM_MAX_MEMBERS);
@@ -161,7 +164,7 @@ export async function acceptTeamInvitation(inviteId: string, studentId: string) 
         );
       }
       if (team.eventId && typeof (repo as any).findStudentTeamInEvent === 'function') {
-        const otherTeam = await repo.findStudentTeamInEvent(studentId, team.eventId).catch(() => null);
+        const otherTeam = await repo.findStudentTeamInEvent(studentId, team.eventId);
         if (otherTeam && otherTeam.id !== team.id) {
           throw new AppError(
             'ALREADY_IN_TEAM',

@@ -151,7 +151,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <span className="truncate font-heading text-label-lg font-extrabold tracking-tight text-ink-brand">
             ELITE
           </span>
-          <span className="truncate font-mono text-[10px] font-medium uppercase tracking-widest text-ink-muted">
+          <span className="truncate font-mono text-xs font-medium uppercase tracking-widest text-ink-muted">
             Portal
           </span>
         </div>

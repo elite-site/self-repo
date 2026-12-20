@@ -2,6 +2,7 @@ import React from 'react';
 import { Users, Loader2, Shield, UserMinus, Clock, FolderGit2, Trash2, ExternalLink } from 'lucide-react';
 import { RegistrationTeam, TeamStatus, MemberToRemove } from '../types';
 import { TeamStatusBadge } from './RegistrationStatusBadge';
+import { safeUrl } from '@/shared/utils/safeUrl';
 
 export interface TeamsViewProps {
   teams: RegistrationTeam[];
@@ -62,7 +63,7 @@ export const TeamsView: React.FC<TeamsViewProps> = ({
                           Event: <span className="font-semibold text-ink-secondary">{team.event.name}</span>
                         </>
                       ) : (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-brand-soft text-brand-soft-text">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-brand-soft text-brand-soft-text">
                           Standalone Project Team
                         </span>
                       )}
@@ -202,13 +203,13 @@ export const TeamsView: React.FC<TeamsViewProps> = ({
                         >
                           <div className="min-w-0">
                             <span className="font-semibold text-ink truncate block">{p.title}</span>
-                            <span className="text-[11px] font-mono text-ink-muted">{p.status}</span>
+                            <span className="text-xs font-mono text-ink-muted">{p.status}</span>
                           </div>
-                          {p.githubUrl && (
+                          {safeUrl(p.githubUrl) && (
                             <a
-                              href={p.githubUrl}
+                              href={safeUrl(p.githubUrl)!}
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener noreferrer"
                               className="text-ink-brand hover:underline shrink-0"
                             >
                               <ExternalLink className="w-3.5 h-3.5" />

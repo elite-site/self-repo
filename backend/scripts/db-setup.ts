@@ -39,6 +39,10 @@ async function main() {
     return;
   }
 
+  if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(schema)) {
+    throw new Error(`Invalid Postgres schema identifier: "${schema}"`);
+  }
+
   console.log(`🔧 Ensuring schema "${schema}" exists...`);
   await prisma.$executeRawUnsafe(`CREATE SCHEMA IF NOT EXISTS "${schema}"`);
   console.log(`✅ Schema "${schema}" is ready.`);

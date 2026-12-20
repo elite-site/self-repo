@@ -61,7 +61,7 @@ export const GithubAccountCard: React.FC<GithubAccountCardProps> = ({
             <img
               src={account.avatarUrl}
               alt={account.login}
-              className="size-16 shrink-0 rounded-full border-2 border-edge bg-surface-sunken object-cover sm:size-20"
+              className="size-16 shrink-0 rounded-full border-2 border-edge bg-surface-sunken object-cover sm:size-20" loading="lazy" decoding="async"
             />
           ) : (
             <div className="flex size-16 shrink-0 items-center justify-center rounded-full bg-brand-soft text-2xl font-bold text-brand-soft-text sm:size-20">
@@ -80,9 +80,9 @@ export const GithubAccountCard: React.FC<GithubAccountCardProps> = ({
                 @{account?.login}
               </KineticHeading>
               <a
-                href={`https://github.com/${account?.login}`}
+                href={`https://github.com/${encodeURIComponent(account?.login || '')}`}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full p-1 text-ink-muted transition-colors hover:text-ink"
                 title="Open GitHub profile"
                 aria-label="Open GitHub profile"

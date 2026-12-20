@@ -486,7 +486,7 @@ export const LessonPlayerPage: React.FC = () => {
               compact
               className="size-6"
             />
-            <span className="font-mono text-[11px] font-semibold text-ink-secondary">
+            <span className="font-mono text-xs font-semibold text-ink-secondary">
               {lesson.progress.completed ? 'Completed' : 'In Focus'}
             </span>
           </div>

@@ -250,7 +250,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               <Bell strokeWidth={1.75} className="w-5 h-5" aria-hidden="true" />
               {hasAlerts && (
                 <span
-                  className="absolute -top-0.5 -right-0.5 min-w-[20px] h-5 px-1 inline-flex items-center justify-center rounded-full bg-brand text-on-primary font-mono tabular-nums text-[10px] font-bold ring-2 ring-surface"
+                  className="absolute -top-0.5 -right-0.5 min-w-[20px] h-5 px-1 inline-flex items-center justify-center rounded-full bg-brand text-on-primary font-mono tabular-nums text-xs font-bold ring-2 ring-surface"
                   aria-label={`${pendingModeration} pending moderation items`}
                 >
                   {pendingModeration > 99 ? '99+' : pendingModeration}
@@ -263,7 +263,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               {notifDropdownOpen && (
                 <motion.div
                   {...dropdownMotionProps}
-                  className="absolute right-0 mt-2 w-80 sm:w-96 bg-surface border border-edge rounded-xl shadow-raised z-overlay overflow-hidden text-left origin-top-right"
+                  className="fixed inset-x-3 top-[calc(4.25rem+var(--safe-area-top))] max-w-sm mx-auto sm:mx-0 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-96 sm:max-w-none bg-surface border border-edge rounded-xl shadow-raised z-overlay overflow-hidden text-left origin-top-right"
                   role="menu"
                 >
                   <div className="px-4 py-3 border-b border-edge flex items-center justify-between bg-surface-sunken">
@@ -380,12 +380,12 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                     {effectiveUser?.username || effectiveUser?.email || 'Admin'}
                   </span>
                   {isTeacher && (
-                    <span className="inline-flex items-center rounded-full border border-brand/25 bg-brand-soft px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-soft-text whitespace-nowrap">
+                    <span className="inline-flex items-center rounded-full border border-brand/25 bg-brand-soft px-2 py-0.5 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-brand-soft-text whitespace-nowrap">
                       Teacher reviewer
                     </span>
                   )}
                 </div>
-                <div className="text-[11px] text-ink-muted font-medium">
+                <div className="text-xs text-ink-muted font-medium">
                   {isTeacher ? 'Moderation & review' : getAdminRoleLabel(effectiveUser?.role)}
                 </div>
               </div>

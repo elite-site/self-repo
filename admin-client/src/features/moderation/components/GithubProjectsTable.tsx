@@ -1,6 +1,7 @@
 import React from 'react';
 import { ExternalLink, Star } from 'lucide-react';
 import type { GithubShowcasedProject } from '@/features/github/types';
+import { safeUrl } from '@/shared/utils/safeUrl';
 
 interface GithubProjectsTableProps {
   githubProjects: GithubShowcasedProject[];
@@ -49,7 +50,7 @@ export const GithubProjectsTable: React.FC<GithubProjectsTableProps> = ({ github
                   <td className="py-3.5 px-4">
                     <div className="flex items-center gap-2 text-xs">
                       {gp.primaryLanguage && (
-                        <span className="px-2 py-0.5 rounded-md bg-surface-inset text-[11px] font-semibold text-ink-secondary">
+                        <span className="px-2 py-0.5 rounded-md bg-surface-inset text-xs font-semibold text-ink-secondary">
                           {gp.primaryLanguage}
                         </span>
                       )}
@@ -73,15 +74,17 @@ export const GithubProjectsTable: React.FC<GithubProjectsTableProps> = ({ github
                     )}
                   </td>
                   <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                    <a
-                      href={gp.htmlUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn btn-secondary text-xs py-2 px-3 min-h-[44px] inline-flex items-center gap-1.5 hover:text-brand"
-                    >
-                      <span>View</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
+                    {safeUrl(gp.htmlUrl) && (
+                      <a
+                        href={safeUrl(gp.htmlUrl)!}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-secondary text-xs py-2 px-3 min-h-[44px] inline-flex items-center gap-1.5 hover:text-brand"
+                      >
+                        <span>View</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    )}
                   </td>
                 </tr>
               ))

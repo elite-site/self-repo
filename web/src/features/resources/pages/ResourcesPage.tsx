@@ -79,7 +79,7 @@ export const ResourcesPage: React.FC = () => {
                   <Sparkles size={16} className="text-brand shrink-0" aria-hidden="true" />
                   <span>Resource Spotlight</span>
                 </h2>
-                <span className="badge badge-brand text-[11px] tabular-nums">
+                <span className="badge badge-brand text-xs tabular-nums">
                   Semester {selectedSemester}
                 </span>
               </div>

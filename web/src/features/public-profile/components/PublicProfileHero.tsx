@@ -304,7 +304,7 @@ export const PublicProfileHero: React.FC<PublicProfileHeroProps> = ({
                 <span className="font-mono font-semibold text-ink-muted">INSTITUTION</span>
                 <span className="font-semibold text-ink">SASI IT</span>
               </div>
-              <div className="flex items-center justify-between border-t border-edge pt-2.5 font-mono text-[11px] tabular-nums text-ink-muted">
+              <div className="flex items-center justify-between border-t border-edge pt-2.5 font-mono text-xs tabular-nums text-ink-muted">
                 <span>
                   <CountUpNumber value={projectsCount} className="font-bold text-ink" /> projects
                 </span>

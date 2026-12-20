@@ -180,7 +180,7 @@ export const CodeChefLeaderboardCard: React.FC<CodeChefLeaderboardCardProps> = (
                   <td className="py-3.5 px-4 font-mono text-xs">
                     <span className="text-brand font-semibold">@{item.handle}</span>
                     {item.stars && (
-                      <span className="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-status-pending/10 text-status-pending border border-status-pending/20 tabular-nums">
+                      <span className="ml-1.5 px-1.5 py-0.5 rounded text-xs font-bold bg-status-pending/10 text-status-pending border border-status-pending/20 tabular-nums">
                         {item.stars}★
                       </span>
                     )}

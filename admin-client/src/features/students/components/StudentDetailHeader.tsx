@@ -2,6 +2,7 @@ import React from 'react';
 import { Github, Linkedin, Globe, RefreshCw, ExternalLink, ArrowLeft } from 'lucide-react';
 import { LeetCodeIcon, CodeChefIcon, HackerRankIcon, CodeforcesIcon } from '@/shared/ui/PlatformIcons';
 import { BentoCard, KineticHeading } from '@/shared/motion';
+import { safeUrl } from '@/shared/utils/safeUrl';
 
 interface StudentSkillItem {
   id?: string;
@@ -135,71 +136,71 @@ export const StudentDetailHeader: React.FC<StudentDetailHeaderProps> = ({
 
           {/* Social / Portfolio Links */}
           <div className="flex flex-wrap items-center gap-2 self-start md:self-center">
-            {profile.githubUrl && (
+            {safeUrl(profile.githubUrl) && (
               <a
-                href={profile.githubUrl}
+                href={safeUrl(profile.githubUrl)!}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 rounded-xl border border-edge hover:bg-surface-sunken text-xs font-semibold text-ink-secondary"
               >
                 <Github className="w-3.5 h-3.5" /> GitHub
               </a>
             )}
-            {profile.linkedinUrl && (
+            {safeUrl(profile.linkedinUrl) && (
               <a
-                href={profile.linkedinUrl}
+                href={safeUrl(profile.linkedinUrl)!}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 rounded-xl border border-edge hover:bg-surface-sunken text-xs font-semibold text-ink-secondary"
               >
                 <Linkedin className="w-3.5 h-3.5 text-status-approved" /> LinkedIn
               </a>
             )}
-            {profile.leetcodeUrl && (
+            {safeUrl(profile.leetcodeUrl) && (
               <a
-                href={profile.leetcodeUrl}
+                href={safeUrl(profile.leetcodeUrl)!}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 rounded-xl border border-edge hover:bg-surface-sunken text-xs font-semibold text-warning"
               >
                 <LeetCodeIcon className="w-3.5 h-3.5" /> LeetCode
               </a>
             )}
-            {profile.codechefUrl && (
+            {safeUrl(profile.codechefUrl) && (
               <a
-                href={profile.codechefUrl}
+                href={safeUrl(profile.codechefUrl)!}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 rounded-xl border border-edge hover:bg-surface-sunken text-xs font-semibold text-ink-secondary"
               >
                 <CodeChefIcon className="w-3.5 h-3.5" /> CodeChef
               </a>
             )}
-            {profile.hackerrankUrl && (
+            {safeUrl(profile.hackerrankUrl) && (
               <a
-                href={profile.hackerrankUrl}
+                href={safeUrl(profile.hackerrankUrl)!}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 rounded-xl border border-edge hover:bg-surface-sunken text-xs font-semibold text-ink-secondary"
               >
                 <HackerRankIcon className="w-3.5 h-3.5 text-status-approved" /> HackerRank
               </a>
             )}
-            {profile.codeforcesUrl && (
+            {safeUrl(profile.codeforcesUrl) && (
               <a
-                href={profile.codeforcesUrl}
+                href={safeUrl(profile.codeforcesUrl)!}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 rounded-xl border border-edge hover:bg-surface-sunken text-xs font-semibold text-ink-secondary"
               >
                 <CodeforcesIcon className="w-3.5 h-3.5 text-brand" /> Codeforces
               </a>
             )}
-            {profile.portfolioUrl && (
+            {safeUrl(profile.portfolioUrl) && (
               <a
-                href={profile.portfolioUrl}
+                href={safeUrl(profile.portfolioUrl)!}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 rounded-xl border border-edge hover:bg-surface-sunken text-xs font-semibold text-ink-secondary"
               >
                 <Globe className="w-3.5 h-3.5 text-status-approved" /> Website

@@ -1145,6 +1145,7 @@ export async function findStudentOnboardingDetails(studentId: string) {
           name: true,
           fullName: true,
           description: true,
+          readmeExcerpt: true,
           primaryLanguage: true,
           stars: true,
           isShowcased: true,

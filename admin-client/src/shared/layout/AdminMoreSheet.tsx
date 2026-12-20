@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion, type PanInfo } from 'framer-motion';
+import { AnimatePresence, motion, useDragControls, type PanInfo } from 'framer-motion';
 import {
   BarChart3,
   Download,
@@ -99,6 +99,7 @@ export const AdminMoreSheet: React.FC<AdminMoreSheetProps> = ({
   const visibleItems = filterMoreItemsForRole(ADMIN_MORE_ITEMS, effectiveRole);
   const isTeacher = isTeacherRole({ role: effectiveRole });
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const dragControls = useDragControls();
   const sheetVariants = selectVariants(shouldReduce, bottomSheetVariants, reducedBottomSheetVariants);
 
   useEffect(() => {
@@ -155,13 +156,20 @@ export const AdminMoreSheet: React.FC<AdminMoreSheetProps> = ({
             animate="visible"
             exit="exit"
             drag={shouldReduce ? false : 'y'}
+            dragControls={dragControls}
+            dragListener={false}
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0.04, bottom: 0.5 }}
             onDragEnd={handleDragEnd}
             className="relative z-10 flex max-h-[86dvh] w-full flex-col rounded-t-[28px] border-t border-edge bg-surface shadow-modal safe-area-pb will-change-transform"
           >
             {/* Drag Handle & Header */}
-            <div className="flex flex-col items-center px-4 pt-2.5 pb-3 border-b border-edge/80 shrink-0">
+            <div
+              onPointerDown={(e) => {
+                if (!shouldReduce) dragControls.start(e);
+              }}
+              className="flex flex-col items-center px-4 pt-2.5 pb-3 border-b border-edge/80 shrink-0 touch-none"
+            >
               <div
                 aria-hidden="true"
                 className="mb-2.5 h-1.5 w-10 rounded-full bg-edge-strong"
@@ -171,7 +179,7 @@ export const AdminMoreSheet: React.FC<AdminMoreSheetProps> = ({
                   <h2 className="font-display text-base font-bold text-ink">
                     {isTeacher ? 'Reviewer Controls' : 'All Admin Modules'}
                   </h2>
-                  <p className="font-mono text-[11px] text-ink-muted">
+                  <p className="font-mono text-xs text-ink-muted">
                     {isTeacher
                       ? 'Theme & session preferences'
                       : `${visibleItems.length} tools & governance views`}
@@ -258,7 +266,7 @@ export const AdminMoreSheet: React.FC<AdminMoreSheetProps> = ({
                 </div>
               ) : (
                 <div className="rounded-2xl border border-edge bg-surface-sunken p-4 text-left">
-                  <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand">
+                  <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-brand">
                     Teacher reviewer
                   </p>
                   <p className="mt-1 font-body text-xs text-ink-secondary leading-relaxed">

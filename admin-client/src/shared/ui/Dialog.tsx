@@ -116,9 +116,9 @@ export const Dialog: React.FC<DialogProps> = ({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
-        className={`relative my-auto w-full rounded-xl border border-edge bg-surface shadow-modal animate-scale-in focus:outline-none ${SIZES[size]}`}
+        className={`relative my-auto flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-xl border border-edge bg-surface shadow-modal animate-scale-in focus:outline-none ${SIZES[size]}`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-edge px-5 py-4">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-edge px-5 py-4">
           <div className="min-w-0">
             <h2 id={titleId} className="font-heading text-headline-sm text-ink">
               {title}
@@ -139,7 +139,7 @@ export const Dialog: React.FC<DialogProps> = ({
           </button>
         </div>
 
-        <div className="px-5 py-5">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">{children}</div>
       </div>
     </div>,
     document.body,

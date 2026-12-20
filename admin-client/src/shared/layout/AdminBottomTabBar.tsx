@@ -108,7 +108,7 @@ export const AdminBottomTabBar: React.FC<AdminBottomTabBarProps> = ({
                 ? { duration: 0 }
                 : { duration: MOTION_DURATIONS.normal, ease: MOTION_EASINGS.snappy }
             }
-            className="fixed inset-x-0 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-sticky mx-3 md:hidden will-change-transform"
+            className="fixed left-[max(0.75rem,var(--safe-area-left))] right-[max(0.75rem,var(--safe-area-right))] bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-sticky md:hidden will-change-transform"
           >
             <LayoutGroup id="admin-mobile-dock">
               <ul className="flex items-stretch gap-1 rounded-[28px] border border-edge bg-surface px-1.5 py-1.5 shadow-raised">
@@ -134,7 +134,7 @@ export const AdminBottomTabBar: React.FC<AdminBottomTabBarProps> = ({
                             ? `${tab.label} (${pendingModeration} pending)`
                             : tab.label
                         }
-                        className={`relative flex min-h-[48px] w-full flex-col items-center justify-center gap-0.5 rounded-[22px] px-1 py-1.5 font-ui text-[11px] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                        className={`relative flex min-h-[48px] w-full flex-col items-center justify-center gap-0.5 rounded-[22px] px-1 py-1.5 font-ui text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                           isActive
                             ? 'font-semibold text-brand-soft-text'
                             : 'font-medium text-ink-muted hover:text-ink'
@@ -156,7 +156,7 @@ export const AdminBottomTabBar: React.FC<AdminBottomTabBarProps> = ({
                           {showQueueBadge && (
                             <span
                               aria-hidden="true"
-                              className="absolute -right-2.5 -top-1 flex min-w-[16px] h-4 items-center justify-center rounded-full bg-brand px-1 font-mono text-[9px] font-bold tabular-nums text-on-primary ring-2 ring-surface"
+                              className="absolute -right-2.5 -top-1 flex min-w-[18px] h-[18px] items-center justify-center rounded-full bg-brand px-1 font-mono text-xs font-bold tabular-nums text-on-primary ring-2 ring-surface"
                             >
                               {pendingModeration > 99 ? '99+' : pendingModeration}
                             </span>
@@ -178,7 +178,7 @@ export const AdminBottomTabBar: React.FC<AdminBottomTabBarProps> = ({
                     aria-expanded={moreOpen}
                     aria-haspopup="dialog"
                     aria-label="More admin modules"
-                    className={`relative flex min-h-[48px] w-full flex-col items-center justify-center gap-0.5 rounded-[22px] px-1 py-1.5 font-ui text-[11px] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                    className={`relative flex min-h-[48px] w-full flex-col items-center justify-center gap-0.5 rounded-[22px] px-1 py-1.5 font-ui text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                       isMoreActive
                         ? 'font-semibold text-brand-soft-text'
                         : 'font-medium text-ink-muted hover:text-ink'

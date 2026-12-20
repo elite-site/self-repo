@@ -49,8 +49,10 @@ export const CreateAutomationModal: React.FC<CreateAutomationModalProps> = ({
             Configure New Automation Workflow
           </h2>
           <button
+            type="button"
+            aria-label="Close"
             onClick={onClose}
-            className="p-1 rounded-lg hover:bg-surface-sunken text-ink-muted cursor-pointer"
+            className="flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center p-1 rounded-lg hover:bg-surface-sunken text-ink-muted cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>

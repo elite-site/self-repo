@@ -175,8 +175,7 @@ export const OnboardingStudioPage: React.FC = () => {
         {!shouldReduce && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-12 left-1/2 -z-10 h-80 w-full max-w-3xl -translate-x-1/2 rounded-full blur-3xl"
-            style={{ background: 'radial-gradient(circle at center, rgba(225, 29, 72, 0.14) 0%, rgba(225, 29, 72, 0.04) 45%, transparent 75%)' }}
+            className="pointer-events-none absolute -top-12 left-1/2 -z-10 h-80 w-full max-w-3xl -translate-x-1/2 rounded-full bg-brand/5 blur-3xl"
           />
         )}
 

@@ -203,7 +203,9 @@ describe('Student intro video — stream endpoint serves a returning student', (
     expect(res.headers['content-type']).toBe('video/mp4');
     expect(res.headers['content-length']).toBe(String(VIDEO_BYTES.length));
     expect(res.headers['accept-ranges']).toBe('bytes');
-    expect(res.headers['etag']).toBe('"video_take_1"');
+    const { buildMediaVersionToken } = await import('../src/modules/public/mediaStream.helper');
+    expect(res.headers['etag']).toBe(`"${buildMediaVersionToken('video_take_1')}"`);
+    expect(res.headers['etag']).not.toContain('video_take_1');
     expect(Buffer.from(res.body)).toEqual(VIDEO_BYTES);
   });
 
@@ -293,7 +295,9 @@ describe('Student intro video — stream endpoint serves a returning student', (
   });
 
   it('answers 304 to a revalidation, so the cached copy is reused across logins', async () => {
-    const res = await signIn(request(app).get('/api/student/submission/media/video').set('If-None-Match', '"video_take_1"'));
+    const { buildMediaVersionToken } = await import('../src/modules/public/mediaStream.helper');
+    const etag = `"${buildMediaVersionToken('video_take_1')}"`;
+    const res = await signIn(request(app).get('/api/student/submission/media/video').set('If-None-Match', etag));
 
     expect(res.status).toBe(304);
     expect(driveService.streamDriveFile).not.toHaveBeenCalled();
@@ -312,7 +316,9 @@ describe('Student intro video — stream endpoint serves a returning student', (
     expect(me.body.student.video.filename).toBe('my-intro-v2.mp4');
 
     const res = await signIn(request(app).get('/api/student/submission/media/video'));
-    expect(res.headers['etag']).toBe('"video_take_2"');
+    const { buildMediaVersionToken } = await import('../src/modules/public/mediaStream.helper');
+    expect(res.headers['etag']).toBe(`"${buildMediaVersionToken('video_take_2')}"`);
+    expect(res.headers['etag']).not.toContain('video_take_2');
   });
 
   it('still requires a session — the stream is not public', async () => {

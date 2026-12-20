@@ -66,7 +66,7 @@ export const VotingPage: React.FC = () => {
                   <ShieldCheck size={16} className="text-brand shrink-0" aria-hidden="true" />
                   <span>Voting Spotlight</span>
                 </h2>
-                <span className="badge badge-brand text-[11px] tabular-nums">
+                <span className="badge badge-brand text-xs tabular-nums">
                   <CountUpNumber value={campaigns.length} duration={0.45} suffix=" Active" />
                 </span>
               </div>

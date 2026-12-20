@@ -1,4 +1,4 @@
-import { driveService } from '../../media';
+import { buildMediaVersionToken } from '../../public';
 import { AppError } from '../../../utils/appError';
 import * as adminRepo from '../admin.repository';
 
@@ -9,13 +9,14 @@ export async function getPortalStudentDetail(id: string) {
   const submissions = await adminRepo.findSubmissionsByRollNos(undefined, [student.rollNo]);
 
   const introVideos = (student.introVideos || []).map((v) => {
-    const fileId = (v.driveFileId && v.driveFileId.trim()) ? v.driveFileId.trim() : v.id;
+    const { driveFileId, thumbnail: _thumbnail, ...rest } = v as typeof v & { thumbnail?: unknown };
+    const trimmedDriveId = driveFileId?.trim() || null;
     return {
-      ...v,
-      streamUrl: fileId ? `/api/public/media/video/${fileId}?stream=true` : null,
-      thumbnailUrl: (v.driveFileId && v.driveFileId.trim()) ? `/api/public/media/thumbnail/video/${v.id}?v=${encodeURIComponent(v.driveFileId.trim())}` : null,
-      watchUrl: typeof driveService.getWatchUrl === 'function' ? driveService.getWatchUrl(v.driveFileId) : null,
-      previewUrl: typeof driveService.getPreviewUrl === 'function' ? driveService.getPreviewUrl(v.driveFileId) : null,
+      ...rest,
+      streamUrl: v.id ? `/api/public/media/video/${v.id}?stream=true` : null,
+      thumbnailUrl: trimmedDriveId
+        ? `/api/public/media/thumbnail/video/${v.id}?v=${encodeURIComponent(buildMediaVersionToken(trimmedDriveId))}`
+        : null,
     };
   });
 
@@ -25,7 +26,6 @@ export async function getPortalStudentDetail(id: string) {
     introVideos.push({
       id: sub.id,
       studentId: student.id,
-      driveFileId: subDriveId,
       mimeType: 'video/mp4',
       sizeMb: null,
       filename: 'intro_video.mp4',
@@ -40,53 +40,72 @@ export async function getPortalStudentDetail(id: string) {
       publishedAt: null,
       changeRequestedAt: null,
       changeRequestNote: null,
-      streamUrl: `/api/public/media/video/${subDriveId}?stream=true`,
-      thumbnailUrl: `/api/public/media/thumbnail/video/${sub.id}?v=${encodeURIComponent(subDriveId)}`,
-      watchUrl: typeof driveService.getWatchUrl === 'function' ? driveService.getWatchUrl(subDriveId) : null,
-      previewUrl: typeof driveService.getPreviewUrl === 'function' ? driveService.getPreviewUrl(subDriveId) : null,
+      streamUrl: `/api/public/media/video/${sub.id}?stream=true`,
+      thumbnailUrl: subDriveId
+        ? `/api/public/media/thumbnail/video/${sub.id}?v=${encodeURIComponent(buildMediaVersionToken(subDriveId))}`
+        : null,
     } as any);
   }
 
-  const resumes = (student.resumes || []).map((r) => ({
-    ...r,
-    fileUrl: r.driveFileId ? `/api/public/media/resume/${r.id}` : null,
-    thumbnailUrl: r.driveFileId ? `/api/public/media/thumbnail/resume/${r.id}?v=${encodeURIComponent(r.driveFileId)}` : null,
-    previewUrl: typeof driveService.getPreviewUrl === 'function' ? driveService.getPreviewUrl(r.driveFileId) : null,
-    watchUrl: typeof driveService.getWatchUrl === 'function' ? driveService.getWatchUrl(r.driveFileId) : null,
-  }));
+  const resumes = (student.resumes || []).map((r) => {
+    const { driveFileId, thumbnail: _thumbnail, ...rest } = r as typeof r & { thumbnail?: unknown };
+    return {
+      ...rest,
+      fileUrl: driveFileId ? `/api/public/media/resume/${r.id}` : null,
+      thumbnailUrl: driveFileId
+        ? `/api/public/media/thumbnail/resume/${r.id}?v=${encodeURIComponent(buildMediaVersionToken(driveFileId))}`
+        : null,
+    };
+  });
 
-  const achievements = (student.achievements || []).map((a) => ({
-    ...a,
-    proofUrl: a.proofUrl || (a.proofDriveId ? `/api/public/media/achievement/${a.id}` : null),
-    thumbnailUrl: a.proofDriveId ? `/api/public/media/thumbnail/achievement/${a.id}?v=${encodeURIComponent(a.proofDriveId)}` : null,
-    watchUrl: typeof driveService.getWatchUrl === 'function' ? driveService.getWatchUrl(a.proofDriveId) : null,
-    previewUrl: typeof driveService.getPreviewUrl === 'function' ? driveService.getPreviewUrl(a.proofDriveId) : null,
-  }));
+  const achievements = (student.achievements || []).map((a) => {
+    const { proofDriveId, thumbnail: _thumbnail, ...rest } = a as typeof a & { thumbnail?: unknown };
+    return {
+      ...rest,
+      proofUrl: a.proofUrl || (proofDriveId ? `/api/public/media/achievement/${a.id}` : null),
+      thumbnailUrl: proofDriveId
+        ? `/api/public/media/thumbnail/achievement/${a.id}?v=${encodeURIComponent(buildMediaVersionToken(proofDriveId))}`
+        : null,
+    };
+  });
 
-  const certificates = (student.certificates || []).map((c) => ({
-    ...c,
-    fileUrl: c.fileDriveId ? `/api/public/media/certificate/${c.id}` : null,
-    thumbnailUrl: c.fileDriveId ? `/api/public/media/thumbnail/certificate/${c.id}?v=${encodeURIComponent(c.fileDriveId)}` : null,
-    previewUrl: typeof driveService.getPreviewUrl === 'function' ? driveService.getPreviewUrl(c.fileDriveId) : null,
-    watchUrl: typeof driveService.getWatchUrl === 'function' ? driveService.getWatchUrl(c.fileDriveId) : null,
+  const certificates = (student.certificates || []).map((c) => {
+    const { fileDriveId, thumbnail: _thumbnail, ...rest } = c as typeof c & { thumbnail?: unknown };
+    return {
+      ...rest,
+      fileUrl: fileDriveId ? `/api/public/media/certificate/${c.id}` : null,
+      thumbnailUrl: fileDriveId
+        ? `/api/public/media/thumbnail/certificate/${c.id}?v=${encodeURIComponent(buildMediaVersionToken(fileDriveId))}`
+        : null,
+    };
+  });
+
+  const sanitizedSubmissions = submissions.map(({ videoDriveId, ...sub }) => ({
+    ...sub,
+    hasVideo: Boolean(videoDriveId),
   }));
 
   const photoUrl = (student.profile?.photoDriveId || student.profile?.photoUrl)
     ? `/api/public/media/photo/${student.profile?.id || student.id}`
     : student.profile?.photoUrl || null;
 
+  const profileData = student.profile
+    ? (() => {
+        const { photoDriveId: _photoDriveId, ...profileRest } = student.profile;
+        return {
+          ...profileRest,
+          photoUrl: photoUrl || undefined,
+        };
+      })()
+    : null;
+
   return {
     ...student,
-    profile: student.profile
-      ? {
-          ...student.profile,
-          photoUrl: photoUrl || undefined,
-        }
-      : null,
+    profile: profileData,
     introVideos,
     resumes,
     achievements,
     certificates,
-    submissions,
+    submissions: sanitizedSubmissions,
   };
 }

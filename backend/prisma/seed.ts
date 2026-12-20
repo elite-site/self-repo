@@ -26,19 +26,26 @@ const ROSTER_XLSX = path.resolve(__dirname, '../../Students_Master_List.xlsx');
 
 async function seedAdmin() {
   const adminUsername = (process.env.ADMIN_DEFAULT_USERNAME || 'ADMIN').toUpperCase().trim();
-  const adminPassword = process.env.ADMIN_DEFAULT_PASSWORD || 'ADMIN123';
-
-  const salt = await bcrypt.genSalt(10);
-  const passwordHash = await bcrypt.hash(adminPassword, salt);
+  const configuredPassword = process.env.ADMIN_DEFAULT_PASSWORD;
+  if (process.env.NODE_ENV === 'production' && !configuredPassword) {
+    throw new Error('ADMIN_DEFAULT_PASSWORD must be set when running seed in production.');
+  }
+  const adminPassword = configuredPassword || 'ADMIN123';
 
   const existing = await prisma.adminUser.findFirst({
     where: { OR: [{ username: adminUsername }, { email: adminUsername.toLowerCase() }] },
   });
 
-  const admin = await prisma.adminUser.upsert({
-    where: { id: existing?.id || '' },
-    update: { username: adminUsername, passwordHash },
-    create: {
+  if (existing) {
+    console.log(`✅ Admin user already exists: username=${existing.username} (id: ${existing.id}); leaving passwordHash untouched.`);
+    return;
+  }
+
+  const salt = await bcrypt.genSalt(10);
+  const passwordHash = await bcrypt.hash(adminPassword, salt);
+
+  const admin = await prisma.adminUser.create({
+    data: {
       username: adminUsername,
       email: adminUsername.toLowerCase(),
       passwordHash,
@@ -60,7 +67,7 @@ async function main() {
   }
 
   console.log('🎓 Seeding student roster from Students_Master_List.xlsx...');
-  const count = await importRoster(ROSTER_XLSX);
+  const count = await importRoster(ROSTER_XLSX, prisma);
   console.log(`  ✓ ${count} students imported`);
   const blankCount = await prisma.student.count({ where: { email: null } });
   console.log(`  ✓ ${blankCount} students have no email yet (kept NULL — locked out of SSO until re-import)`);

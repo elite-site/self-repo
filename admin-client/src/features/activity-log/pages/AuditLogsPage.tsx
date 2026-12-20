@@ -85,11 +85,11 @@ export const AuditLogsPage: React.FC = () => {
               </p>
               <div className="mt-4 pt-3 border-t border-brand/20 grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Success Metric</span>
+                  <span className="text-ink-muted block text-xs">Success Metric</span>
                   <CountUpNumber value={stats.successRate} suffix="%" className="font-bold text-status-approved text-sm" />
                 </div>
                 <div className="p-2.5 bg-surface/70 rounded-lg border border-brand/10">
-                  <span className="text-ink-muted block text-[11px]">Today Submissions</span>
+                  <span className="text-ink-muted block text-xs">Today Submissions</span>
                   <CountUpNumber value={stats.applicationsToday} className="font-bold text-brand text-sm" />
                 </div>
               </div>
