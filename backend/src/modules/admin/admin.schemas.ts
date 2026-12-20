@@ -15,20 +15,27 @@ export function isValidSubmissionStatus(status: unknown): boolean {
 
 export const createAdminSchema = z.object({
   username: z
-    .string({ error: 'Username is required.' })
+    .string()
     .trim()
-    .min(3, 'Username must be at least 3 characters.')
     .max(64, 'Username must be 64 characters or fewer.')
-    .regex(/^[a-zA-Z0-9._-]+$/, 'Username may only contain letters, numbers, dots, underscores, and hyphens.'),
+    .refine(
+      (val) => val === '' || (val.length >= 3 && /^[a-zA-Z0-9._-]+$/.test(val)),
+      'Username must be at least 3 characters and contain only letters, numbers, dots, underscores, and hyphens.',
+    )
+    .optional(),
   email: z
     .string({ error: 'Email is required.' })
     .trim()
     .toLowerCase()
     .email('Enter a valid email address.'),
   password: z
-    .string({ error: 'Password is required.' })
-    .min(8, 'Password must be at least 8 characters.')
-    .max(128, 'Password must be 128 characters or fewer.'),
+    .string()
+    .max(128, 'Password must be 128 characters or fewer.')
+    .refine(
+      (val) => val === '' || val.length >= 8,
+      'Password must be at least 8 characters when provided.',
+    )
+    .optional(),
   role: z.enum(ADMIN_ROLES as unknown as [AdminRole, ...AdminRole[]], {
     error: 'Role must be one of TEACHER, MODERATOR, EVENT_MANAGER, ADMIN, or SUPER_ADMIN.',
   }),

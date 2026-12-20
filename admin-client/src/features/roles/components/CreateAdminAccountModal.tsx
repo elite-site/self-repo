@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Eye, EyeOff, UserPlus } from 'lucide-react';
+import { AlertCircle, UserPlus } from 'lucide-react';
 import { Dialog } from '@/shared/ui/Dialog';
 import { KineticHeading, MorphActionButton, type MorphActionStatus } from '@/shared/motion';
 import { CreateAdminAccountPayload } from '../types';
@@ -15,7 +15,6 @@ export interface CreateAdminAccountModalProps {
 interface FormErrors {
   username?: string;
   email?: string;
-  password?: string;
   role?: string;
 }
 
@@ -33,6 +32,7 @@ const ROLE_OPTIONS: Array<{
   { value: 'MODERATOR', label: 'MODERATOR — Content Moderator' },
   { value: 'EVENT_MANAGER', label: 'EVENT_MANAGER — Event Manager' },
   { value: 'ADMIN', label: 'ADMIN — Portal Administrator' },
+  { value: 'SUPER_ADMIN', label: 'SUPER_ADMIN — Full Super Administrator' },
 ];
 
 export const CreateAdminAccountModal: React.FC<CreateAdminAccountModalProps> = ({
@@ -45,9 +45,7 @@ export const CreateAdminAccountModal: React.FC<CreateAdminAccountModalProps> = (
   const usernameInputRef = useRef<HTMLInputElement>(null);
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [role, setRole] = useState<CreateAdminAccountPayload['role']>('TEACHER');
-  const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitStatus, setSubmitStatus] = useState<MorphActionStatus>('idle');
 
@@ -55,9 +53,7 @@ export const CreateAdminAccountModal: React.FC<CreateAdminAccountModalProps> = (
     if (isOpen) {
       setUsername('');
       setEmail('');
-      setPassword('');
       setRole('TEACHER');
-      setShowPassword(false);
       setErrors({});
       setSubmitStatus('idle');
     }
@@ -74,11 +70,9 @@ export const CreateAdminAccountModal: React.FC<CreateAdminAccountModalProps> = (
     const trimmedUser = username.trim();
     const trimmedEmail = email.trim();
 
-    if (!trimmedUser) {
-      next.username = 'Username is required.';
-    } else if (trimmedUser.length < 3) {
+    if (trimmedUser && trimmedUser.length < 3) {
       next.username = 'Username must be at least 3 characters.';
-    } else if (!USERNAME_PATTERN.test(trimmedUser)) {
+    } else if (trimmedUser && !USERNAME_PATTERN.test(trimmedUser)) {
       next.username = 'Use letters, numbers, dots, underscores, or hyphens only.';
     }
 
@@ -86,12 +80,6 @@ export const CreateAdminAccountModal: React.FC<CreateAdminAccountModalProps> = (
       next.email = 'Email address is required.';
     } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
       next.email = 'Enter a valid email address.';
-    }
-
-    if (!password) {
-      next.password = 'Password is required.';
-    } else if (password.length < 8) {
-      next.password = 'Password must be at least 8 characters.';
     }
 
     if (!role) {
@@ -113,9 +101,8 @@ export const CreateAdminAccountModal: React.FC<CreateAdminAccountModalProps> = (
     setErrors({});
     setSubmitStatus('loading');
     const ok = await onCreate({
-      username: username.trim(),
+      ...(username.trim() ? { username: username.trim() } : {}),
       email: email.trim().toLowerCase(),
-      password,
       role,
     });
     setSubmitStatus(ok ? 'success' : 'error');
@@ -126,7 +113,7 @@ export const CreateAdminAccountModal: React.FC<CreateAdminAccountModalProps> = (
       open={isOpen}
       onClose={onClose}
       title="Create Admin Account"
-      description="Provision a role-scoped administrator or teacher reviewer account."
+      description="Add a Google-verified email address and choose its admin role."
       size="md"
       initialFocusRef={usernameInputRef}
     >
@@ -151,16 +138,15 @@ export const CreateAdminAccountModal: React.FC<CreateAdminAccountModalProps> = (
 
         <div>
           <label htmlFor="create-admin-username" className="label font-ui">
-            Username
+            Username <span className="text-ink-muted font-normal">(optional — defaults to email prefix)</span>
           </label>
           <input
             ref={usernameInputRef}
             id="create-admin-username"
             name="username"
             type="text"
-            required
             autoComplete="off"
-            placeholder="e.g. dr.sharma"
+            placeholder="e.g. elite"
             value={username}
             aria-invalid={Boolean(errors.username)}
             aria-describedby={errors.username ? 'create-admin-username-error' : undefined}
@@ -202,49 +188,6 @@ export const CreateAdminAccountModal: React.FC<CreateAdminAccountModalProps> = (
           {errors.email && (
             <p id="create-admin-email-error" role="alert" className="error-text font-body">
               {errors.email}
-            </p>
-          )}
-        </div>
-
-        <div>
-          <label htmlFor="create-admin-password" className="label font-ui">
-            Password
-          </label>
-          <div className="relative flex items-center">
-            <input
-              id="create-admin-password"
-              name="password"
-              type={showPassword ? 'text' : 'password'}
-              required
-              autoComplete="new-password"
-              placeholder="Minimum 8 characters"
-              value={password}
-              aria-invalid={Boolean(errors.password)}
-              aria-describedby={errors.password ? 'create-admin-password-error' : undefined}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                if (errors.password) setErrors((prev) => ({ ...prev, password: undefined }));
-                if (submitStatus === 'error') setSubmitStatus('idle');
-              }}
-              className="input min-h-[44px] pr-12 font-body"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-              aria-pressed={showPassword}
-              className="absolute right-1 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-ink-muted hover:text-ink transition-colors cursor-pointer"
-            >
-              {showPassword ? (
-                <EyeOff className="w-4 h-4" aria-hidden="true" />
-              ) : (
-                <Eye className="w-4 h-4" aria-hidden="true" />
-              )}
-            </button>
-          </div>
-          {errors.password && (
-            <p id="create-admin-password-error" role="alert" className="error-text font-body">
-              {errors.password}
             </p>
           )}
         </div>

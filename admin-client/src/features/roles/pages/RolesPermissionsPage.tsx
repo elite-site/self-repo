@@ -195,6 +195,18 @@ export const RolesPermissionsPage: React.FC<RolesPermissionsPageProps> = ({ curr
       <PermissionsMatrixTable />
 
       {/* 4. ADMINISTRATOR ACCOUNTS & ROLE ASSIGNMENT TABLE */}
+      {!canManageAccounts && (
+        <div
+          role="note"
+          className="p-3.5 rounded-xl bg-surface-sunken border border-edge flex items-center gap-2 text-xs text-ink-secondary"
+        >
+          <Lock className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+          <span>
+            Signed in as <strong className="text-ink">{effectiveUser?.role || 'ADMIN'}</strong>. Only{' '}
+            <strong className="text-ink">SUPER_ADMIN</strong> accounts can create new sub-admin emails or change roles.
+          </span>
+        </div>
+      )}
       <AdminAccountsTable
         admins={admins}
         roles={roles}

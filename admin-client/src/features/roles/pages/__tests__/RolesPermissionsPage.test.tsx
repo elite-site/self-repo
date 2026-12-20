@@ -107,9 +107,8 @@ describe('RolesPermissionsPage — SUPER_ADMIN account creation', () => {
     await user.click(createAccountTrigger);
     expect(await screen.findByRole('dialog', { name: /create admin account/i })).toBeInTheDocument();
 
-    await user.type(screen.getByLabelText(/^username$/i), 'dr.anita');
+    await user.type(screen.getByLabelText(/^username/i), 'dr.anita');
     await user.type(screen.getByLabelText(/^email$/i), 'anita@sasi.ac.in');
-    await user.type(screen.getByLabelText(/^password$/i), 'StrongPass123!');
     await user.selectOptions(screen.getByLabelText(/^role$/i), 'TEACHER');
 
     const submitButtons = screen.getAllByRole('button', { name: /create account/i });
@@ -119,7 +118,6 @@ describe('RolesPermissionsPage — SUPER_ADMIN account creation', () => {
       expect(rolesApiMock.createAdmin).toHaveBeenCalledWith({
         username: 'dr.anita',
         email: 'anita@sasi.ac.in',
-        password: 'StrongPass123!',
         role: 'TEACHER',
       });
     });

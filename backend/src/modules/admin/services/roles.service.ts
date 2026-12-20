@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import * as adminRepo from '../admin.repository';
 import { ConflictError, NotFoundError } from '../../../utils/appError';
@@ -62,18 +63,32 @@ export async function listAdmins() {
   return adminRepo.findAllAdminUsers();
 }
 
+function deriveUsernameFromEmail(email: string): string {
+  const local = (email.split('@')[0] || 'admin')
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, '.')
+    .replace(/^\.+|\.+$/g, '');
+  const base = local.length >= 3 ? local : `${local || 'admin'}.sub`;
+  return base.slice(0, 64);
+}
+
 export async function createAdmin(input: CreateAdminInput, actor?: AdminJwtPayload) {
-  const duplicate = await adminRepo.findAdminByUsernameOrEmail(input.username, input.email);
+  const username = input.username?.trim() || deriveUsernameFromEmail(input.email);
+  const duplicate = await adminRepo.findAdminByUsernameOrEmail(username, input.email);
   if (duplicate) {
     throw new ConflictError('An admin account with this username or email already exists.');
   }
 
-  const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
+  // Google-only sub-admin accounts have no user-facing password; store an unusable random hash.
+  const rawPassword = input.password && input.password.length > 0
+    ? input.password
+    : crypto.randomBytes(32).toString('hex');
+  const passwordHash = await bcrypt.hash(rawPassword, BCRYPT_ROUNDS);
 
   let created;
   try {
     created = await adminRepo.createAdminUser({
-      username: input.username,
+      username,
       email: input.email,
       passwordHash,
       role: input.role,
@@ -88,7 +103,7 @@ export async function createAdmin(input: CreateAdminInput, actor?: AdminJwtPaylo
   await ActivityService.log({
     category: 'ROLES',
     action: 'ADMIN_ACCOUNT_CREATED',
-    details: `Created ${input.role} account "${input.username}" (${input.email}) by ${formatActorLabel(actor)}`,
+    details: `Created ${input.role} account "${username}" (${input.email}) by ${formatActorLabel(actor)}`,
     userEmail: actor?.email,
     applicantName: actor?.username,
     status: 'SUCCESS',

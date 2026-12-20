@@ -12,8 +12,8 @@ export interface RoleAssignmentItem {
 }
 
 export interface CreateAdminAccountPayload {
-  username: string;
+  username?: string;
   email: string;
-  password: string;
+  password?: string;
   role: 'TEACHER' | 'MODERATOR' | 'EVENT_MANAGER' | 'ADMIN' | 'SUPER_ADMIN';
 }

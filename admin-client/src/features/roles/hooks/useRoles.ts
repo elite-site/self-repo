@@ -80,7 +80,7 @@ export const useRoles = () => {
       await rolesApi.createAdmin(payload);
       setIsCreateAccountModalOpen(false);
       setSuccess(
-        `Account "${payload.username}" (${payload.role === 'TEACHER' ? 'Teacher reviewer' : payload.role}) provisioned.`,
+        `Account "${payload.username || payload.email}" (${payload.role === 'TEACHER' ? 'Teacher reviewer' : payload.role}) provisioned.`,
       );
       await query.refetch();
       return true;
