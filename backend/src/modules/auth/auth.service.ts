@@ -87,7 +87,10 @@ export async function processGoogleCallback(
       void ActivityService.log(logPayload);
     }
 
-    const adminPath = adminAccount.role === 'TEACHER' ? '/admin/moderation' : '/admin/dashboard';
+    const adminPath =
+      adminAccount.role === 'SUPER_ADMIN' || adminAccount.role === 'ADMIN'
+        ? '/admin/dashboard'
+        : '/admin/home';
     let adminRedirectUrl = adminPath;
     if (
       decodedState?.returnTo &&

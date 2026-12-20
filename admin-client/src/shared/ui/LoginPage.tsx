@@ -210,6 +210,41 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
             />
           </form>
 
+          <div className="my-5 flex items-center gap-3 text-xs text-ink-muted">
+            <div className="h-px flex-1 bg-edge" />
+            <span>or</span>
+            <div className="h-px flex-1 bg-edge" />
+          </div>
+
+          <a
+            href={
+              typeof window !== 'undefined'
+                ? `/api/student/google/authorize?return_to=${encodeURIComponent(`${window.location.origin}/login`)}`
+                : '/api/student/google/authorize'
+            }
+            className="flex w-full min-h-[44px] items-center justify-center gap-2.5 rounded-xl border border-edge bg-surface px-4 py-2.5 text-sm font-medium text-ink transition hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="#4285F4"
+                d="M23.52 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46a5.52 5.52 0 0 1-2.4 3.62v3.01h3.88c2.27-2.09 3.58-5.17 3.58-8.84Z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.88-3.01c-1.08.72-2.45 1.15-4.05 1.15-3.12 0-5.76-2.11-6.7-4.94H1.3v3.1A12 12 0 0 0 12 24Z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.3 14.29A7.2 7.2 0 0 1 4.92 12c0-.8.14-1.57.38-2.29v-3.1H1.3A12 12 0 0 0 0 12c0 1.94.46 3.77 1.3 5.39l4-3.1Z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 4.77c1.76 0 3.34.6 4.58 1.79l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.3 6.61l4 3.1c.94-2.83 3.58-4.94 6.7-4.94Z"
+              />
+            </svg>
+            <span>Continue with Google</span>
+          </a>
+
           <div className="lg:hidden mt-7 pt-4 border-t border-edge text-center text-xs text-ink-muted flex flex-col items-center gap-0.5">
             <span className="font-semibold text-ink-secondary">SASI Institute of Technology &amp; Engineering</span>
             <span>Autonomous · Accredited by NAAC with &apos;A&apos; Grade</span>

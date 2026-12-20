@@ -173,6 +173,13 @@ export const ProtectedLayout: React.FC = () => {
         </div>
       );
     }
+    const isLocalHost =
+      typeof window !== 'undefined' &&
+      ['localhost', '127.0.0.1', '[::1]', '::1'].includes(window.location.hostname);
+    if (typeof window !== 'undefined' && !isLocalHost) {
+      window.location.replace('/login');
+      return <BrandedLoading message="Redirecting to Sign In" />;
+    }
     return (
       <Suspense fallback={<BrandedLoading message="Loading Login" />}>
         <LoginPage onLoginSuccess={completeLogin} />
