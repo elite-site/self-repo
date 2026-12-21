@@ -32,8 +32,10 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
   const isSameOriginResumeApi = Boolean(
     safeFileUrl &&
       (safeFileUrl.startsWith('/api/') ||
+        safeFileUrl.startsWith('/admin/api/') ||
         (typeof window !== 'undefined' &&
-          safeFileUrl.startsWith(`${window.location.origin}/api/`))),
+          (safeFileUrl.startsWith(`${window.location.origin}/api/`) ||
+            safeFileUrl.startsWith(`${window.location.origin}/admin/api/`)))),
   );
 
   return (

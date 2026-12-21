@@ -164,7 +164,7 @@ describe('SEC-6.1 / SEC-6.3 / SEC-6.8 origin, redirect, and security headers', (
       const csp = res.headers['content-security-policy'];
       expect(csp).toContain("frame-ancestors 'none'");
       expect(csp).toContain("script-src 'self' https://www.youtube.com");
-      expect(csp).toContain('frame-src https://www.youtube-nocookie.com https://drive.google.com');
+      expect(csp).toContain("frame-src 'self' https://www.youtube-nocookie.com https://drive.google.com");
       expect(csp).not.toMatch(/netlify\.app|onrender\.com|vercel\.app/);
     });
   });

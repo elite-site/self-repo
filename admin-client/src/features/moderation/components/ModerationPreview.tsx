@@ -100,8 +100,10 @@ export const DocumentOrImagePreview: React.FC<{
 
   const isSameOriginApi =
     safePreviewUrl.startsWith('/api/') ||
+    safePreviewUrl.startsWith('/admin/api/') ||
     (typeof window !== 'undefined' &&
-      safePreviewUrl.startsWith(`${window.location.origin}/api/`));
+      (safePreviewUrl.startsWith(`${window.location.origin}/api/`) ||
+        safePreviewUrl.startsWith(`${window.location.origin}/admin/api/`)));
 
   if (isPdf) {
     return (

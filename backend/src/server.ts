@@ -84,7 +84,7 @@ app.use(
         mediaSrc: mediaSrcDirectives,
         connectSrc: ["'self'", 'https:'],
         fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
-        frameSrc: ['https://www.youtube-nocookie.com', 'https://drive.google.com'],
+        frameSrc: ["'self'", 'https://www.youtube-nocookie.com', 'https://drive.google.com'],
         frameAncestors: ["'none'"],
       },
     },
