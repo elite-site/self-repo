@@ -45,6 +45,7 @@ vi.mock('../src/infrastructure/prisma', () => ({
     vote: { count: vi.fn(), deleteMany: vi.fn() },
     emailLog: { count: vi.fn(), deleteMany: vi.fn() },
     activityLog: { create: vi.fn() },
+    $queryRaw: vi.fn(),
     $transaction: vi.fn(),
   },
 }));
@@ -143,7 +144,9 @@ const COUNT_MODELS = [
   'emailLog',
 ] as const;
 
-/** Seed the six count queries with a realistic spread of dependents. */
+const queryRaw = prisma.$queryRaw as unknown as ReturnType<typeof vi.fn>;
+
+/** Seed the single scalar count query with a realistic spread of dependents. */
 const withDependents = (overrides: Partial<Record<(typeof COUNT_MODELS)[number], number>> = {}) => {
   const values = {
     eventRegistration: 12,
@@ -155,10 +158,26 @@ const withDependents = (overrides: Partial<Record<(typeof COUNT_MODELS)[number],
     ...overrides,
   };
   COUNT_MODELS.forEach((model) => countMock(model).mockResolvedValue(values[model]));
+  queryRaw.mockResolvedValue([{
+    registrations: values.eventRegistration,
+    submissions: values.submission,
+    formFields: values.registrationFormField,
+    teams: values.team,
+    votes: values.vote,
+    emailLogs: values.emailLog,
+  }]);
 };
 
 const withNoDependents = () => {
   COUNT_MODELS.forEach((model) => countMock(model).mockResolvedValue(0));
+  queryRaw.mockResolvedValue([{
+    registrations: 0,
+    submissions: 0,
+    formFields: 0,
+    teams: 0,
+    votes: 0,
+    emailLogs: 0,
+  }]);
 };
 
 beforeEach(() => {
@@ -238,11 +257,15 @@ describe('Event deletion — confirmation gate', () => {
 
     await authed(request(app).delete(`/admin/api/portal/events/${EVENT_ID}`));
 
-    expect(countMock('eventRegistration')).toHaveBeenCalledWith({ where: { eventId: EVENT_ID } });
-    expect(countMock('submission')).toHaveBeenCalledWith({ where: { eventId: EVENT_ID } });
-    expect(countMock('team')).toHaveBeenCalledWith({ where: { eventId: EVENT_ID } });
+    expect(queryRaw).toHaveBeenCalledTimes(1);
+    const [strings, ...params] = queryRaw.mock.calls[0];
+    const sql = (strings as TemplateStringsArray).join('?');
+    expect(sql).toContain('"EventRegistration" WHERE "eventId" = ?');
+    expect(sql).toContain('"Submission" WHERE "eventId" = ?');
+    expect(sql).toContain('"Team" WHERE "eventId" = ?');
     // Vote has no eventId column — the filter has to traverse campaign.eventId.
-    expect(countMock('vote')).toHaveBeenCalledWith({ where: { campaign: { eventId: EVENT_ID } } });
+    expect(sql).toContain('INNER JOIN "VotingCampaign" c ON c."id" = v."campaignId" WHERE c."eventId" = ?');
+    expect(params).toEqual([EVENT_ID, EVENT_ID, EVENT_ID, EVENT_ID, EVENT_ID, EVENT_ID]);
   });
 
   it('deletes immediately with no confirmation step when the event has no history', async () => {

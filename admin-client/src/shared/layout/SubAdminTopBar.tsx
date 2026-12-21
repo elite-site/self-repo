@@ -302,7 +302,7 @@ export const SubAdminTopBar: React.FC<SubAdminTopBarProps> = ({
                     <button
                       type="button"
                       onClick={() => setNotifDropdownOpen(false)}
-                      className="min-h-[32px] px-2 text-xs font-semibold text-ink-muted hover:text-ink cursor-pointer"
+                      className="min-h-[44px] sm:min-h-[36px] px-2 text-xs font-semibold text-ink-muted hover:text-ink cursor-pointer"
                     >
                       Dismiss
                     </button>
@@ -373,7 +373,7 @@ export const SubAdminTopBar: React.FC<SubAdminTopBarProps> = ({
                           navigate('/admin/moderation');
                         }}
                         onMouseEnter={() => prefetchAdminRoute('moderation')}
-                        className="min-h-[36px] cursor-pointer px-3 text-xs font-bold text-brand hover:underline"
+                        className="min-h-[44px] sm:min-h-[36px] cursor-pointer px-3 text-xs font-bold text-brand hover:underline"
                       >
                         Open Moderation Queue →
                       </button>

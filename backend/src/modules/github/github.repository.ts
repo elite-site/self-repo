@@ -328,8 +328,8 @@ export async function setShowcasedRepos(studentId: string, repoIds: string[]): P
       data: { isShowcased: false, showcaseRank: null },
     }),
     ...repoIds.map((id, i) =>
-      prisma.githubRepo.update({
-        where: { id },
+      prisma.githubRepo.updateMany({
+        where: { id, studentId },
         data: { isShowcased: true, showcaseRank: i + 1 },
       })
     ),
@@ -406,16 +406,21 @@ export function findActiveReposForShowcase(studentId: string) {
 }
 
 export async function setShowcasedRepoRanks(
+  studentId: string,
   rankedRepos: Array<{ id: string; showcaseRank: number }>,
 ): Promise<void> {
-  await prisma.$transaction(
-    rankedRepos.map((r) =>
-      prisma.githubRepo.update({
-        where: { id: r.id },
+  await prisma.$transaction([
+    prisma.githubRepo.updateMany({
+      where: { studentId },
+      data: { isShowcased: false, showcaseRank: null },
+    }),
+    ...rankedRepos.map((r) =>
+      prisma.githubRepo.updateMany({
+        where: { id: r.id, studentId },
         data: { isShowcased: true, showcaseRank: r.showcaseRank },
       })
-    )
-  );
+    ),
+  ]);
 }
 
 export function createGithubSyncLog(data: Prisma.GithubSyncLogUncheckedCreateInput) {

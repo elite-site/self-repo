@@ -345,7 +345,7 @@ export const AdminSparkCompanion: React.FC<AdminSparkCompanionProps> = ({
               <button
                 type="button"
                 onClick={handleDismiss}
-                className="min-h-[32px] rounded-lg px-2 font-ui text-xs font-semibold text-ink-muted hover:text-ink transition-colors cursor-pointer"
+                className="min-h-[44px] sm:min-h-[36px] rounded-lg px-2 font-ui text-xs font-semibold text-ink-muted hover:text-ink transition-colors cursor-pointer"
               >
                 Hide for session
               </button>

@@ -343,6 +343,12 @@ describe('LearningHub - Progress Module', () => {
       ]);
 
       vi.mocked(prisma.lessonProgress.findMany).mockImplementation(async (args: any) => {
+        if (args.where.courseId?.in) {
+          return [
+            { courseId: 'c_active', lessonId: 'l1', completed: true, secondsWatched: 100 },
+            { courseId: 'c_done', lessonId: 'l3', completed: true, secondsWatched: 150 },
+          ] as any;
+        }
         if (args.where.courseId === 'c_active') {
           return [{ lessonId: 'l1', completed: true, secondsWatched: 100 }] as any;
         }

@@ -19,17 +19,20 @@ interface RawAdminMe {
 
 const ADMIN_TOKEN_STORAGE_KEY = 'elite_admin_sso_token';
 
+export function getStoredAdminToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
 function getAdminAuthHeaders(extra?: Record<string, string>): Record<string, string> {
   const headers: Record<string, string> = { Accept: 'application/json', ...extra };
-  if (typeof window !== 'undefined') {
-    try {
-      const token = window.localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
-      if (token) {
-        headers.Authorization = `Bearer ${token}`;
-      }
-    } catch {
-      // Ignore storage errors in restricted contexts.
-    }
+  const token = getStoredAdminToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
   }
   return headers;
 }

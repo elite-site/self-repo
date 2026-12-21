@@ -621,6 +621,7 @@ model Achievement {
   @@index([status, createdAt])
   @@index([studentId, achievedAt])
   @@index([categoryId])
+  @@index([proofDriveId])
 }
 
 // ── Certificates ────────────────────────────────────────────
@@ -648,6 +649,7 @@ model Certificate {
   @@index([studentId, issuedAt])
   @@index([isPublic, status])
   @@index([status, createdAt])
+  @@index([fileDriveId])
 }
 
 // ── Intro Video ─────────────────────────────────────────────
@@ -684,6 +686,7 @@ model IntroVideo {
   @@index([isPublic, status])
   @@index([status, submittedAt])
   @@index([reviewedBy, reviewedAt])
+  @@index([driveFileId])
 }
 
 // ── Resume ──────────────────────────────────────────────────
@@ -713,6 +716,7 @@ model Resume {
   @@index([isPublic, status])
   @@index([status, submittedAt])
   @@index([reviewedBy, reviewedAt])
+  @@index([driveFileId])
 }
 
 // ── Academic Change Requests ─────────────────────────────────
@@ -942,6 +946,8 @@ model Notification {
   @@index([studentId, status, createdAt])
   @@index([studentId, createdAt])
   @@index([createdAt])
+  @@index([type, actionUrl])
+  @@index([studentId, type, actionUrl])
 }
 
 // ── Announcements ────────────────────────────────────────────
@@ -1029,6 +1035,7 @@ model EmailAutomation {
   updatedAt DateTime @updatedAt
 
   @@index([templateId])
+  @@index([trigger, status])
 }
 
 model EmailAutomationRun {
@@ -1304,6 +1311,8 @@ model Course {
   quizzes        Quiz[]
 
   @@index([status, featured])
+  @@index([status, featured, updatedAt])
+  @@index([status, category, createdAt])
   @@index([category])
   @@index([createdAt])
 }
@@ -1361,6 +1370,7 @@ model Enrollment {
   @@index([courseId, status])
   @@index([studentId, status])
   @@index([studentId, lastAccessedAt])
+  @@index([lastAccessedAt])
 }
 
 model LessonProgress {
@@ -1400,6 +1410,7 @@ model Quiz {
   attempts     QuizAttempt[]
 
   @@index([courseId])
+  @@index([dueAt])
 }
 
 model QuizQuestion {
@@ -1572,6 +1583,7 @@ model LeetCodeAccount {
   profileData      LeetCodeProfileData?
 
   @@index([totalSolved(sort: Desc)])
+  @@index([totalSolved(sort: Desc), contestRating(sort: Desc)])
   @@index([contestRating(sort: Desc)])
   @@index([lastSyncedAt])
 }

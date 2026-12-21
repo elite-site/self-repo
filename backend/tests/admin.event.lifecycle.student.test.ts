@@ -43,6 +43,7 @@ vi.mock('../src/infrastructure/prisma', () => ({
     teamInvitation: {
       deleteMany: vi.fn(),
     },
+    $queryRaw: vi.fn(),
     votingCampaign: {
       deleteMany: vi.fn(),
     },
@@ -210,12 +211,14 @@ describe('Admin Event Creation & Student Portal Display Lifecycle', () => {
     });
 
     // Zero dependents case
-    (prisma.eventRegistration.count as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(0);
-    (prisma.submission.count as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(0);
-    (prisma.registrationFormField.count as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(0);
-    (prisma.team.count as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(0);
-    (prisma.vote.count as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(0);
-    (prisma.emailLog.count as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(0);
+    (prisma.$queryRaw as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([{
+      registrations: 0,
+      submissions: 0,
+      formFields: 0,
+      teams: 0,
+      votes: 0,
+      emailLogs: 0,
+    }]);
 
     (prisma.event.delete as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ id: eventId });
 

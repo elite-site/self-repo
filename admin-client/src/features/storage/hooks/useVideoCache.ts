@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { storageApi } from '../api/index';
 import { VideoCacheResponse } from '../types';
@@ -41,6 +41,8 @@ export function useVideoCacheQuery(page: number, status: string, search = '') {
 
   const trimmedSearch = debouncedSearch.trim();
 
+  const pollCountRef = useRef(0);
+
   const query = useQuery<VideoCacheResponse>({
     queryKey: [...VIDEO_CACHE_QUERY_KEY, page, status, trimmedSearch],
     queryFn: () => {
@@ -60,8 +62,17 @@ export function useVideoCacheQuery(page: number, status: string, search = '') {
       return storageApi.getVideoCache(params);
     },
     retry: false,
-    refetchInterval: (currentQuery) =>
-      (currentQuery.state.data?.totals?.counts?.copying ?? 0) > 0 ? 4000 : false,
+    refetchInterval: (currentQuery) => {
+      if ((currentQuery.state.data?.totals?.counts?.copying ?? 0) <= 0) {
+        pollCountRef.current = 0;
+        return false;
+      }
+      pollCountRef.current += 1;
+      if (pollCountRef.current > 24) return false;
+      if (pollCountRef.current <= 6) return 4000;
+      if (pollCountRef.current <= 14) return 8000;
+      return 15000;
+    },
   });
 
   return {

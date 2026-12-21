@@ -434,7 +434,7 @@ export const SubAdminHomePage: React.FC = () => {
                       >
                         <Link
                           to={item.to}
-                          onMouseEnter={() => prefetchAdminRoute(item.id as any)}
+                          onMouseEnter={() => prefetchAdminRoute(item.id)}
                           className="group block h-full"
                         >
                           <BentoCard spotlight className="h-full p-5 transition-colors hover:border-brand/40">
@@ -577,14 +577,14 @@ export const SubAdminHomePage: React.FC = () => {
                       </div>
                       <div className="h-2 w-full overflow-hidden rounded-full bg-surface-sunken">
                         <motion.div
-                          initial={shouldReduce ? { width: `${pct}%` } : { width: 0 }}
-                          animate={{ width: `${item.count > 0 ? Math.max(pct, 4) : 0}%` }}
+                          initial={shouldReduce ? { scaleX: pct / 100 } : { scaleX: 0 }}
+                          animate={{ scaleX: item.count > 0 ? Math.max(pct / 100, 0.04) : 0 }}
                           transition={
                             shouldReduce
                               ? { duration: 0 }
                               : { duration: 0.55, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }
                           }
-                          className="h-full rounded-full bg-brand"
+                          className="h-full w-full origin-left rounded-full bg-brand"
                         />
                       </div>
                     </Link>

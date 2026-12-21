@@ -22,7 +22,7 @@ export const RemoveTeamMemberModal: React.FC<RemoveTeamMemberModalProps> = ({
   if (!memberToRemove) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-scrim flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-modal bg-scrim flex items-center justify-center p-4">
       <div className="bg-surface text-ink rounded-lg shadow-2xl w-full max-w-md p-6 space-y-4 animate-scale-in duration-fast border border-edge">
         <div className="flex items-center gap-3 text-status-rejected">
           <div className="w-10 h-10 rounded-xl bg-status-bg-rejected flex items-center justify-center shrink-0">

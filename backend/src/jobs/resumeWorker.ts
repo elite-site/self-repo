@@ -12,6 +12,15 @@ import {
   sendEmail,
   type ResendSendInput,
 } from '../modules/email/email.adapter';
+
+function escapeHtml(raw: string): string {
+  return String(raw)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 import type { ResumePayload } from '../modules/resume/schemas';
 
 const execFileAsync = promisify(execFile);
@@ -990,7 +999,7 @@ export function doneEmailBody(
   const attach = sizeMb < MAX_ATTACHMENT_MB;
   const attachHtml = attach
     ? '<p>The PDF is attached to this email.</p>'
-    : `<p>The PDF is larger than 5 MB, so it is not attached. <a href="${escapeLaTeX(downloadUrl)}">Download it here</a>.</p>`;
+    : `<p>The PDF is larger than 5 MB, so it is not attached. <a href="${escapeHtml(downloadUrl)}">Download it here</a>.</p>`;
   return {
     subject: 'Your resume PDF is ready',
     text: `Hi ${studentName},\n\nYour resume PDF (${fileName}, ${sizeMb.toFixed(2)} MB) is ready.\n${
@@ -998,8 +1007,8 @@ export function doneEmailBody(
         ? 'The PDF is attached to this email.'
         : `The PDF is larger than 5 MB, so it is not attached. Download it here: ${downloadUrl}`
     }\nYou can also download it anytime from your portal.\n\n— ELITE Committee`,
-    html: `<p>Hi ${escapeLaTeX(studentName)},</p>` +
-      `<p>Your resume PDF <b>${escapeLaTeX(fileName)}</b> (${sizeMb.toFixed(2)} MB) is ready.</p>` +
+    html: `<p>Hi ${escapeHtml(studentName)},</p>` +
+      `<p>Your resume PDF <b>${escapeHtml(fileName)}</b> (${sizeMb.toFixed(2)} MB) is ready.</p>` +
       attachHtml +
       '<p>You can also download it anytime from your portal.</p>' +
       '<p>— ELITE Committee</p>',
@@ -1010,7 +1019,7 @@ function failedEmailBody(studentName: string): { subject: string; text: string; 
   return {
     subject: 'We could not build your resume PDF',
     text: `Hi ${studentName},\n\nWe weren't able to generate your resume PDF. Please check your entered fields and try generating again.\n\n— ELITE Committee`,
-    html: `<p>Hi ${escapeLaTeX(studentName)},</p>` +
+    html: `<p>Hi ${escapeHtml(studentName)},</p>` +
       `<p>We weren't able to generate your resume PDF. Please check your entered fields and try generating again.</p>` +
       `<p>— ELITE Committee</p>`,
   };
@@ -1052,10 +1061,10 @@ async function notifyAndLog(
     }
   }
 
-  await sendEmail(input);
-
-  // Prevent duplicate sends on retry (ERR: emailedAt dedup).
+  // Mark emailed first to prevent duplicate sends if the DB or worker retries after sendEmail.
   await repo.markResumeJobEmailed(jobId);
+
+  await sendEmail(input);
 
   await prisma.emailLog.create({
     data: {

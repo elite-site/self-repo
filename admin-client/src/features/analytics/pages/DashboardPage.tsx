@@ -21,9 +21,9 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={loadStats}
-            className="inline-flex items-center gap-1.5 min-h-[44px] rounded-md border border-edge bg-surface px-3 py-2 text-xs font-semibold text-ink shadow-xs hover:bg-surface-sunken"
+            className="btn btn-secondary inline-flex items-center gap-1.5 min-h-[44px] text-xs font-semibold shrink-0"
           >
-            <RefreshCw size={14} className="animate-spin-once" />
+            <RefreshCw size={14} className={loading ? 'animate-spin' : undefined} aria-hidden="true" />
             Try again
           </button>
         </div>

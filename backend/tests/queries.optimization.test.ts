@@ -97,7 +97,7 @@ describe('Unbounded and N+1 Queries Optimization (D4 & D5)', () => {
       expect(prisma.achievement.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           take: 200,
-          include: expect.objectContaining({
+          select: expect.objectContaining({
             student: {
               select: {
                 name: true,
@@ -120,7 +120,7 @@ describe('Unbounded and N+1 Queries Optimization (D4 & D5)', () => {
       expect(prisma.certificate.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           take: 200,
-          include: expect.objectContaining({
+          select: expect.objectContaining({
             student: {
               select: {
                 name: true,

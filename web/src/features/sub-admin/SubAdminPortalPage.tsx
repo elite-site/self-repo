@@ -13,6 +13,7 @@ import {
   Users,
   Vote,
 } from 'lucide-react';
+import { ThemeToggle } from '@/shared/layout/ThemeToggle';
 import { BrandLogo } from '@/shared/ui/BrandLogo';
 import { RadialRing } from '@/shared/ui/RadialRing';
 import { SkeletonPage } from '@/shared/ui/Skeleton';
@@ -51,6 +52,25 @@ function formatRelativeTime(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
+const SUB_ADMIN_TABS: readonly SubAdminNavPage[] = [
+  'overview',
+  'students',
+  'review',
+  'voting',
+  'analytics',
+  'announcements',
+];
+
+function isTabAllowedForSubAdminRole(tab: SubAdminNavPage, role: SubAdminSession['role']): boolean {
+  if (tab === 'overview') return true;
+  if (tab === 'students') return role === 'TEACHER';
+  if (tab === 'review') return role === 'TEACHER' || role === 'MODERATOR';
+  if (tab === 'voting' || tab === 'analytics' || tab === 'announcements') {
+    return role === 'TEACHER' || role === 'EVENT_MANAGER';
+  }
+  return false;
+}
+
 export const SubAdminPortalPage: React.FC = () => {
   const shouldReduce = useReducedMotion();
   const navId = useId();
@@ -65,8 +85,8 @@ export const SubAdminPortalPage: React.FC = () => {
   const [activePage, setActivePageState] = useState<SubAdminNavPage>(() => {
     if (typeof window === 'undefined') return 'overview';
     const tab = new URLSearchParams(window.location.search).get('tab');
-    if (tab === 'students' || tab === 'review' || tab === 'voting' || tab === 'analytics' || tab === 'announcements') {
-      return tab;
+    if (tab && (SUB_ADMIN_TABS as readonly string[]).includes(tab)) {
+      return tab as SubAdminNavPage;
     }
     return 'overview';
   });
@@ -118,10 +138,14 @@ export const SubAdminPortalPage: React.FC = () => {
     };
   }, [loadHome]);
 
-  useRefreshOnFocus(() => {
-    if (session?.role === 'TEACHER') {
-      void loadHome();
+  useEffect(() => {
+    if (session && !isTabAllowedForSubAdminRole(activePage, session.role)) {
+      setActivePage('overview');
     }
+  }, [session, activePage, setActivePage]);
+
+  useRefreshOnFocus(() => {
+    void loadHome();
   }, Boolean(session));
 
   const handleLoginSuccess = useCallback(
@@ -228,18 +252,19 @@ export const SubAdminPortalPage: React.FC = () => {
                   {lastUpdated ? `Updated ${formatLastUpdated(lastUpdated)}` : session.email}
                 </span>
               </div>
+              <ThemeToggle />
               <button
                 type="button"
                 onClick={() => void loadHome()}
                 aria-label="Refresh workspace"
-                className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-full border border-edge bg-surface text-ink-muted hover:text-ink hover:bg-surface-sunken transition-colors cursor-pointer"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-edge bg-surface text-ink-muted hover:text-ink hover:bg-surface-sunken transition-colors cursor-pointer"
               >
                 <RefreshCw className={`h-4 w-4 ${loadingHome ? 'animate-spin text-brand' : ''}`} aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={() => void handleLogout()}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-edge bg-surface px-3.5 text-xs font-semibold text-ink-secondary hover:text-danger hover:border-danger/40 hover:bg-danger/5 transition-colors cursor-pointer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-edge bg-surface px-3.5 text-xs font-semibold text-ink-secondary hover:text-danger hover:border-danger/40 hover:bg-danger/5 transition-colors cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Sign out</span>
@@ -250,7 +275,7 @@ export const SubAdminPortalPage: React.FC = () => {
           {/* Horizontal Sub-Pages Nav Strip (student portal pattern) */}
           <nav
             aria-label="Sub-admin navigation"
-            className="-mb-px flex items-center gap-1 overflow-x-auto no-scrollbar"
+            className="-mb-px flex items-center gap-1 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {navItems.map((item) => {
               const Icon = item.icon;

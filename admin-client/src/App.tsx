@@ -93,7 +93,8 @@ export const RoleRouteGuard: React.FC<{
     user &&
     (user.role === 'TEACHER' || user.role === 'MODERATOR' || user.role === 'EVENT_MANAGER') &&
     typeof window !== 'undefined' &&
-    !import.meta.env.VITEST
+    !import.meta.env.VITEST &&
+    !import.meta.env.DEV
   ) {
     window.location.replace('/sub-admin');
     return <BrandedLoading message="Redirecting to Sub-Admin Workspace" />;

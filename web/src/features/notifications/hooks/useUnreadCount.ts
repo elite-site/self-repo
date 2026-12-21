@@ -16,8 +16,8 @@ export function useUnreadCount(pathname: string | null): number {
 
   const { data } = useQuery<{ unreadCount?: number }>({
     queryKey: UNREAD_COUNT_QUERY_KEY,
-    queryFn: ({ signal }) =>
-      notificationsApi.getNotifications({ limit: 10, isBackgroundPoll: true, ...(signal ? {} : {}) }),
+    queryFn: () =>
+      notificationsApi.getNotifications({ limit: 10, isBackgroundPoll: true }),
     enabled: Boolean(pathname) && pathname !== '/dashboard' && !paused && visible,
     staleTime: 60_000,
     retry: false,

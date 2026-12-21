@@ -169,7 +169,7 @@ export const SubAdminReviewView: React.FC<SubAdminReviewViewProps> = ({ onAction
             type="button"
             onClick={() => void loadItems()}
             aria-label="Refresh review queue"
-            className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-full border border-edge bg-surface text-ink-muted hover:text-ink transition-colors cursor-pointer"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-edge bg-surface text-ink-muted hover:text-ink transition-colors cursor-pointer"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin text-brand' : ''}`} aria-hidden="true" />
           </button>
@@ -227,7 +227,7 @@ export const SubAdminReviewView: React.FC<SubAdminReviewViewProps> = ({ onAction
             role="status"
             initial={shouldReduce ? false : { opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
+            exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
             className="rounded-xl border border-status-approved/30 bg-status-bg-approved px-4 py-2.5 text-xs font-semibold text-status-approved"
           >
             {feedback}
@@ -239,7 +239,7 @@ export const SubAdminReviewView: React.FC<SubAdminReviewViewProps> = ({ onAction
             role="alert"
             initial={shouldReduce ? false : { opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
+            exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
             className="rounded-xl border border-danger/30 bg-danger/10 px-4 py-2.5 text-xs font-semibold text-danger"
           >
             {error}
@@ -324,9 +324,9 @@ export const SubAdminReviewView: React.FC<SubAdminReviewViewProps> = ({ onAction
                       disabled={busy}
                       aria-pressed={currentRating === 'GOOD'}
                       onClick={() => void handleRating(item, 'GOOD')}
-                      className={`min-h-[38px] rounded-full border px-3 text-xs font-semibold cursor-pointer disabled:opacity-50 transition-all ${
+                      className={`min-h-[44px] sm:min-h-[38px] rounded-full border px-3 text-xs font-semibold cursor-pointer disabled:opacity-50 transition-all ${
                         currentRating === 'GOOD'
-                          ? 'border-status-approved bg-status-approved text-on-primary ring-2 ring-status-approved/30'
+                          ? 'border-status-solid-approved bg-status-solid-approved text-on-primary ring-2 ring-status-approved/30'
                           : 'border-status-approved/30 bg-status-bg-approved text-status-approved hover:brightness-95'
                       }`}
                     >
@@ -337,7 +337,7 @@ export const SubAdminReviewView: React.FC<SubAdminReviewViewProps> = ({ onAction
                       disabled={busy}
                       aria-pressed={currentRating === 'AVERAGE'}
                       onClick={() => void handleRating(item, 'AVERAGE')}
-                      className={`min-h-[38px] rounded-full border px-3 text-xs font-semibold cursor-pointer disabled:opacity-50 transition-all ${
+                      className={`min-h-[44px] sm:min-h-[38px] rounded-full border px-3 text-xs font-semibold cursor-pointer disabled:opacity-50 transition-all ${
                         currentRating === 'AVERAGE'
                           ? 'border-brand bg-brand text-on-primary ring-2 ring-brand/30'
                           : 'border-edge bg-surface-sunken text-ink-secondary hover:text-ink'
@@ -350,9 +350,9 @@ export const SubAdminReviewView: React.FC<SubAdminReviewViewProps> = ({ onAction
                       disabled={busy}
                       aria-pressed={currentRating === 'POOR'}
                       onClick={() => void handleRating(item, 'POOR')}
-                      className={`min-h-[38px] rounded-full border px-3 text-xs font-semibold cursor-pointer disabled:opacity-50 transition-all ${
+                      className={`min-h-[44px] sm:min-h-[38px] rounded-full border px-3 text-xs font-semibold cursor-pointer disabled:opacity-50 transition-all ${
                         currentRating === 'POOR'
-                          ? 'border-status-rejected bg-status-rejected text-on-primary ring-2 ring-status-rejected/30'
+                          ? 'border-status-solid-rejected bg-status-solid-rejected text-on-primary ring-2 ring-status-rejected/30'
                           : 'border-status-rejected/30 bg-status-bg-rejected text-status-rejected hover:brightness-95'
                       }`}
                     >
@@ -365,17 +365,18 @@ export const SubAdminReviewView: React.FC<SubAdminReviewViewProps> = ({ onAction
                 <div className="flex flex-col gap-3 border-t border-edge/70 pt-3 sm:flex-row sm:items-center">
                   <input
                     type="text"
+                    aria-label={`Feedback note for ${title}`}
                     value={noteById[item.id] ?? ''}
                     onChange={(e) => setNoteById((prev) => ({ ...prev, [item.id]: e.target.value }))}
                     placeholder="Optional feedback note for student…"
-                    className="flex-1 min-h-[42px] rounded-xl border border-edge bg-surface-sunken/40 px-3 text-xs text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
+                    className="flex-1 min-h-[44px] sm:min-h-[42px] rounded-xl border border-edge bg-surface-sunken/40 px-3 text-xs text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
                   />
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => void handleDecision(item, 'approve')}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-status-approved px-4 text-xs font-semibold text-on-primary hover:brightness-110 cursor-pointer disabled:opacity-50"
+                      className="inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-1.5 rounded-full bg-status-solid-approved px-4 text-xs font-semibold text-on-primary hover:brightness-110 cursor-pointer disabled:opacity-50"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                       Accept

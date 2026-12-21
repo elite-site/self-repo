@@ -558,6 +558,7 @@ describe('LearningHub - Contract Verification Tests', () => {
       ]);
       (prisma.course.count as any).mockResolvedValue(1);
       (prisma.enrollment.count as any).mockResolvedValue(2);
+      (prisma.enrollment.groupBy as any).mockResolvedValue([{ courseId: 'c1', _count: { id: 2 } }]);
 
       const res = await request(app)
         .get('/admin/api/learning/courses')

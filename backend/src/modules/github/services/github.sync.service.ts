@@ -348,6 +348,7 @@ export class GithubSyncService {
           const topToPick = sortedCandidates.slice(0, 30);
           if (topToPick.length > 0) {
             await repo.setShowcasedRepoRanks(
+              studentId,
               topToPick.map((r, idx) => ({ id: r.id, showcaseRank: idx + 1 }))
             );
           }

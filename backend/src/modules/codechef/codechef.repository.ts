@@ -200,27 +200,35 @@ export async function findStudentsWithCodeChef(params: AdminCodeChefFilterParams
   const skip = (page - 1) * limit;
 
   const where: Prisma.StudentWhereInput = {};
+  const andConditions: Prisma.StudentWhereInput[] = [];
   if (params.year) where.year = params.year;
   if (params.section) where.section = { equals: params.section, mode: 'insensitive' };
   if (params.search) {
-    where.OR = [
-      { name: { contains: params.search, mode: 'insensitive' } },
-      { rollNo: { contains: params.search, mode: 'insensitive' } },
-      { codechefAccount: { handle: { contains: params.search, mode: 'insensitive' } } },
-      { profile: { codechefUrl: { contains: params.search, mode: 'insensitive' } } },
-    ];
+    andConditions.push({
+      OR: [
+        { name: { contains: params.search, mode: 'insensitive' } },
+        { rollNo: { contains: params.search, mode: 'insensitive' } },
+        { codechefAccount: { handle: { contains: params.search, mode: 'insensitive' } } },
+        { profile: { codechefUrl: { contains: params.search, mode: 'insensitive' } } },
+      ],
+    });
   }
   if (params.connected === true) {
-    where.OR = [
-      { codechefAccount: { isNot: null } },
-      { profile: { codechefUrl: { not: null, notIn: [''] } } },
-    ];
+    andConditions.push({
+      OR: [
+        { codechefAccount: { isNot: null } },
+        { profile: { codechefUrl: { not: null, notIn: [''] } } },
+      ],
+    });
   }
   if (params.connected === false) {
-    where.AND = [
+    andConditions.push(
       { codechefAccount: { is: null } },
       { OR: [{ profile: { is: null } }, { profile: { codechefUrl: null } }, { profile: { codechefUrl: '' } }] },
-    ];
+    );
+  }
+  if (andConditions.length > 0) {
+    where.AND = andConditions;
   }
 
   const accountWhere: Prisma.CodeChefAccountWhereInput = {};

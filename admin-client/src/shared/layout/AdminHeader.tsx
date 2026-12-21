@@ -281,7 +281,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                     <button
                       type="button"
                       onClick={() => setNotifDropdownOpen(false)}
-                      className="text-xs font-semibold text-ink-muted hover:text-ink min-h-[32px] px-2 cursor-pointer"
+                      className="text-xs font-semibold text-ink-muted hover:text-ink min-h-[44px] sm:min-h-[36px] px-2 cursor-pointer"
                     >
                       Dismiss
                     </button>
@@ -352,7 +352,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                         navigate('/admin/moderation');
                       }}
                       onMouseEnter={() => prefetchAdminRoute('moderation')}
-                      className="text-xs font-bold text-brand hover:underline min-h-[36px] px-3 cursor-pointer"
+                      className="text-xs font-bold text-brand hover:underline min-h-[44px] sm:min-h-[36px] px-3 cursor-pointer"
                     >
                       Open Moderation Workspace →
                     </button>

@@ -47,6 +47,9 @@ vi.mock('../src/infrastructure/prisma', () => {
         update: vi.fn(),
         deleteMany: vi.fn(),
       },
+      $transaction: vi.fn((arg: unknown) =>
+        typeof arg === 'function' ? arg(prisma) : Promise.all(arg as Promise<unknown>[]),
+      ),
     },
   };
 });

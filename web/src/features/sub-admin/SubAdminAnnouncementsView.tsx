@@ -13,6 +13,7 @@ export const SubAdminAnnouncementsView: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
@@ -74,6 +75,7 @@ export const SubAdminAnnouncementsView: React.FC = () => {
   };
 
   const handlePublish = async (id: string) => {
+    setBusyId(id);
     setError(null);
     setFeedback(null);
     try {
@@ -82,6 +84,8 @@ export const SubAdminAnnouncementsView: React.FC = () => {
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to publish announcement.');
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -98,7 +102,7 @@ export const SubAdminAnnouncementsView: React.FC = () => {
           type="button"
           onClick={() => void load()}
           aria-label="Refresh announcements"
-          className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-full border border-edge bg-surface text-ink-muted hover:text-ink cursor-pointer"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-edge bg-surface text-ink-muted hover:text-ink cursor-pointer"
         >
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin text-brand' : ''}`} aria-hidden="true" />
         </button>
@@ -111,7 +115,7 @@ export const SubAdminAnnouncementsView: React.FC = () => {
             role="status"
             initial={shouldReduce ? false : { opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
+            exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
             className="rounded-xl border border-status-approved/30 bg-status-bg-approved px-4 py-2.5 text-xs font-semibold text-status-approved"
           >
             {feedback}
@@ -123,7 +127,7 @@ export const SubAdminAnnouncementsView: React.FC = () => {
             role="alert"
             initial={shouldReduce ? false : { opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
+            exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
             className="rounded-xl border border-danger/30 bg-danger/10 px-4 py-2.5 text-xs font-semibold text-danger"
           >
             {error}
@@ -140,13 +144,15 @@ export const SubAdminAnnouncementsView: React.FC = () => {
         <form onSubmit={(e) => void handleCreateAndPublish(e, true)} className="space-y-3">
           <input
             type="text"
+            aria-label="Announcement title"
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Announcement title"
-            className="w-full min-h-[42px] rounded-xl border border-edge bg-surface-sunken/40 px-3.5 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
+            className="w-full min-h-[44px] sm:min-h-[42px] rounded-xl border border-edge bg-surface-sunken/40 px-3.5 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
           />
           <textarea
+            aria-label="Announcement message"
             required
             rows={3}
             value={message}
@@ -159,7 +165,7 @@ export const SubAdminAnnouncementsView: React.FC = () => {
               aria-label="Priority"
               value={priority}
               onChange={(e) => setPriority(e.target.value as 'low' | 'normal' | 'high')}
-              className="min-h-[42px] rounded-xl border border-edge bg-surface-sunken/40 px-3.5 text-sm text-ink focus:border-brand focus:outline-none"
+              className="min-h-[44px] sm:min-h-[42px] rounded-xl border border-edge bg-surface-sunken/40 px-3.5 text-sm text-ink focus:border-brand focus:outline-none"
             >
               <option value="low">Low priority</option>
               <option value="normal">Normal priority</option>
@@ -167,19 +173,21 @@ export const SubAdminAnnouncementsView: React.FC = () => {
             </select>
             <input
               type="number"
+              aria-label="Target year"
               min={1}
               max={4}
               value={targetYear}
               onChange={(e) => setTargetYear(e.target.value)}
               placeholder="Year (blank = all)"
-              className="min-h-[42px] rounded-xl border border-edge bg-surface-sunken/40 px-3.5 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
+              className="min-h-[44px] sm:min-h-[42px] rounded-xl border border-edge bg-surface-sunken/40 px-3.5 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
             />
             <input
               type="text"
+              aria-label="Target section"
               value={targetSection}
               onChange={(e) => setTargetSection(e.target.value)}
               placeholder="Section (blank = all)"
-              className="min-h-[42px] rounded-xl border border-edge bg-surface-sunken/40 px-3.5 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
+              className="min-h-[44px] sm:min-h-[42px] rounded-xl border border-edge bg-surface-sunken/40 px-3.5 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
             />
           </div>
           <div className="flex flex-wrap justify-end gap-2 pt-1">
@@ -247,10 +255,11 @@ export const SubAdminAnnouncementsView: React.FC = () => {
                 {a.status !== 'PUBLISHED' && (
                   <button
                     type="button"
+                    disabled={busyId === a.id}
                     onClick={() => void handlePublish(a.id)}
-                    className="btn btn-primary min-h-[34px] rounded-full px-3.5 text-xs font-semibold shrink-0 cursor-pointer"
+                    className="btn btn-primary min-h-[44px] sm:min-h-[38px] rounded-full px-4 text-xs font-semibold shrink-0 cursor-pointer disabled:opacity-50"
                   >
-                    Publish
+                    {busyId === a.id ? 'Publishing…' : 'Publish'}
                   </button>
                 )}
               </div>

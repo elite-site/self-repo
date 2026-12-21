@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, FileText, RefreshCw } from 'lucide-react';
 import { apiClient } from '@/shared/api';
@@ -14,6 +15,7 @@ const statusTone: Record<string, string> = {
 };
 
 export const AdminResumeJobsPage: React.FC = () => {
+  const pollCountRef = useRef(0);
   const query = useQuery<AdminResumeJob[]>({
     queryKey: ['admin', 'resume-jobs'],
     queryFn: async () => {
@@ -22,7 +24,15 @@ export const AdminResumeJobsPage: React.FC = () => {
     },
     refetchInterval: (q) => {
       const list = q.state.data || [];
-      return list.some((j) => j.status === 'QUEUED' || j.status === 'RENDERING') ? 3000 : false;
+      if (!list.some((j) => j.status === 'QUEUED' || j.status === 'RENDERING')) {
+        pollCountRef.current = 0;
+        return false;
+      }
+      pollCountRef.current += 1;
+      if (pollCountRef.current > 24) return false;
+      if (pollCountRef.current <= 6) return 3000;
+      if (pollCountRef.current <= 14) return 5000;
+      return 10000;
     },
   });
 
@@ -122,9 +132,9 @@ export const AdminResumeJobsPage: React.FC = () => {
                           Public profile <ExternalLink className="w-3 h-3" />
                         </a>
                       )}
-                      <a href={`/admin/students/${encodeURIComponent(job.studentId)}`} className="inline-flex items-center gap-1 text-brand hover:underline">
+                      <Link to={`/admin/students/${encodeURIComponent(job.studentId)}`} className="inline-flex items-center gap-1 text-brand hover:underline">
                         Admin student detail <ExternalLink className="w-3 h-3" />
-                      </a>
+                      </Link>
                     </div>
                   </td>
                   <td className="px-4 py-3 text-ink-secondary max-w-[260px] break-words">{job.errorSummary || '—'}</td>

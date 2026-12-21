@@ -480,15 +480,30 @@ export async function findStudentById(id: string) {
 
 // Portal event cascade delete & form fields
 export async function countEventDependents(id: string) {
-  const [registrations, submissions, formFields, teams, votes, emailLogs] = await Promise.all([
-    prisma.eventRegistration.count({ where: { eventId: id } }),
-    prisma.submission.count({ where: { eventId: id } }),
-    prisma.registrationFormField.count({ where: { eventId: id } }),
-    prisma.team.count({ where: { eventId: id } }),
-    prisma.vote.count({ where: { campaign: { eventId: id } } }),
-    prisma.emailLog.count({ where: { eventId: id } }),
-  ]);
-  return { registrations, submissions, formFields, teams, votes, emailLogs };
+  const rows = await prisma.$queryRaw<Array<{
+    registrations: number;
+    submissions: number;
+    formFields: number;
+    teams: number;
+    votes: number;
+    emailLogs: number;
+  }>>`
+    SELECT
+      (SELECT COUNT(*)::int FROM "EventRegistration" WHERE "eventId" = ${id}) AS "registrations",
+      (SELECT COUNT(*)::int FROM "Submission" WHERE "eventId" = ${id}) AS "submissions",
+      (SELECT COUNT(*)::int FROM "RegistrationFormField" WHERE "eventId" = ${id}) AS "formFields",
+      (SELECT COUNT(*)::int FROM "Team" WHERE "eventId" = ${id}) AS "teams",
+      (SELECT COUNT(*)::int FROM "Vote" v INNER JOIN "VotingCampaign" c ON c."id" = v."campaignId" WHERE c."eventId" = ${id}) AS "votes",
+      (SELECT COUNT(*)::int FROM "EmailLog" WHERE "eventId" = ${id}) AS "emailLogs"
+  `;
+  return rows[0] ?? {
+    registrations: 0,
+    submissions: 0,
+    formFields: 0,
+    teams: 0,
+    votes: 0,
+    emailLogs: 0,
+  };
 }
 
 export async function deleteEventWithCascade(

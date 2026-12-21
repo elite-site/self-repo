@@ -48,7 +48,7 @@ export const StudentActionModals: React.FC<StudentActionModalsProps> = ({
     <>
       {/* ── MODAL: REQUEST CHANGES ── */}
       {requestModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim">
+        <div className="fixed inset-0 z-modal flex items-center justify-center p-4 bg-scrim">
           <div className="bg-surface text-ink rounded-lg max-w-lg w-full p-6 shadow-2xl border border-edge text-left animate-scale-in duration-fast">
             <div className="flex items-center justify-between pb-3 border-b border-edge">
               <div className="flex items-center gap-2">
@@ -135,7 +135,7 @@ export const StudentActionModals: React.FC<StudentActionModalsProps> = ({
 
       {/* ── MODAL: DELETE ITEM ── */}
       {deleteModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim">
+        <div className="fixed inset-0 z-modal flex items-center justify-center p-4 bg-scrim">
           <div className="bg-surface text-ink rounded-lg max-w-md w-full p-6 shadow-2xl border border-edge text-left animate-scale-in duration-fast">
             <div className="flex items-center justify-between pb-3 border-b border-edge">
               <div className="flex items-center gap-2 text-status-rejected">

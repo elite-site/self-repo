@@ -168,7 +168,23 @@ export async function findResumesQueue(take: number = 200) {
 export async function findAchievementsQueue(take: number = 200) {
   return prisma.achievement.findMany({
     where: { status: { in: ['PENDING', 'UNDER_REVIEW'] } },
-    include: {
+    select: {
+      id: true,
+      studentId: true,
+      categoryId: true,
+      title: true,
+      description: true,
+      organization: true,
+      achievedAt: true,
+      proofDriveId: true,
+      proofUrl: true,
+      status: true,
+      reviewNote: true,
+      reviewedBy: true,
+      reviewedAt: true,
+      isPublic: true,
+      createdAt: true,
+      updatedAt: true,
       student: { select: studentSelect },
       category: true,
     },
@@ -180,7 +196,20 @@ export async function findAchievementsQueue(take: number = 200) {
 export async function findCertificatesQueue(take: number = 200) {
   return prisma.certificate.findMany({
     where: { status: { in: ['PENDING', 'UNDER_REVIEW'] } },
-    include: {
+    select: {
+      id: true,
+      studentId: true,
+      title: true,
+      issuer: true,
+      issuedAt: true,
+      fileDriveId: true,
+      status: true,
+      reviewNote: true,
+      reviewedBy: true,
+      reviewedAt: true,
+      isPublic: true,
+      createdAt: true,
+      updatedAt: true,
       student: { select: studentSelect },
     },
     take,
@@ -191,7 +220,24 @@ export async function findCertificatesQueue(take: number = 200) {
 export async function findVideoById(id: string) {
   return prisma.introVideo.findUnique({
     where: { id },
-    include: {
+    select: {
+      id: true,
+      studentId: true,
+      driveFileId: true,
+      mimeType: true,
+      sizeMb: true,
+      filename: true,
+      status: true,
+      reviewNote: true,
+      reviewedBy: true,
+      reviewedAt: true,
+      isActive: true,
+      submittedAt: true,
+      updatedAt: true,
+      isPublic: true,
+      publishedAt: true,
+      changeRequestedAt: true,
+      changeRequestNote: true,
       student: {
         select: { id: true, name: true, rollNo: true, email: true, branch: true, year: true, section: true },
       },

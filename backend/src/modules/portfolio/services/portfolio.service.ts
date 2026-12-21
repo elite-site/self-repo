@@ -43,7 +43,7 @@ export async function getUnifiedPortfolio(studentId: string) {
 
           const toPick = sorted.slice(0, 30);
           if (toPick.length > 0) {
-            await promoteReposToShowcase(toPick.map((r) => r.id));
+            await promoteReposToShowcase(studentId, toPick.map((r) => r.id));
             showcasedRepos = await findShowcasedRepos(studentId);
           }
         }

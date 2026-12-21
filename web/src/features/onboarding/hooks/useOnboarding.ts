@@ -213,11 +213,12 @@ export function useOnboarding(
     let attempt = 0;
 
     const finishSync = async () => {
-      await queryClient.invalidateQueries({ queryKey: ONBOARDING_QUERY_KEY });
       const fresh = await queryClient.fetchQuery({
         queryKey: ONBOARDING_QUERY_KEY,
         queryFn: onboardingApi.getOnboarding,
+        staleTime: 0,
       });
+      queryClient.setQueryData(ONBOARDING_QUERY_KEY, fresh);
       await invalidateAllOnboardingCaches();
 
       if (cancelled) return;
@@ -240,7 +241,6 @@ export function useOnboarding(
 
       try {
         const summary = await onboardingApi.getGithubSummary();
-        void queryClient.invalidateQueries({ queryKey: ONBOARDING_QUERY_KEY });
 
         const syncRunning =
           summary.syncStatus === 'RUNNING' || summary.syncStatus === 'QUEUED';

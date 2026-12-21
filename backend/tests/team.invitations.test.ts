@@ -138,7 +138,10 @@ describe('Team invitations and team removal', () => {
         event: null,
         members: [{ studentId: leaderId }],
       });
-      mock<{ mockResolvedValue: (v: unknown) => void }>(prisma.$transaction).mockResolvedValue([]);
+      mock<{ mockResolvedValue: (v: unknown) => void }>(prisma.teamInvitation.updateMany).mockResolvedValue({ count: 1 });
+      mock<{ mockImplementation: (fn: (arg: unknown) => unknown) => void }>(prisma.$transaction).mockImplementation((arg: unknown) =>
+        typeof arg === 'function' ? arg(prisma) : Promise.all(arg as Promise<unknown>[]),
+      );
 
       const res = await request(app)
         .post('/api/student/team-invitations/inv_1/accept')
@@ -206,7 +209,10 @@ describe('Team invitations and team removal', () => {
   describe('DELETE /api/student/teams/:id', () => {
     it('dissolves a team the caller leads and cleans up its relations', async () => {
       mock<{ mockResolvedValue: (v: unknown) => void }>(prisma.team.findUnique).mockResolvedValue(team);
-      mock<{ mockResolvedValue: (v: unknown) => void }>(prisma.$transaction).mockResolvedValue([]);
+      mock<{ mockResolvedValue: (v: unknown) => void }>(prisma.teamInvitation.updateMany).mockResolvedValue({ count: 1 });
+      mock<{ mockImplementation: (fn: (arg: unknown) => unknown) => void }>(prisma.$transaction).mockImplementation((arg: unknown) =>
+        typeof arg === 'function' ? arg(prisma) : Promise.all(arg as Promise<unknown>[]),
+      );
 
       const res = await request(app)
         .delete('/api/student/teams/team_1')

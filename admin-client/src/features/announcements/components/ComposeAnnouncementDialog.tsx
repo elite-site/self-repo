@@ -48,11 +48,11 @@ export const ComposeAnnouncementDialog: React.FC<ComposeAnnouncementDialogProps>
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-scrim flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-modal bg-scrim flex items-center justify-center p-4">
       <div className="bg-surface text-ink rounded-lg shadow-2xl border border-edge w-full max-w-xl flex flex-col overflow-hidden max-h-[90vh]">
         <div className="flex items-center justify-between p-5 border-b border-edge">
           <h2 className="text-base font-semibold text-ink">New Announcement</h2>
-          <button onClick={onClose} className="text-ink-muted hover:text-ink cursor-pointer">
+          <button type="button" onClick={onClose} className="text-ink-muted hover:text-ink cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -115,13 +115,13 @@ export const ComposeAnnouncementDialog: React.FC<ComposeAnnouncementDialogProps>
           </label>
         </div>
         <div className="flex gap-3 p-5 border-t border-edge">
-          <button
+          <button type="button"
             onClick={onClose}
             className="flex-1 py-2.5 border border-edge rounded-lg text-xs font-bold text-ink-secondary hover:bg-surface-sunken cursor-pointer"
           >
             Cancel
           </button>
-          <button
+          <button type="button"
             onClick={handlePublish}
             disabled={createAnnouncement.isPending}
             className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-status-solid-rejected text-on-primary rounded-lg text-xs font-bold hover:bg-brand disabled:opacity-50 cursor-pointer"

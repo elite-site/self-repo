@@ -15,6 +15,10 @@ import { emailAutomationApi } from '@/features/email-automation/api';
 import { registrationsApi } from '@/features/registrations/api';
 import { adminCodeChefApi } from '@/features/codechef/api';
 import { adminResumesApi } from '@/features/resumes/api';
+import { apiClient } from '@/shared/api/client';
+import { learningAdminApi } from '@/features/learning/api';
+import { ADMIN_COURSES_KEY } from '@/features/learning/hooks/useAdminCourses';
+import { ADMIN_EVENTS_QUERY_KEY } from '@/features/events/hooks/useEvents';
 
 type AdminRouteLoader = () => Promise<unknown>;
 type AdminDataLoader = () => Promise<void>;
@@ -29,6 +33,9 @@ const ADMIN_ROUTE_LOADERS: Record<string, AdminRouteLoader> = {
   moderation: () => import('@/features/moderation/pages/ModerationPage'),
   submissions: () => import('@/features/moderation/pages/ModerationPage'),
   learning: () => import('@/features/learning/pages/AdminCoursesPage'),
+  'learning/course-edit': () => import('@/features/learning/pages/AdminCourseEditPage'),
+  'learning/course-enrollments': () => import('@/features/learning/pages/AdminCourseEnrollmentsPage'),
+  'learning/course-reports': () => import('@/features/learning/pages/AdminCourseReportsPage'),
   resources: () => import('@/features/resources/pages/AdminResourcesPage'),
   events: () => import('@/features/events/pages/AdminEventsPage'),
   'event-registrations': () => import('@/features/registrations/pages/EventRegistrationsPage'),
@@ -155,6 +162,7 @@ const ADMIN_DATA_LOADERS: Record<string, AdminDataLoader> = {
         return {
           automations: autoRes.automations || [],
           templates: tempRes.templates || [],
+          provider: autoRes.provider ?? null,
         };
       },
     }),
@@ -183,6 +191,30 @@ const ADMIN_DATA_LOADERS: Record<string, AdminDataLoader> = {
       queryKey: ['admin', 'resume-jobs'],
       queryFn: () => adminResumesApi.listJobs(),
     }),
+  leetcode: () =>
+    queryClient.prefetchQuery({
+      queryKey: ['admin-leetcode-leaderboard'],
+      queryFn: async () => {
+        const res = await apiClient.get('/admin/api/leetcode/leaderboard?limit=100');
+        return res.data.students;
+      },
+      staleTime: 60_000,
+    }),
+  learning: () => {
+    const params = { search: undefined, page: 1, limit: 10 };
+    return queryClient.prefetchQuery({
+      queryKey: [...ADMIN_COURSES_KEY, params],
+      queryFn: () => learningAdminApi.getCourses(params),
+    });
+  },
+  teams: () =>
+    queryClient.prefetchQuery({
+      queryKey: ADMIN_EVENTS_QUERY_KEY,
+      queryFn: async () => {
+        const res = await eventsApi.getEvents();
+        return res.events || [];
+      },
+    }),
   settings: () =>
     queryClient.prefetchQuery({
       queryKey: ['admin', 'settings'],
@@ -200,12 +232,22 @@ function normalizeTab(tabOrPath: string): string {
   return firstSegment || 'dashboard';
 }
 
+function normalizeChunkKey(tabOrPath: string): string {
+  const clean = tabOrPath.split('?')[0].split('#')[0].replace(/^\/admin\/?/, '').replace(/^\//, '').replace(/\/+$/, '');
+  if (/^learning\/courses\/[^/]+\/enrollments$/.test(clean)) return 'learning/course-enrollments';
+  if (/^learning\/courses\/[^/]+\/reports$/.test(clean) || /^learning\/reports\/[^/]+$/.test(clean)) {
+    return 'learning/course-reports';
+  }
+  if (/^learning\/courses\/[^/]+(\/edit)?$/.test(clean)) return 'learning/course-edit';
+  return normalizeTab(tabOrPath);
+}
+
 /** Downloads only the page's JS chunk. Cheap, so it is safe to call at idle. */
 export function prefetchAdminRouteChunk(tabOrPath: string): void {
-  const tab = normalizeTab(tabOrPath);
-  if (prefetchedChunks.has(tab)) return;
-  prefetchedChunks.add(tab);
-  void ADMIN_ROUTE_LOADERS[tab]?.();
+  const key = normalizeChunkKey(tabOrPath);
+  if (prefetchedChunks.has(key)) return;
+  prefetchedChunks.add(key);
+  void ADMIN_ROUTE_LOADERS[key]?.();
 }
 
 /**

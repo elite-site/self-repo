@@ -91,7 +91,7 @@ export const EventsTable: React.FC<EventsTableProps> = ({
 
                     {menuOpenId === ev.id && (
                       <div
-                        className="absolute right-0 mt-1 w-44 rounded-xl surface shadow-modal border border-edge py-1 z-dropdown text-xs animate-fade-in"
+                        className="absolute right-0 mt-1 w-44 rounded-xl surface shadow-modal border border-edge py-1 z-overlay text-xs animate-fade-in"
                         role="menu"
                       >
                         <button

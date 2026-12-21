@@ -16,15 +16,22 @@ export async function findAdminUserForLogin(cleanUsername: string, lowerUsername
 export async function findAdminUserWithRoles(id: string) {
   return prisma.adminUser.findUnique({
     where: { id },
-    include: {
+    select: {
+      id: true,
+      email: true,
+      username: true,
+      role: true,
+      assignedYear: true,
+      assignedSection: true,
+      createdAt: true,
       roleAssignments: {
         include: {
           role: {
-            include: { permissions: true }
-          }
-        }
-      }
-    }
+            include: { permissions: true },
+          },
+        },
+      },
+    },
   });
 }
 

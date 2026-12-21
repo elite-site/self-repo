@@ -26,7 +26,7 @@ export async function findPublicStudentEvents() {
 
 export async function findPublicEventById(id: string) {
   return prisma.event.findFirst({
-    where: { id, status: { in: ['OPEN', 'CLOSED'] } },
+    where: { AND: [{ id }, { status: { in: ['OPEN', 'CLOSED'] } }, EXCLUDE_INTERNAL_EVENT] },
     include: { formFields: { orderBy: { displayOrder: 'asc' } } },
   });
 }
@@ -195,14 +195,14 @@ export async function findSubmissionByIdOrRollNo(id: string) {
 }
 
 export async function updateResumeThumbnail(id: string, thumbnail: Buffer) {
-  return prisma.resume.update({ where: { id }, data: { thumbnail } }).catch((err) => {
+  return prisma.resume.update({ where: { id }, data: { thumbnail }, select: { id: true } }).catch((err) => {
     // Thumbnails are decorative: a failed write must not fail the public read.
     logger.warn('[Public] Resume thumbnail write failed', { err: String(err), resumeId: id });
   });
 }
 
 export async function updateVideoThumbnail(id: string, thumbnail: Buffer) {
-  return prisma.introVideo.update({ where: { id }, data: { thumbnail } }).catch((err) => {
+  return prisma.introVideo.update({ where: { id }, data: { thumbnail }, select: { id: true } }).catch((err) => {
     logger.warn('[Public] Video thumbnail write failed', { err: String(err), videoId: id });
   });
 }
@@ -217,11 +217,11 @@ export async function updateVideoThumbnailByDriveId(driveFileId: string, thumbna
 }
 
 export async function updateAchievementThumbnail(id: string, thumbnail: Buffer) {
-  return prisma.achievement.update({ where: { id }, data: { thumbnail } });
+  return prisma.achievement.update({ where: { id }, data: { thumbnail }, select: { id: true } });
 }
 
 export async function updateCertificateThumbnail(id: string, thumbnail: Buffer) {
-  return prisma.certificate.update({ where: { id }, data: { thumbnail } });
+  return prisma.certificate.update({ where: { id }, data: { thumbnail }, select: { id: true } });
 }
 
 // Public Students
@@ -305,7 +305,7 @@ export async function findActiveSkills() {
 // Public random students (homepage spotlight / strip). Year 4 students are
 // excluded here only; the search directory (/students) still includes them.
 export async function findPublicRandomStudents(take: number) {
-  return prisma.$queryRawUnsafe<Array<{
+  return prisma.$queryRaw<Array<{
     id: string;
     rollNo: string;
     name: string;
@@ -314,15 +314,15 @@ export async function findPublicRandomStudents(take: number) {
     status: string;
     photoUrl: string | null;
     bio: string | null;
-  }>>(`
+  }>>`
     SELECT s."id", s."rollNo", s."name", s."year", s."section", s."status",
            p."photoUrl", p."biography" AS "bio"
     FROM "Student" s
     LEFT JOIN "StudentProfile" p ON p."studentId" = s."id"
     WHERE s."status" IN ('ACTIVE', 'GRADUATED') AND s."year" IN (2, 3)
     ORDER BY RANDOM()
-    LIMIT $1
-  `, take);
+    LIMIT ${take}
+  `;
 }
 
 export async function loadPublicProfile(rollNo: string) {
@@ -477,12 +477,28 @@ export async function loadPublicProfile(rollNo: string) {
 }
 
 export async function findPublicStudentWithResume(rollNo: string) {
-  return prisma.student.findUnique({
-    where: { rollNo },
+  return prisma.student.findFirst({
+    where: { rollNo, status: PUBLIC_STUDENT_STATUS_FILTER },
     include: {
       profile: true,
-      resumes: { where: { status: 'APPROVED', isPublic: true }, take: 1, orderBy: { submittedAt: 'desc' } }
-    }
+      resumes: {
+        where: { status: 'APPROVED', isPublic: true },
+        take: 1,
+        orderBy: { submittedAt: 'desc' },
+        select: {
+          id: true,
+          studentId: true,
+          driveFileId: true,
+          filename: true,
+          sizeMb: true,
+          status: true,
+          isActive: true,
+          isPublic: true,
+          submittedAt: true,
+          updatedAt: true,
+        },
+      },
+    },
   });
 }
 

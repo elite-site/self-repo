@@ -181,10 +181,82 @@ export async function findStudentWithFullProfile(id: string) {
     include: {
       profile: { include: { skills: { include: { skill: true } } } },
       projects: { include: { team: { select: { id: true, name: true, status: true } } } },
-      achievements: { include: { category: true } },
-      certificates: true,
-      introVideos: true,
-      resumes: true,
+      achievements: {
+        select: {
+          id: true,
+          studentId: true,
+          categoryId: true,
+          title: true,
+          description: true,
+          organization: true,
+          achievedAt: true,
+          proofDriveId: true,
+          proofUrl: true,
+          status: true,
+          reviewNote: true,
+          reviewedBy: true,
+          reviewedAt: true,
+          isPublic: true,
+          createdAt: true,
+          updatedAt: true,
+          category: true,
+        },
+      },
+      certificates: {
+        select: {
+          id: true,
+          studentId: true,
+          title: true,
+          issuer: true,
+          issuedAt: true,
+          fileDriveId: true,
+          status: true,
+          reviewNote: true,
+          reviewedBy: true,
+          reviewedAt: true,
+          isPublic: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      },
+      introVideos: {
+        select: {
+          id: true,
+          studentId: true,
+          driveFileId: true,
+          mimeType: true,
+          sizeMb: true,
+          filename: true,
+          status: true,
+          reviewNote: true,
+          reviewedBy: true,
+          reviewedAt: true,
+          isActive: true,
+          submittedAt: true,
+          updatedAt: true,
+          isPublic: true,
+          publishedAt: true,
+          changeRequestedAt: true,
+          changeRequestNote: true,
+        },
+      },
+      resumes: {
+        select: {
+          id: true,
+          studentId: true,
+          driveFileId: true,
+          filename: true,
+          sizeMb: true,
+          status: true,
+          reviewNote: true,
+          reviewedBy: true,
+          reviewedAt: true,
+          isActive: true,
+          isPublic: true,
+          submittedAt: true,
+          updatedAt: true,
+        },
+      },
       registrations: { include: { event: true, team: true } },
       teamMemberships: {
         include: {
@@ -263,7 +335,7 @@ export async function updateResume(id: string, data: any) {
 }
 
 export async function deleteResume(id: string) {
-  return prisma.resume.delete({ where: { id } });
+  return prisma.resume.delete({ where: { id }, select: { id: true } });
 }
 
 export async function findAchievementById(id: string) {
@@ -275,7 +347,7 @@ export async function updateAchievement(id: string, data: any) {
 }
 
 export async function deleteAchievement(id: string) {
-  return prisma.achievement.delete({ where: { id } });
+  return prisma.achievement.delete({ where: { id }, select: { id: true } });
 }
 
 export async function findCertificateById(id: string) {
@@ -287,7 +359,7 @@ export async function updateCertificate(id: string, data: any) {
 }
 
 export async function deleteCertificate(id: string) {
-  return prisma.certificate.delete({ where: { id } });
+  return prisma.certificate.delete({ where: { id }, select: { id: true } });
 }
 
 export async function findProjectById(id: string) {

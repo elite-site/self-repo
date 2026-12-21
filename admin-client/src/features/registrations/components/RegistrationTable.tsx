@@ -46,7 +46,7 @@ export const RegistrationTable: React.FC<RegistrationTableProps> = ({
           <AlertCircle className="w-10 h-10 text-status-rejected" />
           <h3 className="font-bold text-sm text-ink">Failed to load registrations</h3>
           <p className="text-xs text-ink-muted max-w-sm">{error}</p>
-          <button
+          <button type="button"
             onClick={onRetry}
             className="btn btn-secondary text-xs font-bold rounded-lg cursor-pointer shadow-xs"
           >
@@ -63,7 +63,7 @@ export const RegistrationTable: React.FC<RegistrationTableProps> = ({
               : 'There are no student registrations for this event yet.'}
           </p>
           {hasActiveFilters && (
-            <button
+            <button type="button"
               onClick={onResetFilters}
               className="btn btn-secondary text-xs mt-2 cursor-pointer shadow-xs"
             >
@@ -228,7 +228,7 @@ export const RegistrationTable: React.FC<RegistrationTableProps> = ({
             <strong className="text-ink">{totalRegistrations}</strong> registrations
           </div>
           <div className="flex items-center gap-2">
-            <button
+            <button type="button"
               onClick={() => onPageChange(Math.max(1, page - 1))}
               disabled={page <= 1}
               className="btn btn-secondary px-3 py-1.5 text-xs min-h-[34px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
@@ -238,7 +238,7 @@ export const RegistrationTable: React.FC<RegistrationTableProps> = ({
             <span className="font-mono px-2 font-semibold">
               {page} / {totalPages}
             </span>
-            <button
+            <button type="button"
               onClick={() => onPageChange(Math.min(totalPages, page + 1))}
               disabled={page >= totalPages}
               className="btn btn-secondary px-3 py-1.5 text-xs min-h-[34px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"

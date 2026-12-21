@@ -98,8 +98,7 @@ export function useGithub() {
     void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     void queryClient.invalidateQueries({ queryKey: ['profile'] });
     void queryClient.invalidateQueries({ queryKey: ONBOARDING_QUERY_KEY });
-    void refetch();
-  }, [searchParams, setSearchParams, queryClient, refetch]);
+  }, [searchParams, setSearchParams, queryClient]);
 
   const nextSyncAllowedAt = statusData?.account?.nextSyncAllowedAt;
   const [now, setNow] = useState(() => Date.now());

@@ -55,15 +55,19 @@ export async function findShowcaseCandidateRepos(studentId: string) {
   });
 }
 
-export async function promoteReposToShowcase(orderedRepoIds: string[]) {
-  return prisma.$transaction(
-    orderedRepoIds.map((id, index) =>
-      prisma.githubRepo.update({
-        where: { id },
+export async function promoteReposToShowcase(studentId: string, orderedRepoIds: string[]) {
+  return prisma.$transaction([
+    prisma.githubRepo.updateMany({
+      where: { studentId },
+      data: { isShowcased: false, showcaseRank: null },
+    }),
+    ...orderedRepoIds.map((id, index) =>
+      prisma.githubRepo.updateMany({
+        where: { id, studentId },
         data: { isShowcased: true, showcaseRank: index + 1 },
       })
-    )
-  );
+    ),
+  ]);
 }
 
 const projectInclude = {

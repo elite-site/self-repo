@@ -31,9 +31,10 @@ vi.mock('../src/infrastructure/prisma', () => ({
     enrollment: {
       findUnique: vi.fn(),
       upsert: vi.fn(),
-      findMany: vi.fn(),
+      findMany: vi.fn().mockResolvedValue([]),
       count: vi.fn(),
       update: vi.fn(),
+      groupBy: vi.fn().mockResolvedValue([]),
     },
     courseTarget: {
       createMany: vi.fn(),
@@ -105,6 +106,7 @@ describe('LearningHub - Courses Module', () => {
       ]);
       vi.mocked(prisma.course.count).mockResolvedValue(1);
       vi.mocked(prisma.enrollment.findUnique).mockResolvedValue(null);
+      vi.mocked(prisma.enrollment.findMany).mockResolvedValue([]);
 
       const res = await request(app)
         .get('/courses')

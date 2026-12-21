@@ -32,7 +32,7 @@ describe('SubAdminPortalPage (/sub-admin in web)', () => {
 
     expect(await screen.findByRole('heading', { name: /sub-admin portal/i })).toBeInTheDocument();
     await user.type(screen.getByLabelText(/email address/i), 'boss@sasi.ac.in');
-    await user.type(screen.getByLabelText(/password/i), 'secret');
+    await user.type(screen.getByLabelText(/^password$/i), 'secret');
     await user.click(screen.getByRole('button', { name: /sign in/i }));
 
     expect(

@@ -275,14 +275,14 @@ export const PortfolioTab: React.FC<PortfolioTabProps> = ({
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                  <button
+                  <button type="button"
                     onClick={() => onRequestChanges('achievement', a.id, a.title)}
                     className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-edge bg-status-bg-changes hover:bg-status-bg-changes text-status-changes text-xs font-bold cursor-pointer"
                   >
                     <MessageSquare className="w-3.5 h-3.5" />
                     <span>Request new upload</span>
                   </button>
-                  <button
+                  <button type="button"
                     onClick={() => onDelete('achievement', a.id, a.title)}
                     className="p-1.5 rounded-lg border border-edge bg-status-bg-rejected hover:bg-status-bg-rejected text-status-rejected cursor-pointer"
                     title="Delete file"
@@ -368,14 +368,14 @@ export const PortfolioTab: React.FC<PortfolioTabProps> = ({
                 </div>
 
                 <div className="pt-3 border-t border-edge flex items-center justify-end gap-2">
-                  <button
+                  <button type="button"
                     onClick={() => onRequestChanges('certificate', c.id, c.title)}
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-edge bg-status-bg-changes hover:bg-status-bg-changes text-status-changes text-xs font-bold cursor-pointer"
                   >
                     <MessageSquare className="w-3.5 h-3.5" />
                     <span>Request new upload</span>
                   </button>
-                  <button
+                  <button type="button"
                     onClick={() => onDelete('certificate', c.id, c.title)}
                     className="p-1 rounded-lg border border-edge bg-status-bg-rejected hover:bg-status-bg-rejected text-status-rejected cursor-pointer"
                     title="Delete file"
@@ -470,14 +470,14 @@ export const PortfolioTab: React.FC<PortfolioTabProps> = ({
                 </div>
 
                 <div className="pt-3 border-t border-edge flex items-center justify-end gap-2">
-                  <button
+                  <button type="button"
                     onClick={() => onRequestChanges('project', p.id, p.title)}
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-edge bg-status-bg-changes hover:bg-status-bg-changes text-status-changes text-xs font-bold cursor-pointer"
                   >
                     <MessageSquare className="w-3.5 h-3.5" />
                     <span>Request new upload</span>
                   </button>
-                  <button
+                  <button type="button"
                     onClick={() => onDelete('project', p.id, p.title)}
                     className="p-1 rounded-lg border border-edge bg-status-bg-rejected hover:bg-status-bg-rejected text-status-rejected cursor-pointer"
                     title="Delete file"

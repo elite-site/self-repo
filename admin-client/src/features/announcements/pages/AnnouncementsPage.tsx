@@ -135,7 +135,7 @@ export const AnnouncementsPage: React.FC = () => {
         <div className="flex flex-col items-center gap-2 p-12 justify-center bg-surface rounded-xl border border-edge text-center">
           <AlertCircle className="w-8 h-8 text-status-rejected" />
           <p className="text-sm text-ink-muted">{error}</p>
-          <button
+          <button type="button"
             onClick={fetchAnnouncements}
             className="btn btn-secondary text-xs font-semibold cursor-pointer shadow-xs mt-2"
           >
@@ -153,7 +153,7 @@ export const AnnouncementsPage: React.FC = () => {
               Keep students updated with important notices, deadline reminders, and campus event alerts.
             </p>
           </div>
-          <button
+          <button type="button"
             onClick={() => setShowCompose(true)}
             className="btn btn-primary text-xs mt-2 inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
           >

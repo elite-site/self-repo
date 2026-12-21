@@ -1,7 +1,7 @@
 import { prisma } from '../../../infrastructure/prisma';
 
 export async function approvePendingBacklog() {
-  return Promise.all([
+  return prisma.$transaction([
     prisma.resume.updateMany({
       where: { status: 'PENDING' },
       data: { status: 'APPROVED', isPublic: true },

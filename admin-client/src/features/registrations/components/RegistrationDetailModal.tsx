@@ -25,8 +25,8 @@ export const RegistrationDetailModal: React.FC<RegistrationDetailModalProps> = (
   if (!registration) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-scrim flex justify-end">
-      <div className="w-full max-w-lg bg-surface text-ink h-full shadow-2xl flex flex-col overflow-hidden animate-fade-in slide-in-from-right duration-base">
+    <div className="fixed inset-0 z-modal bg-scrim flex justify-end">
+      <div className="w-full max-w-lg bg-surface text-ink h-full shadow-2xl flex flex-col overflow-hidden drawer-in">
         {/* Drawer Header */}
         <div className="p-5 border-b border-edge flex items-center justify-between">
           <div>
@@ -178,6 +178,7 @@ export const RegistrationDetailModal: React.FC<RegistrationDetailModalProps> = (
 
             <div className="grid grid-cols-2 gap-2">
               <button
+                type="button"
                 disabled={statusUpdateLoading || registration.status === 'CONFIRMED'}
                 onClick={() => onUpdateStatus(registration.id, 'CONFIRMED')}
                 className="flex items-center justify-center gap-1.5 px-3 py-2 bg-status-solid-approved hover:opacity-90 text-on-primary rounded-xl text-xs font-bold transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed shadow-xs"
@@ -186,6 +187,7 @@ export const RegistrationDetailModal: React.FC<RegistrationDetailModalProps> = (
               </button>
 
               <button
+                type="button"
                 disabled={statusUpdateLoading || registration.status === 'WAITLISTED'}
                 onClick={() => onUpdateStatus(registration.id, 'WAITLISTED')}
                 className="flex items-center justify-center gap-1.5 px-3 py-2 bg-status-solid-approved hover:opacity-90 text-on-primary rounded-xl text-xs font-bold transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed shadow-xs"
@@ -194,6 +196,7 @@ export const RegistrationDetailModal: React.FC<RegistrationDetailModalProps> = (
               </button>
 
               <button
+                type="button"
                 disabled={statusUpdateLoading || registration.status === 'CANCELLED'}
                 onClick={() => onUpdateStatus(registration.id, 'CANCELLED')}
                 className="flex items-center justify-center gap-1.5 px-3 py-2 bg-surface-inverse text-ink-inverse hover:opacity-90 rounded-xl text-xs font-bold transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed shadow-xs"
@@ -202,6 +205,7 @@ export const RegistrationDetailModal: React.FC<RegistrationDetailModalProps> = (
               </button>
 
               <button
+                type="button"
                 disabled={statusUpdateLoading || registration.status === 'REJECTED'}
                 onClick={() => onUpdateStatus(registration.id, 'REJECTED')}
                 className="flex items-center justify-center gap-1.5 px-3 py-2 bg-status-solid-rejected hover:opacity-90 text-on-primary rounded-xl text-xs font-bold transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed shadow-xs"
@@ -214,6 +218,7 @@ export const RegistrationDetailModal: React.FC<RegistrationDetailModalProps> = (
           {/* Danger Zone */}
           <div className="pt-4 border-t border-edge">
             <button
+              type="button"
               onClick={() => onDeleteRegistration(registration.id)}
               className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-status-rejected hover:bg-status-bg-rejected rounded-xl text-xs font-bold transition-colors cursor-pointer"
             >

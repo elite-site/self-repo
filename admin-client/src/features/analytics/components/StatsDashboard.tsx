@@ -248,7 +248,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
                       >
                         <CheckCircle2 size={13} strokeWidth={2.5} className="shrink-0 text-status-approved" aria-hidden="true" />
                         <span className="min-w-0 leading-snug underline decoration-edge-strong underline-offset-2 group-hover/hint:decoration-[var(--brand)]">{kpi.hint}</span>
-                        <ArrowRight size={11} className="opacity-60 group-hover/hint:opacity-100 group-hover/hint:translate-x-0.5 transition-all shrink-0" />
+                        <ArrowRight size={11} className="opacity-60 group-hover/hint:opacity-100 group-hover/hint:translate-x-0.5 transition-[opacity,transform] shrink-0" />
                       </button>
                     )}
                   </div>
@@ -457,7 +457,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
                               <span className="truncate text-ink font-medium group-hover:text-brand transition-colors">
                                 Section {sec.label}
                               </span>
-                              <ArrowRight size={12} className="text-ink-muted opacity-100 sm:opacity-0 sm:group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
+                              <ArrowRight size={12} className="text-ink-muted opacity-100 sm:opacity-0 sm:group-hover:opacity-100 group-hover:translate-x-0.5 transition-[opacity,transform] shrink-0" />
                             </div>
                             <span className="shrink-0 font-mono tabular-nums text-ink-secondary font-semibold group-hover:text-ink">
                               {sec.submitted}
@@ -525,7 +525,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
                             <ArrowRight
                               size={14}
                               strokeWidth={2}
-                              className="text-ink-muted group-hover:text-ink group-hover:translate-x-0.5 transition-all"
+                              className="text-ink-muted group-hover:text-ink group-hover:translate-x-0.5 transition-[color,transform]"
                               aria-hidden="true"
                             />
                           )}

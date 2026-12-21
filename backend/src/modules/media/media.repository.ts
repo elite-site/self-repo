@@ -23,35 +23,39 @@ export async function findAllMediaFileDriveIds(): Promise<{
   submissionFiles: string[];
   profilePhotos: string[];
 }> {
-  const [
-    cachedFolders,
-    resumes,
-    certs,
-    achs,
-    introVideos,
-    submissions,
-    profiles,
-  ] = await Promise.all([
-    prisma.driveFolderCache.findMany().then((rows) => rows.map((r) => r.driveFolderId).filter(Boolean)),
+  // Batch at most 2 concurrent queries at a time to stay well within connection_limit=5.
+  const [cachedFolders, resumes] = await Promise.all([
+    prisma.driveFolderCache.findMany({ select: { driveFolderId: true } }).then((rows) => rows.map((r) => r.driveFolderId).filter(Boolean)),
     prisma.resume.findMany({ where: { driveFileId: { not: null } }, select: { driveFileId: true } }).then((rows) => rows.map((r) => r.driveFileId!).filter(Boolean)),
+  ]);
+  const [certs, achs] = await Promise.all([
     prisma.certificate.findMany({ where: { fileDriveId: { not: null } }, select: { fileDriveId: true } }).then((rows) => rows.map((r) => r.fileDriveId!).filter(Boolean)),
     prisma.achievement.findMany({ where: { proofDriveId: { not: null } }, select: { proofDriveId: true } }).then((rows) => rows.map((r) => r.proofDriveId!).filter(Boolean)),
+  ]);
+  const [introVideos, profiles] = await Promise.all([
     prisma.introVideo.findMany({ where: { driveFileId: { not: null } }, select: { driveFileId: true } }).then((rows) => rows.map((r) => r.driveFileId!).filter(Boolean)),
-    prisma.submission.findMany({
-      where: { videoDriveId: { not: null } },
-      select: { videoDriveId: true, photo1DriveId: true, photo2DriveId: true, photo3DriveId: true },
-    }).then((rows) => {
-      const ids: string[] = [];
-      for (const s of rows) {
-        if (s.videoDriveId) ids.push(s.videoDriveId);
-        if (s.photo1DriveId) ids.push(s.photo1DriveId);
-        if (s.photo2DriveId) ids.push(s.photo2DriveId);
-        if (s.photo3DriveId) ids.push(s.photo3DriveId);
-      }
-      return ids;
-    }),
     prisma.studentProfile.findMany({ where: { photoDriveId: { not: null } }, select: { photoDriveId: true } }).then((rows) => rows.map((r) => r.photoDriveId!).filter(Boolean)),
   ]);
+  const submissions = await prisma.submission.findMany({
+    where: {
+      OR: [
+        { videoDriveId: { not: null } },
+        { photo1DriveId: { not: null } },
+        { photo2DriveId: { not: null } },
+        { photo3DriveId: { not: null } },
+      ],
+    },
+    select: { videoDriveId: true, photo1DriveId: true, photo2DriveId: true, photo3DriveId: true },
+  }).then((rows) => {
+    const ids: string[] = [];
+    for (const s of rows) {
+      if (s.videoDriveId) ids.push(s.videoDriveId);
+      if (s.photo1DriveId) ids.push(s.photo1DriveId);
+      if (s.photo2DriveId) ids.push(s.photo2DriveId);
+      if (s.photo3DriveId) ids.push(s.photo3DriveId);
+    }
+    return ids;
+  });
 
   return {
     cachedFolders,

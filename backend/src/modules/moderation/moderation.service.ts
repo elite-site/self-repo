@@ -339,7 +339,7 @@ export async function getResumeModerationQueue() {
 export async function getAchievementModerationQueue() {
   return moderationQueueCache.wrap('queue:achievements', async () => {
     const achievements = await repo.findAchievementsQueue();
-    return achievements.map(({ proofDriveId, thumbnail: _thumbnail, ...a }) => {
+    return achievements.map(({ proofDriveId, ...a }) => {
       const proofUrl = a.proofUrl || (proofDriveId ? buildAdminModerationMediaUrl('achievements', a.id) : null);
       return {
         ...a,
@@ -360,7 +360,7 @@ export async function getAchievementModerationQueue() {
 export async function getCertificateModerationQueue() {
   return moderationQueueCache.wrap('queue:certificates', async () => {
     const certificates = await repo.findCertificatesQueue();
-    return certificates.map(({ fileDriveId, thumbnail: _thumbnail, ...c }) => ({
+    return certificates.map(({ fileDriveId, ...c }) => ({
       ...c,
       studentName: c.student?.name || 'Unknown',
       studentRoll: c.student?.rollNo || 'Unknown',

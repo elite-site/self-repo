@@ -144,7 +144,7 @@ export const EmailAutomationPage: React.FC = () => {
                   type="button"
                   onClick={handleCheckQuota}
                   disabled={checkingQuota}
-                  className="btn btn-secondary text-xs min-h-[32px] px-2.5 inline-flex items-center gap-1.5 cursor-pointer"
+                  className="btn btn-secondary text-xs min-h-[44px] sm:min-h-[36px] px-3 inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <RefreshCw className={`w-3 h-3 ${checkingQuota ? 'animate-spin' : ''}`} />
                   <span>{checkingQuota ? 'Checking…' : quota ? 'Recheck' : 'Check Quota'}</span>
@@ -173,7 +173,10 @@ export const EmailAutomationPage: React.FC = () => {
                       </span>
                     </div>
                     <div className="h-1.5 w-full rounded-full bg-surface-sunken overflow-hidden">
-                      <div className={`h-full transition-all ${barClass}`} style={{ width: `${pct}%` }} />
+                      <div
+                        className={`progress-bar-fill h-full ${barClass}`}
+                        style={{ transform: `scaleX(${pct / 100})` }}
+                      />
                     </div>
                     <div className="flex items-center justify-between text-ink-muted">
                       <span>Remaining (est.)</span>
@@ -211,7 +214,7 @@ export const EmailAutomationPage: React.FC = () => {
             <CheckCircle className="w-4 h-4 text-status-approved shrink-0" />
             <span className="font-medium">{actionSuccess}</span>
           </div>
-          <button onClick={() => setActionSuccess(null)} className="font-bold underline text-status-approved cursor-pointer">
+          <button type="button" onClick={() => setActionSuccess(null)} className="font-bold underline text-status-approved cursor-pointer">
             Dismiss
           </button>
         </div>
@@ -223,7 +226,7 @@ export const EmailAutomationPage: React.FC = () => {
             <AlertCircle className="w-4 h-4 text-status-rejected shrink-0" />
             <span className="font-medium">{error}</span>
           </div>
-          <button onClick={() => setError(null)} className="font-bold underline text-status-rejected cursor-pointer">
+          <button type="button" onClick={() => setError(null)} className="font-bold underline text-status-rejected cursor-pointer">
             Dismiss
           </button>
         </div>

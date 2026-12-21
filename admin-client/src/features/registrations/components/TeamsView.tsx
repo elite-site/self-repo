@@ -76,7 +76,7 @@ export const TeamsView: React.FC<TeamsViewProps> = ({
                   {/* Status Action Buttons */}
                   <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
                     {team.status !== 'COMPLETE' && (
-                      <button
+                      <button type="button"
                         onClick={() => onUpdateTeamStatus(team.id, 'COMPLETE')}
                         className="px-2 py-1 text-xs font-bold rounded bg-status-bg-approved text-status-approved border border-edge hover:bg-status-bg-approved cursor-pointer"
                       >
@@ -84,7 +84,7 @@ export const TeamsView: React.FC<TeamsViewProps> = ({
                       </button>
                     )}
                     {team.status !== 'ACTIVE' && team.status !== 'COMPLETE' && (
-                      <button
+                      <button type="button"
                         onClick={() => onUpdateTeamStatus(team.id, 'ACTIVE')}
                         className="px-2 py-1 text-xs font-bold rounded bg-status-bg-approved text-status-approved border border-edge hover:bg-status-bg-approved cursor-pointer"
                       >
@@ -92,7 +92,7 @@ export const TeamsView: React.FC<TeamsViewProps> = ({
                       </button>
                     )}
                     {team.status !== 'REJECTED' && (
-                      <button
+                      <button type="button"
                         onClick={() => onUpdateTeamStatus(team.id, 'REJECTED')}
                         className="px-2 py-1 text-xs font-bold rounded bg-status-bg-rejected text-status-rejected border border-edge hover:bg-status-bg-rejected cursor-pointer"
                       >
@@ -100,7 +100,7 @@ export const TeamsView: React.FC<TeamsViewProps> = ({
                       </button>
                     )}
                     {onDeleteTeam && (
-                      <button
+                      <button type="button"
                         onClick={() => onDeleteTeam(team)}
                         disabled={deletingTeamId === team.id}
                         title="Delete team"
@@ -163,7 +163,7 @@ export const TeamsView: React.FC<TeamsViewProps> = ({
                             </div>
 
                             {!isLeader && (
-                              <button
+                              <button type="button"
                                 onClick={() =>
                                   onSetMemberToRemove({
                                     teamId: team.id,

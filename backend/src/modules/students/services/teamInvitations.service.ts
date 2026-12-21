@@ -175,7 +175,10 @@ export async function acceptTeamInvitation(inviteId: string, studentId: string) 
       }
     }
 
-    await repo.acceptTeamInvitationTransaction(invite.id, invite.teamId, invite.studentId);
+    const accepted = await repo.acceptTeamInvitationTransaction(invite.id, invite.teamId, invite.studentId);
+    if (!accepted) {
+      throw new AppError('INVALID_INVITE', 'Invitation has already been responded to.', 409);
+    }
 
     if (team) {
       const minMembers = team.event?.teamEnabled

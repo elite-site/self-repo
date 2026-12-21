@@ -41,11 +41,11 @@ export const VotingCampaignWizardModal: React.FC<VotingCampaignWizardModalProps>
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-scrim flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-modal bg-scrim flex items-center justify-center p-4">
       <div className="bg-surface text-ink rounded-lg shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden border border-edge">
         <div className="flex items-center justify-between p-5 border-b border-edge">
           <h2 className="text-base font-semibold text-ink">Create Voting Campaign</h2>
-          <button onClick={onClose} className="text-ink-muted hover:text-ink cursor-pointer">
+          <button type="button" onClick={onClose} className="text-ink-muted hover:text-ink cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -157,7 +157,7 @@ export const VotingCampaignWizardModal: React.FC<VotingCampaignWizardModalProps>
           )}
         </div>
         <div className="flex justify-between p-5 border-t border-edge">
-          <button
+          <button type="button"
             onClick={() => setStep(Math.max(0, step - 1))}
             disabled={step === 0}
             className="text-xs font-bold text-ink-muted disabled:opacity-30 cursor-pointer"
@@ -165,14 +165,14 @@ export const VotingCampaignWizardModal: React.FC<VotingCampaignWizardModalProps>
             ← Back
           </button>
           {step < campaignSteps.length - 1 ? (
-            <button
+            <button type="button"
               onClick={() => setStep(step + 1)}
               className="px-5 py-2 bg-surface-inverse text-ink-inverse rounded-lg text-xs font-bold cursor-pointer"
             >
               Next →
             </button>
           ) : (
-            <button
+            <button type="button"
               onClick={handleCreate}
               disabled={submitting || !form.title}
               className="px-5 py-2 bg-status-solid-rejected text-on-primary rounded-lg text-xs font-bold disabled:opacity-50 flex items-center gap-2 cursor-pointer"

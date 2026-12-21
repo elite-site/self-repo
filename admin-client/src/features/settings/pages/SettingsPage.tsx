@@ -94,10 +94,10 @@ export const SettingsPage: React.FC = () => {
                 {settings['auth.allowedDomains'] ? 'Restricted' : 'Open'}
               </span>
             </BentoCard>
-            <BentoCard className="p-3.5">
+            <BentoCard className="p-3.5 min-w-0">
               <span className="text-xs text-ink-muted block font-semibold mb-1">Config State</span>
-              <span className="text-2xl font-bold text-ink font-mono">
-                {hasUnsavedChanges ? 'Modified' : 'Synchronized'}
+              <span className="text-lg sm:text-xl font-bold text-ink font-mono break-words leading-tight">
+                {hasUnsavedChanges ? 'Modified' : 'Synced'}
               </span>
             </BentoCard>
           </div>
@@ -144,7 +144,7 @@ export const SettingsPage: React.FC = () => {
             <CheckCircle className="w-4 h-4 text-status-approved shrink-0" />
             <span className="font-medium">{success}</span>
           </div>
-          <button onClick={() => setSuccess(null)} className="font-bold underline text-status-approved cursor-pointer">
+          <button type="button" onClick={() => setSuccess(null)} className="font-bold underline text-status-approved cursor-pointer">
             Dismiss
           </button>
         </div>
@@ -156,7 +156,7 @@ export const SettingsPage: React.FC = () => {
             <AlertCircle className="w-4 h-4 text-status-rejected shrink-0" />
             <span className="font-medium">{error}</span>
           </div>
-          <button onClick={() => setError(null)} className="font-bold underline text-status-rejected cursor-pointer">
+          <button type="button" onClick={() => setError(null)} className="font-bold underline text-status-rejected cursor-pointer">
             Dismiss
           </button>
         </div>

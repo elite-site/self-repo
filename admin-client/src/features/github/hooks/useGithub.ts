@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { githubApi } from '../api/index';
 import { GithubOverview, GithubLog, isGithubSyncInProgress } from '../types';
@@ -23,6 +23,8 @@ export const useGithub = () => {
   const [batchStatus, setBatchStatus] = useState<MorphActionStatus>('idle');
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
+  const pollCountRef = useRef(0);
+
   const query = useQuery<{ overview: GithubOverview; logs: GithubLog[] }>({
     queryKey: [...ADMIN_GITHUB_QUERY_KEY, search, logFilter],
     queryFn: async () => {
@@ -38,7 +40,15 @@ export const useGithub = () => {
     placeholderData: (previous) => previous,
     refetchInterval: (q) => {
       const accounts = q.state.data?.overview?.accounts ?? [];
-      return accounts.some(isGithubSyncInProgress) ? 3000 : false;
+      if (!accounts.some(isGithubSyncInProgress)) {
+        pollCountRef.current = 0;
+        return false;
+      }
+      pollCountRef.current += 1;
+      if (pollCountRef.current > 24) return false;
+      if (pollCountRef.current <= 6) return 3000;
+      if (pollCountRef.current <= 14) return 5000;
+      return 10000;
     },
   });
 
@@ -66,7 +76,6 @@ export const useGithub = () => {
       });
       void queryClient.invalidateQueries({ queryKey: ADMIN_GITHUB_QUERY_KEY });
       void queryClient.invalidateQueries({ queryKey: ['admin', 'student', studentId] });
-      void query.refetch();
     } catch (err: unknown) {
       const msg = extractErrorMessage(err, 'Sync failed');
       setMessage({ text: `Failed to sync ${studentName}: ${msg}`, type: 'error' });
@@ -107,7 +116,6 @@ export const useGithub = () => {
         });
         void queryClient.invalidateQueries({ queryKey: ADMIN_GITHUB_QUERY_KEY });
         void queryClient.invalidateQueries({ queryKey: ['admin', 'student'] });
-        void query.refetch();
       } else {
         setBatchStatus('error');
         setMessage({ text: 'Batch sync failed for all queued accounts.', type: 'error' });

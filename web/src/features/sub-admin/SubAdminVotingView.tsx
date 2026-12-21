@@ -13,6 +13,7 @@ export const SubAdminVotingView: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -63,6 +64,7 @@ export const SubAdminVotingView: React.FC = () => {
   };
 
   const handleStatus = async (id: string, status: 'ACTIVE' | 'CLOSED' | 'FINALIZED') => {
+    setBusyId(id);
     setError(null);
     setFeedback(null);
     try {
@@ -71,6 +73,8 @@ export const SubAdminVotingView: React.FC = () => {
       await loadCampaigns();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to update campaign.');
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -87,7 +91,7 @@ export const SubAdminVotingView: React.FC = () => {
           type="button"
           onClick={() => void loadCampaigns()}
           aria-label="Refresh campaigns"
-          className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-full border border-edge bg-surface text-ink-muted hover:text-ink cursor-pointer"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-edge bg-surface text-ink-muted hover:text-ink cursor-pointer"
         >
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin text-brand' : ''}`} aria-hidden="true" />
         </button>
@@ -100,7 +104,7 @@ export const SubAdminVotingView: React.FC = () => {
             role="status"
             initial={shouldReduce ? false : { opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
+            exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
             className="rounded-xl border border-status-approved/30 bg-status-bg-approved px-4 py-2.5 text-xs font-semibold text-status-approved"
           >
             {feedback}
@@ -112,7 +116,7 @@ export const SubAdminVotingView: React.FC = () => {
             role="alert"
             initial={shouldReduce ? false : { opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
+            exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
             className="rounded-xl border border-danger/30 bg-danger/10 px-4 py-2.5 text-xs font-semibold text-danger"
           >
             {error}
@@ -129,13 +133,15 @@ export const SubAdminVotingView: React.FC = () => {
         <form onSubmit={handleCreate} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <input
             type="text"
+            aria-label="Campaign title"
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Campaign title (e.g. Best Intro Video — Sec A)"
-            className="sm:col-span-2 min-h-[42px] rounded-xl border border-edge bg-surface-sunken/40 px-3.5 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
+            className="sm:col-span-2 min-h-[44px] sm:min-h-[42px] rounded-xl border border-edge bg-surface-sunken/40 px-3.5 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
           />
           <textarea
+            aria-label="Campaign description"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Short description or voting rules…"
@@ -144,19 +150,21 @@ export const SubAdminVotingView: React.FC = () => {
           />
           <input
             type="number"
+            aria-label="Eligible year"
             min={1}
             max={4}
             value={eligibleYear}
             onChange={(e) => setEligibleYear(e.target.value)}
             placeholder="Eligible year (blank = all)"
-            className="min-h-[42px] rounded-xl border border-edge bg-surface-sunken/40 px-3.5 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
+            className="min-h-[44px] sm:min-h-[42px] rounded-xl border border-edge bg-surface-sunken/40 px-3.5 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
           />
           <input
             type="text"
+            aria-label="Eligible section"
             value={eligibleSection}
             onChange={(e) => setEligibleSection(e.target.value)}
             placeholder="Eligible section (blank = all)"
-            className="min-h-[42px] rounded-xl border border-edge bg-surface-sunken/40 px-3.5 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
+            className="min-h-[44px] sm:min-h-[42px] rounded-xl border border-edge bg-surface-sunken/40 px-3.5 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
           />
           <div className="sm:col-span-2 flex justify-end">
             <button
@@ -225,8 +233,9 @@ export const SubAdminVotingView: React.FC = () => {
                 {c.status !== 'ACTIVE' && c.status !== 'FINALIZED' && (
                   <button
                     type="button"
+                    disabled={busyId === c.id}
                     onClick={() => void handleStatus(c.id, 'ACTIVE')}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-status-approved px-4 text-xs font-semibold text-on-primary cursor-pointer hover:brightness-110"
+                    className="inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-1.5 rounded-full bg-status-solid-approved px-4 text-xs font-semibold text-on-primary cursor-pointer hover:brightness-110 disabled:opacity-50"
                   >
                     <Play className="h-3 w-3" aria-hidden="true" />
                     Open Poll
@@ -235,8 +244,9 @@ export const SubAdminVotingView: React.FC = () => {
                 {c.status === 'ACTIVE' && (
                   <button
                     type="button"
+                    disabled={busyId === c.id}
                     onClick={() => void handleStatus(c.id, 'CLOSED')}
-                    className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-status-rejected/30 bg-status-bg-rejected px-3 text-xs font-semibold text-status-rejected cursor-pointer"
+                    className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1 rounded-full border border-status-rejected/30 bg-status-bg-rejected px-3.5 text-xs font-semibold text-status-rejected cursor-pointer disabled:opacity-50"
                   >
                     <Square className="h-3 w-3" aria-hidden="true" />
                     Close Poll
@@ -245,8 +255,9 @@ export const SubAdminVotingView: React.FC = () => {
                 {c.status === 'CLOSED' && (
                   <button
                     type="button"
+                    disabled={busyId === c.id}
                     onClick={() => void handleStatus(c.id, 'FINALIZED')}
-                    className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-brand/30 bg-brand-soft px-3 text-xs font-semibold text-brand-soft-text cursor-pointer"
+                    className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1 rounded-full border border-brand/30 bg-brand-soft px-3.5 text-xs font-semibold text-brand-soft-text cursor-pointer disabled:opacity-50"
                   >
                     <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                     Finalize

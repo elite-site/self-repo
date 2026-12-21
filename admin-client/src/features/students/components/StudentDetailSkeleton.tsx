@@ -27,7 +27,7 @@ export const StudentNotFound: React.FC<{ error?: string | null; onBack?: () => v
     <h3 className="text-base font-bold text-ink">Student Not Found</h3>
     <p className="text-xs text-ink-muted mt-1 mb-5">{error || 'Unable to retrieve student profile.'}</p>
     {onBack && (
-      <button
+      <button type="button"
         onClick={onBack}
         className="inline-flex items-center gap-1.5 px-4 py-2 bg-surface-inverse text-ink-inverse text-xs font-bold rounded-xl cursor-pointer"
       >

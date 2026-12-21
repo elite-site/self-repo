@@ -41,7 +41,7 @@ export const CreateAutomationModal: React.FC<CreateAutomationModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim">
+    <div className="fixed inset-0 z-modal flex items-center justify-center p-4 bg-scrim">
       <div className="bg-surface text-ink border border-edge rounded-lg w-full max-w-lg shadow-2xl overflow-hidden">
         <div className="p-5 border-b border-edge flex items-center justify-between">
           <h2 className="text-base font-bold text-ink flex items-center gap-2">

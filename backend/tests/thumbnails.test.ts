@@ -147,6 +147,7 @@ describe('WebP Thumbnails and Cache Invalidation', () => {
       expect(prisma.achievement.update).toHaveBeenCalledWith({
         where: { id: 'ach_55' },
         data: { thumbnail: generatedWebp },
+        select: { id: true },
       });
     });
 

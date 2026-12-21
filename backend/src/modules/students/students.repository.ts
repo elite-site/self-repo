@@ -305,16 +305,18 @@ export async function createSkillsBulk(names: string[]) {
 }
 
 export async function updateStudentSkillsInTransaction(profileId: string, resolvedSkillIds: string[]) {
-  await prisma.studentSkill.deleteMany({ where: { profileId } });
-  if (resolvedSkillIds.length > 0) {
-    await prisma.studentSkill.createMany({
-      data: resolvedSkillIds.map((skillId) => ({ profileId, skillId })),
-      skipDuplicates: true,
+  return prisma.$transaction(async (tx) => {
+    await tx.studentSkill.deleteMany({ where: { profileId } });
+    if (resolvedSkillIds.length > 0) {
+      await tx.studentSkill.createMany({
+        data: resolvedSkillIds.map((skillId) => ({ profileId, skillId })),
+        skipDuplicates: true,
+      });
+    }
+    return tx.studentSkill.findMany({
+      where: { profileId },
+      include: { skill: true },
     });
-  }
-  return prisma.studentSkill.findMany({
-    where: { profileId },
-    include: { skill: true },
   });
 }
 
@@ -737,17 +739,21 @@ export async function findTeamInvitationById(id: string, studentId: string) {
 }
 
 export async function acceptTeamInvitationTransaction(inviteId: string, teamId: string, studentId: string) {
-  return prisma.$transaction([
-    prisma.teamInvitation.update({
-      where: { id: inviteId },
+  return prisma.$transaction(async (tx) => {
+    const claimed = await tx.teamInvitation.updateMany({
+      where: { id: inviteId, studentId, status: 'PENDING' },
       data: { status: 'ACCEPTED', respondedAt: new Date() },
-    }),
-    prisma.teamMember.upsert({
+    });
+    if (claimed.count === 0) {
+      return null;
+    }
+    const member = await tx.teamMember.upsert({
       where: { teamId_studentId: { teamId, studentId } },
       update: {},
       create: { teamId, studentId },
-    }),
-  ]);
+    });
+    return { claimed, member };
+  });
 }
 
 export async function declineTeamInvitationRecord(inviteId: string, studentId: string) {

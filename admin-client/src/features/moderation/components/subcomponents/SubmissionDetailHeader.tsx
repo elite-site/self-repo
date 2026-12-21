@@ -60,7 +60,7 @@ export const SubmissionDetailHeader: React.FC<SubmissionDetailHeaderProps> = ({
         </div>
       </div>
 
-      <button onClick={onClose} aria-label="Close modal" className="btn btn-ghost p-2">
+      <button type="button" onClick={onClose} aria-label="Close modal" className="btn btn-ghost p-2">
         <X className="w-5 h-5" />
       </button>
     </div>

@@ -69,7 +69,7 @@ export const SubAdminAnalyticsView: React.FC = () => {
           type="button"
           onClick={() => void load()}
           aria-label="Refresh analytics"
-          className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-full border border-edge bg-surface text-ink-muted hover:text-ink cursor-pointer"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-edge bg-surface text-ink-muted hover:text-ink cursor-pointer"
         >
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin text-brand' : ''}`} aria-hidden="true" />
         </button>

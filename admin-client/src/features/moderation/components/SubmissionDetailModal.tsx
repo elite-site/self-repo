@@ -207,7 +207,7 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{actionError}</span>
               </div>
-              <button onClick={() => setActionError(null)} className="font-bold underline cursor-pointer shrink-0">
+              <button type="button" onClick={() => setActionError(null)} className="font-bold underline cursor-pointer shrink-0">
                 Close
               </button>
             </div>

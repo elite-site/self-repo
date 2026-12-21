@@ -73,7 +73,7 @@ export const EventWizardModal: React.FC<EventWizardModalProps> = ({
           <h2 id="wizard-title" className="text-headline-sm font-semibold text-ink">
             {existing ? 'Edit event' : 'Create event'}
           </h2>
-          <button onClick={onClose} className="btn btn-ghost p-2" aria-label="Close wizard">
+          <button type="button" onClick={onClose} className="btn btn-ghost p-2" aria-label="Close wizard">
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
@@ -224,15 +224,15 @@ export const EventWizardModal: React.FC<EventWizardModalProps> = ({
 
         {/* Footer */}
         <div className="flex items-center justify-between p-5 border-t border-edge bg-surface-sunken">
-          <button onClick={() => setStep(Math.max(0, step - 1))} disabled={step === 0} className="btn btn-ghost text-label-sm" aria-label="Previous step" aria-disabled={step === 0}>
+          <button type="button" onClick={() => setStep(Math.max(0, step - 1))} disabled={step === 0} className="btn btn-ghost text-label-sm" aria-label="Previous step" aria-disabled={step === 0}>
             <ChevronLeft className="w-4 h-4" aria-hidden="true" /> Back
           </button>
           {step < steps.length - 1 ? (
-            <button onClick={() => setStep(step + 1)} className="btn btn-secondary text-label-sm">
+            <button type="button" onClick={() => setStep(step + 1)} className="btn btn-secondary text-label-sm">
               Next <ChevronRight className="w-4 h-4" aria-hidden="true" />
             </button>
           ) : (
-            <button onClick={handleSubmit} disabled={submitting || !form.name.trim()} className="btn btn-primary text-label-sm" aria-busy={submitting}>
+            <button type="button" onClick={handleSubmit} disabled={submitting || !form.name.trim()} className="btn btn-primary text-label-sm" aria-busy={submitting}>
               {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
               {existing ? 'Save changes' : 'Create event'}
             </button>

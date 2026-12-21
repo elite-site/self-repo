@@ -150,14 +150,14 @@ export const MediaTab: React.FC<MediaTabProps> = ({
           {/* Video Admin Actions */}
           {introVideo && (
             <div className="pt-4 mt-4 border-t border-edge flex items-center justify-end gap-2">
-              <button
+              <button type="button"
                 onClick={() => onRequestChanges('video', introVideo.id, 'Introduction Video')}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-edge bg-status-bg-changes hover:bg-status-bg-changes text-status-changes text-xs font-bold transition-colors cursor-pointer"
               >
                 <MessageSquare className="w-3.5 h-3.5" />
                 <span>Request new upload</span>
               </button>
-              <button
+              <button type="button"
                 onClick={() => onDelete('video', introVideo.id, 'Introduction Video')}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-edge bg-status-bg-rejected hover:bg-status-bg-rejected text-status-rejected text-xs font-bold transition-colors cursor-pointer"
               >
@@ -244,14 +244,14 @@ export const MediaTab: React.FC<MediaTabProps> = ({
           {/* Resume Admin Actions */}
           {resume && (
             <div className="pt-4 mt-4 border-t border-edge flex items-center justify-end gap-2">
-              <button
+              <button type="button"
                 onClick={() => onRequestChanges('resume', resume.id, 'Resume')}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-edge bg-status-bg-changes hover:bg-status-bg-changes text-status-changes text-xs font-bold transition-colors cursor-pointer"
               >
                 <MessageSquare className="w-3.5 h-3.5" />
                 <span>Request new upload</span>
               </button>
-              <button
+              <button type="button"
                 onClick={() => onDelete('resume', resume.id, 'Resume')}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-edge bg-status-bg-rejected hover:bg-status-bg-rejected text-status-rejected text-xs font-bold transition-colors cursor-pointer"
               >

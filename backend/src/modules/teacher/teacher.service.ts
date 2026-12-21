@@ -393,8 +393,11 @@ export async function decideModerationAsTeacher(
 
   if (type === 'submissions') {
     const status = action === 'approve' ? 'REVIEWED' : 'REJECTED';
-    return prisma.submission.update({
-      where: { id },
+    const claimed = await prisma.submission.updateMany({
+      where: {
+        id,
+        status: { notIn: ['REVIEWED', 'REJECTED'] },
+      },
       data: {
         status,
         reviewText: note?.trim() ?? null,
@@ -402,6 +405,10 @@ export async function decideModerationAsTeacher(
         reviewedAt: new Date(),
       },
     });
+    if (claimed.count === 0) {
+      throw new ForbiddenError('This item already has a decision. Only ADMIN or SUPER_ADMIN can change it.');
+    }
+    return prisma.submission.findUnique({ where: { id } });
   }
 
   const decisionMap = {
@@ -429,14 +436,21 @@ export async function rateSubmissionAsTeacher(
     throw new ForbiddenError('This submission already has a decision. Only ADMIN or SUPER_ADMIN can change its rating.');
   }
 
-  return prisma.submission.update({
-    where: { id },
+  const claimed = await prisma.submission.updateMany({
+    where: {
+      id,
+      status: { notIn: ['REVIEWED', 'REJECTED'] },
+    },
     data: {
       rating,
       reviewedBy: actorDisplayName(actor),
       reviewedAt: new Date(),
     },
   });
+  if (claimed.count === 0) {
+    throw new ForbiddenError('This submission already has a decision. Only ADMIN or SUPER_ADMIN can change its rating.');
+  }
+  return prisma.submission.findUnique({ where: { id } });
 }
 
 export async function addTeacherRemark(
@@ -884,10 +898,15 @@ export async function publishTeacherAnnouncement(actor: AdminJwtPayload, id: str
   if (!existing) throw new NotFoundError('Announcement not found.');
   assertCreatorOwnership(existing.createdByAdminId, actor, 'announcement');
 
-  const published = await prisma.announcement.update({
-    where: { id },
+  const claimed = await prisma.announcement.updateMany({
+    where: { id, status: { not: 'PUBLISHED' } },
     data: { status: 'PUBLISHED', publishedAt: new Date() },
   });
+  if (claimed.count === 0) {
+    throw new ConflictError('Announcement has already been published.');
+  }
+  const published = await repo.findTeacherAnnouncementById(id);
+  if (!published) throw new NotFoundError('Announcement not found.');
 
   await deliverAnnouncementNotifications(published);
 

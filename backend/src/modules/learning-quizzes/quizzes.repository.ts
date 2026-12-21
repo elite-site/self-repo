@@ -131,37 +131,39 @@ export class QuizzesRepository {
   }
 
   async updateQuiz(quizId: string, input: QuizAdminInput) {
-    // Replace questions atomically
-    await prisma.quizQuestion.deleteMany({ where: { quizId } });
-    return prisma.quiz.update({
-      where: { id: quizId },
-      data: {
-        opensAt: input.opensAt,
-        dueAt: input.dueAt,
-        maxAttempts: input.maxAttempts,
-        timeLimitMin: input.timeLimitMin,
-        passPercent: input.passPercent,
-        showAnswers: input.showAnswers,
-        questions: {
-          create: input.questions.map((q) => ({
-            order: q.order,
-            type: q.type,
-            text: q.text,
-            explanation: q.explanation,
-            points: q.points || 1,
-            options: {
-              create: q.options.map((o) => ({
-                order: o.order,
-                text: o.text,
-                isCorrect: o.isCorrect,
-              })),
-            },
-          })),
+    // Replace questions atomically so a failed update never wipes existing questions.
+    return prisma.$transaction(async (tx) => {
+      await tx.quizQuestion.deleteMany({ where: { quizId } });
+      return tx.quiz.update({
+        where: { id: quizId },
+        data: {
+          opensAt: input.opensAt,
+          dueAt: input.dueAt,
+          maxAttempts: input.maxAttempts,
+          timeLimitMin: input.timeLimitMin,
+          passPercent: input.passPercent,
+          showAnswers: input.showAnswers,
+          questions: {
+            create: input.questions.map((q) => ({
+              order: q.order,
+              type: q.type,
+              text: q.text,
+              explanation: q.explanation,
+              points: q.points || 1,
+              options: {
+                create: q.options.map((o) => ({
+                  order: o.order,
+                  text: o.text,
+                  isCorrect: o.isCorrect,
+                })),
+              },
+            })),
+          },
         },
-      },
-      include: {
-        questions: { include: { options: true } },
-      },
+        include: {
+          questions: { include: { options: true } },
+        },
+      });
     });
   }
 }

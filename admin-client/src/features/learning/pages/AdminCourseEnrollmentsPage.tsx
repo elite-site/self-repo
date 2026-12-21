@@ -43,7 +43,7 @@ export const AdminCourseEnrollmentsPage: React.FC = () => {
         </KineticHeading>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <BentoCard className="p-4">
           <span className="text-xs text-ink-muted block">Shown Students</span>
           <CountUpNumber value={data?.pagination?.total ?? enrollments.length} className="mt-1 block text-xl font-bold text-ink" />

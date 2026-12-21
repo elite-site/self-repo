@@ -25,7 +25,7 @@ export const EventDetailModal: React.FC<{ event: EventItem; onClose: () => void 
     <div className="surface bg-surface text-ink w-full max-w-lg max-h-[90dvh] overflow-hidden flex flex-col shadow-modal animate-scale-in">
       <div className="flex items-center justify-between p-5 border-b border-edge">
         <h2 id="detail-title" className="text-headline-sm font-semibold text-ink">{event.name}</h2>
-        <button onClick={onClose} className="btn btn-ghost p-2" aria-label="Close details">
+        <button type="button" onClick={onClose} className="btn btn-ghost p-2" aria-label="Close details">
           <X className="w-5 h-5" aria-hidden="true" />
         </button>
       </div>

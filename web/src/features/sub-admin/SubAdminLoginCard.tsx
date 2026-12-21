@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Mail, Lock, ShieldCheck, AlertCircle } from 'lucide-react';
+import { ArrowRight, Mail, Lock, ShieldCheck, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { ThemeToggle } from '@/shared/layout/ThemeToggle';
 import { BrandLogo } from '@/shared/ui/BrandLogo';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
+import { authApi } from '@/features/auth/api';
 import { subAdminApi } from './api';
 import type { SubAdminSession } from './types';
 
@@ -18,6 +20,7 @@ export const SubAdminLoginCard: React.FC<SubAdminLoginCardProps> = ({
   const shouldReduce = useReducedMotion();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(
     forbiddenNotice
@@ -51,7 +54,10 @@ export const SubAdminLoginCard: React.FC<SubAdminLoginCardProps> = ({
   };
 
   return (
-    <div className="min-h-[100dvh] bg-surface-canvas flex items-center justify-center px-4 py-12">
+    <div className="min-h-[100dvh] bg-surface-canvas flex items-center justify-center px-4 py-12 relative">
+      <div className="fixed top-4 right-4 z-sticky">
+        <ThemeToggle />
+      </div>
       <div
         aria-hidden="true"
         className="pointer-events-none fixed top-0 right-1/4 size-96 rounded-full bg-brand/10 blur-3xl"
@@ -120,14 +126,22 @@ export const SubAdminLoginCard: React.FC<SubAdminLoginCardProps> = ({
               />
               <input
                 id="subadmin-password"
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
-                className="w-full min-h-[44px] rounded-xl border border-edge bg-surface-sunken/40 pl-10 pr-3.5 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+                className="w-full min-h-[44px] rounded-xl border border-edge bg-surface-sunken/40 pl-10 pr-12 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink-muted hover:text-ink cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+              </button>
             </div>
           </div>
 
@@ -141,9 +155,35 @@ export const SubAdminLoginCard: React.FC<SubAdminLoginCardProps> = ({
           </button>
         </form>
 
+        <div className="my-5 flex items-center gap-3">
+          <span className="h-px flex-1 bg-edge" aria-hidden="true" />
+          <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">or</span>
+          <span className="h-px flex-1 bg-edge" aria-hidden="true" />
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            window.location.href = authApi.getOAuthAuthorizeUrl('/sub-admin');
+          }}
+          className="btn btn-secondary w-full min-h-[46px] rounded-full text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span>Continue with Google</span>
+        </button>
+
         <p className="mt-6 text-center text-xs text-ink-muted">
           Only pre-approved teacher, moderator, and event-manager emails are permitted here.
         </p>
+
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-edge pt-4 text-xs font-semibold">
+          <a href="/login" className="text-ink-secondary hover:text-brand transition-colors">
+            Student portal
+          </a>
+          <span className="text-edge-strong" aria-hidden="true">·</span>
+          <a href="/admin" className="text-ink-secondary hover:text-brand transition-colors">
+            Admin console
+          </a>
+        </div>
       </motion.div>
     </div>
   );

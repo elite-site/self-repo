@@ -1,9 +1,33 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { Lock, MessageSquarePlus, RefreshCw, ShieldCheck } from 'lucide-react';
+import { BentoCard } from '@/shared/motion';
+import { SkeletonCard } from '@/shared/ui/Skeleton';
+import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { teacherApi, type TeacherModerationItem } from './teacherApi';
 import { formatLastUpdated, useRefreshOnFocus } from './useFreshData';
 
+const TEACHER_TYPE_FILTERS = [
+  { id: 'all', label: 'All' },
+  { id: 'video', label: 'Videos' },
+  { id: 'resume', label: 'Resumes' },
+  { id: 'achievement', label: 'Achievements' },
+  { id: 'certificate', label: 'Certificates' },
+  { id: 'project', label: 'Projects' },
+] as const;
+
+const TEACHER_STATUS_FILTERS = [
+  { id: 'ALL', label: 'All Statuses' },
+  { id: 'PENDING', label: 'Pending' },
+  { id: 'APPROVED', label: 'Approved' },
+  { id: 'CHANGES_REQUESTED', label: 'Changes Requested' },
+  { id: 'REJECTED', label: 'Rejected' },
+] as const;
+
 export const TeacherReviewsView: React.FC<{ onActionDone?: () => void }> = ({ onActionDone }) => {
+  const shouldReduce = useReducedMotion();
+  const [typeFilter, setTypeFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [items, setItems] = useState<TeacherModerationItem[]>([]);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -16,7 +40,7 @@ export const TeacherReviewsView: React.FC<{ onActionDone?: () => void }> = ({ on
     setLoading(true);
     setError(null);
     try {
-      const res = await teacherApi.getModeration('all', 'ALL');
+      const res = await teacherApi.getModeration(typeFilter, statusFilter);
       setItems(res.items);
       setLastUpdated(res.updatedAt);
     } catch (err) {
@@ -24,7 +48,7 @@ export const TeacherReviewsView: React.FC<{ onActionDone?: () => void }> = ({ on
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [typeFilter, statusFilter]);
 
   useEffect(() => {
     void load();
@@ -84,10 +108,45 @@ export const TeacherReviewsView: React.FC<{ onActionDone?: () => void }> = ({ on
           type="button"
           onClick={() => void load()}
           aria-label="Refresh reviews"
-          className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full border border-edge bg-surface text-ink-muted hover:text-ink cursor-pointer"
+          className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] items-center justify-center rounded-full border border-edge bg-surface text-ink-muted hover:text-ink cursor-pointer"
         >
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin text-brand' : ''}`} aria-hidden="true" />
         </button>
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap gap-1.5">
+          {TEACHER_TYPE_FILTERS.map((f) => {
+            const active = typeFilter === f.id;
+            return (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setTypeFilter(f.id)}
+                className={`min-h-[44px] sm:min-h-[40px] rounded-full border px-4 text-xs font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? 'border-brand bg-brand text-on-primary'
+                    : 'border-edge bg-surface text-ink-secondary hover:text-ink'
+                }`}
+              >
+                {f.label}
+              </button>
+            );
+          })}
+        </div>
+        <select
+          aria-label="Filter by status"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="min-h-[44px] sm:min-h-[40px] rounded-full border border-edge bg-surface px-4 text-xs font-semibold text-ink focus:border-brand focus:outline-none"
+        >
+          {TEACHER_STATUS_FILTERS.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.label}
+            </option>
+          ))}
+        </select>
       </div>
 
       {error && (
@@ -96,15 +155,26 @@ export const TeacherReviewsView: React.FC<{ onActionDone?: () => void }> = ({ on
         </div>
       )}
 
-      {items.length === 0 && !loading ? (
+      {loading && items.length === 0 ? (
+        <div className="space-y-4" aria-busy="true" aria-label="Loading review queue">
+          <SkeletonCard />
+          <SkeletonCard />
+        </div>
+      ) : items.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-edge p-10 text-center">
           <ShieldCheck className="mx-auto h-7 w-7 text-ink-muted" aria-hidden="true" />
           <p className="mt-2 text-sm font-semibold text-ink">No submissions in queue</p>
         </div>
       ) : (
         <div className="space-y-4">
-          {items.map((item) => (
-            <div key={`${item.type}-${item.id}`} className="rounded-2xl border border-edge bg-surface p-5 space-y-3">
+          {items.map((item, idx) => (
+            <motion.div
+              key={`${item.type}-${item.id}`}
+              initial={shouldReduce ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={shouldReduce ? { duration: 0 } : { duration: 0.24, delay: Math.min(idx * 0.04, 0.24) }}
+            >
+            <BentoCard className="p-5 space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <div className="font-semibold text-sm text-ink">{item.title || item.type}</div>
@@ -135,10 +205,11 @@ export const TeacherReviewsView: React.FC<{ onActionDone?: () => void }> = ({ on
                 <div className="space-y-2 pt-2 border-t border-edge">
                   <input
                     type="text"
+                    aria-label={`Decision reason for ${item.title || item.type}`}
                     value={notes[item.id] ?? ''}
                     onChange={(e) => setNotes((prev) => ({ ...prev, [item.id]: e.target.value }))}
                     placeholder="Reason (required to reject or request changes)..."
-                    className="w-full min-h-[40px] rounded-xl border border-edge bg-surface px-3 text-xs text-ink"
+                    className="w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-edge bg-surface px-3 text-xs text-ink"
                   />
                   <div className="flex flex-wrap gap-2">
                     <button
@@ -193,23 +264,25 @@ export const TeacherReviewsView: React.FC<{ onActionDone?: () => void }> = ({ on
                 <div className="flex gap-2">
                   <input
                     type="text"
+                    aria-label={`Staff remark for ${item.title || item.type}`}
                     value={remarks[item.id] ?? ''}
                     onChange={(e) => setRemarks((prev) => ({ ...prev, [item.id]: e.target.value }))}
                     placeholder="Add a staff-only remark..."
-                    className="flex-1 min-h-[40px] rounded-xl border border-edge bg-surface px-3 text-xs text-ink"
+                    className="flex-1 min-h-[44px] sm:min-h-[40px] rounded-xl border border-edge bg-surface px-3 text-xs text-ink"
                   />
                   <button
                     type="button"
                     disabled={busyId === item.id || !(remarks[item.id] ?? '').trim()}
                     onClick={() => void handleAddRemark(item)}
-                    className="btn btn-secondary min-h-[40px] rounded-full px-3 text-xs inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                    className="btn btn-secondary min-h-[44px] sm:min-h-[40px] rounded-full px-3 text-xs inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
                   >
                     <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Add</span>
                   </button>
                 </div>
               </div>
-            </div>
+            </BentoCard>
+            </motion.div>
           ))}
         </div>
       )}

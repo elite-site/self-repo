@@ -176,11 +176,20 @@ export const AdminLeetCodePage: React.FC = () => {
     return { count: all.length, totalSolved, avgRating, topStreak };
   }, [listQuery.data]);
 
+  useEffect(() => {
+    if (!selected) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelected(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selected]);
+
   return (
-    <div className="space-y-6 p-4 sm:p-6">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-status-bg-pending text-status-pending">
             <Code2 className="h-5 w-5" />
           </div>
           <div>
@@ -199,13 +208,14 @@ export const AdminLeetCodePage: React.FC = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search name, roll no, handle"
-              className="w-60 rounded-xl border border-edge bg-surface py-2 pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted focus:border-amber-500 focus:outline-none"
+              className="w-60 rounded-xl border border-edge bg-surface py-2 pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
             />
           </div>
           <select
+            aria-label="Sort leaderboard"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as 'solved' | 'rating' | 'streak')}
-            className="rounded-xl border border-edge bg-surface px-3 py-2 text-sm text-ink focus:border-amber-500 focus:outline-none"
+            className="rounded-xl border border-edge bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
           >
             <option value="solved">Sort: Total Solved</option>
             <option value="rating">Sort: Rating</option>
@@ -224,26 +234,26 @@ export const AdminLeetCodePage: React.FC = () => {
         </div>
         <div className="rounded-2xl border border-edge bg-surface p-4">
           <div className="flex items-center gap-2 text-xs text-ink-muted">
-            <Code2 className="h-4 w-4 text-emerald-500" /> Total Solved
+            <Code2 className="h-4 w-4 text-status-approved" /> Total Solved
           </div>
           <p className="mt-1 text-2xl font-bold text-ink">{kpis.totalSolved.toLocaleString()}</p>
         </div>
         <div className="rounded-2xl border border-edge bg-surface p-4">
           <div className="flex items-center gap-2 text-xs text-ink-muted">
-            <Trophy className="h-4 w-4 text-amber-500" /> Avg Contest Rating
+            <Trophy className="h-4 w-4 text-status-pending" /> Avg Contest Rating
           </div>
           <p className="mt-1 text-2xl font-bold text-ink">{kpis.avgRating ?? '—'}</p>
         </div>
         <div className="rounded-2xl border border-edge bg-surface p-4">
           <div className="flex items-center gap-2 text-xs text-ink-muted">
-            <Flame className="h-4 w-4 text-orange-500" /> Top Streak
+            <Flame className="h-4 w-4 text-brand" /> Top Streak
           </div>
           <p className="mt-1 text-2xl font-bold text-ink">{kpis.topStreak}d</p>
         </div>
       </div>
 
       {notice && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-700 dark:text-amber-300">
+        <div className="rounded-xl border border-status-pending/30 bg-status-bg-pending px-4 py-2 text-xs text-status-pending">
           {notice}
         </div>
       )}
@@ -293,7 +303,7 @@ export const AdminLeetCodePage: React.FC = () => {
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center gap-1 font-mono text-xs text-amber-600 hover:underline dark:text-amber-400"
+                        className="inline-flex items-center gap-1 font-mono text-xs text-brand hover:underline"
                       >
                         @{row.handle} <ExternalLink className="h-3 w-3" />
                       </a>
@@ -309,7 +319,7 @@ export const AdminLeetCodePage: React.FC = () => {
                     </td>
                     <td className="px-4 py-3 font-mono text-xs text-ink">{row.totalActiveDays}</td>
                     <td className="px-4 py-3 font-mono text-xs">
-                      <span className="text-emerald-600 dark:text-emerald-400">{row.currentStreak}d</span>
+                      <span className="text-status-approved">{row.currentStreak}d</span>
                       <span className="text-ink-muted"> / {row.longestStreak}d</span>
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -324,7 +334,7 @@ export const AdminLeetCodePage: React.FC = () => {
                               resyncMutation.mutate(row.studentId);
                             }}
                             disabled={isSyncing || waitSec > 0}
-                            className="inline-flex items-center gap-1 rounded-lg border border-edge px-2.5 py-1 text-xs font-medium text-ink hover:bg-surface-sunken disabled:opacity-50"
+                            className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-edge px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-sunken disabled:opacity-50"
                           >
                             <RefreshCw className={`h-3 w-3 ${isSyncing ? 'animate-spin' : ''}`} />
                             {isSyncing ? 'Syncing…' : waitSec > 0 ? `Wait ${waitSec}s` : 'Resync'}
@@ -343,11 +353,14 @@ export const AdminLeetCodePage: React.FC = () => {
       {/* Student Activity Detail Modal */}
       {selected && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-modal flex items-center justify-center bg-scrim p-4 backdrop-blur-sm"
           onClick={() => setSelected(null)}
         >
           <div
-            className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-edge bg-surface p-6 shadow-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${selected.student.name} LeetCode activity`}
+            className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-edge bg-surface p-6 shadow-modal"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between">
@@ -410,7 +423,7 @@ export const AdminLeetCodePage: React.FC = () => {
                             href={`https://leetcode.com/problems/${encodeURIComponent(sub.titleSlug)}/`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-ink hover:text-amber-500"
+                            className="text-ink hover:text-brand"
                           >
                             {sub.title}
                           </a>

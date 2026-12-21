@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   votingCandidateDeleteMany: vi.fn(),
   announcementFindUnique: vi.fn(),
   announcementUpdate: vi.fn(),
+  announcementUpdateMany: vi.fn(),
   announcementDelete: vi.fn(),
   notificationDeleteMany: vi.fn(),
   introVideoFindUnique: vi.fn(),
@@ -37,6 +38,7 @@ vi.mock('../src/infrastructure/prisma', () => ({
     announcement: {
       findUnique: mocks.announcementFindUnique,
       update: mocks.announcementUpdate,
+      updateMany: mocks.announcementUpdateMany,
       delete: mocks.announcementDelete,
     },
     notification: {
@@ -297,6 +299,7 @@ describe('TEACHER workspace permissions, ownership, ballots & emails', () => {
       targetYear: null,
       targetSection: null,
     });
+    mocks.announcementUpdateMany.mockResolvedValue({ count: 1 });
     mocks.announcementUpdate.mockResolvedValue({
       id: 'ann-1',
       title: 'Lab Update',

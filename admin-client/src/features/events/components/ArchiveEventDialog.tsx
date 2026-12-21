@@ -39,7 +39,7 @@ export const ArchiveEventDialog: React.FC<ArchiveEventDialogProps> = ({
       <div className="surface bg-surface text-ink w-full max-w-md overflow-hidden flex flex-col shadow-modal animate-scale-in">
         <div className="flex items-center justify-between p-5 border-b border-edge">
           <h2 id="archive-title" className="text-headline-sm font-semibold text-ink">Archive event</h2>
-          <button onClick={onClose} disabled={busy} className="btn btn-ghost p-2" aria-label="Close">
+          <button type="button" onClick={onClose} disabled={busy} className="btn btn-ghost p-2" aria-label="Close">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -55,10 +55,10 @@ export const ArchiveEventDialog: React.FC<ArchiveEventDialogProps> = ({
           )}
         </div>
         <div className="flex items-center justify-end gap-3 p-5 border-t border-edge bg-surface-sunken">
-          <button onClick={onClose} disabled={busy} className="btn btn-secondary text-xs">
+          <button type="button" onClick={onClose} disabled={busy} className="btn btn-secondary text-xs">
             Cancel
           </button>
-          <button onClick={confirm} disabled={busy} className="btn btn-primary text-xs flex items-center gap-1.5">
+          <button type="button" onClick={confirm} disabled={busy} className="btn btn-primary text-xs flex items-center gap-1.5">
             {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             Archive event
           </button>

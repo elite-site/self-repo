@@ -57,7 +57,7 @@ export const StudentDetailPage: React.FC<StudentDetailPageProps> = ({ studentId,
     <div className="space-y-6 text-left pb-24 md:pb-16">
       {toast && (
         <div
-          className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] right-4 md:bottom-5 md:right-5 z-overlay bg-surface-inverse text-ink-inverse text-xs font-semibold px-4 py-3 rounded-xl shadow-modal animate-fade-in flex items-center gap-2"
+          className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] right-4 md:bottom-24 md:right-6 z-toast bg-surface-inverse text-ink-inverse text-xs font-semibold px-4 py-3 rounded-xl shadow-modal animate-fade-in flex items-center gap-2"
           role="status"
         >
           <span>{toast}</span>

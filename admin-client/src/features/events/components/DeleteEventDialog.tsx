@@ -80,7 +80,7 @@ export const DeleteEventDialog: React.FC<DeleteEventDialogProps> = ({
           <h2 id="delete-event-title" className="text-headline-sm font-semibold text-ink">
             Delete event
           </h2>
-          <button
+          <button type="button"
             onClick={onClose}
             disabled={busy}
             className="btn btn-ghost p-2"
@@ -144,14 +144,14 @@ export const DeleteEventDialog: React.FC<DeleteEventDialogProps> = ({
         </div>
 
         <div className="flex items-center justify-end gap-3 p-5 border-t border-edge bg-surface-sunken">
-          <button
+          <button type="button"
             onClick={onClose}
             disabled={busy}
             className="btn btn-secondary text-xs"
           >
             Cancel
           </button>
-          <button
+          <button type="button"
             onClick={() => runDelete(counts !== null)}
             disabled={busy}
             className="btn btn-danger text-xs flex items-center gap-1.5"
