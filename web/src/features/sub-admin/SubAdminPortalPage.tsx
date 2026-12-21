@@ -25,9 +25,15 @@ import { SubAdminReviewView } from './SubAdminReviewView';
 import { SubAdminVotingView } from './SubAdminVotingView';
 import { SubAdminAnalyticsView } from './SubAdminAnalyticsView';
 import { SubAdminAnnouncementsView } from './SubAdminAnnouncementsView';
+import { TeacherStudentsView } from './TeacherStudentsView';
+import { TeacherReviewsView } from './TeacherReviewsView';
+import { TeacherVotingView } from './TeacherVotingView';
+import { TeacherAnnouncementsView } from './TeacherAnnouncementsView';
+import { TeacherAnalyticsView } from './TeacherAnalyticsView';
+import { formatLastUpdated, useRefreshOnFocus } from './useFreshData';
 import { getSubAdminRoleLabel, type SubAdminHomeData, type SubAdminSession } from './types';
 
-type SubAdminNavPage = 'overview' | 'review' | 'voting' | 'analytics' | 'announcements';
+type SubAdminNavPage = 'overview' | 'students' | 'review' | 'voting' | 'analytics' | 'announcements';
 
 const CANVAS_TRANSITION = { duration: 0.26, ease: [0.4, 0, 0.2, 1] } as const;
 
@@ -55,10 +61,11 @@ export const SubAdminPortalPage: React.FC = () => {
   const [homeData, setHomeData] = useState<SubAdminHomeData | null>(null);
   const [loadingHome, setLoadingHome] = useState(false);
   const [homeError, setHomeError] = useState<string | null>(null);
+  const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [activePage, setActivePageState] = useState<SubAdminNavPage>(() => {
     if (typeof window === 'undefined') return 'overview';
     const tab = new URLSearchParams(window.location.search).get('tab');
-    if (tab === 'review' || tab === 'voting' || tab === 'analytics' || tab === 'announcements') {
+    if (tab === 'students' || tab === 'review' || tab === 'voting' || tab === 'analytics' || tab === 'announcements') {
       return tab;
     }
     return 'overview';
@@ -83,6 +90,7 @@ export const SubAdminPortalPage: React.FC = () => {
     try {
       const data = await subAdminApi.getHome();
       setHomeData(data);
+      setLastUpdated(new Date().toISOString());
     } catch (err) {
       setHomeError(err instanceof Error ? err.message : 'Unable to load workspace.');
     } finally {
@@ -109,6 +117,12 @@ export const SubAdminPortalPage: React.FC = () => {
       active = false;
     };
   }, [loadHome]);
+
+  useRefreshOnFocus(() => {
+    if (session?.role === 'TEACHER') {
+      void loadHome();
+    }
+  }, Boolean(session));
 
   const handleLoginSuccess = useCallback(
     (nextSession: SubAdminSession) => {
@@ -167,6 +181,7 @@ export const SubAdminPortalPage: React.FC = () => {
   const recentActivity = homeData?.recentActivity ?? [];
 
   // Student-portal-style top nav items (only permitted items appear!)
+  const isTeacher = session.role === 'TEACHER';
   const navItems: Array<{
     id: SubAdminNavPage;
     label: string;
@@ -174,6 +189,7 @@ export const SubAdminPortalPage: React.FC = () => {
     badge?: number;
   }> = [
     { id: 'overview', label: 'Overview', icon: Home },
+    ...(isTeacher ? [{ id: 'students' as SubAdminNavPage, label: 'Students', icon: Users }] : []),
     ...(canReview
       ? [{ id: 'review' as SubAdminNavPage, label: 'Review', icon: ShieldCheck, badge: metrics.pendingModeration || undefined }]
       : []),
@@ -208,7 +224,9 @@ export const SubAdminPortalPage: React.FC = () => {
             <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               <div className="hidden md:flex flex-col text-right leading-tight">
                 <span className="text-xs font-semibold text-ink">{displayName}</span>
-                <span className="font-mono text-[11px] text-ink-muted">{session.email}</span>
+                <span className="font-mono text-[11px] text-ink-muted">
+                  {lastUpdated ? `Updated ${formatLastUpdated(lastUpdated)}` : session.email}
+                </span>
               </div>
               <button
                 type="button"
@@ -444,6 +462,18 @@ export const SubAdminPortalPage: React.FC = () => {
             </motion.div>
           )}
 
+          {activePage === 'students' && isTeacher && (
+            <motion.div
+              key="students"
+              initial={shouldReduce ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -8 }}
+              transition={shouldReduce ? { duration: 0 } : CANVAS_TRANSITION}
+            >
+              <TeacherStudentsView />
+            </motion.div>
+          )}
+
           {activePage === 'review' && canReview && (
             <motion.div
               key="review"
@@ -452,7 +482,11 @@ export const SubAdminPortalPage: React.FC = () => {
               exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -8 }}
               transition={shouldReduce ? { duration: 0 } : CANVAS_TRANSITION}
             >
-              <SubAdminReviewView onActionDone={() => void loadHome()} />
+              {isTeacher ? (
+                <TeacherReviewsView onActionDone={() => void loadHome()} />
+              ) : (
+                <SubAdminReviewView onActionDone={() => void loadHome()} />
+              )}
             </motion.div>
           )}
 
@@ -464,7 +498,7 @@ export const SubAdminPortalPage: React.FC = () => {
               exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -8 }}
               transition={shouldReduce ? { duration: 0 } : CANVAS_TRANSITION}
             >
-              <SubAdminVotingView />
+              {isTeacher ? <TeacherVotingView /> : <SubAdminVotingView />}
             </motion.div>
           )}
 
@@ -476,7 +510,7 @@ export const SubAdminPortalPage: React.FC = () => {
               exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -8 }}
               transition={shouldReduce ? { duration: 0 } : CANVAS_TRANSITION}
             >
-              <SubAdminAnalyticsView />
+              {isTeacher ? <TeacherAnalyticsView /> : <SubAdminAnalyticsView />}
             </motion.div>
           )}
 
@@ -488,7 +522,7 @@ export const SubAdminPortalPage: React.FC = () => {
               exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: -8 }}
               transition={shouldReduce ? { duration: 0 } : CANVAS_TRANSITION}
             >
-              <SubAdminAnnouncementsView />
+              {isTeacher ? <TeacherAnnouncementsView /> : <SubAdminAnnouncementsView />}
             </motion.div>
           )}
         </AnimatePresence>

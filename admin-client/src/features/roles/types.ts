@@ -16,4 +16,6 @@ export interface CreateAdminAccountPayload {
   email: string;
   password?: string;
   role: 'TEACHER' | 'MODERATOR' | 'EVENT_MANAGER' | 'ADMIN' | 'SUPER_ADMIN';
+  assignedYear?: number | null;
+  assignedSection?: string | null;
 }

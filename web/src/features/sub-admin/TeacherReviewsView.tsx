@@ -1,0 +1,218 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { Lock, MessageSquarePlus, RefreshCw, ShieldCheck } from 'lucide-react';
+import { teacherApi, type TeacherModerationItem } from './teacherApi';
+import { formatLastUpdated, useRefreshOnFocus } from './useFreshData';
+
+export const TeacherReviewsView: React.FC<{ onActionDone?: () => void }> = ({ onActionDone }) => {
+  const [items, setItems] = useState<TeacherModerationItem[]>([]);
+  const [lastUpdated, setLastUpdated] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [remarks, setRemarks] = useState<Record<string, string>>({});
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await teacherApi.getModeration('all', 'ALL');
+      setItems(res.items);
+      setLastUpdated(res.updatedAt);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load review queue.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useRefreshOnFocus(() => void load());
+
+  const handleDecision = async (
+    item: TeacherModerationItem,
+    action: 'approve' | 'reject' | 'hide' | 'request-changes',
+  ) => {
+    const note = (notes[item.id] ?? '').trim();
+    if ((action === 'reject' || action === 'request-changes') && !note) {
+      setError('A reason is required when rejecting or requesting changes.');
+      return;
+    }
+    setBusyId(item.id);
+    setError(null);
+    try {
+      await teacherApi.decideModeration(item.type, item.id, action, note || undefined);
+      setNotes((prev) => ({ ...prev, [item.id]: '' }));
+      await load();
+      onActionDone?.();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to save decision.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleAddRemark = async (item: TeacherModerationItem) => {
+    const note = (remarks[item.id] ?? '').trim();
+    if (!note) return;
+    setBusyId(item.id);
+    setError(null);
+    try {
+      await teacherApi.addRemark(item.type, item.id, note);
+      setRemarks((prev) => ({ ...prev, [item.id]: '' }));
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to add remark.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between border-b border-edge pb-4">
+        <div>
+          <h2 className="font-heading text-xl font-bold text-ink">Reviews</h2>
+          <p className="text-xs text-ink-muted mt-0.5">
+            Reason required for reject or request changes · Decisions lock after review · Last updated {formatLastUpdated(lastUpdated)}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void load()}
+          aria-label="Refresh reviews"
+          className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full border border-edge bg-surface text-ink-muted hover:text-ink cursor-pointer"
+        >
+          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin text-brand' : ''}`} aria-hidden="true" />
+        </button>
+      </div>
+
+      {error && (
+        <div role="alert" className="rounded-xl border border-danger/30 bg-danger/10 p-3 text-xs text-danger">
+          {error}
+        </div>
+      )}
+
+      {items.length === 0 && !loading ? (
+        <div className="rounded-2xl border border-dashed border-edge p-10 text-center">
+          <ShieldCheck className="mx-auto h-7 w-7 text-ink-muted" aria-hidden="true" />
+          <p className="mt-2 text-sm font-semibold text-ink">No submissions in queue</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {items.map((item) => (
+            <div key={`${item.type}-${item.id}`} className="rounded-2xl border border-edge bg-surface p-5 space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div className="font-semibold text-sm text-ink">{item.title || item.type}</div>
+                  <div className="text-xs text-ink-muted font-mono">
+                    {item.studentName || 'Student'} {item.studentRoll ? `· ${item.studentRoll}` : ''} · {item.type}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="rounded-full border border-edge bg-surface-sunken px-2.5 py-0.5 font-mono text-xs font-semibold">
+                    {item.status}
+                  </span>
+                  {item.isLocked && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-soft-text">
+                      <Lock className="h-3 w-3" aria-hidden="true" />
+                      Admin only to change
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {item.reviewNote && (
+                <p className="rounded-lg bg-surface-sunken p-2.5 text-xs text-ink-secondary">
+                  Decision note: {item.reviewNote}
+                </p>
+              )}
+
+              {!item.isLocked ? (
+                <div className="space-y-2 pt-2 border-t border-edge">
+                  <input
+                    type="text"
+                    value={notes[item.id] ?? ''}
+                    onChange={(e) => setNotes((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                    placeholder="Reason (required to reject or request changes)..."
+                    className="w-full min-h-[40px] rounded-xl border border-edge bg-surface px-3 text-xs text-ink"
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={busyId === item.id}
+                      onClick={() => void handleDecision(item, 'approve')}
+                      className="btn btn-primary min-h-[40px] rounded-full px-4 text-xs cursor-pointer"
+                    >
+                      Approve
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyId === item.id}
+                      onClick={() => void handleDecision(item, 'request-changes')}
+                      className="btn btn-secondary min-h-[40px] rounded-full px-4 text-xs cursor-pointer"
+                    >
+                      Request changes
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyId === item.id}
+                      onClick={() => void handleDecision(item, 'reject')}
+                      className="btn btn-secondary min-h-[40px] rounded-full px-4 text-xs text-danger cursor-pointer"
+                    >
+                      Reject
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyId === item.id}
+                      onClick={() => void handleDecision(item, 'hide')}
+                      className="btn btn-secondary min-h-[40px] rounded-full px-4 text-xs cursor-pointer"
+                    >
+                      Hide
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Staff-only remarks */}
+              <div className="pt-2 border-t border-edge space-y-2">
+                <div className="text-xs font-semibold text-ink-muted">Staff-only remarks</div>
+                {item.remarks?.length > 0 && (
+                  <ul className="space-y-1.5">
+                    {item.remarks.map((r) => (
+                      <li key={r.id} className="rounded-lg bg-surface-sunken px-3 py-2 text-xs">
+                        <span className="font-semibold text-ink">{r.authorName}:</span>{' '}
+                        <span className="text-ink-secondary">{r.note}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={remarks[item.id] ?? ''}
+                    onChange={(e) => setRemarks((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                    placeholder="Add a staff-only remark..."
+                    className="flex-1 min-h-[40px] rounded-xl border border-edge bg-surface px-3 text-xs text-ink"
+                  />
+                  <button
+                    type="button"
+                    disabled={busyId === item.id || !(remarks[item.id] ?? '').trim()}
+                    onClick={() => void handleAddRemark(item)}
+                    className="btn btn-secondary min-h-[40px] rounded-full px-3 text-xs inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                  >
+                    <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Add</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};

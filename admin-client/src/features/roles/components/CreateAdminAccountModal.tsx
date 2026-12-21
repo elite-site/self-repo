@@ -46,6 +46,8 @@ export const CreateAdminAccountModal: React.FC<CreateAdminAccountModalProps> = (
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<CreateAdminAccountPayload['role']>('TEACHER');
+  const [assignedYear, setAssignedYear] = useState<string>('');
+  const [assignedSection, setAssignedSection] = useState<string>('');
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitStatus, setSubmitStatus] = useState<MorphActionStatus>('idle');
 
@@ -54,6 +56,8 @@ export const CreateAdminAccountModal: React.FC<CreateAdminAccountModalProps> = (
       setUsername('');
       setEmail('');
       setRole('TEACHER');
+      setAssignedYear('');
+      setAssignedSection('');
       setErrors({});
       setSubmitStatus('idle');
     }
@@ -104,6 +108,12 @@ export const CreateAdminAccountModal: React.FC<CreateAdminAccountModalProps> = (
       ...(username.trim() ? { username: username.trim() } : {}),
       email: email.trim().toLowerCase(),
       role,
+      ...(role === 'TEACHER'
+        ? {
+            assignedYear: assignedYear ? Number(assignedYear) : null,
+            assignedSection: assignedSection.trim() ? assignedSection.trim().toUpperCase() : null,
+          }
+        : {}),
     });
     setSubmitStatus(ok ? 'success' : 'error');
   };
