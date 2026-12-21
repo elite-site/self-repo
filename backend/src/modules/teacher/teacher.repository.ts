@@ -246,6 +246,7 @@ export async function findSubmissionsForTeacherByRoll(rollNo: string) {
   return prisma.submission.findMany({
     where: { rollNo },
     orderBy: { submittedAt: 'desc' },
+    take: 25,
     select: {
       id: true,
       eventId: true,
@@ -264,11 +265,13 @@ export async function findRemarksForEntities(
   pairs: Array<{ entityType: string; entityId: string }>,
 ) {
   if (pairs.length === 0) return [];
+  const boundedPairs = pairs.slice(0, 100);
   return prisma.reviewRemark.findMany({
     where: {
-      OR: pairs.map((p) => ({ entityType: p.entityType, entityId: p.entityId })),
+      OR: boundedPairs.map((p) => ({ entityType: p.entityType, entityId: p.entityId })),
     },
     orderBy: { createdAt: 'asc' },
+    take: 500,
     select: {
       id: true,
       entityType: true,
@@ -324,6 +327,7 @@ export async function findModerationItemStatus(type: TeacherModerationEntityType
 export async function findTeacherCampaigns() {
   return prisma.votingCampaign.findMany({
     orderBy: { createdAt: 'desc' },
+    take: 100,
     include: {
       candidates: {
         orderBy: { displayOrder: 'asc' },
@@ -362,6 +366,7 @@ export async function findStudentsBriefByIds(ids: string[]) {
 export async function findTeacherAnnouncements() {
   return prisma.announcement.findMany({
     orderBy: { createdAt: 'desc' },
+    take: 100,
   });
 }
 
@@ -370,22 +375,45 @@ export async function findTeacherAnnouncementById(id: string) {
 }
 
 export async function getTeacherAnalyticsSnapshot() {
-  const [totalStudents, totalProfiles, pendingVideos, pendingResumes, pendingProjects, pendingAchievements, pendingCertificates, activeCampaigns, totalAnnouncements, byYear] = await Promise.all([
-    prisma.student.count(),
-    prisma.studentProfile.count(),
-    prisma.introVideo.count({ where: { status: { in: ['PENDING', 'UNDER_REVIEW'] } } }),
-    prisma.resume.count({ where: { status: { in: ['PENDING', 'UNDER_REVIEW'] } } }),
-    prisma.project.count({ where: { status: { in: ['PENDING', 'UNDER_REVIEW'] } } }),
-    prisma.achievement.count({ where: { status: { in: ['PENDING', 'UNDER_REVIEW'] } } }),
-    prisma.certificate.count({ where: { status: { in: ['PENDING', 'UNDER_REVIEW'] } } }),
-    prisma.votingCampaign.count({ where: { status: 'ACTIVE' } }),
-    prisma.announcement.count({ where: { status: 'PUBLISHED' } }),
+  // Collapse 9 scalar counts into 1 round-trip to avoid saturating connection_limit=5.
+  const [scalarRows, byYear] = await Promise.all([
+    prisma.$queryRaw<
+      Array<{
+        total_students: bigint;
+        total_profiles: bigint;
+        pending_videos: bigint;
+        pending_resumes: bigint;
+        pending_projects: bigint;
+        pending_achievements: bigint;
+        pending_certificates: bigint;
+        active_campaigns: bigint;
+        published_announcements: bigint;
+      }>
+    >`
+      SELECT
+        (SELECT COUNT(*) FROM "Student") AS total_students,
+        (SELECT COUNT(*) FROM "StudentProfile") AS total_profiles,
+        (SELECT COUNT(*) FROM "IntroVideo" WHERE "status" IN ('PENDING', 'UNDER_REVIEW')) AS pending_videos,
+        (SELECT COUNT(*) FROM "Resume" WHERE "status" IN ('PENDING', 'UNDER_REVIEW')) AS pending_resumes,
+        (SELECT COUNT(*) FROM "Project" WHERE "status" IN ('PENDING', 'UNDER_REVIEW')) AS pending_projects,
+        (SELECT COUNT(*) FROM "Achievement" WHERE "status" IN ('PENDING', 'UNDER_REVIEW')) AS pending_achievements,
+        (SELECT COUNT(*) FROM "Certificate" WHERE "status" IN ('PENDING', 'UNDER_REVIEW')) AS pending_certificates,
+        (SELECT COUNT(*) FROM "VotingCampaign" WHERE "status" = 'ACTIVE') AS active_campaigns,
+        (SELECT COUNT(*) FROM "Announcement" WHERE "status" = 'PUBLISHED') AS published_announcements
+    `,
     prisma.student.groupBy({ by: ['year'], _count: { id: true }, orderBy: { year: 'asc' } }),
   ]);
 
+  const row = scalarRows[0];
+  const pendingVideos = Number(row?.pending_videos ?? 0);
+  const pendingResumes = Number(row?.pending_resumes ?? 0);
+  const pendingProjects = Number(row?.pending_projects ?? 0);
+  const pendingAchievements = Number(row?.pending_achievements ?? 0);
+  const pendingCertificates = Number(row?.pending_certificates ?? 0);
+
   return {
-    totalStudents,
-    totalProfiles,
+    totalStudents: Number(row?.total_students ?? 0),
+    totalProfiles: Number(row?.total_profiles ?? 0),
     pendingModeration: pendingVideos + pendingResumes + pendingProjects + pendingAchievements + pendingCertificates,
     pendingBreakdown: {
       videos: pendingVideos,
@@ -394,8 +422,8 @@ export async function getTeacherAnalyticsSnapshot() {
       achievements: pendingAchievements,
       certificates: pendingCertificates,
     },
-    activeCampaigns,
-    publishedAnnouncements: totalAnnouncements,
-    yearDistribution: byYear.map((row) => ({ year: row.year, count: row._count.id })),
+    activeCampaigns: Number(row?.active_campaigns ?? 0),
+    publishedAnnouncements: Number(row?.published_announcements ?? 0),
+    yearDistribution: byYear.map((r) => ({ year: r.year, count: r._count.id })),
   };
 }

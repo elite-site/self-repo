@@ -12,7 +12,14 @@ export const TeacherStudentsView: React.FC = () => {
   const [year, setYear] = useState('');
   const [section, setSection] = useState('');
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [uploaded, setUploaded] = useState('');
+  const [exporting, setExporting] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search), 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
   const [rows, setRows] = useState<TeacherStudentRow[]>([]);
   const [assignedClass, setAssignedClass] = useState<{ year: number | null; section: string | null }>({
     year: null,
@@ -28,7 +35,7 @@ export const TeacherStudentsView: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await teacherApi.getStudents({ scope, year, section, search, uploaded });
+      const res = await teacherApi.getStudents({ scope, year, section, search: debouncedSearch, uploaded });
       setRows(res.data);
       setAssignedClass(res.assignedClass);
       if (res.scope !== scope) setScope(res.scope);
@@ -38,7 +45,34 @@ export const TeacherStudentsView: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [scope, year, section, search, uploaded]);
+  }, [scope, year, section, debouncedSearch, uploaded]);
+
+  const handleExportCsv = async () => {
+    setExporting(true);
+    setError(null);
+    try {
+      const token = window.localStorage.getItem('elite_admin_sso_token');
+      const url = teacherApi.getExportUrl({ scope, year, section, search: debouncedSearch, uploaded });
+      const res = await fetch(url, {
+        credentials: 'include',
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+      if (!res.ok) throw new Error('Unable to export CSV.');
+      const blob = await res.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objectUrl;
+      a.download = `students-${scope}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(objectUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to export CSV.');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   useEffect(() => {
     void load();
@@ -73,13 +107,15 @@ export const TeacherStudentsView: React.FC = () => {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <a
-            href={teacherApi.getExportUrl({ scope, year, section, search, uploaded })}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-edge bg-surface px-4 text-xs font-semibold text-ink hover:bg-surface-sunken"
+          <button
+            type="button"
+            disabled={exporting}
+            onClick={() => void handleExportCsv()}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-edge bg-surface px-4 text-xs font-semibold text-ink hover:bg-surface-sunken cursor-pointer disabled:opacity-50"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Export filtered CSV</span>
-          </a>
+            <span>{exporting ? 'Exporting…' : 'Export filtered CSV'}</span>
+          </button>
           <button
             type="button"
             onClick={() => void load()}

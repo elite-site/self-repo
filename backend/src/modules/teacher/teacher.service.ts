@@ -11,6 +11,8 @@ import {
 import { ActivityService } from '../admin';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../utils/appError';
 import { logger } from '../../utils/logger';
+import { TtlCache } from '../../utils/ttlCache';
+import { onPrismaModelMutation } from '../../infrastructure/prismaMutationHook';
 import { csvCell } from './teacher.schemas';
 import * as repo from './teacher.repository';
 import type {
@@ -905,11 +907,25 @@ export async function deleteTeacherAnnouncement(actor: AdminJwtPayload, id: stri
   return { success: true, id };
 }
 
+const teacherAnalyticsCache = new TtlCache<Awaited<ReturnType<typeof repo.getTeacherAnalyticsSnapshot>> & { readOnly: true; updatedAt: string }>(30_000, 4);
+
+if (typeof onPrismaModelMutation === 'function') {
+  onPrismaModelMutation(
+    ['Student', 'StudentProfile', 'IntroVideo', 'Resume', 'Project', 'Achievement', 'Certificate', 'VotingCampaign', 'Announcement'],
+    () => teacherAnalyticsCache.clear(),
+  );
+}
+
 export async function getTeacherAnalytics() {
+  const cached = teacherAnalyticsCache.get('snapshot');
+  if (cached) return cached;
+
   const snapshot = await repo.getTeacherAnalyticsSnapshot();
-  return {
+  const payload = {
     ...snapshot,
-    readOnly: true,
+    readOnly: true as const,
     updatedAt: new Date().toISOString(),
   };
+  teacherAnalyticsCache.set('snapshot', payload);
+  return payload;
 }
