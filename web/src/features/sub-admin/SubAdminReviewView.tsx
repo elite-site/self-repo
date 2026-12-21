@@ -19,11 +19,11 @@ import type { SubAdminModerationItem } from './types';
 
 const TYPE_FILTERS = [
   { id: 'all', label: 'All' },
-  { id: 'video', label: 'Videos' },
-  { id: 'resume', label: 'Resumes' },
-  { id: 'achievement', label: 'Achievements' },
-  { id: 'certificate', label: 'Certificates' },
-  { id: 'project', label: 'Projects' },
+  { id: 'videos', label: 'Videos' },
+  { id: 'resumes', label: 'Resumes' },
+  { id: 'achievements', label: 'Achievements' },
+  { id: 'certificates', label: 'Certificates' },
+  { id: 'projects', label: 'Projects' },
 ] as const;
 
 const STATUS_FILTERS = [
@@ -87,7 +87,7 @@ interface SubAdminReviewViewProps {
 
 export const SubAdminReviewView: React.FC<SubAdminReviewViewProps> = ({ onActionDone }) => {
   const shouldReduce = useReducedMotion();
-  const [typeFilter, setTypeFilter] = useState<string>('video');
+  const [typeFilter, setTypeFilter] = useState<string>('videos');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [items, setItems] = useState<SubAdminModerationItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -118,11 +118,16 @@ export const SubAdminReviewView: React.FC<SubAdminReviewViewProps> = ({ onAction
     item: SubAdminModerationItem,
     action: 'approve' | 'reject' | 'hide' | 'request-changes',
   ) => {
+    const note = (noteById[item.id] || '').trim();
+    if ((action === 'reject' || action === 'request-changes') && !note) {
+      setError('Please add a brief note before rejecting or requesting changes.');
+      return;
+    }
     setBusyId(item.id);
     setFeedback(null);
     setError(null);
     try {
-      await subAdminApi.decideModeration(item.type, item.id, action, noteById[item.id]);
+      await subAdminApi.decideModeration(item.type, item.id, action, note || undefined);
       setFeedback(`Marked as ${action === 'approve' ? 'Accepted' : action.replace('-', ' ')}.`);
       await loadItems();
       onActionDone?.();

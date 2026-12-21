@@ -158,17 +158,24 @@ export async function requestItemChanges(req: Request, res: Response): Promise<v
 }
 
 // Portal controllers
+function readPortalReason(body: unknown): string | undefined {
+  if (!body || typeof body !== 'object') return undefined;
+  const b = body as Record<string, unknown>;
+  const raw = b.reason ?? b.reviewNote ?? b.note;
+  return typeof raw === 'string' && raw.trim() ? raw.trim() : undefined;
+}
+
 export async function portalApprove(req: Request, res: Response): Promise<void> {
-  await service.handlePortalModerationDecision(req.params.type, req.params.id, 'APPROVED', req.body.reason);
+  await service.handlePortalModerationDecision(req.params.type, req.params.id, 'APPROVED', readPortalReason(req.body));
   res.json({ success: true, message: 'Item approved' });
 }
 
 export async function portalReject(req: Request, res: Response): Promise<void> {
-  await service.handlePortalModerationDecision(req.params.type, req.params.id, 'REJECTED', req.body.reason);
+  await service.handlePortalModerationDecision(req.params.type, req.params.id, 'REJECTED', readPortalReason(req.body));
   res.json({ success: true, message: 'Item rejected' });
 }
 
 export async function portalHide(req: Request, res: Response): Promise<void> {
-  await service.handlePortalModerationDecision(req.params.type, req.params.id, 'HIDDEN', req.body.reason);
+  await service.handlePortalModerationDecision(req.params.type, req.params.id, 'HIDDEN', readPortalReason(req.body));
   res.json({ success: true, message: 'Item hidden' });
 }

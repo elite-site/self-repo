@@ -114,8 +114,17 @@ function mapProjectItem(p: {
 }
 
 
+const TYPE_ALIAS_MAP: Record<string, string> = {
+  video: 'videos',
+  resume: 'resumes',
+  achievement: 'achievements',
+  certificate: 'certificates',
+  project: 'projects',
+};
+
 export async function getUnifiedModerationItems(rawType: string = 'all', rawStatus: string = 'ALL') {
-  const normalizedType = rawType.toLowerCase();
+  const lowerType = rawType.toLowerCase();
+  const normalizedType = TYPE_ALIAS_MAP[lowerType] ?? lowerType;
   const normalizedStatus = String(rawStatus || 'ALL').toUpperCase();
   const cacheKey = `unified:${normalizedType}:${normalizedStatus}`;
 
@@ -469,6 +478,8 @@ async function decideVideo(id: string, decision: ModerationDecision, options: Mo
     data.isPublic = false;
     data.publishedAt = null;
   } else {
+    data.isPublic = false;
+    data.publishedAt = null;
     data.changeRequestedAt = new Date();
     data.changeRequestNote = note;
   }

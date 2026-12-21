@@ -25,7 +25,7 @@ describe('moderationApi queue reads', () => {
     await moderationApi.getModerationItems('all', 'APPROVED');
 
     expect(client.get).toHaveBeenCalledWith('/admin/api/moderation', {
-      params: { type: 'all', status: 'APPROVED' },
+      params: { type: 'all', status: 'APPROVED', limit: 200 },
     });
   });
 });

@@ -143,3 +143,5 @@ export type {
 
 export type TabType = 'all' | 'videos' | 'resumes' | 'certificates' | 'projects' | 'github-projects' | 'achievements';
 export type StatusFilter = 'ALL' | 'PENDING_REVIEW' | 'APPROVED' | 'CHANGES_REQUESTED' | 'REJECTED';
+export type ModerationSortField = 'submittedAt' | 'studentName' | 'status';
+export type SortDirection = 'asc' | 'desc';

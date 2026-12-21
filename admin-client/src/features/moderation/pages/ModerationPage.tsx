@@ -22,6 +22,10 @@ export const ModerationPage: React.FC = () => {
     setStatusFilter,
     searchQuery,
     setSearchQuery,
+    sortField,
+    sortDirection,
+    toggleSort,
+    resetFilters,
     currentPage,
     setCurrentPage,
     PAGE_SIZE,
@@ -128,6 +132,13 @@ export const ModerationPage: React.FC = () => {
           <p className="text-sm text-ink-muted max-w-md">
             No submissions matching your current filters require moderation right now.
           </p>
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="btn btn-secondary min-h-[40px] px-4 text-xs font-semibold cursor-pointer"
+          >
+            Show all
+          </button>
         </div>
       ) : (
         <ModerationQueueTable
@@ -136,6 +147,14 @@ export const ModerationPage: React.FC = () => {
           currentPage={currentPage}
           totalPages={totalPages}
           pageSize={PAGE_SIZE}
+          searchQuery={searchQuery}
+          statusFilter={statusFilter}
+          sortField={sortField}
+          sortDirection={sortDirection}
+          onSearchChange={setSearchQuery}
+          onStatusFilterChange={setStatusFilter}
+          onToggleSort={toggleSort}
+          onResetFilters={resetFilters}
           onSelect={(id) => setSelectedItemId(id)}
           onPageChange={setCurrentPage}
         />

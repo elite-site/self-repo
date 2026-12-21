@@ -94,9 +94,9 @@ export const moderationApi = {
   },
 
   // Moderation Queue
-  async getModerationItems(type: string = 'all', status?: string): Promise<{ items: UnifiedModerationItem[]; total: number }> {
+  async getModerationItems(type: string = 'all', status?: string, limit: number = 200): Promise<{ items: UnifiedModerationItem[]; total: number }> {
     const res = await apiClient.get('/admin/api/moderation', {
-      params: { type, ...(status ? { status } : {}) },
+      params: { type, ...(status ? { status } : {}), limit },
     });
     if (res.data && typeof res.data === 'object' && Array.isArray(res.data.items)) {
       return res.data;

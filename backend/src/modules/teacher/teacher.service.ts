@@ -392,11 +392,14 @@ export async function decideModerationAsTeacher(
   }
 
   if (type === 'submissions') {
+    if (action === 'hide') {
+      throw new ValidationError('Submissions cannot be hidden. Use approve or reject instead.');
+    }
     const status = action === 'approve' ? 'REVIEWED' : 'REJECTED';
     const claimed = await prisma.submission.updateMany({
       where: {
         id,
-        status: { notIn: ['REVIEWED', 'REJECTED'] },
+        status: { notIn: Array.from(LOCKED_SUBMISSION_STATUSES) as any },
       },
       data: {
         status,
@@ -439,7 +442,7 @@ export async function rateSubmissionAsTeacher(
   const claimed = await prisma.submission.updateMany({
     where: {
       id,
-      status: { notIn: ['REVIEWED', 'REJECTED'] },
+      status: { notIn: Array.from(LOCKED_SUBMISSION_STATUSES) as any },
     },
     data: {
       rating,

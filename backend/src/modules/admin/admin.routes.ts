@@ -90,10 +90,10 @@ adminApiRouter.get('/submissions', asyncHandler(controller.listSubmissions));
 adminApiRouter.get('/submissions/export', requireEventAccess, asyncHandler(controller.exportSubmissions));
 adminApiRouter.get('/submissions/:id', asyncHandler(controller.getSubmissionDetail));
 adminApiRouter.get('/submissions/:id/media/:fileKey', asyncHandler(controller.streamMedia));
-adminApiRouter.patch('/submissions/:id/rating', asyncHandler(controller.updateRating));
-adminApiRouter.patch('/submissions/:id/review', asyncHandler(controller.updateReview));
-adminApiRouter.patch('/submissions/:id/status', asyncHandler(controller.updateStatus));
-adminApiRouter.post('/submissions/:id/request-video', asyncHandler(controller.requestNewVideo));
+adminApiRouter.patch('/submissions/:id/rating', requireStudentEditor, asyncHandler(controller.updateRating));
+adminApiRouter.patch('/submissions/:id/review', requireStudentEditor, asyncHandler(controller.updateReview));
+adminApiRouter.patch('/submissions/:id/status', requireStudentEditor, asyncHandler(controller.updateStatus));
+adminApiRouter.post('/submissions/:id/request-video', requireStudentEditor, asyncHandler(controller.requestNewVideo));
 adminApiRouter.delete('/submissions/:id/video', requireCoreAdmin, asyncHandler(controller.deleteSubmissionVideo));
 adminApiRouter.delete('/submissions/:id', requireCoreAdmin, asyncHandler(controller.deleteSubmission));
 

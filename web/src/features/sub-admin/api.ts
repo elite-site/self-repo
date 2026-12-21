@@ -169,7 +169,7 @@ export const subAdminApi = {
       method: 'POST',
       credentials: 'include',
       headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify(reviewNote ? { reviewNote, note: reviewNote } : {}),
+      body: JSON.stringify(reviewNote ? { reason: reviewNote, reviewNote, note: reviewNote } : {}),
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));

@@ -112,7 +112,9 @@ export const DocumentOrImagePreview: React.FC<{
           src={safePreviewUrl}
           title={title}
           referrerPolicy="no-referrer"
-          sandbox={isSameOriginApi ? 'allow-same-origin' : 'allow-scripts allow-same-origin'}
+          // Chrome blocks its built-in PDF viewer inside ANY sandboxed iframe.
+          // Same-origin API endpoints already enforce strict MIME allowlisting, nosniff, and CSP.
+          sandbox={isSameOriginApi ? undefined : 'allow-scripts allow-same-origin'}
           className="w-full h-full"
         />
       </div>
@@ -160,9 +162,7 @@ export const VideoPreviewPlayer: React.FC<{
     if (url && !sanitizedPropUrl) return null;
     const rawUrl =
       sanitizedPropUrl ||
-      (driveFileId
-        ? `/api/public/media/video/${encodeURIComponent(driveFileId)}?stream=true`
-        : `/api/public/media/video/${encodeURIComponent(id)}?stream=true`);
+      (id ? `/api/public/media/video/${encodeURIComponent(id)}?stream=true` : null);
     if (!rawUrl) return null;
     return retryKey > 0 ? `${rawUrl}${rawUrl.includes('?') ? '&' : '?'}retry=${retryKey}` : rawUrl;
   }, [url, driveFileId, id, retryKey]);

@@ -35,7 +35,10 @@ export function useModerationDecisionMutation() {
     mutationFn: ({ type, id, data }: ModerationItemAction & { data: ModerationDecisionData }) =>
       moderationApi.moderationDecision(type, id, data),
     onSuccess: (_res, { type, id, data }) => {
-      const nextStatus = (data.action ? ACTION_TO_STATUS[data.action] : undefined) ?? 'PENDING';
+      const nextStatus =
+        data.decision ??
+        (data.action ? ACTION_TO_STATUS[data.action] : undefined) ??
+        'PENDING';
       const items = queryClient.getQueryData<UnifiedModerationItem[]>(MODERATION_ITEMS_KEY) ?? [];
       const target = items.find((item) => item.id === id);
 
@@ -46,7 +49,12 @@ export function useModerationDecisionMutation() {
                 ? {
                     ...item,
                     status: nextStatus,
-                    isPublic: data.action === 'approve' ? Boolean(data.publish) : item.isPublic,
+                    isPublic:
+                      nextStatus === 'APPROVED'
+                        ? Boolean(data.publish)
+                        : nextStatus === 'REJECTED' || nextStatus === 'HIDDEN' || nextStatus === 'CHANGES_REQUESTED'
+                        ? false
+                        : item.isPublic,
                     reviewNote: data.approvalNote || data.reason || item.reviewNote,
                   }
                 : item,

@@ -461,7 +461,9 @@ export const PublicResumeViewerPage: React.FC<PublicResumeViewerProps> = ({
                   <iframe
                     src={iframeSrc}
                     onLoad={() => setCanvasReady(true)}
-                    sandbox={isSameOriginApi ? 'allow-same-origin' : 'allow-scripts allow-same-origin'}
+                    // Chrome blocks its built-in PDF viewer inside ANY sandboxed iframe.
+                    // Same-origin API endpoints already enforce strict MIME allowlisting, nosniff, and CSP.
+                    sandbox={isSameOriginApi ? undefined : 'allow-scripts allow-same-origin'}
                     referrerPolicy="no-referrer"
                     className="min-h-[75vh] w-full flex-1 border-0"
                     title={`${studentName}'s Resume`}

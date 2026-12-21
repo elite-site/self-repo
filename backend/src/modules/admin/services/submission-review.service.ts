@@ -115,6 +115,8 @@ export async function requestNewVideo(id: string, reason?: string | null) {
   if (introVideo) {
     await adminRepo.updateIntroVideo(introVideo.id, {
       status: 'CHANGES_REQUESTED',
+      isPublic: false,
+      publishedAt: null,
       reviewNote: reason || 'A new introduction video has been requested.',
       changeRequestedAt: new Date(),
       changeRequestNote: reason,

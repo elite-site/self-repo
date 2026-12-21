@@ -41,7 +41,7 @@ describe('SEC-6.2: ModerationPreview & ModerationItemPreview XSS protection', ()
     expect(container.querySelector('img')).toBeNull();
   });
 
-  it('renders same-origin /api/... PDFs with strict sandbox="allow-same-origin" and referrerPolicy="no-referrer"', () => {
+  it('renders same-origin /api/... PDFs without sandbox (so Chrome PDF viewer is not blocked) and with referrerPolicy="no-referrer"', () => {
     const { container } = render(
       <DocumentOrImagePreview
         url="/api/public/media/achievement/ach-123"
@@ -54,7 +54,7 @@ describe('SEC-6.2: ModerationPreview & ModerationItemPreview XSS protection', ()
     expect(iframe).not.toBeNull();
     expect(iframe).toHaveAttribute('src', '/api/public/media/achievement/ach-123');
     expect(iframe).toHaveAttribute('referrerpolicy', 'no-referrer');
-    expect(iframe).toHaveAttribute('sandbox', 'allow-same-origin');
+    expect(iframe).not.toHaveAttribute('sandbox');
   });
 
   it('renders external Google Drive /preview PDFs with sandbox="allow-scripts allow-same-origin" (no allow-top-navigation or allow-forms)', () => {

@@ -1,6 +1,19 @@
 import React from 'react';
-import { ChevronRight, ChevronLeft } from 'lucide-react';
-import { UnifiedModerationItem } from '../types';
+import {
+  ChevronRight,
+  ChevronLeft,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  Search,
+  X,
+} from 'lucide-react';
+import {
+  UnifiedModerationItem,
+  StatusFilter,
+  ModerationSortField,
+  SortDirection,
+} from '../types';
 import { StatusBadge, ItemTypeBadge } from './ModerationPreview';
 
 interface ModerationQueueTableProps {
@@ -9,9 +22,30 @@ interface ModerationQueueTableProps {
   currentPage: number;
   totalPages: number;
   pageSize: number;
+  searchQuery: string;
+  statusFilter: StatusFilter;
+  sortField: ModerationSortField;
+  sortDirection: SortDirection;
+  onSearchChange: (q: string) => void;
+  onStatusFilterChange: (status: StatusFilter) => void;
+  onToggleSort: (field: ModerationSortField) => void;
+  onResetFilters: () => void;
   onSelect: (id: string) => void;
   onPageChange: (newPage: number) => void;
 }
+
+const renderSortIcon = (
+  field: ModerationSortField,
+  sortField: ModerationSortField,
+  sortDirection: SortDirection,
+) => {
+  if (sortField !== field) return <ArrowUpDown className="w-3.5 h-3.5 opacity-50" />;
+  return sortDirection === 'asc' ? (
+    <ArrowUp className="w-3.5 h-3.5 text-brand" />
+  ) : (
+    <ArrowDown className="w-3.5 h-3.5 text-brand" />
+  );
+};
 
 export const ModerationQueueTable: React.FC<ModerationQueueTableProps> = ({
   paginatedItems,
@@ -19,11 +53,72 @@ export const ModerationQueueTable: React.FC<ModerationQueueTableProps> = ({
   currentPage,
   totalPages,
   pageSize,
+  searchQuery,
+  statusFilter,
+  sortField,
+  sortDirection,
+  onSearchChange,
+  onStatusFilterChange,
+  onToggleSort,
+  onResetFilters,
   onSelect,
   onPageChange,
 }) => {
+  const hasActiveFilter = Boolean(searchQuery.trim()) || statusFilter !== 'ALL';
+
   return (
     <div className="surface border border-edge rounded-xl overflow-hidden shadow-xs">
+      {/* Inline Table Filter Bar: Name, Status, All */}
+      <div className="p-3 sm:p-4 border-b border-edge bg-surface-sunken/50 flex flex-col sm:flex-row sm:items-center gap-2.5">
+        <div className="relative flex-1 min-w-0 sm:max-w-xs">
+          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="Filter by student name..."
+            aria-label="Filter table by student name"
+            className="input pl-8 pr-8 text-xs w-full min-h-[38px]"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => onSearchChange('')}
+              aria-label="Clear name filter"
+              className="absolute right-0.5 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] inline-flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+
+        <select
+          value={statusFilter}
+          onChange={(e) => onStatusFilterChange(e.target.value as StatusFilter)}
+          aria-label="Filter table by status"
+          className="input text-xs min-h-[38px] sm:w-44 cursor-pointer"
+        >
+          <option value="ALL">Status: All</option>
+          <option value="PENDING_REVIEW">Pending / Under review</option>
+          <option value="APPROVED">Approved</option>
+          <option value="CHANGES_REQUESTED">Changes requested</option>
+          <option value="REJECTED">Rejected</option>
+        </select>
+
+        <button
+          type="button"
+          onClick={onResetFilters}
+          className={`btn text-xs min-h-[38px] px-3 cursor-pointer whitespace-nowrap ${
+            hasActiveFilter ? 'btn-secondary' : 'btn-ghost text-ink-muted'
+          }`}
+        >
+          All
+        </button>
+
+        <span className="sm:ml-auto font-mono tabular-nums text-xs text-ink-muted whitespace-nowrap">
+          {filteredCount} {filteredCount === 1 ? 'row' : 'rows'}
+        </span>
+      </div>
       {/* Mobile / Small Screen Card View */}
       <div className="md:hidden divide-y divide-edge">
         {paginatedItems.map((item) => {
@@ -101,11 +196,38 @@ export const ModerationQueueTable: React.FC<ModerationQueueTableProps> = ({
         <table className="w-full text-left border-collapse text-sm">
           <thead>
             <tr className="sticky top-0 z-raised border-b border-edge bg-surface-sunken text-xs font-semibold text-ink-secondary">
-              <th className="py-3.5 px-4" scope="col">Student</th>
+              <th className="py-3.5 px-4" scope="col">
+                <button
+                  type="button"
+                  onClick={() => onToggleSort('studentName')}
+                  className="inline-flex items-center gap-1.5 hover:text-ink cursor-pointer"
+                >
+                  <span>Student</span>
+                  {renderSortIcon('studentName', sortField, sortDirection)}
+                </button>
+              </th>
               <th className="py-3.5 px-4" scope="col">Artifact type</th>
               <th className="py-3.5 px-4" scope="col">Title / summary</th>
-              <th className="py-3.5 px-4" scope="col">Submitted</th>
-              <th className="py-3.5 px-4" scope="col">Status</th>
+              <th className="py-3.5 px-4" scope="col">
+                <button
+                  type="button"
+                  onClick={() => onToggleSort('submittedAt')}
+                  className="inline-flex items-center gap-1.5 hover:text-ink cursor-pointer"
+                >
+                  <span>Submitted</span>
+                  {renderSortIcon('submittedAt', sortField, sortDirection)}
+                </button>
+              </th>
+              <th className="py-3.5 px-4" scope="col">
+                <button
+                  type="button"
+                  onClick={() => onToggleSort('status')}
+                  className="inline-flex items-center gap-1.5 hover:text-ink cursor-pointer"
+                >
+                  <span>Status</span>
+                  {renderSortIcon('status', sortField, sortDirection)}
+                </button>
+              </th>
               <th className="py-3.5 px-4 text-right" scope="col">Action</th>
             </tr>
           </thead>

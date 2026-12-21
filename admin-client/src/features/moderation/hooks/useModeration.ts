@@ -3,7 +3,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { moderationApi } from '../api/index';
 import { githubApi } from '@/features/github/api/index';
 import type { GithubShowcasedProject } from '@/features/github/types';
-import { UnifiedModerationItem, ModerationType, TabType, StatusFilter } from '../types';
+import {
+  UnifiedModerationItem,
+  ModerationType,
+  TabType,
+  StatusFilter,
+  ModerationSortField,
+  SortDirection,
+} from '../types';
 
 export const ADMIN_MODERATION_ITEMS_KEY = ['admin', 'moderation', 'items'] as const;
 export const ADMIN_MODERATION_GITHUB_KEY = ['admin', 'moderation', 'github-projects'] as const;
@@ -11,10 +18,31 @@ export const ADMIN_MODERATION_GITHUB_KEY = ['admin', 'moderation', 'github-proje
 export const useModeration = () => {
   const queryClient = useQueryClient();
 
-  // Filters
+  // Filters & sorting
   const [activeTab, setActiveTab] = useState<TabType>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortField, setSortField] = useState<ModerationSortField>('submittedAt');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
+
+  const toggleSort = useCallback((field: ModerationSortField) => {
+    setSortField((prev) => {
+      if (prev === field) {
+        setSortDirection((dir) => (dir === 'asc' ? 'desc' : 'asc'));
+        return prev;
+      }
+      setSortDirection(field === 'submittedAt' ? 'desc' : 'asc');
+      return field;
+    });
+  }, []);
+
+  const resetFilters = useCallback(() => {
+    setActiveTab('all');
+    setStatusFilter('ALL');
+    setSearchQuery('');
+    setSortField('submittedAt');
+    setSortDirection('desc');
+  }, []);
 
   // Pagination
   const PAGE_SIZE = 10;
@@ -30,10 +58,10 @@ export const useModeration = () => {
     setTimeout(() => setToast(null), 6000);
   }, []);
 
-  // Reset to page 1 whenever filters change
+  // Reset to page 1 whenever filters or sort change
   useEffect(() => {
     setCurrentPage(1);
-  }, [activeTab, statusFilter, searchQuery]);
+  }, [activeTab, statusFilter, searchQuery, sortField, sortDirection]);
 
   // Independent queries settle in parallel so a GitHub showcase failure degrades
   // to a warning instead of blanking the moderation queue.
@@ -94,9 +122,9 @@ export const useModeration = () => {
     return map;
   }, [items, githubProjects]);
 
-  // Filtered list
+  // Filtered & sorted list
   const filteredItems = useMemo(() => {
-    return items.filter((item) => {
+    const filtered = items.filter((item) => {
       if (activeTab === 'videos' && item.type !== 'videos' && item.itemType !== 'video') return false;
       if (activeTab === 'resumes' && item.type !== 'resumes' && item.itemType !== 'resume') return false;
       if (activeTab === 'certificates' && item.type !== 'certificates' && item.itemType !== 'certificate') return false;
@@ -124,7 +152,20 @@ export const useModeration = () => {
 
       return true;
     });
-  }, [items, activeTab, statusFilter, searchQuery]);
+
+    const dir = sortDirection === 'asc' ? 1 : -1;
+    return [...filtered].sort((a, b) => {
+      if (sortField === 'studentName') {
+        return (a.studentName || '').localeCompare(b.studentName || '') * dir;
+      }
+      if (sortField === 'status') {
+        return (a.status || '').localeCompare(b.status || '') * dir;
+      }
+      const timeA = a.submittedAt ? new Date(a.submittedAt).getTime() : 0;
+      const timeB = b.submittedAt ? new Date(b.submittedAt).getTime() : 0;
+      return (timeA - timeB) * dir;
+    });
+  }, [items, activeTab, statusFilter, searchQuery, sortField, sortDirection]);
 
   const totalPages = Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE));
   const paginatedItems = useMemo(() => {
@@ -170,6 +211,10 @@ export const useModeration = () => {
     setStatusFilter,
     searchQuery,
     setSearchQuery,
+    sortField,
+    sortDirection,
+    toggleSort,
+    resetFilters,
     currentPage,
     setCurrentPage,
     PAGE_SIZE,

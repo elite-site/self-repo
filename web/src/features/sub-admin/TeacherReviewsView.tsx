@@ -9,11 +9,11 @@ import { formatLastUpdated, useRefreshOnFocus } from './useFreshData';
 
 const TEACHER_TYPE_FILTERS = [
   { id: 'all', label: 'All' },
-  { id: 'video', label: 'Videos' },
-  { id: 'resume', label: 'Resumes' },
-  { id: 'achievement', label: 'Achievements' },
-  { id: 'certificate', label: 'Certificates' },
-  { id: 'project', label: 'Projects' },
+  { id: 'videos', label: 'Videos' },
+  { id: 'resumes', label: 'Resumes' },
+  { id: 'achievements', label: 'Achievements' },
+  { id: 'certificates', label: 'Certificates' },
+  { id: 'projects', label: 'Projects' },
 ] as const;
 
 const TEACHER_STATUS_FILTERS = [

@@ -263,7 +263,7 @@ describe('Resume Phase 4 regression tests', () => {
     expect(onChange).toHaveBeenCalledWith({ experience: [] });
   });
 
-  it('PublicResumeViewerPage prefers /api/public/media/resume/:id over driveFileId and sets sandbox + referrerPolicy', async () => {
+  it('PublicResumeViewerPage prefers /api/public/media/resume/:id over driveFileId and omits sandbox for same-origin PDFs', async () => {
     vi.mocked(directoryApi.getPublicStudent).mockResolvedValue({
       name: 'Alice Dev',
       rollNo: '23K61A1201',
@@ -291,7 +291,7 @@ describe('Resume Phase 4 regression tests', () => {
     expect(iframe.getAttribute('src')).toContain('/api/public/media/resume/res-42');
     expect(iframe.getAttribute('src')).not.toContain('drive.google.com');
     expect(iframe.getAttribute('src')).not.toContain('raw-drive-secret-id');
-    expect(iframe).toHaveAttribute('sandbox', 'allow-same-origin');
+    expect(iframe).not.toHaveAttribute('sandbox');
     expect(iframe).toHaveAttribute('referrerpolicy', 'no-referrer');
   });
 

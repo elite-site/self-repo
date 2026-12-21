@@ -77,6 +77,12 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
             </a>
           )}
           {safeFileUrl && (
+            safeFileUrl.startsWith('/admin/api/') ||
+            safeFileUrl.startsWith('/api/') ||
+            (typeof window !== 'undefined' &&
+              (safeFileUrl.startsWith(`${window.location.origin}/admin/api/`) ||
+                safeFileUrl.startsWith(`${window.location.origin}/api/`)))
+          ) && (
             <a
               href={`${safeFileUrl}${safeFileUrl.includes('?') ? '&' : '?'}download=1`}
               className="btn btn-ghost text-label-sm min-h-[44px] py-1 px-2.5 inline-flex items-center gap-1.5"
@@ -121,7 +127,9 @@ export const ModerationItemPreview: React.FC<ModerationItemPreviewProps> = ({
                   src={safeFileUrl}
                   title={selectedItem.title}
                   referrerPolicy="no-referrer"
-                  sandbox={isSameOriginResumeApi ? 'allow-same-origin' : 'allow-scripts allow-same-origin'}
+                  // Chrome blocks its built-in PDF viewer inside ANY sandboxed iframe.
+                  // Same-origin API endpoints already enforce strict MIME allowlisting, nosniff, and CSP.
+                  sandbox={isSameOriginResumeApi ? undefined : 'allow-scripts allow-same-origin'}
                   className="w-full h-full"
                 />
               </div>

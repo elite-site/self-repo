@@ -70,11 +70,18 @@ export const ModerationReviewModal: React.FC<ModerationReviewModalProps> = ({
   // Keyboard navigation when reviewing an item
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement;
-      if (target.tagName === 'TEXTAREA' || target.tagName === 'INPUT') {
+      if (
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'INPUT' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable
+      ) {
         if (e.key === 'Escape') target.blur();
         return;
       }
+      if (document.querySelector('[role="alertdialog"]')) return;
 
       if (e.key === 'Escape') {
         onClose();
@@ -154,7 +161,12 @@ export const ModerationReviewModal: React.FC<ModerationReviewModalProps> = ({
             ? {
                 ...i,
                 status: newStatus,
-                isPublic: action === 'approve' ? publishOnApprove : i.isPublic,
+                isPublic:
+                  action === 'approve'
+                    ? publishOnApprove
+                    : action === 'reject' || action === 'hide' || action === 'changes'
+                    ? false
+                    : i.isPublic,
                 reviewNote: approvalNote.trim() || reason.trim() || i.reviewNote,
               }
             : i,

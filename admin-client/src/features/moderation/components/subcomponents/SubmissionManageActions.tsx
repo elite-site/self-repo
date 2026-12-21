@@ -72,7 +72,7 @@ export const SubmissionManageActions: React.FC<SubmissionManageActionsProps> = (
   return (
     <div className="surface p-5 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center gap-3 justify-between">
       <div>
-        <h3 className="text-sm font-semibold text-ink tracking-tight">Open student</h3>
+        <h3 className="text-sm font-semibold text-ink tracking-tight">Manage submission</h3>
         <p className="text-xs text-ink-secondary mt-0.5">
           Deleting the video lets the student upload a replacement. Removing the record is permanent.
         </p>

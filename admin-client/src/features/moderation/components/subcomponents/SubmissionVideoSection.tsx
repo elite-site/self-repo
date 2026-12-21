@@ -124,8 +124,8 @@ export const SubmissionVideoSection: React.FC<SubmissionVideoSectionProps> = ({
             <video
               key={`${submission.id}-${videoRetryKey}`}
               src={
-                videoRetryKey > 0 && submission.videoDriveId
-                  ? `/api/public/media/video/${encodeURIComponent(submission.videoDriveId.trim())}?stream=true&retry=${videoRetryKey}`
+                videoRetryKey > 0
+                  ? `${videoUrl}${videoUrl.includes('?') ? '&' : '?'}retry=${videoRetryKey}`
                   : videoUrl
               }
               controls
