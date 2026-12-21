@@ -39,6 +39,14 @@ export const createAdminSchema = z.object({
   role: z.enum(ADMIN_ROLES as unknown as [AdminRole, ...AdminRole[]], {
     error: 'Role must be one of TEACHER, MODERATOR, EVENT_MANAGER, ADMIN, or SUPER_ADMIN.',
   }),
+  assignedYear: z.number().int().min(1).max(4).nullable().optional(),
+  assignedSection: z
+    .string()
+    .trim()
+    .max(10, 'Section must be 10 characters or fewer.')
+    .transform((val) => (val === '' ? null : val.toUpperCase()))
+    .nullable()
+    .optional(),
 });
 
 export const updateAdminSchema = z
@@ -60,6 +68,14 @@ export const updateAdminSchema = z
       .enum(ADMIN_ROLES as unknown as [AdminRole, ...AdminRole[]], {
         error: 'Role must be one of TEACHER, MODERATOR, EVENT_MANAGER, ADMIN, or SUPER_ADMIN.',
       })
+      .optional(),
+    assignedYear: z.number().int().min(1).max(4).nullable().optional(),
+    assignedSection: z
+      .string()
+      .trim()
+      .max(10, 'Section must be 10 characters or fewer.')
+      .transform((val) => (val === '' ? null : val.toUpperCase()))
+      .nullable()
       .optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {

@@ -118,6 +118,8 @@ export async function createAdmin(input: CreateAdminInput, actor?: AdminJwtPaylo
       email: input.email,
       passwordHash,
       role: input.role,
+      assignedYear: input.assignedYear ?? null,
+      assignedSection: input.assignedSection ?? null,
     });
   } catch (err) {
     if (isUniqueConstraintError(err)) {
@@ -156,11 +158,15 @@ export async function updateAdmin(id: string, input: UpdateAdminInput, actor?: A
     email: string;
     passwordHash: string;
     role: AdminRole;
+    assignedYear: number | null;
+    assignedSection: string | null;
   }> = {};
 
   if (input.username !== undefined) updateData.username = input.username;
   if (input.email !== undefined) updateData.email = input.email;
   if (input.role !== undefined) updateData.role = input.role;
+  if (input.assignedYear !== undefined) updateData.assignedYear = input.assignedYear;
+  if (input.assignedSection !== undefined) updateData.assignedSection = input.assignedSection;
   if (input.password !== undefined) {
     updateData.passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
   }

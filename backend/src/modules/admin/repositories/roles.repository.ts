@@ -6,6 +6,8 @@ const SAFE_ADMIN_SELECT = {
   username: true,
   email: true,
   role: true,
+  assignedYear: true,
+  assignedSection: true,
   createdAt: true,
 } as const;
 
@@ -116,6 +118,8 @@ export async function createAdminUser(data: {
   email: string;
   passwordHash: string;
   role: AdminRole;
+  assignedYear?: number | null;
+  assignedSection?: string | null;
 }) {
   return prisma.adminUser.create({
     data,
@@ -130,6 +134,8 @@ export async function updateAdminUser(
     email: string;
     passwordHash: string;
     role: AdminRole;
+    assignedYear: number | null;
+    assignedSection: string | null;
   }>,
 ) {
   return prisma.adminUser.update({
