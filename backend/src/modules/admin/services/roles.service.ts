@@ -54,6 +54,9 @@ export async function assignRole(adminId: string, roleId: string, actor?: AdminJ
   }
 
   const isBuiltInRole = (ADMIN_ROLES as readonly string[]).includes(role.name);
+  if (actor?.userId && actor.userId === adminId && isBuiltInRole && admin.role !== role.name) {
+    throw new ConflictError('You cannot change your own role.');
+  }
   if (isBuiltInRole && admin.role === 'SUPER_ADMIN' && role.name !== 'SUPER_ADMIN') {
     const superCount = await adminRepo.countSuperAdmins();
     if (superCount <= 1) {
@@ -169,6 +172,10 @@ export async function updateAdmin(id: string, input: UpdateAdminInput, actor?: A
   if (input.assignedSection !== undefined) updateData.assignedSection = input.assignedSection;
   if (input.password !== undefined) {
     updateData.passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
+  }
+
+  if (actor?.userId && actor.userId === id && input.role !== undefined && input.role !== existing.role) {
+    throw new ConflictError('You cannot change your own role.');
   }
 
   if (input.role !== undefined && existing.role === 'SUPER_ADMIN' && input.role !== 'SUPER_ADMIN') {

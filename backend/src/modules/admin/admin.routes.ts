@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { requireAdminAuth } from '../../middleware/auth';
 import {
+  requireAdminRole,
   requireCoreAdmin,
   requireEventAccess,
-  requireFullAdmin,
   requireSuperAdmin,
 } from '../../middleware/adminRoleGuard';
 import { asyncHandler } from '../../utils/asyncHandler';
@@ -60,11 +60,13 @@ adminStorageRouter.post(
 export const adminPortalRouter = Router();
 adminPortalRouter.use(requireAdminAuth);
 
+const requireStudentEditor = requireAdminRole('SUPER_ADMIN', 'ADMIN', 'MODERATOR');
+
 adminPortalRouter.get('/students/:id', asyncHandler(controller.getPortalStudentDetail));
-adminPortalRouter.post('/students/:studentId/items/:type/:itemId/request-change', requireFullAdmin, asyncHandler(controller.requestItemChange));
-adminPortalRouter.delete('/students/:studentId/items/:type/:itemId', requireFullAdmin, asyncHandler(controller.deleteStudentItem));
-adminPortalRouter.put('/students/:id/status', requireFullAdmin, asyncHandler(controller.updateStudentProfileStatus));
-adminPortalRouter.put('/students/:id/feature', requireFullAdmin, asyncHandler(controller.toggleStudentFeature));
+adminPortalRouter.post('/students/:studentId/items/:type/:itemId/request-change', requireStudentEditor, asyncHandler(controller.requestItemChange));
+adminPortalRouter.delete('/students/:studentId/items/:type/:itemId', requireStudentEditor, asyncHandler(controller.deleteStudentItem));
+adminPortalRouter.put('/students/:id/status', requireStudentEditor, asyncHandler(controller.updateStudentProfileStatus));
+adminPortalRouter.put('/students/:id/feature', requireStudentEditor, asyncHandler(controller.toggleStudentFeature));
 
 adminPortalRouter.use(portalModerationRouter);
 adminPortalRouter.use(portalEventsRouter);
