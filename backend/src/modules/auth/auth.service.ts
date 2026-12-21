@@ -90,7 +90,9 @@ export async function processGoogleCallback(
     const adminPath =
       adminAccount.role === 'SUPER_ADMIN' || adminAccount.role === 'ADMIN'
         ? '/admin/dashboard'
-        : '/admin/home';
+        : adminAccount.role === 'TEACHER'
+          ? '/sub-admin'
+          : '/admin/home';
     let adminRedirectUrl = adminPath;
     if (
       decodedState?.returnTo &&

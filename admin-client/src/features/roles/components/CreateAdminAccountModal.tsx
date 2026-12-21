@@ -232,6 +232,44 @@ export const CreateAdminAccountModal: React.FC<CreateAdminAccountModalProps> = (
           )}
         </div>
 
+        {role === 'TEACHER' && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-edge bg-surface-sunken/60 p-3.5">
+            <div>
+              <label htmlFor="create-admin-year" className="label font-ui">
+                Assigned Year <span className="text-ink-muted font-normal">(optional)</span>
+              </label>
+              <select
+                id="create-admin-year"
+                name="assignedYear"
+                value={assignedYear}
+                onChange={(e) => setAssignedYear(e.target.value)}
+                className="select min-h-[44px] font-ui cursor-pointer"
+              >
+                <option value="">Unassigned (all students)</option>
+                <option value="1">Year 1</option>
+                <option value="2">Year 2</option>
+                <option value="3">Year 3</option>
+                <option value="4">Year 4</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="create-admin-section" className="label font-ui">
+                Assigned Section <span className="text-ink-muted font-normal">(optional)</span>
+              </label>
+              <input
+                id="create-admin-section"
+                name="assignedSection"
+                type="text"
+                maxLength={10}
+                placeholder="e.g. A"
+                value={assignedSection}
+                onChange={(e) => setAssignedSection(e.target.value.toUpperCase())}
+                className="input min-h-[44px] font-mono uppercase"
+              />
+            </div>
+          </div>
+        )}
+
         <div className="pt-4 border-t border-edge flex items-center justify-end gap-3">
           <button
             type="button"

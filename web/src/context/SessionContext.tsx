@@ -90,6 +90,10 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
   // already final on the first render. An effect would leave one render in which
   // `authChecking` is wrong and a public page flashes a loader it is not waiting for.
   const [verifyEnabled, setVerifyEnabled] = useState(() => {
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/sub-admin')) {
+      // /sub-admin owns its own admin SSO #token= fragment; do not store it as a student token.
+      return false;
+    }
     const hadUrlToken =
       typeof window !== 'undefined' &&
       Boolean(

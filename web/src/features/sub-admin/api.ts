@@ -56,8 +56,28 @@ function parseMe(data: RawAdminMe): SubAdminSession | null {
   };
 }
 
+function consumeSubAdminSsoToken(): boolean {
+  if (typeof window === 'undefined' || !window.location.hash) return false;
+  const hash = window.location.hash.slice(1);
+  if (!hash) return false;
+  const params = new URLSearchParams(hash);
+  const token = params.get('token');
+  if (!token) return false;
+  try {
+    window.localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, token);
+  } catch {
+    return false;
+  }
+  params.delete('token');
+  const nextHash = params.toString();
+  const nextUrl = `${window.location.pathname}${window.location.search}${nextHash ? `#${nextHash}` : ''}`;
+  window.history.replaceState({}, '', nextUrl);
+  return true;
+}
+
 export const subAdminApi = {
   async getSession(): Promise<{ session: SubAdminSession | null; forbidden: boolean }> {
+    consumeSubAdminSsoToken();
     const res = await fetch('/admin/me', {
       method: 'GET',
       credentials: 'include',
