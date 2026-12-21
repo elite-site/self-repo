@@ -24,7 +24,80 @@ export const ModerationQueueTable: React.FC<ModerationQueueTableProps> = ({
 }) => {
   return (
     <div className="surface border border-edge rounded-xl overflow-hidden shadow-xs">
-      <div className="table-responsive max-h-[65vh]">
+      {/* Mobile / Small Screen Card View */}
+      <div className="md:hidden divide-y divide-edge">
+        {paginatedItems.map((item) => {
+          const academicInfo = [
+            item.studentBranch || 'IT',
+            item.studentYear ? `Year ${item.studentYear}` : null,
+            item.studentSection ? `Sec ${item.studentSection}` : null,
+          ]
+            .filter(Boolean)
+            .join(' · ');
+
+          return (
+            <div
+              key={item.id}
+              onClick={() => onSelect(item.id)}
+              className="p-4 space-y-3 hover:bg-surface-sunken/70 transition-colors cursor-pointer"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-full bg-brand-soft text-brand-soft-text flex items-center justify-center font-bold text-sm shrink-0 border border-brand/20">
+                    {item.studentName?.charAt(0) || '?'}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-semibold text-sm text-ink truncate">
+                      {item.studentName || 'Unknown Student'}
+                    </div>
+                    <div className="text-xs text-ink-muted font-mono tabular-nums truncate">
+                      {item.studentRoll || '—'}
+                      {academicInfo ? ` · ${academicInfo}` : ''}
+                    </div>
+                  </div>
+                </div>
+                <StatusBadge status={item.status} />
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <ItemTypeBadge itemType={item.type} />
+                  {item.submittedAt && (
+                    <span className="font-mono tabular-nums text-xs text-ink-muted">
+                      {new Date(item.submittedAt).toLocaleDateString(undefined, {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                      })}
+                    </span>
+                  )}
+                </div>
+                <div className="font-medium text-sm text-ink break-words">
+                  {item.title || 'Untitled submission'}
+                </div>
+                {item.summary && (
+                  <p className="text-xs text-ink-muted line-clamp-2">{item.summary}</p>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelect(item.id);
+                }}
+                className="btn btn-secondary w-full min-h-[44px] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <span>Review submission</span>
+                <ChevronRight className="w-3.5 h-3.5 text-ink-muted" />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Desktop / Tablet Table View */}
+      <div className="hidden md:block table-responsive md:max-h-[65vh]">
         <table className="w-full text-left border-collapse text-sm">
           <thead>
             <tr className="sticky top-0 z-raised border-b border-edge bg-surface-sunken text-xs font-semibold text-ink-secondary">

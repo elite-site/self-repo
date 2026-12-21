@@ -27,7 +27,7 @@ export async function getStatus(studentId: string, skipProfileAutoConnect = fals
     const handle = extractCodeChefHandle(profileUrl);
     if (handle) {
       try {
-        await connect(studentId, handle);
+        await connect(studentId, handle, { awaitSync: false });
         account = await repo.findAccountByStudentId(studentId);
       } catch (err: any) {
         logger.warn(`[CodeChefService] Auto-connect from profile failed for studentId=${studentId}:`, { err });
@@ -60,7 +60,7 @@ export async function getStatus(studentId: string, skipProfileAutoConnect = fals
       const profileHandle = extractCodeChefHandle(student.profile.codechefUrl);
       if (profileHandle && profileHandle.toLowerCase() !== account.handle.toLowerCase()) {
         try {
-          await connect(studentId, profileHandle);
+          await connect(studentId, profileHandle, { awaitSync: false });
           account = await repo.findAccountByStudentId(studentId);
         } catch (err: any) {
           logger.warn(`[CodeChefService] Re-sync from updated profile handle failed for studentId=${studentId}:`, { err });
@@ -138,7 +138,7 @@ export async function getDetails(studentId: string): Promise<CodeChefDetailsDto>
     const handle = extractCodeChefHandle(profileUrl);
     if (handle) {
       try {
-        await connect(studentId, handle);
+        await connect(studentId, handle, { awaitSync: false });
         account = await repo.findAccountByStudentId(studentId);
       } catch (err: any) {
         logger.warn(`[CodeChefService] Auto-connect in getDetails failed for studentId=${studentId}:`, { err });
@@ -179,7 +179,11 @@ export async function getDetails(studentId: string): Promise<CodeChefDetailsDto>
   };
 }
 
-export async function connect(studentId: string, rawHandle: string): Promise<CodeChefStatusDto> {
+export async function connect(
+  studentId: string,
+  rawHandle: string,
+  options?: { awaitSync?: boolean },
+): Promise<CodeChefStatusDto> {
   const handle = extractCodeChefHandle(rawHandle) || rawHandle.trim();
   const existing = await repo.findAccountByHandle(handle);
   if (existing && existing.studentId !== studentId) {
@@ -208,7 +212,7 @@ export async function connect(studentId: string, rawHandle: string): Promise<Cod
     logger.warn(`[CodeChefService] Initial connect sync failed for handle=${handle}:`, { err });
   });
 
-  if (!isTestEnv()) {
+  if (!isTestEnv() && options?.awaitSync !== false) {
     await Promise.race([
       syncPromise,
       new Promise<void>((resolve) => setTimeout(resolve, 5000)),

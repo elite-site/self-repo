@@ -48,7 +48,7 @@ export const CourseDetailPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8" aria-busy="true">
+      <div className="mx-auto max-w-7xl space-y-6" aria-busy="true">
         <Skeleton className="h-8 w-1/2" />
         <Skeleton className="h-24 w-full rounded-xl" />
         <Skeleton className="h-64 w-full rounded-xl" />
@@ -58,7 +58,7 @@ export const CourseDetailPage: React.FC = () => {
 
   if (error || !data) {
     return (
-      <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto max-w-7xl space-y-6">
         <div className="surface border border-edge rounded-2xl p-8 text-center space-y-3 max-w-md mx-auto" role="alert">
           <AlertTriangle className="size-8 text-status-rejected mx-auto" aria-hidden="true" />
           <h2 className="font-ui text-headline-sm font-bold text-ink">Course unavailable</h2>
@@ -163,7 +163,7 @@ export const CourseDetailPage: React.FC = () => {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8 p-4 sm:p-6 lg:p-8 text-left pb-12">
+    <div className="mx-auto max-w-7xl space-y-8 text-left pb-12">
       {/* 1. ASYMMETRIC COURSE HERO */}
       <AsymGrid>
         <AsymFeatured cols="8">
@@ -370,7 +370,7 @@ export const CourseDetailPage: React.FC = () => {
           </AsymSide>
         )}
 
-        <AsymFeatured cols={course.outcomes || course.prerequisites ? '8' : '8'} className={!(course.outcomes || course.prerequisites) ? 'lg:col-span-12 xl:col-span-12' : ''}>
+        <AsymFeatured cols="8" className={!(course.outcomes || course.prerequisites) ? 'lg:col-span-12 xl:col-span-12' : ''}>
           <div className="space-y-4">
             <h2 className="text-headline-md font-bold text-ink font-heading">Course Syllabus</h2>
             {course.lessons.length === 0 ? (

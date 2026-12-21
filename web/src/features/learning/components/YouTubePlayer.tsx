@@ -944,7 +944,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
       role="region"
       aria-label="Video Player"
       className={cn(
-        'group relative flex w-full flex-col overflow-hidden rounded-xl bg-black shadow-md transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black',
+        'group relative flex w-full flex-col overflow-hidden rounded-xl bg-black shadow-md transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black',
         theaterActive && 'w-full max-w-none shadow-2xl',
         isFullscreen && 'h-full w-full justify-between rounded-none',
         className,
@@ -1061,7 +1061,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
 
           {/* Track layers: buffered → previously-watched → played + thumb knob + native range overlay */}
           <div className="group/bar relative flex h-5 cursor-pointer items-center">
-            <div className="relative h-1 w-full overflow-visible rounded-full bg-white/25 transition-all duration-fast group-hover/bar:h-1.5">
+            <div className="relative h-1 w-full overflow-visible rounded-full bg-white/25 transition-[height] duration-fast group-hover/bar:h-1.5">
               {/* Buffered layer */}
               <div
                 className="absolute inset-y-0 left-0 rounded-full bg-white/35"

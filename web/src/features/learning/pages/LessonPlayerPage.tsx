@@ -274,7 +274,7 @@ export const LessonPlayerPage: React.FC = () => {
   if ((isLoading || (Boolean(lessonId) && !lesson)) && !isError) {
     return (
       <div
-        className="grid grid-cols-1 gap-6 p-4 lg:grid-cols-12 lg:p-8"
+        className="grid grid-cols-1 gap-6"
         aria-busy="true"
         aria-label="Loading lesson"
       >
@@ -473,7 +473,7 @@ export const LessonPlayerPage: React.FC = () => {
   return (
     <div
       className={cn(
-        'mx-auto flex flex-col gap-5 p-4 pb-12 sm:p-6 lg:p-8 transition-[max-width] duration-quick',
+        'mx-auto flex flex-col gap-5 pb-12 transition-colors duration-quick',
         isTheater ? 'max-w-[1680px]' : 'max-w-7xl',
       )}
     >

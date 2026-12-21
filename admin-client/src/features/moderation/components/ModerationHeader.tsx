@@ -36,7 +36,7 @@ export const ModerationHeader: React.FC<ModerationHeaderProps> = ({
     <div className="space-y-4">
       {toast && (
         <div
-          className={`fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] right-4 md:bottom-5 md:right-5 z-overlay text-xs font-semibold px-4 py-3 rounded-xl shadow-modal animate-fade-in flex items-center gap-2 ${
+          className={`fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] right-4 md:bottom-24 md:right-6 z-toast text-xs font-semibold px-4 py-3 rounded-xl shadow-modal animate-fade-in flex items-center gap-2 max-w-[calc(100vw-2rem)] ${
             toast.type === 'error'
               ? 'bg-status-rejected/10 text-status-rejected border border-status-rejected/30'
               : 'bg-surface-inverse text-ink-inverse'
@@ -103,13 +103,14 @@ export const ModerationHeader: React.FC<ModerationHeaderProps> = ({
           )}
         </div>
 
-        <div className="overflow-x-auto pb-1">
+        <div className="overflow-x-auto overflow-y-hidden pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <MorphFilterBar<StatusFilter>
             options={STATUS_FILTER_OPTIONS}
             value={statusFilter}
             onChange={onStatusFilterChange}
             layoutId="moderation-status-pills"
             ariaLabel="Filter queue by review status"
+            className="flex-nowrap"
           />
         </div>
       </div>

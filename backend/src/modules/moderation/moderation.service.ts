@@ -6,6 +6,7 @@ import { notifyStudent, notifyVideoChangeRequested } from '../students';
 import { dispatchEmailTrigger } from '../email';
 import { driveService } from '../media';
 import { buildMediaVersionToken } from '../public';
+import { buildAdminModerationMediaUrl } from '../../middleware/auth';
 import { logger } from '../../utils/logger';
 import { TtlCache } from '../../utils/ttlCache';
 import { onPrismaModelMutation } from '../../infrastructure/prismaMutationHook';
@@ -154,7 +155,7 @@ export async function getUnifiedModerationItems(rawType: string = 'all', rawStat
         studentBranch: v.student?.branch,
         title: `${v.student?.name || 'Student'} (${v.student?.rollNo || 'Unknown'})`,
         description: null,
-        fileUrl: v.id ? `/api/public/media/video/${v.id}?stream=true` : null,
+        fileUrl: driveId ? buildAdminModerationMediaUrl('videos', v.id) : null,
         thumbnailUrl: driveId
           ? `/api/public/media/thumbnail/video/${v.id}?v=${encodeURIComponent(buildMediaVersionToken(driveId))}`
           : null,
@@ -178,7 +179,7 @@ export async function getUnifiedModerationItems(rawType: string = 'all', rawStat
       studentBranch: r.student?.branch,
       title: `${r.student?.name || 'Student'} — Resume`,
       description: null,
-      fileUrl: r.driveFileId ? `/api/public/media/resume/${r.id}` : null,
+      fileUrl: r.driveFileId ? buildAdminModerationMediaUrl('resumes', r.id) : null,
       thumbnailUrl: r.driveFileId
         ? `/api/public/media/thumbnail/resume/${r.id}?v=${encodeURIComponent(buildMediaVersionToken(r.driveFileId))}`
         : null,
@@ -189,7 +190,7 @@ export async function getUnifiedModerationItems(rawType: string = 'all', rawStat
     }));
 
     const mappedAchievements = achievements.map((a) => {
-      const proofUrl = a.proofUrl || (a.proofDriveId ? `/api/public/media/achievement/${a.id}` : null);
+      const proofUrl = a.proofUrl || (a.proofDriveId ? buildAdminModerationMediaUrl('achievements', a.id) : null);
       const thumbnailUrl = a.proofDriveId
         ? `/api/public/media/thumbnail/achievement/${a.id}?v=${encodeURIComponent(buildMediaVersionToken(a.proofDriveId))}`
         : null;
@@ -229,7 +230,7 @@ export async function getUnifiedModerationItems(rawType: string = 'all', rawStat
       studentBranch: c.student?.branch,
       title: c.title,
       description: c.issuer || null,
-      fileUrl: c.fileDriveId ? `/api/public/media/certificate/${c.id}` : null,
+      fileUrl: c.fileDriveId ? buildAdminModerationMediaUrl('certificates', c.id) : null,
       thumbnailUrl: c.fileDriveId
         ? `/api/public/media/thumbnail/certificate/${c.id}?v=${encodeURIComponent(buildMediaVersionToken(c.fileDriveId))}`
         : null,
@@ -311,7 +312,7 @@ export async function getVideoModerationQueue() {
         studentName: v.student?.name || 'Unknown',
         studentRoll: v.student?.rollNo || 'Unknown',
         title: `${v.student?.name} (${v.student?.rollNo})`,
-        fileUrl: v.id ? `/api/public/media/video/${v.id}?stream=true` : null,
+        fileUrl: trimmedDriveId ? buildAdminModerationMediaUrl('videos', v.id) : null,
         thumbnailUrl: trimmedDriveId
           ? `/api/public/media/thumbnail/video/${v.id}?v=${encodeURIComponent(buildMediaVersionToken(trimmedDriveId))}`
           : null,
@@ -330,7 +331,7 @@ export async function getResumeModerationQueue() {
       studentName: r.student?.name || 'Unknown',
       studentRoll: r.student?.rollNo || 'Unknown',
       title: `${r.student?.name} (${r.student?.rollNo})`,
-      fileUrl: driveFileId ? `/api/public/media/resume/${r.id}` : null,
+      fileUrl: driveFileId ? buildAdminModerationMediaUrl('resumes', r.id) : null,
     }));
   });
 }
@@ -339,7 +340,7 @@ export async function getAchievementModerationQueue() {
   return moderationQueueCache.wrap('queue:achievements', async () => {
     const achievements = await repo.findAchievementsQueue();
     return achievements.map(({ proofDriveId, thumbnail: _thumbnail, ...a }) => {
-      const proofUrl = a.proofUrl || (proofDriveId ? `/api/public/media/achievement/${a.id}` : null);
+      const proofUrl = a.proofUrl || (proofDriveId ? buildAdminModerationMediaUrl('achievements', a.id) : null);
       return {
         ...a,
         studentName: a.student?.name || 'Unknown',
@@ -364,9 +365,29 @@ export async function getCertificateModerationQueue() {
       studentName: c.student?.name || 'Unknown',
       studentRoll: c.student?.rollNo || 'Unknown',
       submittedAt: c.createdAt,
-      fileUrl: fileDriveId ? `/api/public/media/certificate/${c.id}` : null,
+      fileUrl: fileDriveId ? buildAdminModerationMediaUrl('certificates', c.id) : null,
     }));
   });
+}
+
+export async function getModerationMediaDriveId(
+  type: Exclude<ModerationItemType, 'projects'>,
+  id: string,
+): Promise<string | null> {
+  if (type === 'videos') {
+    const v = await repo.findVideoById(id);
+    return v?.driveFileId?.trim() || null;
+  }
+  if (type === 'resumes') {
+    const r = await repo.findResumeById(id);
+    return r?.driveFileId?.trim() || null;
+  }
+  if (type === 'certificates') {
+    const c = await repo.findCertificateById(id);
+    return c?.fileDriveId?.trim() || null;
+  }
+  const a = await repo.findAchievementById(id);
+  return a?.proofDriveId?.trim() || null;
 }
 
 export async function getProjectModerationQueue() {
@@ -399,29 +420,28 @@ const ITEM_ADAPTERS: Record<ModerationItemType, ModerationItemAdapter> = {
   projects: { findById: repo.findProjectById, update: repo.updateProject, remove: repo.deleteProject },
 };
 
-/** Keeps the per-type columns each legacy handler wrote. */
+/** Keeps moderation audit fields and public visibility consistent across all non-video queues. */
 function buildDecisionUpdate(
-  type: ModerationItemType,
+  _type: ModerationItemType,
   decision: ModerationDecision,
   note?: string,
-  reviewer?: string
+  reviewer?: string,
+  publish?: boolean,
 ): ModerationUpdate {
-  if (type === 'achievements') {
-    return { status: decision, reviewNote: note ?? null, reviewedAt: new Date() };
-  }
-  if (type === 'projects') {
-    const update: ModerationUpdate = {
-      status: decision,
-      reviewNote: note ?? null,
-      reviewedAt: new Date(),
-      reviewedBy: reviewer ?? null,
-    };
-    if (decision === 'REJECTED' || decision === 'HIDDEN' || decision === 'CHANGES_REQUESTED') {
-      update.isPublic = false;
+  const update: ModerationUpdate = {
+    status: decision,
+    reviewNote: note ?? null,
+    reviewedAt: new Date(),
+    reviewedBy: reviewer ?? null,
+  };
+  if (decision === 'APPROVED') {
+    if (typeof publish === 'boolean') {
+      update.isPublic = publish;
     }
-    return update;
+  } else {
+    update.isPublic = false;
   }
-  return { status: decision, reviewNote: note };
+  return update;
 }
 
 async function decideVideo(id: string, decision: ModerationDecision, options: ModerationDecisionOptions) {
@@ -521,7 +541,10 @@ export async function applyModerationDecision(
     throw new NotFoundError(`${ITEM_LABELS[type]} not found`);
   }
 
-  const item = await adapter.update(id, buildDecisionUpdate(type, decision, options.note, options.reviewer));
+  const item = await adapter.update(
+    id,
+    buildDecisionUpdate(type, decision, options.note, options.reviewer, options.publish),
+  );
   clearModerationQueueCache();
 
   if (type === 'projects') {
@@ -695,28 +718,22 @@ export async function handlePortalModerationDecision(
       return updated;
     }
     case 'resumes': {
-      const updated = await repo.updateResume(id, { status, reviewNote: reason });
+      const updated = await repo.updateResume(id, buildDecisionUpdate('resumes', status, reason));
       clearModerationQueueCache();
       return updated;
     }
     case 'achievements': {
-      const updated = await repo.updateAchievement(id, { status, reviewNote: reason });
+      const updated = await repo.updateAchievement(id, buildDecisionUpdate('achievements', status, reason));
       clearModerationQueueCache();
       return updated;
     }
     case 'certificates': {
-      const updated = await repo.updateCertificate(id, { status, reviewNote: reason });
+      const updated = await repo.updateCertificate(id, buildDecisionUpdate('certificates', status, reason));
       clearModerationQueueCache();
       return updated;
     }
     case 'projects': {
-      const update: ModerationUpdate = {
-        status,
-        reviewNote: reason,
-        reviewedAt: new Date(),
-        ...(status !== 'APPROVED' ? { isPublic: false } : {}),
-      };
-      const updated = await repo.updateProject(id, update);
+      const updated = await repo.updateProject(id, buildDecisionUpdate('projects', status, reason));
       clearModerationQueueCache();
       return updated;
     }

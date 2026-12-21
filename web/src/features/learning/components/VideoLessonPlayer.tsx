@@ -1100,7 +1100,7 @@ export const VideoLessonPlayer: React.FC<VideoLessonPlayerProps> = ({
           )}
 
           <div className="group/bar relative flex h-5 cursor-pointer items-center">
-            <div className="relative h-1 w-full overflow-visible rounded-full bg-white/25 transition-all duration-fast group-hover/bar:h-1.5">
+            <div className="relative h-1 w-full overflow-visible rounded-full bg-white/25 transition-[height] duration-fast group-hover/bar:h-1.5">
               {/* Buffered progress layer */}
               <div
                 className="absolute inset-y-0 left-0 rounded-full bg-white/35"

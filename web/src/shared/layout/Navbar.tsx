@@ -242,7 +242,7 @@ export const Navbar: React.FC<NavbarProps> = ({ session, onLogout }) => {
                             ? transitionReduced
                             : { duration: 0.16, ease: MOTION_EASINGS.snappy }
                         }
-                        className="absolute right-0 z-50 mt-2 w-56 origin-top-right rounded-xl border border-edge bg-surface p-1.5 shadow-modal"
+                        className="absolute right-0 z-toast mt-2 w-56 origin-top-right rounded-xl border border-edge bg-surface p-1.5 shadow-modal"
                       >
                         <div className="border-b border-edge px-3 py-2">
                           <p className="truncate font-ui text-label-md font-semibold text-ink">

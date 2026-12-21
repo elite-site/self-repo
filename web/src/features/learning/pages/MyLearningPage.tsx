@@ -32,7 +32,7 @@ export const MyLearningPage: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-8 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto text-left pb-12">
+    <div className="space-y-8 max-w-7xl mx-auto text-left pb-12">
       {/* 1. ASYMMETRICAL LEARNING TRACKER HEADER */}
       <AsymGrid>
         <AsymFeatured cols="8">

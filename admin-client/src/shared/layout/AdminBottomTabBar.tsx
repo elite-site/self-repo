@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
-import { CalendarDays, Home, MoreHorizontal, ShieldCheck, Users } from 'lucide-react';
+import { CalendarDays, Home, MoreHorizontal, ShieldCheck, Users, Vote } from 'lucide-react';
 import type { AdminTab } from './Sidebar';
 import { AdminMoreSheet } from './AdminMoreSheet';
 import { prefetchAdminRoute } from '@/router/routePrefetch';
@@ -28,17 +28,19 @@ interface PrimaryMobileTab {
 }
 
 export const ADMIN_PRIMARY_MOBILE_TABS: PrimaryMobileTab[] = [
+  { id: 'home', label: 'Home', icon: Home },
   { id: 'dashboard', label: 'Overview', icon: Home },
   { id: 'students', label: 'Students', icon: Users },
   { id: 'moderation', label: 'Queue', icon: ShieldCheck },
   { id: 'events', label: 'Events', icon: CalendarDays },
+  { id: 'voting', label: 'Voting', icon: Vote },
 ];
 
 export function filterPrimaryMobileTabsForRole(
   tabs: PrimaryMobileTab[],
   role?: AdminRole | string | null,
 ): PrimaryMobileTab[] {
-  return tabs.filter((tab) => isTabAllowedForRole(tab.id, role));
+  return tabs.filter((tab) => isTabAllowedForRole(tab.id, role)).slice(0, 4);
 }
 
 export const AdminBottomTabBar: React.FC<AdminBottomTabBarProps> = ({
@@ -111,7 +113,7 @@ export const AdminBottomTabBar: React.FC<AdminBottomTabBarProps> = ({
             className="fixed left-[max(0.75rem,var(--safe-area-left))] right-[max(0.75rem,var(--safe-area-right))] bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-sticky md:hidden will-change-transform"
           >
             <LayoutGroup id="admin-mobile-dock">
-              <ul className="flex items-stretch gap-1 rounded-[28px] border border-edge bg-surface px-1.5 py-1.5 shadow-raised">
+              <ul className="flex items-stretch gap-1 rounded-[28px] border border-edge-strong/70 bg-surface/85 px-1.5 py-1.5 backdrop-blur-2xl shadow-drawer">
                 {visiblePrimaryTabs.map((tab) => {
                   const Icon = tab.icon;
                   const isActive = !moreOpen && activeTab === tab.id;

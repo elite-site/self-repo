@@ -59,7 +59,7 @@ export const SemesterTabs: React.FC<SemesterTabsProps> = ({
             onClick={() => onSelectSemester(sem)}
             onKeyDown={handleKeyDown}
             className={cn(
-              'group shrink-0 inline-flex min-h-[44px] items-center gap-2 px-4 py-2 rounded-xl font-heading text-sm font-bold transition-all duration-150 cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring',
+              'group shrink-0 inline-flex min-h-[44px] items-center gap-2 px-4 py-2 rounded-xl font-heading text-sm font-bold transition-colors duration-150 cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring',
               isSelected
                 ? 'bg-brand text-on-primary border-brand shadow-brand'
                 : 'bg-surface text-ink-secondary border-edge hover:text-ink hover:border-brand/40 hover:bg-surface-sunken'

@@ -1,4 +1,9 @@
-export { default as moderationRouter, adminModerationRouter, portalModerationRouter } from './moderation.routes';
+export {
+  default as moderationRouter,
+  adminModerationRouter,
+  adminModerationMediaRouter,
+  portalModerationRouter,
+} from './moderation.routes';
 export * from './moderation.service';
 export * from './moderation.types';
 export * from './moderation.schemas';

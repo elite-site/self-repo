@@ -48,7 +48,13 @@ export const eventsApi = {
   // Voting APIs
   async getVotingCampaigns(): Promise<{ campaigns: VotingCampaign[] }> {
     const res = await apiClient.get('/admin/api/voting');
-    return { campaigns: res.data || [] };
+    const payload = res.data;
+    const campaigns = Array.isArray(payload)
+      ? payload
+      : Array.isArray(payload?.campaigns)
+        ? payload.campaigns
+        : [];
+    return { campaigns };
   },
 
   async createVotingCampaign(data: any): Promise<any> {

@@ -272,7 +272,7 @@ export const ResumePage: React.FC = () => {
               type="button"
               onClick={() => syncFromProfile()}
               disabled={syncing}
-              className="btn btn-secondary min-h-[36px] px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
+              className="btn btn-secondary min-h-[44px] px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} aria-hidden="true" />
               <span>
@@ -331,7 +331,7 @@ export const ResumePage: React.FC = () => {
                     type="button"
                     onClick={() => setShowShortcuts((v) => !v)}
                     aria-expanded={showShortcuts}
-                    className="hidden sm:inline-flex items-center gap-1 rounded-full border border-edge px-2.5 py-1 text-label-xs font-ui text-ink-muted hover:text-ink hover:border-brand/50 transition-colors"
+                    className="hidden sm:inline-flex items-center gap-1 rounded-full border border-edge min-h-[44px] px-3 text-label-xs font-ui text-ink-muted hover:text-ink hover:border-brand/50 transition-colors"
                     title="Keyboard shortcuts"
                   >
                     <Keyboard className="w-3.5 h-3.5" aria-hidden="true" />
@@ -366,9 +366,9 @@ export const ResumePage: React.FC = () => {
                       type="button"
                       onClick={() => goTo(num)}
                       aria-current={active ? 'step' : undefined}
-                      className={`shrink-0 inline-flex items-center gap-1 rounded-full min-h-[36px] sm:min-h-[30px] px-3 sm:px-2.5 py-1 text-label-xs font-ui font-semibold border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring ${
+                      className={`shrink-0 inline-flex items-center gap-1 rounded-full min-h-[44px] sm:min-h-[36px] px-3 py-1 text-label-xs font-ui font-semibold border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring ${
                         active
-                          ? 'border-brand bg-brand text-white'
+                          ? 'border-brand bg-brand text-on-primary'
                           : 'border-edge bg-surface-sunken text-ink-secondary hover:border-brand/50 hover:text-ink'
                       }`}
                     >
@@ -459,7 +459,7 @@ export const ResumePage: React.FC = () => {
 
             {/* Pinned bottom action bar — fixed to viewport bottom on mobile, pinned inside card on desktop */}
             <div
-              className="shrink-0 fixed bottom-0 inset-x-0 z-30 lg:static px-4 sm:px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-wrap items-center justify-between gap-2.5 border-t border-edge bg-surface/95 backdrop-blur shadow-modal lg:shadow-none"
+              className="shrink-0 fixed bottom-[calc(4.75rem+var(--safe-area-bottom))] md:bottom-0 inset-x-0 z-overlay lg:static px-4 sm:px-5 py-3 md:pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-wrap items-center justify-between gap-2.5 border-t border-edge bg-surface/95 backdrop-blur shadow-modal lg:shadow-none"
               data-testid="resume-pinned-action-bar"
             >
               <div className="flex items-center gap-2 min-w-0">

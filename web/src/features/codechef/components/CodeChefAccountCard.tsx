@@ -131,7 +131,7 @@ export const CodeChefAccountCard: React.FC<CodeChefAccountCardProps> = ({
             onChange={(e) => onTogglePublic(e.target.checked)}
             aria-label="Show CodeChef stats on my public profile"
           />
-          <div className="peer relative h-6 w-11 rounded-full bg-edge transition-colors after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-surface after:transition-all after:content-[''] peer-checked:bg-brand peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-ring" />
+          <div className="peer relative h-6 w-11 rounded-full bg-edge transition-colors after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-surface after:transition-transform after:content-[''] peer-checked:bg-brand peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-ring" />
         </label>
       </div>
     </BentoCard>

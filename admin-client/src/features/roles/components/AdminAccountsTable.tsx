@@ -197,7 +197,7 @@ export const AdminAccountsTable: React.FC<AdminAccountsTableProps> = ({
                             disabled={isAssigning}
                             aria-label={`Edit email for ${adm.username}`}
                             title="Edit email"
-                            className="btn btn-ghost min-h-[36px] px-2.5 text-xs inline-flex items-center gap-1 cursor-pointer"
+                            className="btn btn-ghost min-h-[44px] sm:min-h-[36px] px-2.5 text-xs inline-flex items-center gap-1 cursor-pointer"
                           >
                             <Pencil className="w-3.5 h-3.5" />
                             <span>Email</span>
@@ -210,7 +210,7 @@ export const AdminAccountsTable: React.FC<AdminAccountsTableProps> = ({
                             disabled={isAssigning || isSelf}
                             title={isSelf ? 'You cannot delete your own account' : 'Remove admin account'}
                             aria-label={`Remove ${adm.username}`}
-                            className="btn btn-ghost min-h-[36px] px-2.5 text-xs text-status-rejected inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                            className="btn btn-ghost min-h-[44px] sm:min-h-[36px] px-2.5 text-xs text-status-rejected inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                             <span>Remove</span>

@@ -1,10 +1,23 @@
 import crypto from 'crypto';
 import { prisma } from '../../infrastructure/prisma';
-import { fetchLeetCodeProfile } from './leetcode.client';
+import { TtlCache } from '../../utils/ttlCache';
+import { onPrismaModelMutation } from '../../infrastructure/prismaMutationHook';
+import { fetchLeetCodeProfile, LeetCodeError } from './leetcode.client';
 import type { LeetCodeHeatmapDay, LeetCodeProfileDto } from './leetcode.types';
 
 export const STALE_AFTER_MS = 5 * 60 * 60 * 1000; // 5 hours
 export const RESYNC_COOLDOWN_MS = 60 * 1000; // 1 minute
+
+// Short-TTL leaderboard cache (auto-invalidated on LeetCodeAccount mutations)
+const leetCodeLeaderboardCache = new TtlCache<unknown[]>(60_000, 10);
+// Negative lookup cache so invalid/missing LeetCode handles do not hammer leetcode.com on every GET /me
+const missingHandleCache = new TtlCache<{ code: 'NOT_FOUND' | 'UPSTREAM_ERROR'; message: string }>(10 * 60_000, 500);
+
+if (typeof onPrismaModelMutation === 'function') {
+  onPrismaModelMutation(['LeetCodeAccount'], () => {
+    leetCodeLeaderboardCache.clear();
+  });
+}
 
 export function extractLeetCodeUsername(raw?: string | null): string | null {
   if (!raw) return null;
@@ -28,6 +41,7 @@ export async function syncStudentLeetCode(
 ): Promise<{ profile: LeetCodeProfileDto; updatedData: boolean }> {
   const handle = rawHandle.trim().toLowerCase();
   const profile = await fetchLeetCodeProfile(rawHandle.trim());
+  missingHandleCache.delete(handle);
 
   // Sparse heatmap: only keep non-zero days (~70–85% smaller than 365 full entries)
   const sparseHeatmap = profile.heatmap.daily.filter((d) => d.count > 0);
@@ -182,35 +196,52 @@ export async function getStudentLeetCodeProfile(
     return { connected: false, handle: null, profile: null };
   }
 
-  const { profile } = await syncStudentLeetCode(studentId, handle);
-  return { connected: true, handle: profile.username, profile };
+  const normalizedHandle = handle.toLowerCase();
+  const cachedMissing = missingHandleCache.get(normalizedHandle);
+  if (cachedMissing) {
+    throw new LeetCodeError(cachedMissing.code, 404, cachedMissing.message);
+  }
+
+  try {
+    const { profile } = await syncStudentLeetCode(studentId, handle);
+    return { connected: true, handle: profile.username, profile };
+  } catch (err) {
+    if (err instanceof LeetCodeError && err.status === 404) {
+      missingHandleCache.set(normalizedHandle, { code: err.code, message: err.message });
+    }
+    throw err;
+  }
 }
 
 /**
  * Hot-table-only leaderboard query: explicit `select`, NEVER joins `LeetCodeProfileData`.
+ * Cached briefly in memory to avoid repeating the same query under burst traffic.
  */
 export async function getLeetCodeLeaderboard(limit = 50) {
-  return prisma.leetCodeAccount.findMany({
-    take: Math.min(Math.max(limit, 1), 100),
-    orderBy: [{ totalSolved: 'desc' }, { contestRating: 'desc' }],
-    select: {
-      studentId: true,
-      handle: true,
-      displayName: true,
-      avatarUrl: true,
-      easySolved: true,
-      mediumSolved: true,
-      hardSolved: true,
-      totalSolved: true,
-      contestRating: true,
-      contestsAttended: true,
-      totalActiveDays: true,
-      currentStreak: true,
-      longestStreak: true,
-      lastSyncedAt: true,
-      student: {
-        select: { rollNo: true, name: true, branch: true, year: true },
+  const capped = Math.min(Math.max(limit, 1), 100);
+  return leetCodeLeaderboardCache.wrap(`leaderboard:${capped}`, () =>
+    prisma.leetCodeAccount.findMany({
+      take: capped,
+      orderBy: [{ totalSolved: 'desc' }, { contestRating: 'desc' }],
+      select: {
+        studentId: true,
+        handle: true,
+        displayName: true,
+        avatarUrl: true,
+        easySolved: true,
+        mediumSolved: true,
+        hardSolved: true,
+        totalSolved: true,
+        contestRating: true,
+        contestsAttended: true,
+        totalActiveDays: true,
+        currentStreak: true,
+        longestStreak: true,
+        lastSyncedAt: true,
+        student: {
+          select: { rollNo: true, name: true, branch: true, year: true },
+        },
       },
-    },
-  });
+    }),
+  );
 }

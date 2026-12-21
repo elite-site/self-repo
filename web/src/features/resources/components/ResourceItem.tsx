@@ -45,7 +45,7 @@ export const ResourceItem: React.FC<ResourceItemProps> = ({ resource }) => {
   };
 
   return (
-    <div className="group flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl bg-surface border border-edge hover:border-brand/40 transition-all duration-150">
+    <div className="group flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl bg-surface border border-edge hover:border-brand/40 transition-colors duration-150">
       <div className="flex items-start gap-3 min-w-0">
         <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-sunken text-ink-muted group-hover:text-brand transition-colors">
           <TypeIcon className="size-4" />

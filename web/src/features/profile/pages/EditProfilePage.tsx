@@ -13,14 +13,12 @@ import {
   MorphActionButton,
   type MorphButtonStatus,
 } from '@/shared/motion';
-import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import type { StudentOutletContext } from '@/shared/layout/AppLayout';
 import { useEditProfile } from '../hooks/useEditProfile';
 import { PhotoUploadSection, SocialLinksForm } from '../components';
 
 export const EditProfilePage: React.FC = () => {
   const { onPhotoChange } = useOutletContext<StudentOutletContext>() ?? {};
-  const shouldReduce = useReducedMotion();
   const navigate = useNavigate();
   const confirm = useConfirm();
   const {
@@ -109,7 +107,6 @@ export const EditProfilePage: React.FC = () => {
         <AsymFeatured cols="8">
           <BentoCard
             spotlight
-            layoutId={shouldReduce ? undefined : 'profile-hero-card'}
             className="space-y-4 p-6 sm:p-8"
           >
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">

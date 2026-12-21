@@ -55,7 +55,7 @@ export function ViewModeMorph<T extends string = AdminViewMode>({
             onClick={() => onModeChange(item.id)}
             aria-pressed={isActive}
             aria-label={item.label}
-            className={`relative inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-ui text-xs font-medium transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand cursor-pointer ${
+            className={`relative shrink-0 inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-ui text-xs font-medium whitespace-nowrap transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand cursor-pointer ${
               isActive ? 'text-ink font-semibold' : 'text-ink-muted hover:text-ink'
             }`}
           >

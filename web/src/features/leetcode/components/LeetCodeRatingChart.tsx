@@ -83,9 +83,9 @@ export const LeetCodeRatingChart: React.FC<LeetCodeRatingChartProps> = ({
           >
             {chart.minVal}
           </text>
-          <path d={chart.d} fill="none" stroke="currentColor" strokeWidth="2.5" className="text-amber-500" />
+          <path d={chart.d} fill="none" stroke="currentColor" strokeWidth="2.5" className="text-status-pending" />
           {chart.points.map((p) => (
-            <circle key={p.entry.timestamp} cx={p.x} cy={p.y} r="3" className="fill-amber-500">
+            <circle key={p.entry.timestamp} cx={p.x} cy={p.y} r="3" className="fill-status-pending">
               <title>{`${p.entry.title} (${p.entry.date}): ${p.entry.rating} (#${p.entry.ranking})`}</title>
             </circle>
           ))}

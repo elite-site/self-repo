@@ -13,6 +13,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   Sidebar,
   AdminHeader,
+  SubAdminTopBar,
+  SubAdminCategorySubNav,
   AdminTab,
   PageTransition,
   AdminBottomTabBar,
@@ -27,6 +29,7 @@ import { MOTION_DURATIONS, MOTION_EASINGS } from '@/shared/lib/motion';
 import {
   getDefaultPathForRole,
   isPathAllowedForRole,
+  isStudentLikeShellRole,
   isTabAllowedForRole,
   ROLE_ALLOWED_TABS,
   isKnownAdminRole,
@@ -86,6 +89,15 @@ export const RoleRouteGuard: React.FC<{
   children: React.ReactNode;
 }> = ({ user, children }) => {
   const location = useLocation();
+  if (
+    user &&
+    (user.role === 'TEACHER' || user.role === 'MODERATOR' || user.role === 'EVENT_MANAGER') &&
+    typeof window !== 'undefined' &&
+    !import.meta.env.VITEST
+  ) {
+    window.location.replace('/sub-admin');
+    return <BrandedLoading message="Redirecting to Sub-Admin Workspace" />;
+  }
   if (user && !isPathAllowedForRole(location.pathname, user.role)) {
     return <Navigate to={getDefaultPathForRole(user.role)} replace />;
   }
@@ -106,12 +118,18 @@ export const ProtectedLayout: React.FC = () => {
   const navigate = useNavigate();
   const navigationType = useNavigationType();
 
+  const useTopNavShell = Boolean(user && isStudentLikeShellRole(user.role));
+
   // Reset the admin workspace scroll container when navigating to a new route
   // (preserving scroll position on browser back/forward POP transitions).
   useEffect(() => {
     if (navigationType === 'POP' || location.hash) return;
-    scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-  }, [location.pathname, location.hash, navigationType]);
+    if (useTopNavShell) {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    } else {
+      scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
+  }, [location.pathname, location.hash, navigationType, useTopNavShell]);
 
   // After sign-in, warm the JS chunks of the busiest tabs while the browser is
   // idle. Data is prefetched on hover/focus/touch, so this only costs bandwidth
@@ -148,8 +166,12 @@ export const ProtectedLayout: React.FC = () => {
     'exports', 'storage', 'resources', 'roles', 'audit-logs', 'resume-jobs', 'settings'
   ];
 
-  const currentPath = location.pathname.replace('/admin', '') || '/dashboard';
-  const currentTab = pathTabs.find(t => currentPath === `/${t}` || currentPath === `/${t}/` || currentPath.startsWith(`/${t}/`)) || 'dashboard';
+  const defaultFallbackTab: AdminTab =
+    user && !isTabAllowedForRole('dashboard', user.role) ? 'home' : 'dashboard';
+  const currentPath = location.pathname.replace('/admin', '') || `/${defaultFallbackTab}`;
+  const currentTab =
+    pathTabs.find((t) => currentPath === `/${t}` || currentPath === `/${t}/` || currentPath.startsWith(`/${t}/`)) ||
+    defaultFallbackTab;
 
   if (authChecking) {
     return <BrandedLoading message="Verifying Organizer Session" />;
@@ -188,6 +210,68 @@ export const ProtectedLayout: React.FC = () => {
   }
 
   const pendingModeration = portalStats?.portal?.pendingModeration || 0;
+
+  if (useTopNavShell) {
+    return (
+      <RoleRouteGuard user={user}>
+        <div className="flex min-h-[100dvh] flex-col bg-surface-canvas">
+          <a
+            href="#admin-main"
+            className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-skip-link focus:rounded-md focus:bg-surface focus:px-4 focus:py-2 focus:font-ui focus:text-label-lg focus:font-semibold focus:text-brand focus:shadow-modal"
+          >
+            Skip to content
+          </a>
+
+          {/* Student-style sticky top navigation bar */}
+          <SubAdminTopBar
+            user={user}
+            portalStats={portalStats}
+            activeTab={currentTab}
+            onLogout={logout}
+          />
+
+          {/* Main Workspace View */}
+          <main
+            id="admin-main"
+            className="safe-area-px flex-1 px-4 pt-6 pb-[calc(6rem+var(--safe-area-bottom))] sm:px-6 sm:pt-8 md:px-8 md:pt-8 md:pb-12"
+          >
+            <div className="mx-auto w-full max-w-canvas">
+              <SubAdminCategorySubNav
+                activeTab={currentTab}
+                userRole={user.role}
+                pendingModeration={pendingModeration}
+              />
+              <ErrorBoundary resetKeys={[location.pathname, location.search]}>
+                <Suspense fallback={<PageLoadingFallback />}>
+                  <PageTransition>
+                    <Outlet />
+                  </PageTransition>
+                </Suspense>
+              </ErrorBoundary>
+            </div>
+          </main>
+
+          {/* Mobile floating tab dock & draggable More sheet */}
+          <AdminBottomTabBar
+            activeTab={currentTab}
+            pendingModeration={pendingModeration}
+            onSelectTab={(tab) => navigate(`/admin/${tab}`)}
+            onLogout={logout}
+            onMoreOpenChange={setMoreSheetOpen}
+            userRole={user.role}
+          />
+
+          {/* Ops Co-Pilot Spark Companion */}
+          <AdminSparkCompanion
+            pendingModeration={pendingModeration}
+            activeTab={currentTab}
+            hidden={moreSheetOpen || keyboardOpen}
+            userRole={user.role}
+          />
+        </div>
+      </RoleRouteGuard>
+    );
+  }
 
   return (
     <RoleRouteGuard user={user}>
@@ -264,7 +348,7 @@ export const ProtectedLayout: React.FC = () => {
 
           {/* MAIN WORKSPACE VIEW */}
           <main className="safe-area-px flex-1 p-5 pb-[calc(6rem+var(--safe-area-bottom))] sm:p-8 md:pb-8 max-w-canvas w-full mx-auto">
-            <ErrorBoundary>
+            <ErrorBoundary resetKeys={[location.pathname, location.search]}>
               <Suspense fallback={<PageLoadingFallback />}>
                 <PageTransition>
                   <Outlet />

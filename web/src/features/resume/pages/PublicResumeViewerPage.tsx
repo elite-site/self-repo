@@ -282,7 +282,7 @@ export const PublicResumeViewerPage: React.FC<PublicResumeViewerProps> = ({
       <h1 className="sr-only">{studentName ? `${studentName}'s Resume` : 'Student Resume'}</h1>
 
       {/* Clean Editorial Viewer Header */}
-      <header className="sticky top-0 z-30 border-b border-edge bg-surface/95 backdrop-blur-xl">
+      <header className="sticky top-0 z-overlay border-b border-edge bg-surface/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-canvas flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <Link
@@ -482,7 +482,7 @@ export const PublicResumeViewerPage: React.FC<PublicResumeViewerProps> = ({
               This student has not uploaded a public resume or it is currently undergoing review.
             </p>
             <Link
-              to={`/students/${rollNo}`}
+              to={`/students/${rollNo ? encodeURIComponent(rollNo) : ''}`}
               className="btn btn-secondary min-h-[44px] rounded-xl px-5"
             >
               Return to Profile

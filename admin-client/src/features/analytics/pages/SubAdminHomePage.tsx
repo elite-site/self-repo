@@ -350,11 +350,11 @@ export const SubAdminHomePage: React.FC = () => {
       )}
 
       {/* 2. SMOOTH FOCUS TABS (Framer Motion layoutId pill) */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <div
           role="tablist"
           aria-label="Cockpit view"
-          className="inline-flex flex-wrap items-center gap-1 rounded-full border border-edge bg-surface-sunken/70 p-1"
+          className="inline-flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-edge bg-surface-sunken/70 p-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {focusTabs.map((tab) => {
             const active = focusTab === tab.id;
@@ -366,7 +366,7 @@ export const SubAdminHomePage: React.FC = () => {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setFocusTab(tab.id)}
-                className={`relative min-h-[38px] rounded-full px-4 py-1.5 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+                className={`relative shrink-0 min-h-[44px] sm:min-h-[38px] rounded-full px-4 py-1.5 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                   active ? 'text-ink' : 'text-ink-muted hover:text-ink'
                 }`}
               >

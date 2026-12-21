@@ -87,7 +87,7 @@ export const ReadmeExcerptView: React.FC<ReadmeExcerptViewProps> = ({
   return (
     <div className={`space-y-1.5 text-body-sm text-ink-secondary ${className}`}>
       <div
-        className="relative overflow-hidden transition-all duration-300"
+        className="relative overflow-hidden transition-[max-height,opacity] duration-300"
         style={!expanded && isLong ? { maxHeight: `${maxCollapsedHeight}px` } : undefined}
       >
         <div className="prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-headings:my-1 prose-ul:my-1 prose-pre:my-1 text-xs sm:text-sm">

@@ -85,21 +85,10 @@ export const PublicStudentProfilePage: React.FC<PublicProfileProps> = () => {
   return (
     <div
       className={cn(
-        'min-h-[100dvh] overflow-x-clip scroll-smooth bg-surface-canvas font-sans text-ink antialiased selection:bg-brand selection:text-on-primary print:bg-white print:text-black',
+        'min-h-[100dvh] overflow-x-clip scroll-smooth bg-surface-canvas font-sans text-ink antialiased selection:bg-brand selection:text-on-primary',
         !hasShell && 'pb-24 md:pb-0',
       )}
     >
-      <style>{`
-        @media print {
-          *, *::before, *::after {
-            color: var(--text) !important;
-            background-color: transparent !important;
-            box-shadow: none !important;
-            text-shadow: none !important;
-            border-color: var(--border-strong) !important;
-          }
-        }
-      `}</style>
 
       {/* Scroll-Reactive Sticky Navbar */}
       <PublicProfileNavbar
@@ -344,7 +333,7 @@ export const PublicStudentProfilePage: React.FC<PublicProfileProps> = () => {
             exit={shouldReduce ? { opacity: 0 } : { opacity: 0, scale: 0.85, y: 10 }}
             transition={shouldReduce ? transitionReduced : transitionFast}
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="fixed bottom-[calc(5.5rem+var(--safe-area-bottom))] left-4 z-40 flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full border border-edge bg-surface-raised/95 p-3 text-ink shadow-raised backdrop-blur-md transition-colors duration-fast hover:border-edge-strong hover:bg-surface-sunken md:bottom-6 md:left-6 print:hidden"
+            className="fixed bottom-[calc(5.5rem+var(--safe-area-bottom))] left-4 z-modal flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full border border-edge bg-surface-raised/95 p-3 text-ink shadow-raised backdrop-blur-md transition-colors duration-fast hover:border-edge-strong hover:bg-surface-sunken md:bottom-6 md:left-6 print:hidden"
             aria-label="Scroll to top"
           >
             <ChevronUp size={18} aria-hidden="true" />

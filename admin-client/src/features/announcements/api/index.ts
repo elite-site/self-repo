@@ -4,7 +4,13 @@ import { Announcement, CreateAnnouncementPayload } from '../types';
 export const announcementsApi = {
   async getAnnouncements(): Promise<{ announcements: Announcement[] }> {
     const res = await apiClient.get('/admin/api/announcements');
-    return { announcements: res.data || [] };
+    const payload = res.data;
+    const announcements = Array.isArray(payload)
+      ? payload
+      : Array.isArray(payload?.announcements)
+        ? payload.announcements
+        : [];
+    return { announcements };
   },
 
   async createAnnouncement(data: CreateAnnouncementPayload): Promise<any> {

@@ -183,10 +183,11 @@ ${block(':root', {
   }
 
   h1, h2, h3, h4, h5, h6 {
-    /* DM Sans, not Playfair: the plan (§4.2) reserves display type for page
-       titles and hero text at text-3xl and above, and it arrives explicitly
-       from the generated \`.text-3xl\`+\` utilities below. A bare heading with no
-       size utility is under 30px by definition, so it gets the UI family. */
+    /* Geist, not Bricolage Grotesque: the plan (§4.2) reserves display type
+       for page titles and hero text at text-3xl and above, and it arrives
+       explicitly from the generated \`.text-3xl\`+\` utilities below. A bare
+       heading with no size utility is under 30px by definition, so it gets
+       the UI family. */
     font-family: var(--font-ui);
     text-wrap: balance;
   }
@@ -401,8 +402,8 @@ ${block(':root', {
     animation: page-enter var(--dur-moderate) var(--ease-in-out) both;
   }
 
-  /* Skeletons. Static, not a looping shimmer: the loading states here last
-     150-400ms, and a shimmer that runs for that long reads as jank. */
+  /* Skeletons. Subtle opacity pulse rather than a sweeping shimmer, so brief
+     150-400ms loading states feel calm instead of janky. */
   .skeleton {
     background-color: var(--surface-sunken);
     border-radius: var(--md);
@@ -418,7 +419,7 @@ ${block(':root', {
 
 /* ── Type roles ──────────────────────────────────────────────────────────────
    The family each step of the plan's type scale carries, so \`text-3xl\` alone is
-   Playfair Display and \`text-xl\` alone is DM Sans (REDESIGN_PLAN §4.2). Tailwind
+   Bricolage Grotesque and \`text-xl\` alone is Geist (REDESIGN_PLAN §4.2). Tailwind
    cannot emit this from \`fontSize\` -- see \`typeFamilyCss\` above.
 
    Last of the three layers on purpose. Tailwind expands \`@tailwind utilities\`
@@ -469,16 +470,16 @@ ${typeFamilyCss(typeScale, namedType)}
 }
 
 /* ── Reduced motion ────────────────────────────────────────────────────────
-   The app's motion is hover, press and state feedback, all of which collapse
-   to an instant state without losing information. One block, no per-component
-   guards, because every duration in the system routes through a token. */
+   Disables looping and spatial animations while preserving subtle opacity and
+   colour state transitions so feedback remains clear without motion discomfort. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-property: color, background-color, border-color, opacity !important;
+    transition-duration: 120ms !important;
     scroll-behavior: auto !important;
   }
 }

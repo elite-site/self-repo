@@ -133,7 +133,7 @@ export const NotificationsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => loadNotifications()}
-            className="label underline cursor-pointer min-h-[44px] px-2"
+            className="text-label-sm font-semibold underline cursor-pointer min-h-[44px] px-2"
           >
             Retry
           </button>

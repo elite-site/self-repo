@@ -176,7 +176,7 @@ export const MascotCompanion: React.FC = () => {
   return (
     <div
       className={cn(
-        'pointer-events-none fixed bottom-[calc(5.5rem+var(--safe-area-bottom))] right-4 z-sticky flex flex-col items-end gap-2 transition-all duration-quick md:bottom-6 md:right-6 print:hidden',
+        'pointer-events-none fixed bottom-[calc(5.5rem+var(--safe-area-bottom))] right-4 z-raised flex flex-col items-end gap-2 transition-[transform,opacity] duration-quick md:bottom-6 md:right-6 print:hidden',
         keyboardOpen && 'translate-y-4 opacity-0',
       )}
     >

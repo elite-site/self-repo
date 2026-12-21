@@ -10,22 +10,22 @@ const ROWS = [
     label: 'Easy',
     valueKey: 'easy' as const,
     totalKey: 'totalEasy' as const,
-    barClass: 'bg-emerald-500',
-    textClass: 'text-emerald-600 dark:text-emerald-400',
+    barClass: 'bg-status-solid-approved',
+    textClass: 'text-status-approved',
   },
   {
     label: 'Medium',
     valueKey: 'medium' as const,
     totalKey: 'totalMedium' as const,
-    barClass: 'bg-amber-500',
-    textClass: 'text-amber-600 dark:text-amber-400',
+    barClass: 'bg-status-solid-pending',
+    textClass: 'text-status-pending',
   },
   {
     label: 'Hard',
     valueKey: 'hard' as const,
     totalKey: 'totalHard' as const,
-    barClass: 'bg-rose-500',
-    textClass: 'text-rose-600 dark:text-rose-400',
+    barClass: 'bg-status-solid-rejected',
+    textClass: 'text-status-rejected',
   },
 ];
 
@@ -52,9 +52,9 @@ export const LeetCodeSolvedCard: React.FC<LeetCodeSolvedCardProps> = ({ solved }
                   <strong className="text-ink">{val}</strong> / {solved[totalKey] || '—'}
                 </span>
               </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-surface-2">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-surface-sunken">
                 <div
-                  className={`h-full rounded-full transition-all duration-500 ${barClass}`}
+                  className={`h-full rounded-full transition-[width] duration-500 ${barClass}`}
                   style={{ width: `${pct}%` }}
                 />
               </div>

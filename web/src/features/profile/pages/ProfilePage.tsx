@@ -47,7 +47,7 @@ export const ProfilePage: React.FC = () => {
         <AlertCircle className="w-12 h-12 text-status-rejected mx-auto" />
         <h2 className="text-body-md font-bold text-ink font-heading">Profile Not Found</h2>
         <p className="text-body-sm text-ink-muted">{error || 'Unable to load profile data.'}</p>
-        <button onClick={fetchProfileData} className="btn btn-primary">
+        <button type="button" onClick={fetchProfileData} className="btn btn-primary">
           Retry
         </button>
       </div>
@@ -55,7 +55,7 @@ export const ProfilePage: React.FC = () => {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 text-left" role="main">
+    <div className="mx-auto max-w-6xl space-y-8 text-left">
       {/* 1. ASYMMETRIC PROFILE HERO */}
       <AsymGrid>
         <AsymFeatured cols="8">
@@ -89,14 +89,14 @@ export const ProfilePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setModalOpen(true)}
-                className="btn btn-secondary text-xs px-3.5 py-2 min-h-[44px] rounded-full transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+                className="btn btn-secondary text-xs px-3.5 py-2 min-h-[44px] rounded-full transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
               >
                 Request Correction
               </button>
               <Link
                 to="/profile/edit"
                 viewTransition
-                className="btn btn-primary text-xs px-3.5 py-2 min-h-[44px] rounded-full inline-flex items-center gap-1.5 transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+                className="btn btn-primary text-xs px-3.5 py-2 min-h-[44px] rounded-full inline-flex items-center gap-1.5 transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
               >
                 <Edit3 size={12} aria-hidden="true" />
                 Edit Profile

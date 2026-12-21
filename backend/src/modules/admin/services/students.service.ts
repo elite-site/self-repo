@@ -1,4 +1,5 @@
 import { buildMediaVersionToken } from '../../public';
+import { buildAdminModerationMediaUrl } from '../../../middleware/auth';
 import { AppError } from '../../../utils/appError';
 import * as adminRepo from '../admin.repository';
 
@@ -13,7 +14,7 @@ export async function getPortalStudentDetail(id: string) {
     const trimmedDriveId = driveFileId?.trim() || null;
     return {
       ...rest,
-      streamUrl: v.id ? `/api/public/media/video/${v.id}?stream=true` : null,
+      streamUrl: trimmedDriveId ? buildAdminModerationMediaUrl('videos', v.id) : null,
       thumbnailUrl: trimmedDriveId
         ? `/api/public/media/thumbnail/video/${v.id}?v=${encodeURIComponent(buildMediaVersionToken(trimmedDriveId))}`
         : null,
@@ -51,7 +52,7 @@ export async function getPortalStudentDetail(id: string) {
     const { driveFileId, thumbnail: _thumbnail, ...rest } = r as typeof r & { thumbnail?: unknown };
     return {
       ...rest,
-      fileUrl: driveFileId ? `/api/public/media/resume/${r.id}` : null,
+      fileUrl: driveFileId ? buildAdminModerationMediaUrl('resumes', r.id) : null,
       thumbnailUrl: driveFileId
         ? `/api/public/media/thumbnail/resume/${r.id}?v=${encodeURIComponent(buildMediaVersionToken(driveFileId))}`
         : null,
@@ -62,7 +63,7 @@ export async function getPortalStudentDetail(id: string) {
     const { proofDriveId, thumbnail: _thumbnail, ...rest } = a as typeof a & { thumbnail?: unknown };
     return {
       ...rest,
-      proofUrl: a.proofUrl || (proofDriveId ? `/api/public/media/achievement/${a.id}` : null),
+      proofUrl: a.proofUrl || (proofDriveId ? buildAdminModerationMediaUrl('achievements', a.id) : null),
       thumbnailUrl: proofDriveId
         ? `/api/public/media/thumbnail/achievement/${a.id}?v=${encodeURIComponent(buildMediaVersionToken(proofDriveId))}`
         : null,
@@ -73,7 +74,7 @@ export async function getPortalStudentDetail(id: string) {
     const { fileDriveId, thumbnail: _thumbnail, ...rest } = c as typeof c & { thumbnail?: unknown };
     return {
       ...rest,
-      fileUrl: fileDriveId ? `/api/public/media/certificate/${c.id}` : null,
+      fileUrl: fileDriveId ? buildAdminModerationMediaUrl('certificates', c.id) : null,
       thumbnailUrl: fileDriveId
         ? `/api/public/media/thumbnail/certificate/${c.id}?v=${encodeURIComponent(buildMediaVersionToken(fileDriveId))}`
         : null,

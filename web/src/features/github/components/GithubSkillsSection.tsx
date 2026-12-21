@@ -175,7 +175,7 @@ export const GithubSkillsSection: React.FC<GithubSkillsSectionProps> = ({
                   aria-checked={isSelected}
                   onClick={() => onToggleSkill(skillIdentifier)}
                   disabled={savingSkills}
-                  className={`flex items-center justify-between gap-3 p-3.5 rounded-xl border transition-all text-left min-h-[52px] ${
+                  className={`flex items-center justify-between gap-3 p-3.5 rounded-xl border transition-colors text-left min-h-[52px] ${
                     isSelected
                       ? 'border-brand bg-brand-soft/30 text-ink ring-1 ring-brand'
                       : 'border-edge bg-surface-sunken text-ink-secondary hover:border-edge-strong hover:bg-surface'

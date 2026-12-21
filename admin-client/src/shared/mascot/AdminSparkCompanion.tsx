@@ -247,7 +247,7 @@ export const AdminSparkCompanion: React.FC<AdminSparkCompanionProps> = ({
   return (
     <div
       ref={containerRef}
-      className="pointer-events-none fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] right-4 z-sticky flex flex-col items-end gap-2 md:bottom-6 md:right-6"
+      className="pointer-events-none fixed bottom-6 right-6 z-sticky hidden md:flex flex-col items-end gap-2"
     >
       <AnimatePresence>
         {isOpen && (

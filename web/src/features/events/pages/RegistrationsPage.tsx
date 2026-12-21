@@ -25,7 +25,7 @@ export const RegistrationsPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-8 text-left max-w-6xl mx-auto pb-12" role="main">
+    <div className="space-y-8 text-left max-w-6xl mx-auto pb-12">
       {/* 1. ASYMMETRICAL REGISTRATIONS SUMMARY */}
       <AsymGrid>
         <AsymFeatured cols="8">

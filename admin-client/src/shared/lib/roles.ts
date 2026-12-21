@@ -101,6 +101,7 @@ export const ROLE_DEFAULT_PATH: Record<AdminRole, string> = {
 };
 
 const STUDENT_LIKE_SHELL_ROLES = new Set<AdminRole>([
+  'ADMIN',
   'TEACHER',
   'MODERATOR',
   'EVENT_MANAGER',
@@ -147,8 +148,9 @@ export function isSuperAdmin(user?: Pick<AdminUser, 'role'> | { role?: AdminRole
 }
 
 /**
- * Scoped sub-admins use the clean, flat student-portal-style shell showing only
- * the options they are actually permitted to use.
+ * All sub-admin roles (`ADMIN`, `EVENT_MANAGER`, `MODERATOR`, `TEACHER`) use
+ * the student-portal-style top navigation shell showing only the options they
+ * are permitted to use. `SUPER_ADMIN` keeps the control-studio sidebar shell.
  */
 export function isStudentLikeShellRole(
   userOrRole?: Pick<AdminUser, 'role'> | { role?: AdminRole | string | null } | AdminRole | string | null,

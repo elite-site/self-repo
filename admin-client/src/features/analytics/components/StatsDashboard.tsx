@@ -192,7 +192,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
           </div>
 
           {/* KPI BENTO COCKPIT */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 mt-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4 mt-2">
             {kpis.map((kpi) => {
               const isZero = kpi.isZero;
               return (
@@ -244,10 +244,10 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
                           e.stopPropagation();
                           handleNavigate(kpi.hintTarget);
                         }}
-                        className="inline-flex items-center gap-1.5 min-h-[44px] text-xs font-semibold text-ink hover:text-brand transition-colors cursor-pointer group/hint self-start text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-md"
+                        className="inline-flex w-full items-center gap-1.5 min-h-[44px] text-xs font-semibold text-ink hover:text-brand transition-colors cursor-pointer group/hint text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-md"
                       >
                         <CheckCircle2 size={13} strokeWidth={2.5} className="shrink-0 text-status-approved" aria-hidden="true" />
-                        <span className="truncate underline decoration-edge-strong underline-offset-2 group-hover/hint:decoration-[var(--brand)]">{kpi.hint}</span>
+                        <span className="min-w-0 leading-snug underline decoration-edge-strong underline-offset-2 group-hover/hint:decoration-[var(--brand)]">{kpi.hint}</span>
                         <ArrowRight size={11} className="opacity-60 group-hover/hint:opacity-100 group-hover/hint:translate-x-0.5 transition-all shrink-0" />
                       </button>
                     )}
@@ -328,7 +328,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
                       <Clapperboard size={18} strokeWidth={1.75} aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <h2 id="campaign-heading" className="font-sans font-semibold text-base sm:text-lg text-ink truncate">
+                      <h2 id="campaign-heading" className="font-sans font-semibold text-base sm:text-lg leading-snug text-ink">
                         Introduction video campaign
                       </h2>
                       <p className="text-xs sm:text-sm text-ink-secondary tabular-nums">
@@ -531,10 +531,10 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
                           )}
                         </div>
                         <div className="mt-2">
-                          <span className="block font-sans font-semibold text-xs sm:text-sm text-ink group-hover:text-brand transition-colors truncate">
+                          <span className="block font-sans font-semibold text-xs sm:text-sm leading-snug text-ink group-hover:text-brand transition-colors">
                             {shortcut.label}
                           </span>
-                          <span className="mt-0.5 block line-clamp-1 text-xs text-ink-muted">
+                          <span className="mt-0.5 block line-clamp-2 text-xs text-ink-muted">
                             {shortcut.description}
                           </span>
                         </div>

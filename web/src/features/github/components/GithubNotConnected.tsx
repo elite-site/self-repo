@@ -27,7 +27,7 @@ export const GithubNotConnected: React.FC<GithubNotConnectedProps> = ({ connecti
               type="button"
               onClick={onConnect}
               disabled={connecting}
-              className="btn btn-primary min-h-[48px] px-6 text-label-md font-bold inline-flex items-center gap-2.5 transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+              className="btn btn-primary min-h-[48px] px-6 text-label-md font-bold inline-flex items-center gap-2.5 transition-colors duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
             >
               <Github size={18} aria-hidden="true" />
               <span>{connecting ? 'Redirecting to GitHub…' : 'Connect GitHub'}</span>

@@ -92,7 +92,11 @@ export async function listModeration(req: Request, res: Response): Promise<void>
   requireActor(req);
   const type = String(req.query.type || 'all');
   const status = String(req.query.status || 'ALL');
-  const result = await service.listTeacherModeration(type, status);
+  const rawPage = Number(req.query.page);
+  const rawLimit = Number(req.query.limit);
+  const page = Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1;
+  const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(200, Math.floor(rawLimit)) : 50;
+  const result = await service.listTeacherModeration(type, status, { page, limit });
   res.setHeader('Cache-Control', 'no-store');
   res.json(result);
 }

@@ -62,6 +62,32 @@
       ]
     },
     {
+      "source": "/api/public/media/:path*",
+      "headers": [
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; frame-ancestors 'self'; object-src 'self'; base-uri 'self';"
+        }
+      ]
+    },
+    {
+      "source": "/admin/api/moderation/:type/:id/media",
+      "headers": [
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; frame-ancestors 'self'; object-src 'self'; base-uri 'self';"
+        }
+      ]
+    },
+    {
       "source": "/assets/(.*)",
       "headers": [
         {

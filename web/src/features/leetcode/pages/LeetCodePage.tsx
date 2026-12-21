@@ -22,6 +22,10 @@ export const LeetCodePage: React.FC = () => {
   const lookupQuery = useLeetCodeProfile(username);
 
   useEffect(() => {
+    document.title = 'LeetCode Profile · ELITE Portal';
+  }, []);
+
+  useEffect(() => {
     const autoHandle = myQuery.data?.handle;
     if (autoHandle && !username) {
       setInput(autoHandle);
@@ -56,8 +60,8 @@ export const LeetCodePage: React.FC = () => {
     <div className="mx-auto max-w-5xl space-y-6 py-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
-            <Code2 className="h-5 w-5" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-status-bg-pending text-status-pending">
+            <Code2 className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
             <h1 className="text-xl font-bold text-ink">LeetCode Profile</h1>
@@ -69,28 +73,41 @@ export const LeetCodePage: React.FC = () => {
 
         <form onSubmit={handleSubmit} className="flex w-full max-w-sm items-center gap-2">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+            <label htmlFor="leetcode-username" className="sr-only">
+              LeetCode username
+            </label>
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
             <input
+              id="leetcode-username"
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Enter LeetCode username"
-              className="w-full rounded-xl border border-edge bg-surface py-2 pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted focus:border-amber-500 focus:outline-none"
+              aria-label="LeetCode username"
+              className="input min-h-[44px] w-full pl-9 pr-3 text-sm"
             />
           </div>
           <button
             type="submit"
             disabled={!input.trim() || isFetching}
-            className="rounded-xl bg-amber-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-amber-600 disabled:opacity-50"
+            className="btn btn-primary min-h-[44px] px-4"
           >
             {isFetching ? 'Loading…' : 'Lookup'}
           </button>
         </form>
       </div>
 
-      {!username && (
+      {!username && myQuery.error && (
+        <ErrorState
+          title="Unable to load linked LeetCode handle"
+          message={(myQuery.error as Error).message || 'Please enter your username manually or try again.'}
+          onRetry={() => void myQuery.refetch()}
+        />
+      )}
+
+      {!username && !myQuery.error && (
         <div className="rounded-2xl border border-dashed border-edge bg-surface p-10 text-center">
-          <Code2 className="mx-auto mb-3 h-8 w-8 text-amber-500" />
+          <Code2 className="mx-auto mb-3 h-8 w-8 text-status-pending" aria-hidden="true" />
           <h2 className="text-base font-semibold text-ink">Connect a LeetCode handle</h2>
           <p className="mt-1 text-sm text-ink-muted">
             Enter your LeetCode username above to view solved breakdown, contest ratings, and streaks.
@@ -127,10 +144,10 @@ export const LeetCodePage: React.FC = () => {
                     href={`https://leetcode.com/u/${encodeURIComponent(data.username)}/`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-ink-muted hover:text-amber-500"
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-ink-muted transition-colors hover:text-status-pending"
                     aria-label="Open LeetCode profile"
                   >
-                    <ExternalLink className="h-4 w-4" />
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
                   </a>
                 </div>
                 <p className="text-xs text-ink-muted">
@@ -143,21 +160,21 @@ export const LeetCodePage: React.FC = () => {
 
             <div className="flex flex-wrap gap-6 text-sm">
               <div className="flex items-center gap-2">
-                <Trophy className="h-4 w-4 text-amber-500" />
+                <Trophy className="h-4 w-4 text-status-pending" aria-hidden="true" />
                 <div>
                   <p className="text-[11px] text-ink-muted">Rating</p>
                   <p className="font-semibold text-ink">{data.contest.rating ?? '—'}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <Flame className="h-4 w-4 text-orange-500" />
+                <Flame className="h-4 w-4 text-status-changes" aria-hidden="true" />
                 <div>
                   <p className="text-[11px] text-ink-muted">Contests</p>
                   <p className="font-semibold text-ink">{data.contest.attended}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <Award className="h-4 w-4 text-emerald-500" />
+                <Award className="h-4 w-4 text-status-approved" aria-hidden="true" />
                 <div>
                   <p className="text-[11px] text-ink-muted">Badges</p>
                   <p className="font-semibold text-ink">{data.badges.length}</p>
@@ -192,7 +209,7 @@ export const LeetCodePage: React.FC = () => {
                       href={`https://leetcode.com/problems/${encodeURIComponent(sub.titleSlug)}/`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-ink hover:text-amber-500"
+                      className="text-ink transition-colors hover:text-status-pending"
                     >
                       {sub.title}
                     </a>

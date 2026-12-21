@@ -188,7 +188,7 @@ export const OnboardingStudioPage: React.FC = () => {
         />
 
         {!isDesktopStage && (
-          <div className="sticky top-16 z-20 flex items-center gap-2.5 rounded-2xl border border-edge bg-surface/95 px-3 py-2 shadow-card backdrop-blur-sm">
+          <div className="sticky top-14 z-raised flex items-center gap-2.5 rounded-2xl border border-edge bg-surface/95 px-3 py-2 shadow-card backdrop-blur-sm">
             <IntroMascot mood={mascot.mood} step={step} compact className="shrink-0" />
             <SpeechBubble
               message={mascot.message}

@@ -1,8 +1,9 @@
-import { Request, Response } from 'express';
-import { ValidationError } from '../../utils/appError';
+import { NextFunction, Request, Response } from 'express';
+import { NotFoundError, ValidationError } from '../../utils/appError';
 import { parseModerationDecision, parseModerationType, readModerationNote } from './moderation.schemas';
 import * as service from './moderation.service';
 import type { ModerationDecisionOptions } from './moderation.types';
+import { streamSafeDriveMedia } from '../public/mediaStream.helper';
 
 function matchesIfNoneMatch(headerValue: string | string[] | undefined, etag: string): boolean {
   if (!headerValue) return false;
@@ -118,6 +119,36 @@ export async function deleteItem(req: Request, res: Response): Promise<void> {
   const type = parseModerationType(req.params.type);
   await service.deleteModerationItem(type, req.params.id);
   res.json({ success: true });
+}
+
+export async function streamModerationMedia(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  const type = parseModerationType(req.params.type);
+  const { id } = req.params;
+  if (type === 'projects') {
+    throw new NotFoundError('Project media is hosted externally.');
+  }
+
+  const driveFileId = await service.getModerationMediaDriveId(type, id);
+  if (!driveFileId) {
+    throw new NotFoundError('Requested media could not be found or loaded.', 'MEDIA_NOT_FOUND');
+  }
+
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self'; frame-ancestors 'self'; object-src 'self'; base-uri 'self';",
+  );
+
+  await streamSafeDriveMedia(req, res, next, {
+    driveFileId,
+    downloadBaseName: `${type}-${id}`,
+    cacheControl: 'private, max-age=300',
+    allowRedirect: false,
+  });
 }
 
 export async function requestItemChanges(req: Request, res: Response): Promise<void> {

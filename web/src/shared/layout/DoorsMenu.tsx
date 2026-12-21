@@ -222,7 +222,7 @@ export const DoorsMenu: React.FC<DoorsMenuProps> = ({
                       <button
                         type="button"
                         onClick={() => void handleConfirmLogout()}
-                        className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-soft px-4 py-2.5 font-ui text-label-lg font-semibold text-brand-soft-text transition-colors duration-quick hover:bg-brand hover:text-on-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring"
+                        className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-edge bg-surface px-4 py-2.5 font-ui text-label-lg font-semibold text-status-rejected transition-colors duration-quick hover:bg-status-bg-rejected focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring"
                       >
                         <LogOut size={16} strokeWidth={1.75} aria-hidden="true" />
                         <span>Sign out</span>

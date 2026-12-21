@@ -1,11 +1,20 @@
 import { Router } from 'express';
-import { requireAdminAuth } from '../../middleware/auth';
-import { requireCoreAdmin } from '../../middleware/adminRoleGuard';
+import { requireAdminAuth, requireAdminMediaAccess } from '../../middleware/auth';
+import { requireCoreAdmin, requireModeratorAccess } from '../../middleware/adminRoleGuard';
 import { asyncHandler } from '../../utils/asyncHandler';
 import * as controller from './moderation.controller';
 
+export const adminModerationMediaRouter = Router();
+// Mounted before adminApiRouter.use(requireAdminAuth) so resource-scoped ?ticket=...
+// media previews work in <iframe>, <video>, and download links without a query JWT.
+adminModerationMediaRouter.get(
+  '/moderation/:type/:id/media',
+  requireAdminMediaAccess,
+  asyncHandler(controller.streamModerationMedia),
+);
+
 export const adminModerationRouter = Router();
-adminModerationRouter.use(requireAdminAuth);
+adminModerationRouter.use(requireAdminAuth, requireModeratorAccess);
 
 adminModerationRouter.get('/moderation', asyncHandler(controller.listModerationItems));
 adminModerationRouter.get('/moderation/videos', asyncHandler(controller.getVideoQueue));
@@ -19,7 +28,7 @@ adminModerationRouter.delete('/moderation/:type/:id', requireCoreAdmin, asyncHan
 adminModerationRouter.post('/moderation/:type/:id/request-changes', asyncHandler(controller.requestItemChanges));
 
 export const portalModerationRouter = Router();
-portalModerationRouter.use(requireAdminAuth);
+portalModerationRouter.use(requireAdminAuth, requireModeratorAccess);
 
 portalModerationRouter.post('/moderation/:type/:id/approve', asyncHandler(controller.portalApprove));
 portalModerationRouter.post('/moderation/:type/:id/reject', asyncHandler(controller.portalReject));

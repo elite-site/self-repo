@@ -45,9 +45,9 @@ const MOOD_EYE_BG: Record<ResumeMascotProps['mood'], string> = {
 const MOOD_ANIMATION: Record<ResumeMascotProps['mood'], string> = {
   idle: '',
   saving: 'animate-pulse',
-  happy: 'animate-bounce',
+  happy: 'scale-105 transition-transform duration-200 ease-out',
   worried: 'animate-pulse',
-  celebrating: 'animate-bounce',
+  celebrating: 'scale-110 transition-transform duration-300 ease-out',
 };
 
 export function ResumeMascot({
@@ -87,7 +87,7 @@ export function ResumeMascot({
         className={[
           'relative inline-flex items-center justify-center',
           'w-24 h-24 rounded-full border-2 border-brand/20 bg-surface shadow-card',
-          shouldReduce ? '' : 'transition-all duration-500',
+          shouldReduce ? '' : 'transition-colors duration-500',
         ].join(' ')}
         aria-hidden="true"
       >
@@ -124,7 +124,7 @@ export function ResumeMascot({
         className={[
           'resume-mascot__bubble w-full text-xs leading-relaxed',
           'bg-surface border border-border rounded-xl p-2.5 shadow-sm',
-          shouldReduce ? '' : 'transition-all duration-300',
+          shouldReduce ? '' : 'transition-colors duration-300',
         ].join(' ')}
       >
         {stepLabel && (

@@ -32,6 +32,8 @@ import { internalVideoCacheRouter, adminVideoCacheRouter } from './modules/video
 import { eventsRouter as studentEventsRoutes } from './modules/events';
 import { adminAuthRouter as adminAuthRoutes } from './modules/auth';
 import adminApiRoutes, { adminPortalRouter as adminPortalRoutes, adminAcademicYearRouter as adminAcademicYearRoutes } from './modules/admin';
+import { teacherRouter } from './modules/teacher';
+import { adminModerationMediaRouter } from './modules/moderation';
 import { startAnnouncementScheduler } from './jobs/announcementScheduler';
 import { startGithubSyncScheduler } from './jobs/githubSyncScheduler';
 import { startCodeChefSyncScheduler } from './jobs/codechefSyncScheduler';
@@ -90,6 +92,21 @@ app.use(
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   })
 );
+
+// Allow same-origin framing exclusively for inline PDF/document media endpoints
+// so moderation and public resume <iframe> previews render in Chrome instead of
+// being blocked by X-Frame-Options: DENY / frame-ancestors 'none'.
+const INLINE_MEDIA_FRAME_RE = /^\/(?:api\/public\/media\/|admin\/api\/moderation\/[^/]+\/[^/]+\/media$)/;
+app.use((req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (INLINE_MEDIA_FRAME_RE.test(req.path)) {
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'self'; frame-ancestors 'self'; object-src 'self'; base-uri 'self';",
+    );
+  }
+  next();
+});
 
 // Configure CORS for explicit allowed origins & non-production local development
 const allowedOrigins = env.ALLOWED_ORIGINS;
@@ -243,6 +260,13 @@ app.use('/admin/api/leetcode', adminLeetCodeRouter);
 
 // 2e. Admin Video Cache routes (health, status, retry, purge)
 app.use(['/api/admin', '/admin/api'], adminVideoCacheRouter);
+
+// 2f. Admin moderation media streaming (accepts short-lived HMAC ?ticket=... or admin auth)
+// Must be mounted before adminApiRoutes because adminApiRoutes applies requireAdminAuth.
+app.use('/admin/api', adminModerationMediaRouter);
+
+// 2g. Isolated TEACHER workspace routes (strictly TEACHER role only)
+app.use('/admin/api/teacher', teacherRouter);
 
 // 3. Admin API routes — existing (stats, submissions, media proxy, email)
 app.use('/admin/api', adminApiRoutes);

@@ -317,16 +317,26 @@ export async function getTeacherStudentDetail(id: string) {
   };
 }
 
-export async function listTeacherModeration(type: string = 'all', status: string = 'ALL') {
+export async function listTeacherModeration(
+  type: string = 'all',
+  status: string = 'ALL',
+  pagination?: { page?: number; limit?: number },
+) {
   const result = (await getUnifiedModerationItems(type, status)) as {
     items?: Array<{ id: string; type?: string; itemType?: string; status?: string }>;
   };
-  const items = Array.isArray(result?.items) ? result.items : [];
+  const allItems = Array.isArray(result?.items) ? result.items : [];
+  const total = allItems.length;
+  const page = Math.max(1, Math.floor(pagination?.page || 1));
+  const limit = Math.min(200, Math.max(1, Math.floor(pagination?.limit || 50)));
+  const start = (page - 1) * limit;
+  const items = allItems.slice(start, start + limit);
+
   const pairs = items.map((item) => ({
     entityType: String(item.type || item.itemType || 'videos'),
     entityId: item.id,
   }));
-  const remarks = await repo.findRemarksForEntities(pairs);
+  const remarks = pairs.length ? await repo.findRemarksForEntities(pairs) : [];
   const remarkMap = new Map<string, typeof remarks>();
   for (const r of remarks) {
     const key = `${r.entityType}:${r.entityId}`;
@@ -344,6 +354,10 @@ export async function listTeacherModeration(type: string = 'all', status: string
         remarks: remarkMap.get(`${entityType}:${item.id}`) ?? [],
       };
     }),
+    total,
+    page,
+    limit,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
     updatedAt: new Date().toISOString(),
   };
 }

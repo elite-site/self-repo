@@ -133,7 +133,7 @@ export const EventDetailPage: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-8 text-left max-w-6xl mx-auto pb-12" role="main">
+    <div className="space-y-8 text-left max-w-6xl mx-auto pb-12">
       <div>
         <Link
           to="/events"

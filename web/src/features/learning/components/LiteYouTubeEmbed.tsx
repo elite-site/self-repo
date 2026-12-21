@@ -31,7 +31,7 @@ export const LiteYouTubeEmbed: React.FC<LiteYouTubeEmbedProps> = ({
   className,
 }) => {
   return (
-    <div className={cn('overflow-hidden rounded-2xl border border-edge bg-surface-2', className)}>
+    <div className={cn('overflow-hidden rounded-2xl border border-edge bg-surface-sunken', className)}>
       <LiteYouTube
         id={videoId}
         title={title}

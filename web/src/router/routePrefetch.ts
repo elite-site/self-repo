@@ -15,6 +15,8 @@ export function prefetchAppShell(): void {
 registerRoutePrefetchLoaders({
   '/': () => import('@/pages/public/HomePage'),
   '/students': () => import('@/features/directory/pages/StudentDirectoryPage'),
+  '/students/:rollNo': () => import('@/features/public-profile/pages/PublicStudentProfilePage'),
+  '/students/:rollNo/resume': () => import('@/features/resume/pages/PublicResumeViewerPage'),
   '/events': () =>
     hasStoredToken()
       ? import('@/features/events/pages/EventsPage')
@@ -44,6 +46,7 @@ registerRoutePrefetchLoaders({
   '/portfolio/achievements': () => import('@/features/portfolio/pages/PortfolioPage'),
   '/portfolio/certificates': () => import('@/features/portfolio/pages/PortfolioPage'),
   '/github': () => import('@/features/github/pages/GithubPage'),
+  '/leetcode': () => import('@/features/leetcode/pages/LeetCodePage'),
   ...(isCodeChefEnabled
     ? {
         '/codechef': () => import('@/features/codechef/pages/CodeChefPage'),

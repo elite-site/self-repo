@@ -18,7 +18,7 @@ export const LearningHomePage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-7xl space-y-8 p-4 sm:p-6 lg:p-8" aria-busy="true">
+      <div className="mx-auto max-w-7xl space-y-8" aria-busy="true">
         <div className="skeleton aspect-[21/9] w-full max-h-72 rounded-2xl" />
         <RowSkeleton cardsCount={4} />
         <RowSkeleton cardsCount={4} />
@@ -28,7 +28,7 @@ export const LearningHomePage: React.FC = () => {
 
   if (error || !data) {
     return (
-      <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto max-w-7xl space-y-6">
         <div>
           <h1 className="text-headline-lg font-bold tracking-tight text-ink sm:text-headline-xl font-heading">LearningHub</h1>
           <p className="text-sm text-ink-muted">Springboard your skills with curated courses and interactive lessons.</p>
@@ -75,7 +75,7 @@ export const LearningHomePage: React.FC = () => {
 
   if (!hero && !hasRows) {
     return (
-      <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto max-w-7xl space-y-6">
         <div>
           <h1 className="text-headline-lg font-bold tracking-tight text-ink sm:text-headline-xl font-heading">LearningHub</h1>
           <p className="text-sm text-ink-muted">Springboard your skills with curated courses and interactive lessons.</p>
@@ -93,7 +93,7 @@ export const LearningHomePage: React.FC = () => {
   const assignedCount = data.rows.assignedToYou?.length || 0;
 
   return (
-    <div className="space-y-8 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto text-left pb-12">
+    <div className="space-y-8 max-w-7xl mx-auto text-left pb-12">
       {/* 1. BENTO CONTINUE-LEARNING HERO */}
       <AsymGrid>
         <AsymFeatured cols="8">

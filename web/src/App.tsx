@@ -112,7 +112,7 @@ const AuthWrapper: React.FC = () => {
             <button
               type="button"
               onClick={retrySessionCheck}
-              className="px-5 py-2.5 rounded-xl bg-status-solid-rejected text-on-primary text-sm font-bold hover:bg-brand transition-colors cursor-pointer"
+              className="btn btn-primary min-h-[44px] px-5"
             >
               Retry
             </button>
@@ -175,11 +175,15 @@ const AuthWrapper: React.FC = () => {
             path="/students"
             element={<StudentDirectoryPage session={session} onLogout={handleLogout} />}
           />
-          <Route
-            path="/students/:rollNo/resume"
-            element={<PublicResumeViewerPage session={session} onLogout={handleLogout} />}
-          />
         </Route>
+        <Route
+          path="/students/:rollNo/resume"
+          element={
+            <PublicLayout session={session} onLogout={handleLogout} showNavbar={false}>
+              <PublicResumeViewerPage session={session} onLogout={handleLogout} />
+            </PublicLayout>
+          }
+        />
         <Route
           path="/sub-admin"
           element={

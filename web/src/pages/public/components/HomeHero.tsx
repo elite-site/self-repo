@@ -759,7 +759,7 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
                               return (
                                 <span
                                   key={s.id}
-                                  className="h-1.5 rounded-full transition-all duration-300"
+                                  className="h-1.5 rounded-full transition-[width,background-color] duration-300"
                                   style={{
                                     width: isActive ? 14 : 6,
                                     backgroundColor: isActive ? studentAccent.hex : 'var(--border-strong)',
@@ -889,14 +889,14 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
                           href={item.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-surface-raised/95 px-3 py-1.5 text-xs font-semibold text-ink shadow-md backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-edge-strong hover:shadow-raised"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-surface-raised/95 px-3 py-1.5 text-xs font-semibold text-ink shadow-md backdrop-blur-md transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-edge-strong hover:shadow-raised"
                         >
                           {pillContent}
                         </a>
                       ) : (
                         <Link
                           to={item.href}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-surface-raised/95 px-3 py-1.5 text-xs font-semibold text-ink shadow-md backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-edge-strong hover:shadow-raised"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-surface-raised/95 px-3 py-1.5 text-xs font-semibold text-ink shadow-md backdrop-blur-md transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-edge-strong hover:shadow-raised"
                         >
                           {pillContent}
                         </Link>

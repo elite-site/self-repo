@@ -39,21 +39,27 @@ import { PortfolioPreviewModal } from './PortfolioPreviewModal';
 import { ProjectFormModal } from './ProjectFormModal';
 
 const LANG_COLORS: Record<string, string> = {
-  TypeScript: 'bg-blue-500',
-  JavaScript: 'bg-amber-400',
-  Python: 'bg-emerald-500',
-  Java: 'bg-amber-700',
-  'C++': 'bg-pink-500',
-  C: 'bg-neutral-500',
-  HTML: 'bg-orange-500',
-  CSS: 'bg-indigo-500',
-  Go: 'bg-cyan-500',
-  Rust: 'bg-orange-600',
-  PHP: 'bg-purple-500',
-  Ruby: 'bg-red-500',
-  Shell: 'bg-lime-500',
+  TypeScript: 'bg-status-solid-review',
+  JavaScript: 'bg-status-solid-pending',
+  Python: 'bg-status-solid-approved',
+  Java: 'bg-status-solid-changes',
+  'C++': 'bg-brand',
+  C: 'bg-status-solid-draft',
+  HTML: 'bg-status-solid-changes',
+  CSS: 'bg-status-solid-review',
+  Go: 'bg-info',
+  Rust: 'bg-status-solid-rejected',
+  PHP: 'bg-accent',
+  Ruby: 'bg-status-solid-rejected',
+  Shell: 'bg-status-solid-approved',
 };
-const FALLBACK_LANG_COLORS = ['bg-brand', 'bg-blue-500', 'bg-emerald-500', 'bg-purple-500', 'bg-amber-500'];
+const FALLBACK_LANG_COLORS = [
+  'bg-brand',
+  'bg-status-solid-review',
+  'bg-status-solid-approved',
+  'bg-status-solid-changes',
+  'bg-status-solid-pending',
+];
 
 function getLanguageColor(name: string, index: number): string {
   return LANG_COLORS[name] || FALLBACK_LANG_COLORS[index % FALLBACK_LANG_COLORS.length];

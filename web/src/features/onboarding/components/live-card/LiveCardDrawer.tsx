@@ -44,7 +44,7 @@ export const LiveCardDrawer: React.FC<LiveCardDrawerProps> = (props) => {
       {/* Floating Mobile Preview Pill (clears floating iPhone BottomTabBar & auto-hides for keyboard) */}
       <div
         className={cn(
-          'pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+var(--safe-area-bottom))] z-30 flex justify-center px-4 transition-all duration-quick md:bottom-6',
+          'pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+var(--safe-area-bottom))] z-overlay flex justify-center px-4 transition-[transform,opacity] duration-quick md:bottom-6',
           keyboardOpen && 'translate-y-4 opacity-0',
         )}
       >

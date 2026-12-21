@@ -172,7 +172,7 @@ export const DashboardPage: React.FC = () => {
                 {isLearningHubEnabled ? (
                   <Link
                     to="/learning"
-                    className="btn btn-primary min-h-[44px] rounded-full px-5 py-2.5 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-all duration-normal ease-in-out"
+                    className="btn btn-primary min-h-[44px] rounded-full px-5 py-2.5 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors duration-normal ease-in-out"
                   >
                     <span>{courseProgress.value > 0 ? 'Continue Learning' : 'Explore Courses'}</span>
                     <ArrowRight size={15} aria-hidden="true" />
@@ -180,7 +180,7 @@ export const DashboardPage: React.FC = () => {
                 ) : (
                   <Link
                     to="/resources"
-                    className="btn btn-primary min-h-[44px] rounded-full px-5 py-2.5 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-all duration-normal ease-in-out"
+                    className="btn btn-primary min-h-[44px] rounded-full px-5 py-2.5 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors duration-normal ease-in-out"
                   >
                     <span>Browse Resources</span>
                     <ArrowRight size={15} aria-hidden="true" />
@@ -192,7 +192,7 @@ export const DashboardPage: React.FC = () => {
                   viewTransition
                   onMouseEnter={() => prefetchRoute('/onboarding')}
                   onFocus={() => prefetchRoute('/onboarding')}
-                  className="btn btn-secondary min-h-[44px] rounded-full px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5 transition-all duration-normal ease-in-out"
+                  className="btn btn-secondary min-h-[44px] rounded-full px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5 transition-colors duration-normal ease-in-out"
                 >
                   <Sparkles size={14} aria-hidden="true" />
                   <span>
@@ -206,7 +206,7 @@ export const DashboardPage: React.FC = () => {
                   <Link
                     to={`/students/${encodeURIComponent(profile.rollNo)}`}
                     viewTransition
-                    className="btn btn-secondary min-h-[44px] rounded-full px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5 transition-all duration-normal ease-in-out"
+                    className="btn btn-secondary min-h-[44px] rounded-full px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5 transition-colors duration-normal ease-in-out"
                   >
                     <span>Public showcase</span>
                     <ExternalLink size={13} strokeWidth={2} aria-hidden="true" />
@@ -321,7 +321,7 @@ export const DashboardPage: React.FC = () => {
                   onClick={() => setFocusTab(tab.id)}
                   onKeyDown={handleTabKeyDown}
                   className={cn(
-                    'relative inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 py-1.5 font-ui text-label-md font-medium transition-colors duration-normal ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring',
+                    'relative inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-1.5 font-ui text-label-md font-medium transition-colors duration-normal ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring',
                     active ? 'font-semibold text-on-primary' : 'text-ink-secondary hover:text-ink',
                   )}
                 >
@@ -391,7 +391,7 @@ export const DashboardPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setFocusTab('activity')}
-                      className="inline-flex items-center gap-1 rounded-full border border-edge bg-surface-sunken/70 px-3 py-1 text-label-xs font-semibold text-ink-brand transition-colors duration-quick ease-in-out hover:border-brand/40 hover:text-brand-hover"
+                      className="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-edge bg-surface-sunken/70 px-3.5 text-label-xs font-semibold text-ink-brand transition-colors duration-quick ease-in-out hover:border-brand/40 hover:text-brand-hover"
                     >
                       <span>Open full feed</span>
                       <ArrowRight size={12} aria-hidden="true" />

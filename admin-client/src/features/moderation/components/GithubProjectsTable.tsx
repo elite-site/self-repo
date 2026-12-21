@@ -19,7 +19,51 @@ export const GithubProjectsTable: React.FC<GithubProjectsTableProps> = ({ github
           {githubProjects.length} projects
         </span>
       </div>
-      <div className="table-responsive">
+      <div className="md:hidden divide-y divide-edge">
+        {githubProjects.length === 0 ? (
+          <div className="p-8 text-center text-ink-muted text-xs">
+            No showcased GitHub projects found.
+          </div>
+        ) : (
+          githubProjects.map((gp) => (
+            <div key={gp.id} className="p-4 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-semibold text-sm text-ink truncate">{gp.student?.name}</div>
+                  <div className="text-xs text-ink-muted font-mono">{gp.student?.rollNo}</div>
+                </div>
+                <span className="text-ink-muted font-mono text-xs inline-flex items-center gap-0.5 shrink-0">
+                  <Star className="w-3 h-3 text-status-pending fill-status-pending" />
+                  {gp.stars ?? 0}
+                </span>
+              </div>
+              <div className="font-mono text-xs font-semibold text-ink break-words">{gp.name}</div>
+              {gp.primaryLanguage && (
+                <span className="inline-block px-2 py-0.5 rounded-md bg-surface-inset text-xs font-semibold text-ink-secondary">
+                  {gp.primaryLanguage}
+                </span>
+              )}
+              {(gp.readmeExcerpt || gp.description) && (
+                <p className="text-xs text-ink-muted line-clamp-2">
+                  {gp.readmeExcerpt || gp.description}
+                </p>
+              )}
+              {safeUrl(gp.htmlUrl) && (
+                <a
+                  href={safeUrl(gp.htmlUrl)!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-secondary w-full min-h-[44px] text-xs inline-flex items-center justify-center gap-1.5 hover:text-brand"
+                >
+                  <span>View on GitHub</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+      <div className="hidden md:block table-responsive">
         <table className="w-full text-left border-collapse text-sm">
           <thead>
             <tr className="border-b border-edge bg-surface-sunken text-xs font-semibold text-ink-secondary">
