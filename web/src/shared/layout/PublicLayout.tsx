@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { Outlet } from 'react-router-dom';
 import type { StudentSession } from '@/shared/types';
 import { PublicThemeProvider } from '@/context/ThemeContext';
@@ -6,8 +6,6 @@ import { Navbar } from './Navbar';
 import { PublicBottomTabBar } from './PublicBottomTabBar';
 import { PageTransition } from './PageTransition';
 import { PublicShellProvider } from './PublicShellContext';
-
-const PublicSparkCompanion = lazy(() => import('@/shared/mascot/PublicSparkCompanion'));
 
 export interface PublicLayoutProps {
   session?: StudentSession | null;
@@ -57,10 +55,6 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
           </div>
 
           <PublicBottomTabBar session={session} />
-
-          <Suspense fallback={null}>
-            <PublicSparkCompanion />
-          </Suspense>
         </div>
       </PublicShellProvider>
     </PublicThemeProvider>

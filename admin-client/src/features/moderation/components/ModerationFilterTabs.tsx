@@ -19,14 +19,19 @@ interface ModerationFilterTabsProps {
   activeTab: TabType;
   counts: Record<TabType, number>;
   onTabChange: (tab: TabType) => void;
+  showGithubTab?: boolean;
 }
 
 export const ModerationFilterTabs: React.FC<ModerationFilterTabsProps> = ({
   activeTab,
   counts,
   onTabChange,
+  showGithubTab = true,
 }) => {
   const shouldReduce = useReducedMotion();
+  const visibleTabs = showGithubTab
+    ? TAB_CONFIG
+    : TAB_CONFIG.filter((t) => t.id !== 'github-projects');
 
   return (
     <LayoutGroup id="moderation-filter-tabs">
@@ -35,7 +40,7 @@ export const ModerationFilterTabs: React.FC<ModerationFilterTabsProps> = ({
         role="tablist"
         aria-label="Moderation filters"
       >
-        {TAB_CONFIG.map((tab) => {
+        {visibleTabs.map((tab) => {
           const Icon = tab.icon;
           const count = counts[tab.id];
           const isActive = activeTab === tab.id;

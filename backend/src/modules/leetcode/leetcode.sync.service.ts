@@ -5,7 +5,7 @@ import { onPrismaModelMutation } from '../../infrastructure/prismaMutationHook';
 import { fetchLeetCodeProfile, LeetCodeError } from './leetcode.client';
 import type { LeetCodeHeatmapDay, LeetCodeProfileDto } from './leetcode.types';
 
-export const STALE_AFTER_MS = 5 * 60 * 60 * 1000; // 5 hours
+export const STALE_AFTER_MS = 4 * 60 * 60 * 1000; // 4 hours
 export const RESYNC_COOLDOWN_MS = 60 * 1000; // 1 minute
 
 // Short-TTL leaderboard cache (auto-invalidated on LeetCodeAccount mutations)
@@ -134,12 +134,26 @@ export async function syncStudentLeetCode(
 export async function getStudentLeetCodeProfile(
   studentId: string,
 ): Promise<{ connected: boolean; handle: string | null; profile: LeetCodeProfileDto | null }> {
-  const account = await prisma.leetCodeAccount.findUnique({
-    where: { studentId },
-    include: { profileData: true },
-  });
+  const [account, profileRow] = await Promise.all([
+    prisma.leetCodeAccount.findUnique({
+      where: { studentId },
+      include: { profileData: true },
+    }),
+    prisma.studentProfile.findUnique({
+      where: { studentId },
+      select: { leetcodeUrl: true },
+    }),
+  ]);
 
-  if (account?.profileData && account.lastSyncedAt) {
+  const profileHandle = extractLeetCodeUsername(profileRow?.leetcodeUrl);
+  const handle = profileHandle || account?.handle || null;
+
+  if (
+    account?.profileData &&
+    account.lastSyncedAt &&
+    handle &&
+    account.handle.toLowerCase() === handle.toLowerCase()
+  ) {
     const isFresh = Date.now() - account.lastSyncedAt.getTime() < STALE_AFTER_MS;
     if (isFresh) {
       const dto: LeetCodeProfileDto = {
@@ -187,11 +201,6 @@ export async function getStudentLeetCodeProfile(
     }
   }
 
-  const profileRow = await prisma.studentProfile.findUnique({
-    where: { studentId },
-    select: { leetcodeUrl: true },
-  });
-  const handle = account?.handle || extractLeetCodeUsername(profileRow?.leetcodeUrl);
   if (!handle) {
     return { connected: false, handle: null, profile: null };
   }
@@ -222,7 +231,7 @@ export async function getLeetCodeLeaderboard(limit = 50) {
   return leetCodeLeaderboardCache.wrap(`leaderboard:${capped}`, () =>
     prisma.leetCodeAccount.findMany({
       take: capped,
-      orderBy: [{ totalSolved: 'desc' }, { contestRating: 'desc' }],
+      orderBy: [{ totalSolved: 'desc' }, { contestRating: 'desc' }, { handle: 'asc' }],
       select: {
         studentId: true,
         handle: true,
@@ -239,9 +248,38 @@ export async function getLeetCodeLeaderboard(limit = 50) {
         longestStreak: true,
         lastSyncedAt: true,
         student: {
-          select: { rollNo: true, name: true, branch: true, year: true },
+          select: { rollNo: true, name: true, branch: true, year: true, section: true },
         },
       },
     }),
   );
+}
+
+/**
+ * Syncs a batch of stale or never-synced LeetCode accounts (> 4h old).
+ */
+export async function syncScheduledLeetCodeBatch(
+  limit = 10,
+): Promise<{ processed: number; succeeded: number; failed: number }> {
+  const threshold = new Date(Date.now() - STALE_AFTER_MS);
+  const staleAccounts = await prisma.leetCodeAccount.findMany({
+    where: {
+      OR: [{ lastSyncedAt: null }, { lastSyncedAt: { lt: threshold } }],
+    },
+    take: limit,
+    orderBy: { lastSyncedAt: { sort: 'asc', nulls: 'first' } },
+    select: { studentId: true, handle: true },
+  });
+
+  let succeeded = 0;
+  let failed = 0;
+  for (const acc of staleAccounts) {
+    try {
+      await syncStudentLeetCode(acc.studentId, acc.handle);
+      succeeded++;
+    } catch {
+      failed++;
+    }
+  }
+  return { processed: staleAccounts.length, succeeded, failed };
 }

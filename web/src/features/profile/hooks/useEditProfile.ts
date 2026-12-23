@@ -178,6 +178,7 @@ export function useEditProfile(onPhotoChangeProp?: (newUrl: string | null) => vo
 
   const handleSave = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (saving) return;
     setActionError(null);
     setSuccess(false);
 
@@ -251,6 +252,8 @@ export function useEditProfile(onPhotoChangeProp?: (newUrl: string | null) => vo
       void queryClient.invalidateQueries({ queryKey: ONBOARDING_QUERY_KEY });
       void queryClient.invalidateQueries({ queryKey: ['codechef'] });
       void queryClient.invalidateQueries({ queryKey: ['github'] });
+      void queryClient.invalidateQueries({ queryKey: ['leetcode-me'] });
+      void queryClient.invalidateQueries({ queryKey: ['leetcode-profile'] });
     } catch (err: unknown) {
       setActionError(extractApiErrorMessage(err, 'Failed to update profile.'));
       showToast('Failed to update profile.', 'error');

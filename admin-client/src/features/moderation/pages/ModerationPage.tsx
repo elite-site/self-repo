@@ -14,6 +14,9 @@ export const ModerationPage: React.FC = () => {
     items,
     setItems,
     githubProjects,
+    canViewGithub,
+    githubLoading,
+    githubError,
     loading,
     error,
     activeTab,
@@ -103,11 +106,35 @@ export const ModerationPage: React.FC = () => {
       </AsymGrid>
 
       {/* 2. PILL / CHIP FILTER BAR */}
-      <ModerationFilterTabs activeTab={activeTab} counts={counts} onTabChange={setActiveTab} />
+      <ModerationFilterTabs
+        activeTab={activeTab}
+        counts={counts}
+        onTabChange={setActiveTab}
+        showGithubTab={canViewGithub}
+      />
 
       {/* 3. RESPONSIVE TABLE VIEW */}
       {activeTab === 'github-projects' ? (
-        <GithubProjectsTable githubProjects={githubProjects} />
+        githubLoading ? (
+          <div className="flex flex-col items-center justify-center h-64 surface-sunken rounded-xl gap-3">
+            <Loader2 className="w-8 h-8 animate-spin text-brand" />
+            <p className="text-sm text-ink-muted font-medium">Loading showcased GitHub projects…</p>
+          </div>
+        ) : githubError ? (
+          <div className="flex flex-col items-center justify-center h-64 surface-sunken rounded-xl gap-3 text-center p-6">
+            <AlertCircle className="w-8 h-8 text-status-rejected" />
+            <p className="text-sm text-ink-muted">{githubError}</p>
+            <button
+              type="button"
+              onClick={() => void fetchItems()}
+              className="btn btn-secondary min-h-[44px] px-4 text-xs"
+            >
+              Retry
+            </button>
+          </div>
+        ) : (
+          <GithubProjectsTable githubProjects={githubProjects} />
+        )
       ) : loading && items.length === 0 ? (
         <div className="flex flex-col items-center justify-center h-64 surface-sunken rounded-xl gap-3">
           <Loader2 className="w-8 h-8 animate-spin text-brand" />

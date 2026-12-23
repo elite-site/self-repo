@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Download, ExternalLink, RefreshCw, Search, Users } from 'lucide-react';
+import { safeUrl } from '@/shared/utils/safeUrl';
 import { Modal } from '@/shared/ui/Modal';
 import { SkeletonCard } from '@/shared/ui/Skeleton';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
@@ -382,8 +383,8 @@ export const TeacherStudentsView: React.FC = () => {
               {selected.introVideos.map((v) => (
                 <div key={v.id} className="flex items-center justify-between rounded-lg border border-edge p-2.5">
                   <span>{v.filename || 'Intro video'} · <strong>{v.status}</strong></span>
-                  {v.streamUrl && (
-                    <a href={v.streamUrl} target="_blank" rel="noopener noreferrer" className="text-brand inline-flex items-center gap-1 hover:underline">
+                  {v.streamUrl && safeUrl(v.streamUrl) && (
+                    <a href={safeUrl(v.streamUrl)} target="_blank" rel="noopener noreferrer" className="text-brand inline-flex items-center gap-1 hover:underline">
                       Open <ExternalLink className="h-3 w-3" />
                     </a>
                   )}
@@ -396,8 +397,8 @@ export const TeacherStudentsView: React.FC = () => {
               {selected.resumes.map((r) => (
                 <div key={r.id} className="flex items-center justify-between rounded-lg border border-edge p-2.5">
                   <span>{r.filename || 'Resume.pdf'} · <strong>{r.status}</strong></span>
-                  {r.fileUrl && (
-                    <a href={r.fileUrl} target="_blank" rel="noopener noreferrer" className="text-brand inline-flex items-center gap-1 hover:underline">
+                  {r.fileUrl && safeUrl(r.fileUrl) && (
+                    <a href={safeUrl(r.fileUrl)} target="_blank" rel="noopener noreferrer" className="text-brand inline-flex items-center gap-1 hover:underline">
                       Open <ExternalLink className="h-3 w-3" />
                     </a>
                   )}

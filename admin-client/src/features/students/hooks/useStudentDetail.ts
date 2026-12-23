@@ -28,7 +28,7 @@ export const useStudentDetail = (studentId: string) => {
   const [deleteReason, setDeleteReason] = useState('');
 
   const [actionLoading, setActionLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<'overview' | 'portfolio' | 'media'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'coding' | 'portfolio' | 'media'>('overview');
 
   const query = useQuery<any | null>({
     queryKey: getAdminStudentDetailKey(studentId),

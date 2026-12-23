@@ -170,4 +170,124 @@ adminLeetCodeRouter.post(
   }),
 );
 
+function escapeCsvCell(value: unknown): string {
+  const raw = value === null || value === undefined ? '' : String(value);
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+adminLeetCodeRouter.get(
+  '/export',
+  asyncHandler(async (req, res) => {
+    const yearRaw = Number(req.query.year);
+    const year = Number.isFinite(yearRaw) && yearRaw > 0 ? yearRaw : undefined;
+    const sectionRaw = typeof req.query.section === 'string' ? req.query.section.trim() : '';
+    const sections = sectionRaw
+      ? sectionRaw.split(',').map((s) => s.trim()).filter(Boolean)
+      : [];
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+    const scope = typeof req.query.filledOnly === 'string' ? req.query.filledOnly : 'all';
+
+    const where: Record<string, unknown> = {};
+    if (year) where.year = year;
+    if (sections.length === 1) {
+      where.section = { equals: sections[0], mode: 'insensitive' };
+    } else if (sections.length > 1) {
+      where.OR = sections.map((sec) => ({ section: { equals: sec, mode: 'insensitive' } }));
+    }
+
+    const andConditions: Record<string, unknown>[] = [];
+    if (search) {
+      andConditions.push({
+        OR: [
+          { rollNo: { contains: search, mode: 'insensitive' } },
+          { name: { contains: search, mode: 'insensitive' } },
+          { leetcodeAccount: { handle: { contains: search, mode: 'insensitive' } } },
+        ],
+      });
+    }
+    if (scope === 'true' || scope === 'filled') {
+      andConditions.push({ leetcodeAccount: { isNot: null } });
+    } else if (scope === 'unlinked' || scope === 'false') {
+      andConditions.push({ leetcodeAccount: { is: null } });
+    }
+    if (andConditions.length > 0) {
+      where.AND = andConditions;
+    }
+
+    const students = await prisma.student.findMany({
+      where: where as any,
+      orderBy: [{ year: 'asc' }, { section: 'asc' }, { rollNo: 'asc' }],
+      select: {
+        rollNo: true,
+        name: true,
+        year: true,
+        section: true,
+        branch: true,
+        email: true,
+        profile: { select: { leetcodeUrl: true } },
+        leetcodeAccount: {
+          select: {
+            handle: true,
+            easySolved: true,
+            mediumSolved: true,
+            hardSolved: true,
+            totalSolved: true,
+            contestRating: true,
+            globalRanking: true,
+            topPercentage: true,
+            contestBadge: true,
+            contestsAttended: true,
+            totalSubmissions: true,
+            totalActiveDays: true,
+            currentStreak: true,
+            longestStreak: true,
+            badgesCount: true,
+            lastSyncedAt: true,
+            lastError: true,
+          },
+        },
+      },
+    });
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename="leetcode_analysis.csv"');
+    res.write(
+      'Roll No,Name,Year,Section,Branch,Email,Profile URL,Handle,Status,Total Solved,Easy,Medium,Hard,Contest Rating,Global Ranking,Top %,Contest Badge,Contests Attended,Total Submissions,Active Days,Current Streak,Longest Streak,Badges,Last Synced,Last Error\n',
+    );
+    for (const s of students) {
+      const lc = s.leetcodeAccount;
+      const row = [
+        escapeCsvCell(s.rollNo),
+        escapeCsvCell(s.name),
+        s.year,
+        escapeCsvCell(s.section),
+        escapeCsvCell(s.branch),
+        escapeCsvCell(s.email || ''),
+        escapeCsvCell(s.profile?.leetcodeUrl || ''),
+        escapeCsvCell(lc?.handle || ''),
+        lc ? 'LINKED' : 'NOT_LINKED',
+        lc?.totalSolved ?? '',
+        lc?.easySolved ?? '',
+        lc?.mediumSolved ?? '',
+        lc?.hardSolved ?? '',
+        lc?.contestRating ?? '',
+        lc?.globalRanking ?? '',
+        lc?.topPercentage ?? '',
+        escapeCsvCell(lc?.contestBadge || ''),
+        lc?.contestsAttended ?? '',
+        lc?.totalSubmissions ?? '',
+        lc?.totalActiveDays ?? '',
+        lc?.currentStreak ?? '',
+        lc?.longestStreak ?? '',
+        lc?.badgesCount ?? '',
+        escapeCsvCell(lc?.lastSyncedAt ? lc.lastSyncedAt.toISOString() : ''),
+        escapeCsvCell(lc?.lastError || ''),
+      ];
+      res.write(`${row.join(',')}\n`);
+    }
+    res.end();
+  }),
+);
+
 export default studentLeetCodeRouter;

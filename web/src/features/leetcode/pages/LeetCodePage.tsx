@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Code2, ExternalLink, Search, Trophy, Flame, Award } from 'lucide-react';
 import { SkeletonPage } from '@/shared/ui/Skeleton';
 import { ErrorState } from '@/shared/ui/ErrorState';
+import { normalizeSocialLink } from '@/shared/utils/socialLinks';
 import { useLeetCodeProfile, useMyLeetCodeProfile } from '../hooks/useLeetCode';
 import { LeetCodeSolvedCard } from '../components/LeetCodeSolvedCard';
 import { LeetCodeRatingChart } from '../components/LeetCodeRatingChart';
@@ -10,14 +11,9 @@ import { LeetCodeHeatmap } from '../components/LeetCodeHeatmap';
 const STORAGE_KEY = 'elite_leetcode_username';
 
 export const LeetCodePage: React.FC = () => {
-  const [input, setInput] = useState<string>(() => {
-    try {
-      return localStorage.getItem(STORAGE_KEY) || '';
-    } catch {
-      return '';
-    }
-  });
-  const [username, setUsername] = useState<string>(input);
+  const [input, setInput] = useState<string>('');
+  const [username, setUsername] = useState<string>('');
+  const [manualOverride, setManualOverride] = useState<boolean>(false);
   const myQuery = useMyLeetCodeProfile();
   const lookupQuery = useLeetCodeProfile(username);
 
@@ -27,11 +23,26 @@ export const LeetCodePage: React.FC = () => {
 
   useEffect(() => {
     const autoHandle = myQuery.data?.handle;
-    if (autoHandle && !username) {
+    if (autoHandle && !manualOverride) {
       setInput(autoHandle);
       setUsername(autoHandle);
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // ignore storage errors
+      }
+    } else if (!autoHandle && !manualOverride && !username) {
+      try {
+        const cached = localStorage.getItem(STORAGE_KEY) || '';
+        if (cached) {
+          setInput(cached);
+          setUsername(cached);
+        }
+      } catch {
+        // ignore storage errors
+      }
     }
-  }, [myQuery.data?.handle, username]);
+  }, [myQuery.data?.handle, manualOverride, username]);
 
   const data =
     lookupQuery.data ??
@@ -46,11 +57,18 @@ export const LeetCodePage: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmed = input.trim();
-    if (!trimmed) return;
-    setUsername(trimmed);
+    const raw = input.trim();
+    if (!raw) return;
+    const normalized = normalizeSocialLink('leetcode', raw);
+    const match = normalized.ok && normalized.value
+      ? normalized.value.match(/leetcode\.com\/u\/([^/?#]+)/i)
+      : null;
+    const extracted = match?.[1] || raw;
+    setManualOverride(true);
+    setInput(extracted);
+    setUsername(extracted);
     try {
-      localStorage.setItem(STORAGE_KEY, trimmed);
+      localStorage.setItem(STORAGE_KEY, extracted);
     } catch {
       // ignore storage errors
     }

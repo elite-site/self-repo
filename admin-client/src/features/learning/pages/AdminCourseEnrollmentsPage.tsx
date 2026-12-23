@@ -12,7 +12,7 @@ export const AdminCourseEnrollmentsPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
 
-  const { data, isLoading } = useAdminEnrollmentsQuery(courseId, {
+  const { data, isLoading, isError, refetch } = useAdminEnrollmentsQuery(courseId, {
     search: search.trim() || undefined,
     page,
     limit: 20,
@@ -26,6 +26,15 @@ export const AdminCourseEnrollmentsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {isError && (
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-status-rejected/30 bg-status-bg-rejected px-4 py-3 text-xs text-status-rejected">
+          <span>Failed to load enrollments.</span>
+          <button type="button" onClick={() => void refetch()} className="btn btn-secondary min-h-[44px] px-3 text-xs">
+            Retry
+          </button>
+        </div>
+      )}
+
       <div className="flex items-start gap-3 border-b border-edge pb-4">
         <button
           type="button"

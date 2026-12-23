@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { apiClient } from '@/shared/api/client';
 import { adminCodeChefApi } from '../api';
 import type { AdminCodeChefFilters } from '../types';
 import type { MorphActionStatus } from '@/shared/motion';
@@ -123,7 +124,7 @@ export function useAdminCodeChef() {
     }
   }, [studentsQuery.data, queryClient]);
 
-  const handleExportCsv = useCallback(() => {
+  const handleExportCsv = useCallback(async () => {
     const params = new URLSearchParams();
     if (filters.search) params.set('search', filters.search);
     if (filters.year) params.set('year', String(filters.year));
@@ -132,7 +133,22 @@ export function useAdminCodeChef() {
     if (filters.stars) params.set('stars', String(filters.stars));
     if (filters.status) params.set('status', filters.status);
     if (filters.connected !== undefined) params.set('connected', String(filters.connected));
-    window.open(`/admin/api/codechef/export?${params.toString()}`, '_blank');
+    try {
+      const response = await apiClient.get(`/admin/api/codechef/export?${params.toString()}`, {
+        responseType: 'blob',
+      });
+      const blob = response.data instanceof Blob ? response.data : new Blob([response.data], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'codechef_students.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setMessage({ text: extractErrorMessage(err, 'CSV export failed'), type: 'error' });
+    }
   }, [filters]);
 
   return {

@@ -160,8 +160,8 @@ export const TranscriptViewer: React.FC<TranscriptViewerProps> = ({
 
     // Mark as an internal scroll so the wheel listener ignores it.
     internalScrollRef.current = true;
-    scrollWithin(containerRef.current, el);
-    // Give the scroll animation a tick to start before re-allowing user detection.
+    scrollWithin(containerRef.current, el, 'instant');
+    // Give the scroll tick time to settle before re-allowing user detection.
     const id = setTimeout(() => {
       internalScrollRef.current = false;
     }, 50);

@@ -103,7 +103,7 @@ export default function SkillsStep({
                 {current.map((skill, i) => (
                   <span
                     key={i}
-                    className="text-label-xs px-2 py-1 rounded border border-border bg-surface/50 text-ink-secondary"
+                    className="text-label-xs px-2 py-1 rounded border border-edge bg-surface/50 text-ink-secondary"
                   >
                     {skill}
                   </span>

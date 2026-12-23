@@ -18,7 +18,6 @@ import { transitionFast, transitionReduced } from '@/shared/lib/motion';
 import { resumeBuilderApi } from '../api';
 import { useResumeBuilder, type ResumeFormData, STEP_LABELS } from '../hooks/useResumeBuilder';
 import { estimateResumePages, getMascotGuidance, TEMPLATE_SPECS } from '../utils/resumeInsights';
-import { ResumeMascot } from '../components/mascot/ResumeMascot';
 import TemplateStep from './steps/TemplateStep';
 import PersonalStep from './steps/PersonalStep';
 import SummaryStep from './steps/SummaryStep';
@@ -196,7 +195,6 @@ export const ResumePage: React.FC = () => {
   });
   const pageEstimate = estimateResumePages(data);
 
-  const mascotMood = mascotGuidance.mood;
   const mascotMessage = mascotGuidance.message;
   const mascotTip = mascotGuidance.tip;
 
@@ -221,13 +219,17 @@ export const ResumePage: React.FC = () => {
   const jobStatusLabel =
     job?.status === 'DONE'
       ? 'PDF Ready'
-      : job?.status === 'FAILED'
-        ? 'Build Failed'
-        : job?.status === 'DISCARDED'
-          ? 'Removed'
-          : saving
-            ? 'Autosaving'
-            : 'Draft';
+      : job?.status === 'QUEUED'
+        ? 'Queued'
+        : job?.status === 'RENDERING'
+          ? 'Rendering'
+          : job?.status === 'FAILED'
+            ? 'Build Failed'
+            : job?.status === 'DISCARDED'
+              ? 'Removed'
+              : saving
+                ? 'Autosaving'
+                : 'Draft';
 
   const jobStatusBadge =
     job?.status === 'DONE'
@@ -309,7 +311,10 @@ export const ResumePage: React.FC = () => {
               />
             </BentoCard>
           ) : (
-          <BentoCard className="flex flex-col gap-0 p-0 lg:overflow-hidden lg:h-[calc(100dvh-11rem)] lg:min-h-[540px]">
+          <BentoCard
+            className="flex flex-col gap-0 p-0 lg:overflow-hidden lg:h-[calc(100dvh-11rem)] lg:min-h-[540px]"
+            contentClassName="flex min-h-0 flex-1 flex-col"
+          >
             {/* Fixed header */}
             <div className="shrink-0 px-4 sm:px-5 pt-4 sm:pt-5 pb-3.5 border-b border-edge space-y-3 bg-surface">
               <div className="flex items-center justify-between gap-2">
@@ -503,12 +508,12 @@ export const ResumePage: React.FC = () => {
                     Next <ArrowRight className="w-4 h-4 ml-1.5" aria-hidden="true" />
                   </Button>
                 )}
-                {step === 8 && !showDownload && (
+                {step === 8 && (
                   <MorphActionButton
                     status={jobLoading ? 'loading' : 'idle'}
                     disabled={saving || jobLoading || !isComplete}
                     onClick={() => void generatePDF()}
-                    label="Generate PDF"
+                    label={showDownload ? 'Regenerate PDF' : 'Generate PDF'}
                     loadingLabel="Building…"
                     icon={<Sparkles className="w-4 h-4" aria-hidden="true" />}
                   />
@@ -541,13 +546,13 @@ export const ResumePage: React.FC = () => {
                 </AnimatePresence>
               </div>
 
-              <ResumeMascot
-                mood={mascotMood}
-                step={step}
-                stepLabel={STEP_LABELS[step] ?? ''}
-                message={mascotMessage}
-                tip={mascotTip}
-              />
+              <div className="rounded-xl border border-edge bg-surface-sunken/60 p-3.5 text-xs space-y-1.5">
+                <div className="font-mono text-label-xs uppercase tracking-wider text-ink-muted">
+                  Step {step} · {STEP_LABELS[step] ?? ''}
+                </div>
+                <p className="font-medium text-ink">{mascotMessage}</p>
+                {mascotTip ? <p className="text-ink-muted">{mascotTip}</p> : null}
+              </div>
 
               <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-edge bg-surface-sunken/60 text-label-xs font-ui">
                 <span className="text-ink-muted">Estimated fit</span>

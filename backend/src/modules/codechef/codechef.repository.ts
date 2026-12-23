@@ -196,13 +196,22 @@ export async function createSyncLog(data: {
 
 export async function findStudentsWithCodeChef(params: AdminCodeChefFilterParams) {
   const page = params.page || 1;
-  const limit = Math.min(params.limit || 20, 100);
+  const limit = Math.min(params.limit || 20, 500);
   const skip = (page - 1) * limit;
 
   const where: Prisma.StudentWhereInput = {};
   const andConditions: Prisma.StudentWhereInput[] = [];
   if (params.year) where.year = params.year;
-  if (params.section) where.section = { equals: params.section, mode: 'insensitive' };
+  if (params.section) {
+    const sections = params.section.split(',').map((s) => s.trim()).filter(Boolean);
+    if (sections.length === 1) {
+      where.section = { equals: sections[0], mode: 'insensitive' };
+    } else if (sections.length > 1) {
+      andConditions.push({
+        OR: sections.map((sec) => ({ section: { equals: sec, mode: 'insensitive' } })),
+      });
+    }
+  }
   if (params.search) {
     andConditions.push({
       OR: [
@@ -233,16 +242,28 @@ export async function findStudentsWithCodeChef(params: AdminCodeChefFilterParams
 
   const accountWhere: Prisma.CodeChefAccountWhereInput = {};
   if (params.minRating !== undefined) accountWhere.currentRating = { gte: params.minRating };
-  if (params.stars !== undefined) accountWhere.stars = params.stars;
+  if (params.stars !== undefined) {
+    accountWhere.stars = params.stars === 4 ? { gte: 4 } : params.stars;
+  }
   if (params.status) {
-    if (params.status === 'UNVERIFIED') {
+    if (params.status === 'NOT_CONNECTED') {
+      andConditions.push(
+        { codechefAccount: { is: null } },
+        { OR: [{ profile: { is: null } }, { profile: { codechefUrl: null } }, { profile: { codechefUrl: '' } }] },
+      );
+      where.AND = andConditions;
+    } else if (params.status === 'UNVERIFIED') {
       accountWhere.verified = false;
-    } else {
+    } else if (
+      params.status === 'CONNECTED' ||
+      params.status === 'STALE' ||
+      params.status === 'ERROR'
+    ) {
       accountWhere.status = params.status as CodeChefStatus;
     }
   }
   if (Object.keys(accountWhere).length > 0) {
-    where.codechefAccount = where.codechefAccount ? { ...where.codechefAccount, ...accountWhere } : accountWhere;
+    where.codechefAccount = { is: accountWhere };
   }
 
   const [total, students] = await Promise.all([
@@ -291,7 +312,7 @@ export async function findLeaderboard(year?: number, limit = 10) {
   return prisma.codeChefAccount.findMany({
     where,
     take: Math.min(limit, 50),
-    orderBy: { currentRating: 'desc' },
+    orderBy: [{ currentRating: 'desc' }, { totalSolved: 'desc' }, { handle: 'asc' }],
     select: {
       id: true,
       studentId: true,
@@ -300,13 +321,14 @@ export async function findLeaderboard(year?: number, limit = 10) {
       stars: true,
       totalSolved: true,
       totalContests: true,
-      student: { select: { name: true, rollNo: true, year: true } },
+      student: { select: { name: true, rollNo: true, year: true, section: true, branch: true } },
     },
   });
 }
 
 export async function findStatsAggregate() {
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const staleThreshold = new Date(Date.now() - 4 * 60 * 60 * 1000);
   // Collapse 6 separate COUNT(*) roundtrips into one scalar SQL query + 1 groupBy.
   const [scalarRows, starGroups] = await Promise.all([
     prisma.$queryRaw<
@@ -324,7 +346,7 @@ export async function findStatsAggregate() {
         (SELECT count(*)::int FROM "CodeChefAccount") AS "connectedCount",
         (SELECT count(*)::int FROM "CodeChefAccount" WHERE "verified" = true) AS "verifiedCount",
         (SELECT count(*)::int FROM "CodeChefAccount" WHERE "lastSyncedAt" >= ${since}) AS "activeAccounts",
-        (SELECT count(*)::int FROM "CodeChefAccount" WHERE "status" = 'STALE') AS "staleCount",
+        (SELECT count(*)::int FROM "CodeChefAccount" WHERE "status" = 'STALE' OR "lastSyncedAt" IS NULL OR "lastSyncedAt" < ${staleThreshold}) AS "staleCount",
         (SELECT count(*)::int FROM "CodeChefAccount" WHERE "status" = 'ERROR') AS "errorCount"
     `,
     prisma.codeChefAccount.groupBy({
@@ -362,13 +384,13 @@ export async function findStatsAggregate() {
 }
 
 export async function findStaleAccounts(limit = 10) {
-  const threshold = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const threshold = new Date(Date.now() - 4 * 60 * 60 * 1000);
   return prisma.codeChefAccount.findMany({
     where: {
       OR: [{ lastSyncedAt: null }, { lastSyncedAt: { lt: threshold } }],
     },
     take: limit,
-    orderBy: { lastSyncedAt: 'asc' },
+    orderBy: { lastSyncedAt: { sort: 'asc', nulls: 'first' } },
     select: { id: true, studentId: true, handle: true, lastSyncedAt: true },
   });
 }

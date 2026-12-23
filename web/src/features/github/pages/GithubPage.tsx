@@ -71,12 +71,13 @@ export const GithubPage: React.FC = () => {
     }
     if (wasSyncingRef.current) {
       wasSyncingRef.current = false;
-      setSyncMorphStatus('success');
+      const failed = statusData?.account?.syncStatus === 'FAILED' || Boolean(error);
+      setSyncMorphStatus(failed ? 'error' : 'success');
       const timer = setTimeout(() => setSyncMorphStatus('idle'), 1800);
       return () => clearTimeout(timer);
     }
     return undefined;
-  }, [syncing, isSyncActive]);
+  }, [syncing, isSyncActive, statusData?.account?.syncStatus, error]);
 
   useEffect(() => {
     if (savingShowcase) {
@@ -86,12 +87,12 @@ export const GithubPage: React.FC = () => {
     }
     if (wasSavingRef.current) {
       wasSavingRef.current = false;
-      setSaveShowcaseStatus('success');
+      setSaveShowcaseStatus(error ? 'error' : 'success');
       const timer = setTimeout(() => setSaveShowcaseStatus('idle'), 1800);
       return () => clearTimeout(timer);
     }
     return undefined;
-  }, [savingShowcase]);
+  }, [savingShowcase, error]);
 
   if (loading) {
     return <SkeletonPage label="Loading GitHub integration" />;

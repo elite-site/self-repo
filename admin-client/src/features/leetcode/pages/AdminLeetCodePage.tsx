@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Code2, ExternalLink, Flame, RefreshCw, Search, Trophy, Users, X } from 'lucide-react';
+import { Code2, Download, ExternalLink, Flame, RefreshCw, Search, Trophy, Users, X } from 'lucide-react';
 import { apiClient } from '@/shared/api/client';
 import { PersonalActivityHeatmap } from '@/features/analytics/components/PersonalActivityHeatmap';
 
@@ -58,6 +58,38 @@ export const AdminLeetCodePage: React.FC = () => {
   const [syncingId, setSyncingId] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [notice, setNotice] = useState<string | null>(null);
+  const [exportYear, setExportYear] = useState<string>('');
+  const [exportSection, setExportSection] = useState<string>('');
+  const [exportScope, setExportScope] = useState<'all' | 'filled' | 'unlinked'>('all');
+  const [exporting, setExporting] = useState(false);
+
+  const handleExportCsv = async () => {
+    setExporting(true);
+    try {
+      const params = new URLSearchParams();
+      if (search.trim()) params.set('search', search.trim());
+      if (exportYear) params.set('year', exportYear);
+      if (exportSection.trim()) params.set('section', exportSection.trim());
+      params.set('filledOnly', exportScope);
+      const response = await apiClient.get(`/admin/api/leetcode/export?${params.toString()}`, {
+        responseType: 'blob',
+      });
+      const blob = response.data instanceof Blob ? response.data : new Blob([response.data], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'leetcode_analysis.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setNotice('LeetCode analysis CSV exported.');
+    } catch {
+      setNotice('Failed to export LeetCode CSV.');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const hasActiveCooldown = useMemo(
     () => Object.values(cooldowns).some((until) => until > nowMs),
@@ -221,6 +253,45 @@ export const AdminLeetCodePage: React.FC = () => {
             <option value="rating">Sort: Rating</option>
             <option value="streak">Sort: Current Streak</option>
           </select>
+          <select
+            aria-label="Export year"
+            value={exportYear}
+            onChange={(e) => setExportYear(e.target.value)}
+            className="rounded-xl border border-edge bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+          >
+            <option value="">All Years</option>
+            <option value="1">1st Year</option>
+            <option value="2">2nd Year</option>
+            <option value="3">3rd Year</option>
+            <option value="4">4th Year</option>
+          </select>
+          <input
+            type="text"
+            aria-label="Export sections"
+            value={exportSection}
+            onChange={(e) => setExportSection(e.target.value)}
+            placeholder="Sections (e.g. A,B)"
+            className="w-36 rounded-xl border border-edge bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
+          />
+          <select
+            aria-label="Export scope"
+            value={exportScope}
+            onChange={(e) => setExportScope(e.target.value as 'all' | 'filled' | 'unlinked')}
+            className="rounded-xl border border-edge bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+          >
+            <option value="all">All Students</option>
+            <option value="filled">Filled Only</option>
+            <option value="unlinked">Unlinked Only</option>
+          </select>
+          <button
+            type="button"
+            onClick={() => void handleExportCsv()}
+            disabled={exporting}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2 text-sm font-semibold text-on-primary transition-opacity hover:opacity-90 disabled:opacity-60 cursor-pointer"
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            <span>{exporting ? 'Exporting…' : 'Export CSV'}</span>
+          </button>
         </div>
       </div>
 

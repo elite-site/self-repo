@@ -1,3 +1,4 @@
+import { env } from '../../../config/env';
 import { prisma } from '../../../infrastructure/prisma';
 import { logger } from '../../../utils/logger';
 
@@ -134,7 +135,7 @@ export async function getStudentGithubContributions(
   }
 
   let dailyContributions: GithubContributionDay[] = [];
-  const token = process.env.GITHUB_TOKEN;
+  const token = env.GITHUB_API_TOKEN;
 
   try {
     dailyContributions = token

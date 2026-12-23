@@ -7,6 +7,9 @@ import { ssoService, SSOService } from './sso.service';
 import { ActivityService } from '../admin/services/activity.service';
 export { ssoService, SSOService };
 import { AppError } from '../../utils/appError';
+import { prisma } from '../../infrastructure/prisma';
+import { getStatus as getCodeChefStatus, syncAccountFromProfile as syncCodeChefFromProfile, adminResync as resyncCodeChef } from '../codechef';
+import { getStudentLeetCodeProfile } from '../leetcode';
 import { isAllowedRedirectUrl } from './auth.schemas';
 import * as authRepo from './auth.repository';
 
@@ -151,6 +154,32 @@ export async function processGoogleCallback(
   }
   const baseWithoutHash = redirectBase.split('#')[0];
   const redirectUrl = `${baseWithoutHash}#token=${encodeURIComponent(token)}`;
+
+  // Fire-and-forget background scrape on student login (4h stale check)
+  void (async () => {
+    try {
+      const staleMs = 4 * 60 * 60 * 1000;
+      const ccStatus = await getCodeChefStatus(student.id);
+      if (ccStatus.connected && ccStatus.handle) {
+        const lastMs = ccStatus.lastSyncedAt ? new Date(ccStatus.lastSyncedAt).getTime() : 0;
+        if (!lastMs || Date.now() - lastMs >= staleMs) {
+          await resyncCodeChef(student.id);
+        }
+      } else {
+        const profile = await prisma.studentProfile.findUnique({
+          where: { studentId: student.id },
+          select: { codechefUrl: true },
+        });
+        if (profile?.codechefUrl) {
+          await syncCodeChefFromProfile(student.id, profile.codechefUrl);
+        }
+      }
+      // getStudentLeetCodeProfile automatically refreshes if missing or >= 4h stale
+      await getStudentLeetCodeProfile(student.id);
+    } catch {
+      // Non-blocking: login must never fail because of upstream scraping
+    }
+  })();
 
   return { token, redirectUrl, isAdmin: false };
 }

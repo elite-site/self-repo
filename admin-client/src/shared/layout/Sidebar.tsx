@@ -269,7 +269,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       transition={shouldReduce ? reducedSidebarTransition : sidebarTransition}
       className="bg-surface border-r border-edge flex flex-col shrink-0 h-[100dvh] sticky top-0 text-left z-sticky select-none overflow-hidden"
     >
-      <div className="flex flex-col h-full overflow-y-auto overflow-x-hidden">
+      <div className="flex flex-col h-full overflow-hidden">
         {/* BRAND */}
         <div className={`h-16 px-3.5 border-b border-edge flex items-center ${railCollapsed ? 'justify-center' : 'justify-between'} gap-2 shrink-0`}>
           {!railCollapsed && (

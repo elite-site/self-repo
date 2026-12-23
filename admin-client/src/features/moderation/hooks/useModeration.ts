@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, type SetStateAction } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/context/AuthContext';
+import { isTabAllowedForRole } from '@/shared/lib/roles';
 import { moderationApi } from '../api/index';
 import { githubApi } from '@/features/github/api/index';
 import type { GithubShowcasedProject } from '@/features/github/types';
@@ -17,6 +19,8 @@ export const ADMIN_MODERATION_GITHUB_KEY = ['admin', 'moderation', 'github-proje
 
 export const useModeration = () => {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const canViewGithub = isTabAllowedForRole('github', user?.role);
 
   // Filters & sorting
   const [activeTab, setActiveTab] = useState<TabType>('all');
@@ -74,14 +78,15 @@ export const useModeration = () => {
   const projectsQuery = useQuery<GithubShowcasedProject[]>({
     queryKey: ADMIN_MODERATION_GITHUB_KEY,
     queryFn: async () => (await githubApi.getGithubShowcasedProjects()).items ?? [],
+    enabled: canViewGithub,
     retry: false,
   });
 
   useEffect(() => {
-    if (projectsQuery.isError && queueQuery.isSuccess) {
+    if (canViewGithub && projectsQuery.isError && queueQuery.isSuccess) {
       showToast("Couldn't load showcased projects. The moderation queue is still up to date.", 'error');
     }
-  }, [projectsQuery.isError, queueQuery.isSuccess, showToast]);
+  }, [canViewGithub, projectsQuery.isError, queueQuery.isSuccess, showToast]);
 
   const items = queueQuery.data ?? [];
   const githubProjects = projectsQuery.data ?? [];
@@ -203,6 +208,9 @@ export const useModeration = () => {
     items,
     setItems,
     githubProjects,
+    canViewGithub,
+    githubLoading: canViewGithub && projectsQuery.isPending,
+    githubError: canViewGithub && projectsQuery.isError ? "Couldn't load showcased GitHub projects." : null,
     loading,
     error,
     activeTab,

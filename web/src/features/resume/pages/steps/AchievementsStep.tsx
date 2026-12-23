@@ -198,7 +198,7 @@ export default function AchievementsStep({
               key={item.sourceKey ?? i}
               onKeyDown={(e) => handleCardKeyDown(e, i)}
               className={`border rounded-xl transition-colors ${
-                isIncluded ? 'border-border bg-surface' : 'border-dashed border-edge bg-surface-sunken/50 opacity-80'
+                isIncluded ? 'border-edge bg-surface' : 'border-dashed border-edge bg-surface-sunken/50 opacity-80'
               }`}
             >
               <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.5">

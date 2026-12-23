@@ -82,8 +82,11 @@ export class GithubAccountService {
       throw new GithubAccountError(403, 'OAuth state does not match the active student session', 'STATE_STUDENT_MISMATCH');
     }
 
-    // Mark state as consumed (single-use)
-    await repo.markGithubOAuthStateUsed(stateRecord.id, new Date());
+    // Mark state as consumed atomically (single-use, prevents TOCTOU replay)
+    const consumed = await repo.markGithubOAuthStateUsed(stateRecord.id, new Date());
+    if (consumed.count === 0) {
+      throw new GithubAccountError(400, 'OAuth state has already been used', 'STATE_ALREADY_USED');
+    }
 
     // Exchange authorization code for user access token with PKCE code_verifier
     const tokenRes = await fetch('https://github.com/login/oauth/access_token', {

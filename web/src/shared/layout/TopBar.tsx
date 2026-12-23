@@ -232,7 +232,7 @@ const AccountMenu: React.FC<AccountMenuProps> = ({ name, rollNo, photo, detail, 
   };
 
   return (
-    <DropdownMenu.Root>
+    <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>
         <button
           type="button"
@@ -256,6 +256,7 @@ const AccountMenu: React.FC<AccountMenuProps> = ({ name, rollNo, photo, detail, 
         <DropdownMenu.Content
           align="end"
           sideOffset={8}
+          collisionPadding={12}
           className="z-modal min-w-56 rounded-2xl border border-edge bg-surface p-1.5 shadow-modal"
         >
           <DropdownMenu.Label className="px-3 py-2">

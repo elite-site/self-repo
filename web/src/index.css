@@ -301,6 +301,27 @@ body,
   }
 }
 
+/* Keep native dropdowns (<select>/<option>) merged with active light/dark theme */
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  .dark,
+  [data-theme='dark'] {
+    color-scheme: dark;
+  }
+  select {
+    background-color: var(--surface);
+    color: var(--ink);
+    border-color: var(--edge);
+  }
+  select option,
+  select optgroup {
+    background-color: var(--surface);
+    color: var(--ink);
+  }
+}
+
 /* Prevent double-tap zoom delay on interactive elements on mobile */
 button,
 a,

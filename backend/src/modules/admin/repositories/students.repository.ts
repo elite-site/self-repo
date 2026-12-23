@@ -274,6 +274,17 @@ export async function findStudentWithFullProfile(id: string) {
         },
       },
       githubAccount: true,
+      codechefAccount: {
+        include: {
+          profileData: true,
+          syncLogs: { orderBy: { startedAt: 'desc' }, take: 5 },
+        },
+      },
+      leetcodeAccount: {
+        include: {
+          profileData: true,
+        },
+      },
       githubRepos: {
         orderBy: [
           { isShowcased: 'desc' },

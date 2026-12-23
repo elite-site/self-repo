@@ -114,7 +114,7 @@ export function ResumeMascot({
           <div
             className={[
               'w-6 h-1 rounded-full',
-              mood === 'celebrating' ? 'bg-status-approved' : 'bg-border',
+              mood === 'celebrating' ? 'bg-status-approved' : 'bg-edge',
             ].join(' ')}
           />
         </div>
@@ -123,7 +123,7 @@ export function ResumeMascot({
       <div
         className={[
           'resume-mascot__bubble w-full text-xs leading-relaxed',
-          'bg-surface border border-border rounded-xl p-2.5 shadow-sm',
+          'bg-surface border border-edge rounded-xl p-2.5 shadow-sm',
           shouldReduce ? '' : 'transition-colors duration-300',
         ].join(' ')}
       >

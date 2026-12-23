@@ -55,12 +55,13 @@ export const CodeChefPage: React.FC = () => {
     }
     if (wasSyncingRef.current) {
       wasSyncingRef.current = false;
-      setSyncMorphStatus('success');
+      const failed = Boolean(actionError) || status?.status === 'ERROR';
+      setSyncMorphStatus(failed ? 'error' : 'success');
       const timer = setTimeout(() => setSyncMorphStatus('idle'), 1800);
       return () => clearTimeout(timer);
     }
     return undefined;
-  }, [syncing]);
+  }, [syncing, actionError, status?.status]);
 
   if (loading) {
     return <SkeletonPage label="Loading CodeChef integration" />;
@@ -88,6 +89,14 @@ export const CodeChefPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 text-left">
+      {actionError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-status-rejected/30 bg-status-bg-rejected px-4 py-3 text-sm font-medium text-status-rejected"
+        >
+          {actionError}
+        </div>
+      )}
       {/* 1. ASYMMETRICAL RATING & BADGES HEADER */}
       <AsymGrid>
         <AsymFeatured cols="8">

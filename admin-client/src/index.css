@@ -17,6 +17,27 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Keep native dropdowns (<select>/<option>) merged with active light/dark theme */
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  .dark,
+  [data-theme='dark'] {
+    color-scheme: dark;
+  }
+  select {
+    background-color: var(--surface);
+    color: var(--ink);
+    border-color: var(--edge);
+  }
+  select option,
+  select optgroup {
+    background-color: var(--surface);
+    color: var(--ink);
+  }
+}
+
 /* ── Mobile & Safe-Area Foundations ─────────────────────────
    viewport-fit=cover in index.html lets the shell paint under the Dynamic
    Island / home indicator, so fixed bars and headers read these insets. */

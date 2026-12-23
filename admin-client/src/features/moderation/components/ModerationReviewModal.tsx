@@ -239,7 +239,7 @@ export const ModerationReviewModal: React.FC<ModerationReviewModalProps> = ({
       initial="hidden"
       animate="visible"
       exit="exit"
-      className="fixed inset-0 z-modal flex items-end sm:items-center justify-center p-0 sm:p-6 bg-scrim overflow-y-auto"
+      className="fixed inset-0 z-modal flex items-end sm:items-center justify-center p-0 sm:p-6 bg-scrim"
       role="dialog"
       aria-modal="true"
       aria-labelledby="review-modal-title"
@@ -249,7 +249,7 @@ export const ModerationReviewModal: React.FC<ModerationReviewModalProps> = ({
     >
       <motion.div
         variants={shouldReduce ? reducedModalPanelVariants : modalPanelVariants}
-        className="w-full max-w-[1700px] bg-surface rounded-t-3xl sm:rounded-2xl shadow-modal border border-edge flex flex-col overflow-hidden sm:my-auto max-h-[95vh]"
+        className="w-full max-w-[1700px] bg-surface rounded-t-3xl sm:rounded-2xl shadow-modal border border-edge flex flex-col overflow-hidden sm:my-auto max-h-[95dvh]"
       >
         <ModerationReviewHeader
           selectedItem={selectedItem}
@@ -272,7 +272,7 @@ export const ModerationReviewModal: React.FC<ModerationReviewModalProps> = ({
             </AsymFeatured>
 
             <AsymSide cols={5}>
-              <div className="flex flex-col p-5 sm:p-6 overflow-y-auto lg:max-h-[80vh] space-y-5 bg-surface rounded-xl border border-edge">
+              <div className="flex flex-col p-5 sm:p-6 space-y-5 bg-surface rounded-xl border border-edge">
                 <ModerationDecisionForm
                   action={action}
                   onSelectAction={setAction}

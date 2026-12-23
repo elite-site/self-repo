@@ -145,7 +145,7 @@ export function createGithubOAuthState(data: Prisma.GithubOAuthStateUncheckedCre
 }
 
 export function markGithubOAuthStateUsed(id: string, usedAt: Date) {
-  return prisma.githubOAuthState.update({ where: { id }, data: { usedAt } });
+  return prisma.githubOAuthState.updateMany({ where: { id, usedAt: null }, data: { usedAt } });
 }
 
 export function findStudentById(studentId: string) {

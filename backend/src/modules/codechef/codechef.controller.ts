@@ -121,26 +121,34 @@ function escapeCsvCell(value: unknown): string {
 
 export async function exportStudentsCsv(req: Request, res: Response): Promise<void> {
   const query = parseAdminFilterQuery(req.query as Record<string, unknown>);
-  const result = await service.getAdminStudents({ ...query, page: 1, limit: 100 });
+  const chunkSize = 500;
   res.setHeader('Content-Type', 'text/csv');
   res.setHeader('Content-Disposition', 'attachment; filename="codechef_students.csv"');
   res.write('Roll No,Name,Year,Section,Handle,Verified,Status,Rating,Stars,Solved,Contests,Last Synced\n');
-  for (const s of result.students) {
-    const row = [
-      escapeCsvCell(s.rollNo),
-      escapeCsvCell(s.name),
-      s.year,
-      escapeCsvCell(s.section),
-      escapeCsvCell(s.handle || ''),
-      s.verified,
-      escapeCsvCell(s.status),
-      s.currentRating ?? '',
-      s.stars ?? '',
-      s.totalSolved ?? '',
-      s.totalContests ?? '',
-      escapeCsvCell(s.lastSyncedAt || ''),
-    ];
-    res.write(`${row.join(',')}\n`);
+
+  let page = 1;
+  while (true) {
+    const result = await service.getAdminStudents({ ...query, page, limit: chunkSize });
+    if (result.students.length === 0) break;
+    for (const s of result.students) {
+      const row = [
+        escapeCsvCell(s.rollNo),
+        escapeCsvCell(s.name),
+        s.year,
+        escapeCsvCell(s.section),
+        escapeCsvCell(s.handle || ''),
+        s.verified,
+        escapeCsvCell(s.status),
+        s.currentRating ?? '',
+        s.stars ?? '',
+        s.totalSolved ?? '',
+        s.totalContests ?? '',
+        escapeCsvCell(s.lastSyncedAt || ''),
+      ];
+      res.write(`${row.join(',')}\n`);
+    }
+    if (page >= result.totalPages) break;
+    page += 1;
   }
   res.end();
 }

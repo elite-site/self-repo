@@ -23,7 +23,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ notes, className }) => {
   return (
     <div
       className={cn(
-        'surface rounded-xl border border-edge p-6 sm:p-8',
+        'surface overflow-x-auto rounded-xl border border-edge p-6 sm:p-8',
         'prose max-w-none text-ink',
         '[&_h1]:text-2xl [&_h1]:font-bold [&_h1]:text-ink [&_h1]:mb-4',
         '[&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-ink [&_h2]:mt-6 [&_h2]:mb-3',

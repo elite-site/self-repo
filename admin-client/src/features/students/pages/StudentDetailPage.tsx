@@ -6,6 +6,7 @@ import { StudentDetailHeader } from '../components/StudentDetailHeader';
 import { StudentDetailOverview } from '../components/StudentDetailOverview';
 import { MediaTab } from '../components/MediaTab';
 import { PortfolioTab } from '../components/PortfolioTab';
+import { CodingProfilesTab } from '../components/CodingProfilesTab';
 import { StudentActionModals } from '../components/StudentActionModals';
 import { StudentDetailSkeleton, StudentNotFound } from '../components/StudentDetailSkeleton';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
@@ -16,7 +17,7 @@ export interface StudentDetailPageProps {
   onBack?: () => void;
 }
 
-const DETAIL_TABS = ['overview', 'portfolio', 'media'] as const;
+const DETAIL_TABS = ['overview', 'coding', 'portfolio', 'media'] as const;
 
 export const StudentDetailPage: React.FC<StudentDetailPageProps> = ({ studentId, onBack }) => {
   const shouldReduce = useReducedMotion();
@@ -101,7 +102,7 @@ export const StudentDetailPage: React.FC<StudentDetailPageProps> = ({ studentId,
                 />
               )}
               <span className="relative z-10 inline-flex items-center gap-1.5">
-                <span>{tab}</span>
+                <span>{tab === 'coding' ? 'Coding Profiles' : tab}</span>
                 {tab === 'overview' && pendingChanges.length > 0 && (
                   <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-status-bg-changes text-status-changes text-xs font-mono tabular-nums font-bold">
                     {pendingChanges.length}
@@ -142,6 +143,14 @@ export const StudentDetailPage: React.FC<StudentDetailPageProps> = ({ studentId,
               resume={resume}
               onRequestChanges={openRequestModal}
               onDelete={openDeleteModal}
+            />
+          )}
+
+          {activeTab === 'coding' && (
+            <CodingProfilesTab
+              student={student}
+              onRefresh={loadStudent}
+              onNotify={setToast}
             />
           )}
 

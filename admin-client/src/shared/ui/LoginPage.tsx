@@ -57,9 +57,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
         setStatus('error');
         setError('Wrong email or password.');
       }
-    } catch {
+    } catch (err: unknown) {
       setStatus('error');
-      setError('Wrong email or password.');
+      const e = err as { response?: { status?: number; data?: { message?: string } }; message?: string };
+      if (e?.response?.status === 401) {
+        setError(e.response?.data?.message || 'Wrong username or password.');
+      } else if (e?.response?.status === 429) {
+        setError('Too many login attempts. Please wait a minute and try again.');
+      } else {
+        setError(e?.response?.data?.message || e?.message || 'Unable to reach the server. Please try again.');
+      }
     }
   };
 

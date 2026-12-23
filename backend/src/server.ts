@@ -37,6 +37,7 @@ import { adminModerationMediaRouter } from './modules/moderation';
 import { startAnnouncementScheduler } from './jobs/announcementScheduler';
 import { startGithubSyncScheduler } from './jobs/githubSyncScheduler';
 import { startCodeChefSyncScheduler } from './jobs/codechefSyncScheduler';
+import { startLeetCodeSyncScheduler } from './jobs/leetcodeSyncScheduler';
 import { startQuizReminderScheduler } from './jobs/quizReminder.job';
 import { startRetentionScheduler } from './jobs/retentionJob';
 import { studentLearningRouter, adminLearningRouter } from './modules/learning-home';
@@ -385,8 +386,11 @@ if (env.NODE_ENV !== 'test') {
       // Start background GitHub sync scheduler
       startGithubSyncScheduler();
 
-      // Start background CodeChef sync scheduler
+      // Start background CodeChef sync scheduler (4h stale threshold)
       startCodeChefSyncScheduler();
+
+      // Start background LeetCode sync scheduler (4h stale threshold)
+      startLeetCodeSyncScheduler();
 
       // Start background Quiz reminder scheduler
       startQuizReminderScheduler();

@@ -95,7 +95,6 @@ export class CodeChefClient {
         }
         logger.warn(`[CodeChefClient] Upstream status ${res.status} on ${path}. Retrying in ${backoffMs}ms...`);
         await new Promise((r) => setTimeout(r, backoffMs));
-        pacer.release();
         return this.request<T>(path, retries - 1);
       }
 
@@ -154,11 +153,13 @@ export class CodeChefClient {
       institution: sanitizeString(raw.institution),
       company: sanitizeString(raw.company),
       bio: sanitizeString(raw.bio),
-      websites: Array.isArray(raw.websites) ? raw.websites.map(sanitizeString).filter((w: string | null): w is string => !!w) : [],
+      websites: Array.isArray(raw.websites)
+        ? raw.websites.map(sanitizeHttpsUrl).filter((w: string | null): w is string => !!w)
+        : [],
       social: {
-        github: sanitizeString(social.github),
-        twitter: sanitizeString(social.twitter),
-        linkedin: sanitizeString(social.linkedin),
+        github: sanitizeHttpsUrl(social.github),
+        twitter: sanitizeHttpsUrl(social.twitter),
+        linkedin: sanitizeHttpsUrl(social.linkedin),
       },
       verified: Boolean(raw.verified),
     };
@@ -238,7 +239,7 @@ export class CodeChefClient {
       ? raw.list.map((b: any) => ({
           name: sanitizeString(b.name || b.title),
           title: sanitizeString(b.title || b.name),
-          icon: sanitizeHttpsUrl(b.icon) || sanitizeString(b.icon),
+          icon: sanitizeHttpsUrl(b.icon) || '',
           description: sanitizeString(b.description),
         }))
       : [];

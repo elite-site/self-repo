@@ -55,7 +55,7 @@ export const AdminCourseEditPage: React.FC = () => {
   const [prewarmError, setPrewarmError] = useState<string | null>(null);
   const [prewarmingLessonId, setPrewarmingLessonId] = useState<string | null>(null);
 
-  const { data: course, isLoading } = useAdminCourseDetailQuery(courseId);
+  const { data: course, isLoading, isError, refetch } = useAdminCourseDetailQuery(courseId);
   const updateCourseMutation = useUpdateCourseMutation();
   const bindDriveFolderMutation = useBindCourseDriveFolderMutation(courseId);
   const prewarmCourseMutation = usePrewarmCourseVideosMutation(courseId);
@@ -67,6 +67,17 @@ export const AdminCourseEditPage: React.FC = () => {
   const deleteLessonMutation = useDeleteLessonMutation(courseId);
   const reorderLessonsMutation = useReorderLessonsMutation(courseId);
   const saveQuizMutation = useSaveQuizMutation(courseId);
+
+  if (isError) {
+    return (
+      <div role="alert" className="p-8 text-center space-y-3">
+        <p className="text-sm text-status-rejected">Failed to load course details.</p>
+        <button type="button" onClick={() => void refetch()} className="btn btn-secondary min-h-[44px] px-4 text-xs">
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   if (isLoading || !course) {
     return <div className="p-8 text-center text-xs text-ink-muted">Loading course details...</div>;

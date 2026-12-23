@@ -30,12 +30,19 @@ export async function executeSync(
     apiCalls++;
 
     let badges = null;
-    if (summary && summary.badgesCount > 0) {
+    if (!summary || summary.badgesCount > 0) {
       badges = await codeChefClient.fetchBadges(handle);
       apiCalls++;
     }
 
-    const allFailed = !summary && !profile && !contests && !stats && !heatmap;
+    const failedEndpoints: string[] = [];
+    if (!summary) failedEndpoints.push('summary');
+    if (!profile) failedEndpoints.push('profile');
+    if (!contests) failedEndpoints.push('contests');
+    if (!stats) failedEndpoints.push('stats');
+    if (!heatmap) failedEndpoints.push('heatmap');
+
+    const allFailed = failedEndpoints.length === 5;
     if (allFailed) {
       const durationMs = Date.now() - startTime;
       await repo.createSyncLog({
@@ -57,11 +64,26 @@ export async function executeSync(
     const existingData = (existingProfile as any) || {};
 
     const finalProfile = profile || existingData.profile || {};
-    const finalContests = contests?.history ? contests.history.slice(-CODECHEF_LIMITS.MAX_CONTESTS_KEPT) : (existingData.contests || []);
-    const finalHeatmap = heatmap || existingData.heatmap || {};
-    const finalTopics = stats?.topicAnalysis || existingData.topics || [];
-    const finalDifficulty = stats?.byDifficulty || existingData.difficulty || {};
-    const finalBadges = badges?.list || existingData.badges || [];
+    const finalContests =
+      contests?.history && contests.history.length > 0
+        ? contests.history.slice(-CODECHEF_LIMITS.MAX_CONTESTS_KEPT)
+        : existingData.contests || [];
+    const finalHeatmap =
+      heatmap && Array.isArray(heatmap.dailyContributions) && heatmap.dailyContributions.length > 0
+        ? heatmap
+        : existingData.heatmap || heatmap || {};
+    const finalTopics =
+      stats?.topicAnalysis && stats.topicAnalysis.length > 0
+        ? stats.topicAnalysis
+        : existingData.topics || [];
+    const finalDifficulty =
+      stats?.byDifficulty && Object.keys(stats.byDifficulty).length > 0
+        ? stats.byDifficulty
+        : existingData.difficulty || {};
+    const finalBadges =
+      badges?.list && badges.list.length > 0
+        ? badges.list
+        : existingData.badges || [];
 
     const payloadString = JSON.stringify({
       finalProfile,
@@ -86,29 +108,35 @@ export async function executeSync(
       });
     }
 
-    const rating = summary?.currentRating ?? contests?.rating ?? null;
-    const stars = computeCodeChefStars(rating);
-
-    await repo.updateAccount(accountId, {
+    const rating = summary?.currentRating ?? contests?.rating ?? undefined;
+    const stars = rating !== undefined ? computeCodeChefStars(rating) : undefined;
+    const updatePayload: Record<string, unknown> = {
       status: 'CONNECTED',
       lastSyncedAt: new Date(),
-      lastError: null,
-      displayName: profile?.displayName || null,
-      avatarUrl: profile?.avatar || null,
-      country: profile?.country || null,
-      institution: profile?.institution || null,
-      currentRating: rating,
-      maxRating: summary?.maxRating ?? contests?.maxRating ?? null,
-      stars,
-      globalRank: contests?.globalRanking ?? null,
-      topPercentage: contests?.topPercentage ?? null,
-      totalSolved: stats?.totalSolved ?? summary?.totalSolved ?? null,
-      totalContests: contests?.count ?? summary?.totalContests ?? null,
-      totalActiveDays: heatmap?.totalActiveDays ?? summary?.totalActiveDays ?? null,
-      currentStreak: heatmap?.currentStreak ?? null,
-      longestStreak: heatmap?.longestStreak ?? null,
-      badgesCount: summary?.badgesCount ?? badges?.count ?? null,
-    });
+      lastError: failedEndpoints.length > 0 ? `Partial sync (missing: ${failedEndpoints.join(', ')})` : null,
+    };
+    if (profile?.displayName !== undefined && profile.displayName !== null) updatePayload.displayName = profile.displayName;
+    if (profile?.avatar !== undefined && profile.avatar !== null) updatePayload.avatarUrl = profile.avatar;
+    if (profile?.country !== undefined && profile.country !== null) updatePayload.country = profile.country;
+    if (profile?.institution !== undefined && profile.institution !== null) updatePayload.institution = profile.institution;
+    if (rating !== undefined && rating !== null) updatePayload.currentRating = rating;
+    if (stars !== undefined) updatePayload.stars = stars;
+    const maxRating = summary?.maxRating ?? contests?.maxRating;
+    if (maxRating !== undefined && maxRating !== null) updatePayload.maxRating = maxRating;
+    if (contests?.globalRanking !== undefined && contests.globalRanking !== null) updatePayload.globalRank = contests.globalRanking;
+    if (contests?.topPercentage !== undefined && contests.topPercentage !== null) updatePayload.topPercentage = contests.topPercentage;
+    const totalSolved = stats?.totalSolved ?? summary?.totalSolved;
+    if (totalSolved !== undefined && totalSolved !== null) updatePayload.totalSolved = totalSolved;
+    const totalContests = contests?.count ?? summary?.totalContests;
+    if (totalContests !== undefined && totalContests !== null) updatePayload.totalContests = totalContests;
+    const totalActiveDays = heatmap?.totalActiveDays ?? summary?.totalActiveDays;
+    if (totalActiveDays !== undefined && totalActiveDays !== null) updatePayload.totalActiveDays = totalActiveDays;
+    if (heatmap?.currentStreak !== undefined && heatmap.currentStreak !== null) updatePayload.currentStreak = heatmap.currentStreak;
+    if (heatmap?.longestStreak !== undefined && heatmap.longestStreak !== null) updatePayload.longestStreak = heatmap.longestStreak;
+    const badgesCount = summary?.badgesCount ?? badges?.count;
+    if (badgesCount !== undefined && badgesCount !== null) updatePayload.badgesCount = badgesCount;
+
+    await repo.updateAccount(accountId, updatePayload as any);
 
     const durationMs = Date.now() - startTime;
     await repo.createSyncLog({

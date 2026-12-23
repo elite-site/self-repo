@@ -90,7 +90,7 @@ export default function ReviewStep({
 
       {/* Selective summary grid */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="p-3 rounded-xl border border-border bg-surface/40">
+        <div className="p-3 rounded-xl border border-edge bg-surface/40">
           <p className="text-label-xs text-ink-muted uppercase tracking-wider mb-1">Header</p>
           <p className="font-body text-sm text-ink truncate">{p.fullName || '—'}</p>
           <p className="text-label-xs text-ink-muted truncate">{e.college || '—'}</p>
@@ -98,7 +98,7 @@ export default function ReviewStep({
         <button
           type="button"
           onClick={() => goTo?.(4)}
-          className="p-3 rounded-xl border border-border bg-surface/40 text-left hover:border-brand/50 transition-colors"
+          className="p-3 rounded-xl border border-edge bg-surface/40 text-left hover:border-brand/50 transition-colors"
         >
           <p className="text-label-xs text-ink-muted uppercase tracking-wider mb-1">Skills</p>
           <p className="font-body text-sm text-ink tabular-nums">{estimate.totalSkills} grouped</p>
@@ -106,7 +106,7 @@ export default function ReviewStep({
         <button
           type="button"
           onClick={() => goTo?.(5)}
-          className="p-3 rounded-xl border border-border bg-surface/40 text-left hover:border-brand/50 transition-colors"
+          className="p-3 rounded-xl border border-edge bg-surface/40 text-left hover:border-brand/50 transition-colors"
         >
           <p className="text-label-xs text-ink-muted uppercase tracking-wider mb-1">Projects</p>
           <p className="font-body text-sm text-ink tabular-nums">
@@ -117,7 +117,7 @@ export default function ReviewStep({
         <button
           type="button"
           onClick={() => goTo?.(6)}
-          className="p-3 rounded-xl border border-border bg-surface/40 text-left hover:border-brand/50 transition-colors"
+          className="p-3 rounded-xl border border-edge bg-surface/40 text-left hover:border-brand/50 transition-colors"
         >
           <p className="text-label-xs text-ink-muted uppercase tracking-wider mb-1">Experience</p>
           <p className="font-body text-sm text-ink tabular-nums">
@@ -128,7 +128,7 @@ export default function ReviewStep({
         <button
           type="button"
           onClick={() => goTo?.(7)}
-          className="p-3 rounded-xl border border-border bg-surface/40 text-left hover:border-brand/50 transition-colors"
+          className="p-3 rounded-xl border border-edge bg-surface/40 text-left hover:border-brand/50 transition-colors"
         >
           <p className="text-label-xs text-ink-muted uppercase tracking-wider mb-1">Achievements</p>
           <p className="font-body text-sm text-ink tabular-nums">
@@ -181,7 +181,7 @@ export default function ReviewStep({
                 className={`p-3.5 rounded-xl border text-left transition-colors space-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring ${
                   active
                     ? 'border-brand bg-brand/5'
-                    : 'border-border bg-surface hover:border-brand/40'
+                    : 'border-edge bg-surface hover:border-brand/40'
                 }`}
               >
                 <div className="flex items-start gap-3">
@@ -271,7 +271,7 @@ export default function ReviewStep({
                 className={`p-3 rounded-xl border text-left transition-colors space-y-1 ${
                   active
                     ? 'border-brand bg-brand/5'
-                    : 'border-border bg-surface hover:border-brand/40'
+                    : 'border-edge bg-surface hover:border-brand/40'
                 }`}
               >
                 <p className="text-xs font-ui font-bold text-ink">{opt.label}</p>

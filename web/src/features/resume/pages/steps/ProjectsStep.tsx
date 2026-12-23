@@ -225,7 +225,7 @@ export default function ProjectsStep({
               key={i}
               onKeyDown={(e) => handleCardKeyDown(e, i)}
               className={`border rounded-xl transition-colors ${
-                isIncluded ? 'border-border bg-surface' : 'border-dashed border-edge bg-surface-sunken/50 opacity-80'
+                isIncluded ? 'border-edge bg-surface' : 'border-dashed border-edge bg-surface-sunken/50 opacity-80'
               }`}
             >
               {/* Card header (always visible) */}

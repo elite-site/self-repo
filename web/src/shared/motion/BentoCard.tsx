@@ -8,6 +8,7 @@ export interface BentoCardProps extends Omit<HTMLMotionProps<'div'>, 'children'>
   children: React.ReactNode;
   interactive?: boolean;
   spotlight?: boolean;
+  contentClassName?: string;
 }
 
 /**
@@ -20,6 +21,7 @@ export const BentoCard: React.FC<BentoCardProps> = ({
   interactive = false,
   spotlight = true,
   className,
+  contentClassName,
   onPointerMove,
   onPointerLeave,
   ...rest
@@ -71,7 +73,7 @@ export const BentoCard: React.FC<BentoCardProps> = ({
         />
       ) : null}
 
-      <div className="relative z-10">{children}</div>
+      <div className={cn('relative z-10', contentClassName)}>{children}</div>
     </motion.div>
   );
 };

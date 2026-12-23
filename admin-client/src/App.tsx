@@ -19,8 +19,6 @@ import {
   PageTransition,
   AdminBottomTabBar,
 } from '@/shared/layout';
-import { AdminSparkCompanion } from '@/shared/mascot';
-import { useKeyboardOpen } from '@/shared/hooks/useKeyboardOpen';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { BrandedLoading, ConfirmProvider, LoginPage } from '@/shared/ui';
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
@@ -110,9 +108,7 @@ export const TeacherRouteGuard = RoleRouteGuard;
 export const ProtectedLayout: React.FC = () => {
   const { user, authChecking, authError, completeLogin, logout, retryAuthCheck } = useAuth();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const keyboardOpen = useKeyboardOpen();
   const shouldReduce = useReducedMotion();
   const portalStats = usePortalStats();
   const location = useLocation();
@@ -196,10 +192,11 @@ export const ProtectedLayout: React.FC = () => {
         </div>
       );
     }
-    const isLocalHost =
-      typeof window !== 'undefined' &&
-      ['localhost', '127.0.0.1', '[::1]', '::1'].includes(window.location.hostname);
-    if (typeof window !== 'undefined' && !isLocalHost) {
+    const host = typeof window !== 'undefined' ? window.location.hostname : '';
+    const isDirectAdminHost =
+      ['localhost', '127.0.0.1', '[::1]', '::1'].includes(host) ||
+      host.endsWith('.onrender.com');
+    if (typeof window !== 'undefined' && !isDirectAdminHost) {
       window.location.replace('/login');
       return <BrandedLoading message="Redirecting to Sign In" />;
     }
@@ -258,15 +255,6 @@ export const ProtectedLayout: React.FC = () => {
             pendingModeration={pendingModeration}
             onSelectTab={(tab) => navigate(`/admin/${tab}`)}
             onLogout={logout}
-            onMoreOpenChange={setMoreSheetOpen}
-            userRole={user.role}
-          />
-
-          {/* Ops Co-Pilot Spark Companion */}
-          <AdminSparkCompanion
-            pendingModeration={pendingModeration}
-            activeTab={currentTab}
-            hidden={moreSheetOpen || keyboardOpen}
             userRole={user.role}
           />
         </div>
@@ -366,15 +354,6 @@ export const ProtectedLayout: React.FC = () => {
           onSelectTab={(tab) => navigate(`/admin/${tab}`)}
           onLogout={logout}
           scrollContainerRef={scrollContainerRef}
-          onMoreOpenChange={setMoreSheetOpen}
-          userRole={user.role}
-        />
-
-        {/* 5. OPS CO-PILOT SPARK COMPANION */}
-        <AdminSparkCompanion
-          pendingModeration={pendingModeration}
-          activeTab={currentTab}
-          hidden={moreSheetOpen || keyboardOpen}
           userRole={user.role}
         />
       </div>

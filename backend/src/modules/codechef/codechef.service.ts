@@ -342,6 +342,8 @@ export async function getAdminLeaderboard(year?: number, limit = 10) {
         name: e.student.name,
         rollNo: e.student.rollNo,
         year: e.student.year,
+        section: e.student.section,
+        branch: e.student.branch,
         handle: e.handle,
         currentRating: Math.round(e.currentRating || 0),
         stars: e.stars || 1,

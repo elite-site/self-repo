@@ -5,6 +5,8 @@ import { ProfileUpdateInput } from '../schemas/profile.schema';
 import { serializeProfileView } from './profile.serializer';
 import { clearPublicStudentCaches } from '../../public';
 import { syncAccountFromProfile, disconnect as disconnectCodeChef } from '../../codechef';
+import { extractLeetCodeUsername, syncStudentLeetCode } from '../../leetcode';
+import { prisma } from '../../../infrastructure/prisma';
 
 export * from './profilePhoto.service';
 export * from './profileSkills.service';
@@ -46,23 +48,7 @@ export async function updateStudentProfile(studentId: string, data: ProfileUpdat
     if (data.normalizedLinks.githubUrl !== undefined) updateData.githubUrl = data.normalizedLinks.githubUrl;
     if (data.normalizedLinks.linkedinUrl !== undefined) updateData.linkedinUrl = data.normalizedLinks.linkedinUrl;
     if (data.normalizedLinks.leetcodeUrl !== undefined) updateData.leetcodeUrl = data.normalizedLinks.leetcodeUrl;
-    if (data.normalizedLinks.codechefUrl !== undefined) {
-      updateData.codechefUrl = data.normalizedLinks.codechefUrl;
-      const rawUrl = data.normalizedLinks.codechefUrl;
-      if (rawUrl) {
-        try {
-          await syncAccountFromProfile(studentId, rawUrl);
-        } catch (err: any) {
-          logger.warn(`[profile.service] Failed to sync CodeChef from profile for studentId=${studentId}:`, { err });
-        }
-      } else {
-        try {
-          await disconnectCodeChef(studentId);
-        } catch {
-          // non-fatal if already not connected
-        }
-      }
-    }
+    if (data.normalizedLinks.codechefUrl !== undefined) updateData.codechefUrl = data.normalizedLinks.codechefUrl;
     if (data.normalizedLinks.hackerrankUrl !== undefined) updateData.hackerrankUrl = data.normalizedLinks.hackerrankUrl;
     if (data.normalizedLinks.codeforcesUrl !== undefined) updateData.codeforcesUrl = data.normalizedLinks.codeforcesUrl;
     if (data.normalizedLinks.portfolioUrl !== undefined) updateData.portfolioUrl = data.normalizedLinks.portfolioUrl;
@@ -79,9 +65,49 @@ export async function updateStudentProfile(studentId: string, data: ProfileUpdat
       codeforcesUrl: data.normalizedLinks.codeforcesUrl || '',
       portfolioUrl: data.normalizedLinks.portfolioUrl || '',
     });
+
+    if (data.normalizedLinks.codechefUrl !== undefined) {
+      const rawUrl = data.normalizedLinks.codechefUrl;
+      if (rawUrl) {
+        try {
+          await syncAccountFromProfile(studentId, rawUrl);
+        } catch (err: any) {
+          if (err instanceof AppError && err.status === 409) {
+            throw err;
+          }
+          logger.warn(`[profile.service] Failed to sync CodeChef from profile for studentId=${studentId}:`, { err });
+        }
+      } else {
+        try {
+          await disconnectCodeChef(studentId);
+        } catch {
+          // non-fatal if already not connected
+        }
+      }
+    }
+
+    if (data.normalizedLinks.leetcodeUrl !== undefined) {
+      const rawLc = data.normalizedLinks.leetcodeUrl;
+      const lcHandle = extractLeetCodeUsername(rawLc);
+      if (lcHandle) {
+        try {
+          await syncStudentLeetCode(studentId, lcHandle);
+        } catch (err: any) {
+          logger.warn(`[profile.service] Failed to sync LeetCode from profile for studentId=${studentId}:`, { err });
+        }
+      } else if (!rawLc) {
+        try {
+          await prisma.leetCodeAccount.deleteMany({ where: { studentId } });
+        } catch {
+          // non-fatal if already not connected
+        }
+      }
+    }
+
     clearPublicStudentCaches();
     return profile;
   } catch (err: any) {
+    if (err instanceof AppError) throw err;
     if (err.code === 'P2021' || err.message?.includes('does not exist')) return {};
     logger.error(`[profile.service:updateStudentProfile] Failure updating profile for studentId=${studentId}:`, { error: err });
     throw new AppError('INTERNAL_SERVER_ERROR', 'Server error', 500, 'profile.service:updateStudentProfile');

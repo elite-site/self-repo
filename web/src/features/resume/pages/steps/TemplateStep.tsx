@@ -63,7 +63,7 @@ export default function TemplateStep({
               className={`p-3.5 rounded-xl border text-left transition-colors space-y-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring ${
                 active
                   ? 'border-brand bg-brand/5 ring-1 ring-brand/30'
-                  : 'border-border bg-surface hover:border-brand/40'
+                  : 'border-edge bg-surface hover:border-brand/40'
               }`}
             >
               <div className="aspect-[3/4] w-full overflow-hidden rounded-lg border border-edge bg-surface-sunken">
@@ -142,7 +142,7 @@ export default function TemplateStep({
                 className={`p-3 rounded-xl border text-left transition-colors space-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring ${
                   active
                     ? 'border-brand bg-brand/5'
-                    : 'border-border bg-surface hover:border-brand/40'
+                    : 'border-edge bg-surface hover:border-brand/40'
                 }`}
               >
                 <p className="text-xs font-ui font-bold text-ink">{opt.label}</p>

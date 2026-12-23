@@ -14,7 +14,7 @@ interface GithubContributionsResponse {
 
 export const GithubContributionsHeatmap: React.FC = () => {
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['github-contributions'],
+    queryKey: ['github', 'contributions'],
     queryFn: async () => {
       const res = await client.get<GithubContributionsResponse>('/student/github/contributions');
       return res.data;

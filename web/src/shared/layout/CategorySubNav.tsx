@@ -7,7 +7,6 @@ import {
   BookOpen,
   Calendar,
   ClipboardList,
-  Edit3,
   FileBadge,
   FolderGit2,
   Github,
@@ -109,7 +108,6 @@ const CATEGORY_GROUPS: SubNavGroup[] = [
       p.startsWith('/settings'),
     items: [
       { label: 'Profile', path: '/profile', icon: User, end: true },
-      { label: 'Edit Profile', path: '/profile/edit', icon: Edit3 },
       { label: 'Notifications', path: '/notifications', icon: Bell, matchPrefixes: ['/notifications', '/announcements'] },
       { label: 'Settings', path: '/settings', icon: Settings },
     ],

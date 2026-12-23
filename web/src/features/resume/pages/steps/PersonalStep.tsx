@@ -50,7 +50,7 @@ export default function PersonalStep({
             label="Full name"
             required
             value={p.fullName}
-            placeholder="e.g. Hemanth Naga Venkata PhaniKumar"
+            placeholder="e.g. Aarav Sharma"
             onChange={(e) => onChange({ personal: { ...p, fullName: e.target.value } })}
           />
         </div>
@@ -78,7 +78,7 @@ export default function PersonalStep({
             label="Phone"
             required
             value={p.phone}
-            placeholder="e.g. +91 93984 59542"
+            placeholder="e.g. +91 98765 43210"
             onChange={(e) => onChange({ personal: { ...p, phone: e.target.value } })}
           />
         </div>
