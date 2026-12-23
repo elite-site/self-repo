@@ -171,7 +171,7 @@ export const RegistrationDetailModal: React.FC<RegistrationDetailModalProps> = (
             <textarea
               value={statusNote}
               onChange={(e) => onStatusNoteChange(e.target.value)}
-              placeholder="Optional audit log note / reason for status change…"
+              placeholder="Optional note / reason for status change…"
               rows={2}
               className="w-full text-xs p-2.5 bg-surface-sunken border border-edge rounded-xl focus:outline-none focus:border-status-rejected resize-none"
             />

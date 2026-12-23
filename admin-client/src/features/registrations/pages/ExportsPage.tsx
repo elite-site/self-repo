@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
 import { Calendar, ShieldAlert, Layers, Users, Video, ClipboardList, Lock, ShieldCheck } from 'lucide-react';
 import { ACTIVE_EVENT_ID } from '@/shared/layout';
 import { registrationsApi } from '../api/index';
@@ -8,6 +9,8 @@ import { MasonryGrid, MasonryItem } from '@/shared/layout/MasonryGrid';
 import { CountUpNumber, KineticHeading } from '@/shared/motion';
 
 export const ExportsPage: React.FC = () => {
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
   const [downloading, setDownloading] = useState<string | null>(null);
   const selectedEventId = ACTIVE_EVENT_ID;
 
@@ -64,18 +67,22 @@ export const ExportsPage: React.FC = () => {
       getUrl: () => registrationsApi.getRegistrationsExportUrl({ eventId: selectedEventId }),
       filename: `event-registrations-${selectedEventId}.xlsx`,
     },
-    {
-      id: 'audit',
-      title: 'Security & Activity Audit Logs',
-      category: 'Compliance & Governance',
-      icon: Lock,
-      color: 'rose',
-      description:
-        'Forensic security audit trail capturing all administrative operations, rating submissions, team removals, status overrides, and system timestamps.',
-      fields: ['Timestamp (UTC)', 'Admin Username', 'Category', 'Action Taken', 'Affected Student', 'Outcome Status', 'IP / Details'],
-      getUrl: () => registrationsApi.getActivityLogsExportUrl(),
-      filename: `activity-audit-logs-${Date.now()}.xlsx`,
-    },
+    ...(isSuperAdmin
+      ? [
+          {
+            id: 'audit',
+            title: 'Security & Activity Audit Logs',
+            category: 'Compliance & Governance',
+            icon: Lock,
+            color: 'rose',
+            description:
+              'Forensic security audit trail capturing all administrative operations, rating submissions, team removals, status overrides, and system timestamps.',
+            fields: ['Timestamp (UTC)', 'Admin Username', 'Category', 'Action Taken', 'Affected Student', 'Outcome Status', 'IP / Details'],
+            getUrl: () => registrationsApi.getActivityLogsExportUrl(),
+            filename: `activity-audit-logs-${Date.now()}.xlsx`,
+          },
+        ]
+      : []),
   ];
 
   return (

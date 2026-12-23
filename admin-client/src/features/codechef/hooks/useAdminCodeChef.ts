@@ -16,7 +16,7 @@ function extractErrorMessage(err: unknown, fallback: string): string {
 
 export function useAdminCodeChef() {
   const queryClient = useQueryClient();
-  const [filters, setFilters] = useState<AdminCodeChefFilters>({ page: 1, limit: 20 });
+  const [filters, setFilters] = useState<AdminCodeChefFilters>({ page: 1, limit: 10 });
   const [leaderboardYear, setLeaderboardYear] = useState<number | undefined>(undefined);
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
   const [batchStatus, setBatchStatus] = useState<MorphActionStatus>('idle');

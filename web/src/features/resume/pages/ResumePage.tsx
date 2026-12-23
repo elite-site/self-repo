@@ -370,6 +370,7 @@ export const ResumePage: React.FC = () => {
                       key={num}
                       type="button"
                       onClick={() => goTo(num)}
+                      aria-label={`Step ${num}: ${label}`}
                       aria-current={active ? 'step' : undefined}
                       className={`shrink-0 inline-flex items-center gap-1 rounded-full min-h-[44px] sm:min-h-[36px] px-3 py-1 text-label-xs font-ui font-semibold border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring ${
                         active

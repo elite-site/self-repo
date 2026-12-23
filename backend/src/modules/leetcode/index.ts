@@ -4,6 +4,8 @@ export {
   extractLeetCodeUsername,
   syncStudentLeetCode,
   getStudentLeetCodeProfile,
+  getStudentLeetCodeCachedProfile,
   getLeetCodeLeaderboard,
+  getAdminLeetCodeLeaderboard,
 } from './leetcode.sync.service';
 export type * from './leetcode.types';

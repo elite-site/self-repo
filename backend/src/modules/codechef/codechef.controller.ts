@@ -70,7 +70,7 @@ export async function getAdminStats(_req: Request, res: Response): Promise<void>
 
 export async function getAdminStudentDetails(req: Request, res: Response): Promise<void> {
   const { studentId } = req.params;
-  const details = await service.getDetails(studentId);
+  const details = await service.getDetails(studentId, { readOnly: true });
   res.json(details);
 }
 

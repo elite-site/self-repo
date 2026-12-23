@@ -58,6 +58,8 @@ export const AdminLeetCodePage: React.FC = () => {
   const [syncingId, setSyncingId] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [notice, setNotice] = useState<string | null>(null);
+  const [page, setPage] = useState<number>(1);
+  const [limit, setLimit] = useState<number>(10);
   const [exportYear, setExportYear] = useState<string>('');
   const [exportSection, setExportSection] = useState<string>('');
   const [exportScope, setExportScope] = useState<'all' | 'filled' | 'unlinked'>('all');
@@ -103,18 +105,22 @@ export const AdminLeetCodePage: React.FC = () => {
   }, [hasActiveCooldown]);
 
   const listQuery = useQuery({
-    queryKey: ['admin-leetcode-leaderboard'],
+    queryKey: ['admin-leetcode-leaderboard', page, limit],
     queryFn: async () => {
-      const res = await apiClient.get<{ students: LeetCodeLeaderboardRow[] }>(
-        '/admin/api/leetcode/leaderboard?limit=100',
-      );
-      return res.data.students;
+      const res = await apiClient.get<{
+        students: LeetCodeLeaderboardRow[];
+        total: number;
+        page: number;
+        limit: number;
+        totalPages: number;
+      }>(`/admin/api/leetcode/leaderboard?page=${page}&limit=${limit}`);
+      return res.data;
     },
     staleTime: 60_000,
   });
 
   useEffect(() => {
-    const rows = listQuery.data;
+    const rows = listQuery.data?.students;
     if (!rows?.length) return;
     const now = Date.now();
     setCooldowns((prev) => {
@@ -179,7 +185,7 @@ export const AdminLeetCodePage: React.FC = () => {
   });
 
   const students = useMemo(() => {
-    const raw = listQuery.data || [];
+    const raw = listQuery.data?.students || [];
     const q = search.trim().toLowerCase();
     const filtered = q
       ? raw.filter(
@@ -197,16 +203,19 @@ export const AdminLeetCodePage: React.FC = () => {
     });
   }, [listQuery.data, search, sortBy]);
 
+  const total = listQuery.data?.total ?? 0;
+  const totalPages = listQuery.data?.totalPages ?? 1;
+
   const kpis = useMemo(() => {
-    const all = listQuery.data || [];
+    const all = listQuery.data?.students || [];
     const totalSolved = all.reduce((sum, r) => sum + r.totalSolved, 0);
     const rated = all.filter((r) => r.contestRating !== null);
     const avgRating = rated.length
       ? Math.round(rated.reduce((sum, r) => sum + (r.contestRating || 0), 0) / rated.length)
       : null;
     const topStreak = all.reduce((max, r) => Math.max(max, r.longestStreak), 0);
-    return { count: all.length, totalSolved, avgRating, topStreak };
-  }, [listQuery.data]);
+    return { count: total || all.length, totalSolved, avgRating, topStreak };
+  }, [listQuery.data, total]);
 
   useEffect(() => {
     if (!selected) return;
@@ -419,26 +428,67 @@ export const AdminLeetCodePage: React.FC = () => {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination & per-page limiter (minimizes DB calls) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-edge px-4 py-3 text-xs text-ink-muted">
+          <div className="flex items-center gap-2">
+            <span>
+              Page <strong className="text-ink">{page}</strong> of <strong className="text-ink">{totalPages}</strong>
+              {total > 0 ? ` · ${total} total students` : ''}
+            </span>
+            <select
+              aria-label="Rows per page"
+              value={limit}
+              onChange={(e) => {
+                setLimit(Number(e.target.value));
+                setPage(1);
+              }}
+              className="rounded-lg border border-edge bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-brand focus:outline-none"
+            >
+              <option value={10}>10 / page</option>
+              <option value={20}>20 / page</option>
+              <option value={50}>50 / page</option>
+            </select>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page <= 1 || listQuery.isFetching}
+              className="min-h-[36px] rounded-lg border border-edge px-3 py-1.5 font-medium text-ink hover:bg-surface-sunken disabled:opacity-50 cursor-pointer"
+            >
+              Prev
+            </button>
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={page >= totalPages || listQuery.isFetching}
+              className="min-h-[36px] rounded-lg border border-edge px-3 py-1.5 font-medium text-ink hover:bg-surface-sunken disabled:opacity-50 cursor-pointer"
+            >
+              Next
+            </button>
+          </div>
+        </div>
       </div>
 
-      {/* Student Activity Detail Modal */}
+      {/* Student Activity Detail Modal (Full-Screen, Cached DB Data) */}
       {selected && (
         <div
-          className="fixed inset-0 z-modal flex items-center justify-center bg-scrim p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-modal flex items-center justify-center bg-scrim p-0 sm:p-4 backdrop-blur-sm"
           onClick={() => setSelected(null)}
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-label={`${selected.student.name} LeetCode activity`}
-            className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-edge bg-surface p-6 shadow-modal"
+            className="flex h-[100dvh] w-full flex-col overflow-hidden rounded-none border border-edge bg-surface shadow-modal sm:h-[94dvh] sm:w-[96vw] sm:max-w-[1440px] sm:rounded-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-4 flex items-center justify-between">
+            <div className="shrink-0 flex items-center justify-between border-b border-edge px-5 py-4 sm:px-6">
               <div>
-                <h2 className="text-lg font-bold text-ink">{selected.student.name}</h2>
+                <h2 className="text-lg font-bold text-ink">{selected.student.name} — Full LeetCode Analysis</h2>
                 <p className="text-xs text-ink-muted">
-                  {selected.student.rollNo} · @{selected.handle}
+                  {selected.student.rollNo} · @{selected.handle} · Showing saved DB snapshot
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -468,6 +518,7 @@ export const AdminLeetCodePage: React.FC = () => {
               </div>
             </div>
 
+            <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6">
             {detailQuery.isLoading ? (
               <p className="py-10 text-center text-sm text-ink-muted">Loading heatmap &amp; activity…</p>
             ) : detailQuery.data?.profile ? (
@@ -508,6 +559,7 @@ export const AdminLeetCodePage: React.FC = () => {
             ) : (
               <p className="py-10 text-center text-sm text-ink-muted">No profile data available.</p>
             )}
+            </div>
           </div>
         </div>
       )}

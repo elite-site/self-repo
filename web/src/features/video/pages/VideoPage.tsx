@@ -180,7 +180,8 @@ export const VideoPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="btn btn-secondary min-h-[44px] text-xs"
+                    disabled={deleting}
+                    className="btn btn-secondary min-h-[44px] text-xs disabled:opacity-50"
                   >
                     <UploadCloud className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Replace video</span>

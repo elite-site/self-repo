@@ -7,7 +7,9 @@ import { asyncHandler } from '../../utils/asyncHandler';
 import { fetchLeetCodeProfile, LeetCodeError } from './leetcode.client';
 import {
   extractLeetCodeUsername,
+  getAdminLeetCodeLeaderboard,
   getLeetCodeLeaderboard,
+  getStudentLeetCodeCachedProfile,
   getStudentLeetCodeProfile,
   RESYNC_COOLDOWN_MS,
   syncStudentLeetCode,
@@ -97,10 +99,12 @@ adminLeetCodeRouter.use(requireAdminAuth, requireCoreAdmin);
 adminLeetCodeRouter.get(
   '/leaderboard',
   asyncHandler(async (req, res) => {
+    const pageRaw = Number(req.query.page);
     const limitRaw = Number(req.query.limit);
-    const limit = Number.isFinite(limitRaw) ? limitRaw : 100;
-    const rows = await getLeetCodeLeaderboard(limit);
-    res.json({ students: rows });
+    const page = Number.isFinite(pageRaw) && pageRaw > 0 ? Math.floor(pageRaw) : 1;
+    const limit = Number.isFinite(limitRaw) && limitRaw > 0 ? Math.floor(limitRaw) : 10;
+    const result = await getAdminLeetCodeLeaderboard(page, limit);
+    res.json(result);
   }),
 );
 
@@ -108,20 +112,12 @@ adminLeetCodeRouter.get(
   '/students/:studentId',
   asyncHandler(async (req, res) => {
     const { studentId } = req.params;
-    try {
-      const result = await getStudentLeetCodeProfile(studentId);
-      if (!result.connected) {
-        res.status(404).json({ error: 'NOT_FOUND', message: 'Student has no LeetCode handle linked' });
-        return;
-      }
-      res.json(result);
-    } catch (err) {
-      if (err instanceof LeetCodeError) {
-        res.status(err.status).json({ error: err.code, message: err.message });
-        return;
-      }
-      throw err;
+    const result = await getStudentLeetCodeCachedProfile(studentId);
+    if (!result.connected) {
+      res.status(404).json({ error: 'NOT_FOUND', message: 'Student has no LeetCode handle linked' });
+      return;
     }
+    res.json(result);
   }),
 );
 

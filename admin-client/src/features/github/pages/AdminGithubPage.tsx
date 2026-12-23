@@ -1,4 +1,5 @@
 import React from 'react';
+import { useAuth } from '@/context/AuthContext';
 import { CheckCircle2, AlertCircle, GitBranch, ShieldCheck, RefreshCw } from 'lucide-react';
 import { useGithub } from '../hooks/useGithub';
 import { isGithubAccountSynced } from '../types';
@@ -9,6 +10,8 @@ import { AsymGrid, AsymFeatured, AsymSide, AsymAccent } from '@/shared/layout/As
 import { CountUpNumber, KineticHeading, MorphActionButton } from '@/shared/motion';
 
 export const AdminGithubPage: React.FC = () => {
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
   const {
     loading,
     overview,
@@ -128,12 +131,14 @@ export const AdminGithubPage: React.FC = () => {
         onResync={handleResync}
       />
 
-      {/* Recent Sync Logs Section */}
-      <GithubSyncLogsTable
-        logs={logs}
-        logFilter={logFilter}
-        onFilterChange={setLogFilter}
-      />
+      {/* Recent Sync Logs Section (SUPER_ADMIN only) */}
+      {isSuperAdmin && (
+        <GithubSyncLogsTable
+          logs={logs}
+          logFilter={logFilter}
+          onFilterChange={setLogFilter}
+        />
+      )}
     </div>
   );
 };

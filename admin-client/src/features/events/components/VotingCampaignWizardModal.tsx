@@ -45,8 +45,13 @@ export const VotingCampaignWizardModal: React.FC<VotingCampaignWizardModalProps>
       <div className="bg-surface text-ink rounded-lg shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden border border-edge">
         <div className="flex items-center justify-between p-5 border-b border-edge">
           <h2 className="text-base font-semibold text-ink">Create Voting Campaign</h2>
-          <button type="button" onClick={onClose} className="text-ink-muted hover:text-ink cursor-pointer">
-            <X className="w-5 h-5" />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-ink-muted hover:text-ink hover:bg-surface-sunken cursor-pointer"
+          >
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
         {/* Progress */}

@@ -41,7 +41,7 @@ export const RemoveTeamMemberModal: React.FC<RemoveTeamMemberModalProps> = ({
 
         <div>
           <label className="block text-xs font-bold text-ink-secondary mb-1">
-            Reason for Removal (Required for audit log)
+            Reason for Removal (Required)
           </label>
           <textarea
             value={removeReason}

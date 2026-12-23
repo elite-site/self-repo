@@ -549,7 +549,7 @@ export const ProjectsTab: React.FC = () => {
                                 onClick={() => void handleToggleVisibility(p)}
                                 disabled={togglingId === p.id}
                                 title={p.isPublic ? 'Hide from public profile' : 'Show on public profile'}
-                                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border border-edge bg-surface-sunken text-ink-secondary hover:text-ink-brand cursor-pointer transition-colors"
+                                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border border-edge bg-surface-sunken text-ink-secondary hover:text-ink-brand cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                                 aria-label={p.isPublic ? `Hide ${p.title}` : `Publish ${p.title}`}
                               >
                                 {p.isPublic ? <Globe className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}

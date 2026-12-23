@@ -277,7 +277,6 @@ export async function findStudentWithFullProfile(id: string) {
       codechefAccount: {
         include: {
           profileData: true,
-          syncLogs: { orderBy: { startedAt: 'desc' }, take: 5 },
         },
       },
       leetcodeAccount: {

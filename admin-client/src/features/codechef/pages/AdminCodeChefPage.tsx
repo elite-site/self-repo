@@ -191,10 +191,10 @@ export const AdminCodeChefPage: React.FC = () => {
           >
             <motion.div
               variants={shouldReduce ? reducedModalPanelVariants : modalPanelVariants}
-              className="surface border border-edge rounded-t-3xl sm:rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto space-y-4 shadow-modal"
+              className="surface border border-edge rounded-none sm:rounded-2xl w-full h-[100dvh] sm:w-[96vw] sm:max-w-[1440px] sm:h-[94dvh] flex flex-col overflow-hidden shadow-modal"
             >
-              <div className="flex items-center justify-between pb-3 border-b border-edge">
-                <h2 className="font-display font-bold text-lg text-ink">Student CodeChef Profile</h2>
+              <div className="shrink-0 flex items-center justify-between px-5 sm:px-6 py-4 border-b border-edge bg-surface">
+                <h2 className="font-display font-bold text-lg text-ink">Student CodeChef Profile — Full Analysis</h2>
                 <button
                   type="button"
                   onClick={() => setSelectedStudentId(null)}
@@ -205,6 +205,7 @@ export const AdminCodeChefPage: React.FC = () => {
                 </button>
               </div>
 
+              <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6">
               {detailsLoading ? (
                 <div className="py-12 text-center text-sm text-ink-muted">Loading profile details...</div>
               ) : selectedStudentDetails ? (
@@ -222,6 +223,7 @@ export const AdminCodeChefPage: React.FC = () => {
               ) : (
                 <div className="py-8 text-center text-sm text-ink-muted">Student details unavailable.</div>
               )}
+              </div>
             </motion.div>
           </motion.div>
         )}

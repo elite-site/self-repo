@@ -1118,7 +1118,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
               onClick={togglePlayPause}
               aria-label={isPlaying ? 'Pause video (Space or k)' : 'Play video (Space or k)'}
               title={isPlaying ? 'Pause (k)' : 'Play (k)'}
-              className="inline-flex size-10 sm:size-11 shrink-0 items-center justify-center rounded-lg text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
               {isPlaying ? (
                 <Pause className="size-5 fill-current" aria-hidden="true" />
@@ -1164,7 +1164,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
               onClick={toggleMute}
               aria-label={isMuted ? 'Unmute video (m)' : 'Mute video (m)'}
               title={isMuted ? 'Unmute (m)' : 'Mute (m)'}
-              className="inline-flex size-10 sm:size-11 shrink-0 items-center justify-center rounded-lg text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
               {isMuted ? (
                 <VolumeX className="size-4" aria-hidden="true" />
@@ -1257,7 +1257,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
               onClick={toggleFullscreen}
               aria-label={isFullscreen ? 'Exit fullscreen (f)' : 'Fullscreen (f)'}
               title={isFullscreen ? 'Exit fullscreen (f)' : 'Fullscreen (f)'}
-              className="inline-flex size-10 sm:size-11 shrink-0 items-center justify-center rounded-lg text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-on-brand transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
               {isFullscreen ? (
                 <Minimize className="size-4" aria-hidden="true" />

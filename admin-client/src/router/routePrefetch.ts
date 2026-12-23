@@ -87,15 +87,12 @@ const ADMIN_DATA_LOADERS: Record<string, AdminDataLoader> = {
   },
   github: () =>
     queryClient.prefetchQuery({
-      queryKey: ['admin', 'github', '', 'all'],
+      queryKey: ['admin', 'github', '', 'all', false],
       queryFn: async () => {
-        const [overview, logs] = await Promise.all([
-          githubApi.getGithubOverview({ search: '', limit: 50 }),
-          githubApi.getGithubLogs({}),
-        ]);
+        const overview = await githubApi.getGithubOverview({ search: '', limit: 50 });
         return {
           overview: overview || { total: 0, accounts: [] },
-          logs: logs || [],
+          logs: [],
         };
       },
     }),

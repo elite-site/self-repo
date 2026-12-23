@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/context/AuthContext';
 import { githubApi } from '../api/index';
 import { GithubOverview, GithubLog, isGithubSyncInProgress } from '../types';
 import type { MorphActionStatus } from '@/shared/motion';
@@ -17,6 +18,8 @@ function extractErrorMessage(err: unknown, fallback: string): string {
 
 export const useGithub = () => {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
   const [logFilter, setLogFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
   const [resyncingId, setResyncingId] = useState<string | null>(null);
@@ -26,11 +29,13 @@ export const useGithub = () => {
   const pollCountRef = useRef(0);
 
   const query = useQuery<{ overview: GithubOverview; logs: GithubLog[] }>({
-    queryKey: [...ADMIN_GITHUB_QUERY_KEY, search, logFilter],
+    queryKey: [...ADMIN_GITHUB_QUERY_KEY, search, logFilter, isSuperAdmin],
     queryFn: async () => {
       const [overviewData, logsData] = await Promise.all([
         githubApi.getGithubOverview({ search, limit: 50 }),
-        githubApi.getGithubLogs(logFilter === 'errors' ? { filter: 'errors' } : {}),
+        isSuperAdmin
+          ? githubApi.getGithubLogs(logFilter === 'errors' ? { filter: 'errors' } : {})
+          : Promise.resolve([]),
       ]);
       return {
         overview: overviewData || { total: 0, accounts: [] },

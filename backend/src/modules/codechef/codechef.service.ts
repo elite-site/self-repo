@@ -130,9 +130,12 @@ export async function getStatus(studentId: string, skipProfileAutoConnect = fals
   };
 }
 
-export async function getDetails(studentId: string): Promise<CodeChefDetailsDto> {
+export async function getDetails(
+  studentId: string,
+  options?: { readOnly?: boolean },
+): Promise<CodeChefDetailsDto> {
   let account = await repo.findAccountByStudentId(studentId);
-  if (!account) {
+  if (!account && !options?.readOnly) {
     const student = await repo.findStudentWithProfile(studentId);
     const profileUrl = student?.profile?.codechefUrl;
     const handle = extractCodeChefHandle(profileUrl);

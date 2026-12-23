@@ -371,7 +371,8 @@ export const PublicResumeViewerPage: React.FC<PublicResumeViewerProps> = ({
                 href={safeResumeHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn btn-secondary min-h-[44px] rounded-xl px-3.5 text-xs font-semibold"
+                aria-label="Open resume in new tab"
+                className="btn btn-secondary min-h-[44px] min-w-[44px] rounded-xl px-3.5 text-xs font-semibold"
               >
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">Open Tab</span>

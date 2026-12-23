@@ -10,12 +10,14 @@ export const RESYNC_COOLDOWN_MS = 60 * 1000; // 1 minute
 
 // Short-TTL leaderboard cache (auto-invalidated on LeetCodeAccount mutations)
 const leetCodeLeaderboardCache = new TtlCache<unknown[]>(60_000, 10);
+const adminLeetCodeLeaderboardCache = new TtlCache<unknown>(60_000, 30);
 // Negative lookup cache so invalid/missing LeetCode handles do not hammer leetcode.com on every GET /me
 const missingHandleCache = new TtlCache<{ code: 'NOT_FOUND' | 'UPSTREAM_ERROR'; message: string }>(10 * 60_000, 500);
 
 if (typeof onPrismaModelMutation === 'function') {
   onPrismaModelMutation(['LeetCodeAccount'], () => {
     leetCodeLeaderboardCache.clear();
+    adminLeetCodeLeaderboardCache.clear();
   });
 }
 
@@ -253,6 +255,109 @@ export async function getLeetCodeLeaderboard(limit = 50) {
       },
     }),
   );
+}
+
+/**
+ * Returns the student's previously scraped LeetCode profile strictly from Postgres DB
+ * (never triggers a live GraphQL scrape).
+ */
+export async function getStudentLeetCodeCachedProfile(
+  studentId: string,
+): Promise<{ connected: boolean; handle: string | null; profile: LeetCodeProfileDto | null }> {
+  const account = await prisma.leetCodeAccount.findUnique({
+    where: { studentId },
+    include: { profileData: true },
+  });
+  if (!account) {
+    return { connected: false, handle: null, profile: null };
+  }
+  const dto: LeetCodeProfileDto = {
+    username: account.handle,
+    realName: account.displayName,
+    avatar: account.avatarUrl,
+    ranking: account.globalRanking,
+    reputation: null,
+    country: null,
+    company: null,
+    school: null,
+    aboutMe: null,
+    githubUrl: null,
+    solved: {
+      easy: account.easySolved,
+      medium: account.mediumSolved,
+      hard: account.hardSolved,
+      total: account.totalSolved,
+      totalEasy: account.totalEasy,
+      totalMedium: account.totalMedium,
+      totalHard: account.totalHard,
+      totalQuestions: account.totalQuestions,
+    },
+    contest: {
+      attended: account.contestsAttended,
+      rating: account.contestRating,
+      globalRanking: account.globalRanking,
+      topPercentage: account.topPercentage,
+      badge: account.contestBadge,
+      history: (account.profileData?.contestHistory as unknown as LeetCodeProfileDto['contest']['history']) ?? [],
+    },
+    heatmap: {
+      totalSubmissions: account.totalSubmissions,
+      totalActiveDays: account.totalActiveDays,
+      currentStreak: account.currentStreak,
+      longestStreak: account.longestStreak,
+      daily: (account.profileData?.heatmap as unknown as LeetCodeHeatmapDay[]) ?? [],
+    },
+    badges: (account.profileData?.badges as unknown as LeetCodeProfileDto['badges']) ?? [],
+    recentAccepted: (account.profileData?.recentAccepted as unknown as LeetCodeProfileDto['recentAccepted']) ?? [],
+    fetchedAt: (account.lastSyncedAt ?? account.updatedAt).toISOString(),
+    cached: true,
+  };
+  return { connected: true, handle: account.handle, profile: dto };
+}
+
+/**
+ * Paginated hot-table-only admin leaderboard query to minimize DB transfer per page.
+ */
+export async function getAdminLeetCodeLeaderboard(page = 1, limit = 10) {
+  const safeLimit = Math.min(Math.max(limit, 1), 100);
+  const safePage = Math.max(page, 1);
+  const skip = (safePage - 1) * safeLimit;
+  return adminLeetCodeLeaderboardCache.wrap(`admin-leaderboard:${safePage}:${safeLimit}`, async () => {
+    const [total, students] = await Promise.all([
+      prisma.leetCodeAccount.count(),
+      prisma.leetCodeAccount.findMany({
+        skip,
+        take: safeLimit,
+        orderBy: [{ totalSolved: 'desc' }, { contestRating: 'desc' }, { handle: 'asc' }],
+        select: {
+          studentId: true,
+          handle: true,
+          displayName: true,
+          avatarUrl: true,
+          easySolved: true,
+          mediumSolved: true,
+          hardSolved: true,
+          totalSolved: true,
+          contestRating: true,
+          contestsAttended: true,
+          totalActiveDays: true,
+          currentStreak: true,
+          longestStreak: true,
+          lastSyncedAt: true,
+          student: {
+            select: { rollNo: true, name: true, branch: true, year: true, section: true },
+          },
+        },
+      }),
+    ]);
+    return {
+      students,
+      total,
+      page: safePage,
+      limit: safeLimit,
+      totalPages: Math.max(1, Math.ceil(total / safeLimit)),
+    };
+  });
 }
 
 /**

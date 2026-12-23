@@ -252,38 +252,48 @@ export const AdminCodeChefTable: React.FC<AdminCodeChefTableProps> = ({
       </div>
 
       {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-edge text-xs text-ink-secondary">
-          <div className="font-mono tabular-nums">
-            Showing <strong className="text-ink">{(page - 1) * limit + 1}</strong> to{' '}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-edge text-xs text-ink-secondary">
+        <div className="flex flex-wrap items-center gap-3 font-mono tabular-nums">
+          <span>
+            Showing <strong className="text-ink">{total === 0 ? 0 : (page - 1) * limit + 1}</strong> to{' '}
             <strong className="text-ink">{Math.min(page * limit, total)}</strong> of{' '}
             <strong className="text-ink">{total}</strong>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => onFilterChange({ ...filters, page: page - 1 })}
-              className="btn btn-secondary min-h-[44px] px-3 inline-flex items-center gap-1 text-xs disabled:opacity-40 cursor-pointer"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-              <span>Prev</span>
-            </button>
-            <span className="font-mono tabular-nums px-2 font-semibold">
-              {page} / {totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={page >= totalPages}
-              onClick={() => onFilterChange({ ...filters, page: page + 1 })}
-              className="btn btn-secondary min-h-[44px] px-3 inline-flex items-center gap-1 text-xs disabled:opacity-40 cursor-pointer"
-            >
-              <span>Next</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
+          </span>
+          <select
+            aria-label="Rows per page"
+            value={limit}
+            onChange={(e) => onFilterChange({ ...filters, limit: Number(e.target.value), page: 1 })}
+            className="rounded-lg border border-edge bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-brand focus:outline-none"
+          >
+            <option value={10}>10 / page</option>
+            <option value={20}>20 / page</option>
+            <option value={50}>50 / page</option>
+          </select>
         </div>
-      )}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={page <= 1}
+            onClick={() => onFilterChange({ ...filters, page: page - 1 })}
+            className="btn btn-secondary min-h-[44px] px-3 inline-flex items-center gap-1 text-xs disabled:opacity-40 cursor-pointer"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+            <span>Prev</span>
+          </button>
+          <span className="font-mono tabular-nums px-2 font-semibold">
+            {page} / {totalPages}
+          </span>
+          <button
+            type="button"
+            disabled={page >= totalPages}
+            onClick={() => onFilterChange({ ...filters, page: page + 1 })}
+            className="btn btn-secondary min-h-[44px] px-3 inline-flex items-center gap-1 text-xs disabled:opacity-40 cursor-pointer"
+          >
+            <span>Next</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
     </div>
   );
 };

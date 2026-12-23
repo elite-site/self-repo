@@ -9,6 +9,7 @@ import {
   Terminal,
   Trash2,
 } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 import { apiClient } from '@/shared/api/client';
 import { safeUrl } from '@/shared/utils/safeUrl';
 
@@ -29,6 +30,8 @@ export const CodingProfilesTab: React.FC<CodingProfilesTabProps> = ({
   onRefresh,
   onNotify,
 }) => {
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
   const gh = student?.githubAccount || null;
@@ -260,7 +263,7 @@ export const CodingProfilesTab: React.FC<CodingProfilesTabProps> = ({
                 Last sync error: {cc.lastError}
               </p>
             )}
-            {ccLogs.length > 0 && (
+            {isSuperAdmin && ccLogs.length > 0 && (
               <div className="space-y-1.5 pt-1">
                 <div className="text-xs font-semibold text-ink-secondary">Recent Sync Logs</div>
                 <div className="divide-y divide-edge rounded-xl border border-edge bg-surface-sunken/40 text-xs">
