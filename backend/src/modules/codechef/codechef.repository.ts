@@ -154,12 +154,13 @@ export async function updateProfileCodeChefUrl(studentId: string, codechefUrl: s
   });
 }
 
-export async function findUnlinkedProfilesWithCodeChef() {
+export async function findUnlinkedProfilesWithCodeChef(take = 100) {
   return prisma.studentProfile.findMany({
     where: {
       codechefUrl: { not: null, notIn: [''] },
       student: { codechefAccount: null },
     },
+    take: Math.min(Math.max(take, 1), 500),
     select: {
       studentId: true,
       codechefUrl: true,
@@ -242,6 +243,11 @@ export async function findStudentsWithCodeChef(params: AdminCodeChefFilterParams
 
   const accountWhere: Prisma.CodeChefAccountWhereInput = {};
   if (params.minRating !== undefined) accountWhere.currentRating = { gte: params.minRating };
+  if (params.hasContests === true) accountWhere.totalContests = { gt: 0 };
+  if (params.activeWindow === '7d' || params.activeWindow === '30d') {
+    const days = params.activeWindow === '7d' ? 7 : 30;
+    accountWhere.lastSyncedAt = { gte: new Date(Date.now() - days * 24 * 60 * 60 * 1000) };
+  }
   if (params.stars !== undefined) {
     accountWhere.stars = params.stars === 4 ? { gte: 4 } : params.stars;
   }
@@ -266,13 +272,24 @@ export async function findStudentsWithCodeChef(params: AdminCodeChefFilterParams
     where.codechefAccount = { is: accountWhere };
   }
 
+  let orderBy: Prisma.StudentOrderByWithRelationInput | Prisma.StudentOrderByWithRelationInput[] = { rollNo: 'asc' };
+  if (params.sortBy === 'rating') {
+    orderBy = [{ codechefAccount: { currentRating: 'desc' } }, { rollNo: 'asc' }];
+  } else if (params.sortBy === 'solved') {
+    orderBy = [{ codechefAccount: { totalSolved: 'desc' } }, { rollNo: 'asc' }];
+  } else if (params.sortBy === 'contests') {
+    orderBy = [{ codechefAccount: { totalContests: 'desc' } }, { rollNo: 'asc' }];
+  } else if (params.sortBy === 'streak') {
+    orderBy = [{ codechefAccount: { longestStreak: 'desc' } }, { rollNo: 'asc' }];
+  }
+
   const [total, students] = await Promise.all([
     prisma.student.count({ where }),
     prisma.student.findMany({
       where,
       skip,
       take: limit,
-      orderBy: { rollNo: 'asc' },
+      orderBy,
       select: {
         id: true,
         name: true,

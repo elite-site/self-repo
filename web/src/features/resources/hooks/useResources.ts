@@ -28,14 +28,20 @@ export function useResources() {
   const [selectedSemester, setSelectedSemester] = useState<number>(defaultSemester);
   const [selectedType, setSelectedType] = useState<ResourceType | 'ALL'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   const queryParams = useMemo(() => {
     return {
       semester: selectedSemester,
       type: selectedType === 'ALL' ? undefined : selectedType,
-      search: searchQuery.trim() || undefined,
+      search: debouncedSearch || undefined,
     };
-  }, [selectedSemester, selectedType, searchQuery]);
+  }, [selectedSemester, selectedType, debouncedSearch]);
 
   const {
     data,

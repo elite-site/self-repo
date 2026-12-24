@@ -112,7 +112,7 @@ export const GithubAccountCard: React.FC<GithubAccountCardProps> = ({
           <MorphActionButton
             variant="secondary"
             status={resolvedStatus}
-            label={isCooldown && cooldownText ? cooldownText : 'Sync now'}
+            label={isCooldown && cooldownText ? cooldownText : 'Sync Now'}
             loadingLabel="Syncing…"
             successLabel="Synced"
             icon={<RefreshCw size={16} className={isSyncActive || syncing ? 'animate-spin' : ''} aria-hidden="true" />}

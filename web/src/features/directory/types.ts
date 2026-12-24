@@ -19,6 +19,7 @@ export interface DirectoryStudent {
   name?: string | null;
   year?: number | null;
   section?: string | null;
+  branch?: string | null;
   status?: string | null;
   photoUrl?: string | null;
   skills?: DirectorySkill[] | null;

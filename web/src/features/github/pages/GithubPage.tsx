@@ -166,7 +166,7 @@ export const GithubPage: React.FC = () => {
             <div className="mt-4 flex items-center justify-between border-t border-brand/20 pt-3">
               <MorphActionButton
                 status={syncMorphStatus}
-                label={isCooldown && cooldownText ? cooldownText : 'Sync Repos'}
+                label={isCooldown && cooldownText ? cooldownText : 'Sync Now'}
                 loadingLabel="Syncing…"
                 successLabel="Synced"
                 icon={<RefreshCw size={13} className={syncing || isSyncActive ? 'animate-spin' : ''} aria-hidden="true" />}

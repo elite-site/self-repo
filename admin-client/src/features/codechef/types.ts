@@ -63,6 +63,9 @@ export interface AdminCodeChefFilters {
   stars?: number;
   status?: string;
   connected?: boolean;
+  hasContests?: boolean;
+  activeWindow?: '7d' | '30d';
+  sortBy?: 'rollNo' | 'rating' | 'solved' | 'contests' | 'streak';
 }
 
 export interface CodeChefDetails {

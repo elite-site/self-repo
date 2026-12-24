@@ -119,6 +119,8 @@ describe('RolesPermissionsPage — SUPER_ADMIN account creation', () => {
         username: 'dr.anita',
         email: 'anita@sasi.ac.in',
         role: 'TEACHER',
+        assignedYear: null,
+        assignedSection: null,
       });
     });
 

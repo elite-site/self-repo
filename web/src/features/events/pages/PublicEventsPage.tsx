@@ -58,6 +58,7 @@ export const PublicEventsPage: React.FC<PublicEventsPageProps> = ({ session, onL
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'OPEN' | 'FULL' | 'CLOSED'>('ALL');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const mountedRef = useRef(true);
   const requestSeqRef = useRef(0);
@@ -105,10 +106,32 @@ export const PublicEventsPage: React.FC<PublicEventsPageProps> = ({ session, onL
     ];
   }, [events]);
 
+  const statusOptions = useMemo(() => {
+    const counts = { OPEN: 0, FULL: 0, CLOSED: 0 };
+    for (const e of events) {
+      const state = classifyEventState(e);
+      if (state.isOpenForRegistration) counts.OPEN += 1;
+      else if (state.badgeLabel === 'Full') counts.FULL += 1;
+      else counts.CLOSED += 1;
+    }
+    return [
+      { value: 'ALL' as const, label: 'All', count: events.length },
+      { value: 'OPEN' as const, label: 'Open', count: counts.OPEN },
+      { value: 'FULL' as const, label: 'Full', count: counts.FULL },
+      { value: 'CLOSED' as const, label: 'Closed', count: counts.CLOSED },
+    ];
+  }, [events]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return events.filter((e) => {
       if (typeFilter !== 'ALL' && (e.type || '').trim() !== typeFilter) return false;
+      if (statusFilter !== 'ALL') {
+        const state = classifyEventState(e);
+        if (statusFilter === 'OPEN' && !state.isOpenForRegistration) return false;
+        if (statusFilter === 'FULL' && (state.isOpenForRegistration || state.badgeLabel !== 'Full')) return false;
+        if (statusFilter === 'CLOSED' && (state.isOpenForRegistration || state.badgeLabel === 'Full')) return false;
+      }
       if (!q) return true;
       return (
         e.title.toLowerCase().includes(q) ||
@@ -116,7 +139,7 @@ export const PublicEventsPage: React.FC<PublicEventsPageProps> = ({ session, onL
         (e.type && e.type.toLowerCase().includes(q))
       );
     });
-  }, [events, search, typeFilter]);
+  }, [events, search, typeFilter, statusFilter]);
 
   const renderEventCard = (e: Event, index: number) => {
     const parts = formatEventDateParts(e.date);
@@ -307,15 +330,24 @@ export const PublicEventsPage: React.FC<PublicEventsPageProps> = ({ session, onL
                     </div>
                   </div>
 
-                  {typeOptions.length > 1 && (
+                  <div className="flex flex-wrap items-center gap-3">
                     <MorphFilterBar
-                      items={typeOptions}
-                      value={typeFilter}
-                      onChange={setTypeFilter}
-                      layoutId="public-events-type-filter"
-                      ariaLabel="Filter events by type"
+                      items={statusOptions}
+                      value={statusFilter}
+                      onChange={setStatusFilter}
+                      layoutId="public-events-status-filter"
+                      ariaLabel="Filter events by registration status"
                     />
-                  )}
+                    {typeOptions.length > 1 && (
+                      <MorphFilterBar
+                        items={typeOptions}
+                        value={typeFilter}
+                        onChange={setTypeFilter}
+                        layoutId="public-events-type-filter"
+                        ariaLabel="Filter events by type"
+                      />
+                    )}
+                  </div>
                 </div>
               </AsymFeatured>
 

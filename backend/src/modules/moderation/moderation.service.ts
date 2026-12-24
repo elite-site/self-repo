@@ -8,6 +8,7 @@ import { driveService } from '../media';
 import { buildMediaVersionToken } from '../public';
 import { buildAdminModerationMediaUrl } from '../../middleware/auth';
 import { logger } from '../../utils/logger';
+import { prisma } from '../../infrastructure/prisma';
 import { TtlCache } from '../../utils/ttlCache';
 import { onPrismaModelMutation } from '../../infrastructure/prismaMutationHook';
 import type {
@@ -663,6 +664,20 @@ export async function deleteModerationItem(type: ModerationItemType, id: string)
   }
 
   await adapter.remove(id);
+  if (type === 'videos' && driveFileId) {
+    await prisma.submission
+      .updateMany({
+        where: { videoDriveId: driveFileId },
+        data: { videoDriveId: null },
+      })
+      .catch((err) => {
+        logger.warn('[moderation] failed to clear legacy submission reference for deleted video', {
+          error: err,
+          id,
+          driveFileId,
+        });
+      });
+  }
   clearModerationQueueCache();
 }
 

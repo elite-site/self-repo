@@ -1,8 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
 import { Flame, CalendarCheck, Trophy, Activity } from 'lucide-react';
 import { BentoCard, CountUpNumber } from '@/shared/motion';
-import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 
 export interface ActivityHeatmapData {
   totalActions: number;
@@ -46,7 +44,6 @@ export const PersonalActivityHeatmap: React.FC<PersonalActivityHeatmapProps> = (
   title = 'Personal Activity Heatmap',
   subtitle = 'Your reviews and actions over the last 12 months',
 }) => {
-  const shouldReduce = useReducedMotion();
   const [hovered, setHovered] = useState<{ date: string; count: number } | null>(null);
 
   const contributionsMap = useMemo(() => {
@@ -198,15 +195,8 @@ export const PersonalActivityHeatmap: React.FC<PersonalActivityHeatmapProps> = (
               className="inline-grid grid-flow-col gap-1"
             >
               {weeks.map((week, wIdx) => (
-                <motion.div
+                <div
                   key={wIdx}
-                  initial={shouldReduce ? false : { opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={
-                    shouldReduce
-                      ? { duration: 0 }
-                      : { duration: 0.22, delay: Math.min(wIdx * 0.006, 0.28) }
-                  }
                   className="grid grid-rows-7 gap-1"
                 >
                   {week.map((day) => (
@@ -221,7 +211,7 @@ export const PersonalActivityHeatmap: React.FC<PersonalActivityHeatmapProps> = (
                       className={`h-3 w-3 rounded-[3px] border transition-transform duration-100 cursor-default focus:outline-none focus:ring-2 focus:ring-brand/50 hover:scale-125 ${LEVEL_CLASSES[day.level]}`}
                     />
                   ))}
-                </motion.div>
+                </div>
               ))}
             </div>
           </div>

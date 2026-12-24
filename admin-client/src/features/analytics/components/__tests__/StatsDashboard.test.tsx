@@ -70,7 +70,7 @@ describe('StatsDashboard Component', () => {
     // Events card has totalEvents = 0
     const zeroRegistrationsText = screen.getByText('0 registrations');
     expect(zeroRegistrationsText).toBeInTheDocument();
-    expect(zeroRegistrationsText.className).toContain('text-[#94a3b8]');
+    expect(zeroRegistrationsText.className).toContain('text-ink-muted');
   });
 
   it('renders "Start Evaluation" CTA button next to "% complete" badge in Introduction Video campaign card', () => {
@@ -121,9 +121,9 @@ describe('StatsDashboard Component', () => {
     expect(screen.getByText('Elections')).toBeInTheDocument();
     expect(screen.getByText('Study resources')).toBeInTheDocument();
 
-    // Red badge matching #E11D48
-    const badge22 = screen.getAllByText('22').find((el) => el.className.includes('bg-[#E11D48]'));
+    // Unified brand badge
+    const badge22 = screen.getAllByText('22').find((el) => el.className.includes('bg-brand'));
     expect(badge22).toBeDefined();
-    expect(badge22?.className).toContain('text-white');
+    expect(badge22?.className).toContain('text-on-primary');
   });
 });

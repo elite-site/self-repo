@@ -72,6 +72,24 @@ export const VideoPage: React.FC = () => {
   }
 
   const videoStatus = video?.status?.toUpperCase() || submission?.status?.toUpperCase();
+  const formatStatusLabel = (status?: string | null) => {
+    switch (status?.toUpperCase()) {
+      case 'APPROVED':
+        return 'Approved';
+      case 'PENDING':
+      case 'PENDING_REVIEW':
+      case 'SUBMITTED':
+        return 'Under Review';
+      case 'CHANGES_REQUESTED':
+        return 'Changes Requested';
+      case 'REJECTED':
+        return 'Rejected';
+      case 'DRAFT':
+        return 'Draft';
+      default:
+        return 'Not Uploaded';
+    }
+  };
   const lifecycleCurrent = video?.isPublic ? 4 : videoStatus === 'APPROVED' ? 3 : submission?.videoUploaded ? 2 : 1;
   const statusBadgeClass =
     video?.status === 'APPROVED'
@@ -79,7 +97,7 @@ export const VideoPage: React.FC = () => {
       : video?.status === 'REJECTED'
         ? 'badge-rejected'
         : 'badge-pending';
-  const statusLabel = video?.status || 'Draft';
+  const statusLabel = formatStatusLabel(videoStatus);
 
   return (
     <div className="space-y-8 text-left max-w-6xl mx-auto pb-12">
@@ -87,7 +105,7 @@ export const VideoPage: React.FC = () => {
       <div className="space-y-4">
         <KineticHeading
           as="h1"
-          indexLabel="01"
+          indexLabel="12"
           kicker="Media Studio"
           className="text-2xl sm:text-4xl font-bold text-ink"
         >
@@ -171,7 +189,7 @@ export const VideoPage: React.FC = () => {
               <input
                 type="file"
                 ref={fileInputRef}
-                accept="video/mp4,video/webm,video/quicktime"
+                accept="video/mp4,video/webm,video/quicktime,video/x-matroska,.mkv"
                 onChange={handleFileSelect}
                 className="hidden"
               />
@@ -273,7 +291,7 @@ export const VideoPage: React.FC = () => {
                 <div className="rounded-xl border border-edge bg-surface/70 px-3 py-2">
                   <div className="text-ink-muted">Status</div>
                   <div className="font-bold text-ink text-sm mt-0.5 truncate">
-                    {videoStatus || 'NOT SUBMITTED'}
+                    {statusLabel}
                   </div>
                 </div>
               </div>

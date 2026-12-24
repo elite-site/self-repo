@@ -34,8 +34,8 @@ export const CodeChefConnectCard: React.FC<CodeChefConnectCardProps> = ({ onConn
     const segments = parsedHandle.split('/').filter(Boolean);
     const candidate = (segments[0] || '').trim();
 
-    if (!/^[A-Za-z0-9_.]{3,30}$/.test(candidate)) {
-      setValidationErr('Handle must be 3-30 characters (letters, numbers, underscore, dot)');
+    if (!/^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$/.test(candidate)) {
+      setValidationErr('Enter a valid CodeChef username (letters, numbers, dot, underscore, or hyphen)');
       return;
     }
     setValidationErr(null);
@@ -57,13 +57,13 @@ export const CodeChefConnectCard: React.FC<CodeChefConnectCardProps> = ({ onConn
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <Input
-            label="CodeChef Handle or Profile URL"
+            label="CodeChef Username or Profile URL"
             value={handle}
             onChange={(e) => {
               setHandle(e.target.value);
               setValidationErr(null);
             }}
-            placeholder="e.g. tourist or https://codechef.com/users/tourist"
+            placeholder="username or https://www.codechef.com/users/username"
             disabled={connecting}
             className="w-full"
           />
@@ -85,7 +85,7 @@ export const CodeChefConnectCard: React.FC<CodeChefConnectCardProps> = ({ onConn
         </div>
 
         <Button type="submit" variant="primary" disabled={connecting} className="w-full">
-          {connecting ? 'Connecting...' : 'Connect CodeChef'}
+          {connecting ? 'Connecting…' : 'Connect CodeChef'}
           <ArrowRight className="w-4 h-4 ml-2" />
         </Button>
       </form>

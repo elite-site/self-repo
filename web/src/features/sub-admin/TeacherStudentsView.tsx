@@ -169,12 +169,12 @@ export const TeacherStudentsView: React.FC = () => {
         )}
 
         <div className="relative flex-1 min-w-[200px] max-w-sm">
-          <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
+          <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none" aria-hidden="true" />
           <input
-            type="text"
+            type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search name, roll no, email..."
+            placeholder="Search name, roll no, or email…"
             className="w-full min-h-[40px] rounded-xl border border-edge bg-surface pl-9 pr-3 text-xs text-ink"
           />
         </div>
@@ -193,14 +193,17 @@ export const TeacherStudentsView: React.FC = () => {
               <option value="3">Year 3</option>
               <option value="4">Year 4</option>
             </select>
-            <input
-              type="text"
+            <select
               aria-label="Filter by section"
               value={section}
-              onChange={(e) => setSection(e.target.value.toUpperCase())}
-              placeholder="Section"
-              className="w-24 min-h-[40px] rounded-xl border border-edge bg-surface px-3 text-xs text-ink"
-            />
+              onChange={(e) => setSection(e.target.value)}
+              className="min-h-[40px] rounded-xl border border-edge bg-surface px-3 text-xs text-ink"
+            >
+              <option value="">All sections</option>
+              <option value="A">Section A</option>
+              <option value="B">Section B</option>
+              <option value="C">Section C</option>
+            </select>
           </>
         )}
 

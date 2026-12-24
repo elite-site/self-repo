@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-const FOCUS_REFRESH_COOLDOWN_MS = 3000;
+const FOCUS_REFRESH_COOLDOWN_MS = 60_000;
 
 /**
  * Triggers `onRefresh` whenever the browser tab regains focus or visibility

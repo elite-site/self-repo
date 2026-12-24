@@ -160,11 +160,16 @@ export async function snoozeReminder(req: Request, res: Response): Promise<void>
 // --- Admin Endpoints ---
 
 export async function getAdminOverview(req: Request, res: Response): Promise<void> {
-  const { page = '1', limit = '25', search } = req.query;
+  const { page = '1', limit = '25', search, year, section, syncStatus, language } = req.query;
+  const parsedYear = year ? parseInt(String(year), 10) : undefined;
   const result = await service.getAdminGithubOverview({
     page: parseInt(String(page), 10),
     limit: parseInt(String(limit), 10),
     search: search ? String(search) : undefined,
+    year: parsedYear && !Number.isNaN(parsedYear) ? parsedYear : undefined,
+    section: section ? String(section) : undefined,
+    syncStatus: syncStatus ? String(syncStatus) : undefined,
+    language: language ? String(language) : undefined,
   });
   res.json(result);
 }

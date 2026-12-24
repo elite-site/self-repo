@@ -335,18 +335,24 @@ export function useGithub() {
     let list = [...repos];
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      list = list.filter(
-        (r) =>
+      list = list.filter((r) => {
+        const lang = r.primaryLanguage || r.language || '';
+        const topics = Array.isArray(r.topics) ? r.topics : [];
+        return (
           r.name.toLowerCase().includes(q) ||
           (r.description && r.description.toLowerCase().includes(q)) ||
-          (r.language && r.language.toLowerCase().includes(q)),
-      );
+          (lang && lang.toLowerCase().includes(q)) ||
+          topics.some((t) => t.toLowerCase().includes(q))
+        );
+      });
     }
     if (!includeForks) {
       list = list.filter((r) => !r.isFork);
     }
     list.sort((a, b) => {
-      if (sortBy === 'stars') return (b.stargazersCount || 0) - (a.stargazersCount || 0);
+      if (sortBy === 'stars') {
+        return (b.stars ?? b.stargazersCount ?? 0) - (a.stars ?? a.stargazersCount ?? 0);
+      }
       if (sortBy === 'name') return a.name.localeCompare(b.name);
       return new Date(b.pushedAt || 0).getTime() - new Date(a.pushedAt || 0).getTime();
     });

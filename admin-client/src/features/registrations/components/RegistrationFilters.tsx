@@ -96,7 +96,7 @@ export const RegistrationFilters: React.FC<RegistrationFiltersProps> = ({
         <div className="relative flex-1">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted" />
           <input
-            type="text"
+            type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by student name, roll number, email, or team name…"

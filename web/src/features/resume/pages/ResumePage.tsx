@@ -253,7 +253,7 @@ export const ResumePage: React.FC = () => {
       <header className="space-y-3">
         <KineticHeading
           as="h1"
-          indexLabel="02"
+          indexLabel="13"
           kicker="Resume Studio"
           className="text-2xl sm:text-4xl font-bold text-ink"
         >

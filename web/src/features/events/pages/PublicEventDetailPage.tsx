@@ -80,7 +80,7 @@ export const PublicEventDetailPage: React.FC<PublicEventDetailPageProps> = ({
 
   useEffect(() => {
     if (event?.title) {
-      document.title = `${event.title} — ELITE Events`;
+      document.title = `${event.title} — ELITE Portal`;
     }
   }, [event?.title]);
 

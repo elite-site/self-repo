@@ -181,7 +181,7 @@ export const VideoUploadCard: React.FC<VideoUploadCardProps> = ({
             {isDragOver ? 'Drop to choose your video' : 'Upload your introduction video'}
           </h3>
           <p className="text-xs text-ink-secondary max-w-sm mt-1.5 mb-2">
-            MP4, WebM or MOV, up to {maxVideoSizeMb} MB. Aim for 60 to 90 seconds.
+            MP4, WebM, MOV, or MKV, up to {maxVideoSizeMb} MB. Aim for 60 to 90 seconds.
           </p>
           <p className="text-xs text-ink-muted max-w-sm mb-6">
             A 720p video is smaller and uploads faster.

@@ -6,16 +6,45 @@ interface GithubAccountsTableProps {
   accounts: GithubAccount[];
   search: string;
   onSearchChange: (val: string) => void;
+  yearFilter: string;
+  onYearFilterChange: (val: string) => void;
+  sectionFilter: string;
+  onSectionFilterChange: (val: string) => void;
+  syncStatusFilter: string;
+  onSyncStatusFilterChange: (val: string) => void;
+  languageFilter: string;
+  onLanguageFilterChange: (val: string) => void;
   loading: boolean;
   onRefresh: () => void;
   resyncingId: string | null;
   onResync: (studentId: string, studentName: string) => void;
 }
 
+const GITHUB_LANGUAGES = [
+  'JavaScript',
+  'TypeScript',
+  'Python',
+  'Java',
+  'C++',
+  'C',
+  'Go',
+  'Rust',
+  'HTML',
+  'CSS',
+];
+
 export const GithubAccountsTable: React.FC<GithubAccountsTableProps> = ({
   accounts,
   search,
   onSearchChange,
+  yearFilter,
+  onYearFilterChange,
+  sectionFilter,
+  onSectionFilterChange,
+  syncStatusFilter,
+  onSyncStatusFilterChange,
+  languageFilter,
+  onLanguageFilterChange,
   loading,
   onRefresh,
   resyncingId,
@@ -32,13 +61,61 @@ export const GithubAccountsTable: React.FC<GithubAccountsTableProps> = ({
           <div className="relative flex-1 sm:flex-initial">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none" />
             <input
-              type="text"
-              placeholder="Search name or roll no..."
+              type="search"
+              placeholder="Search name, roll no, or handle…"
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="input pl-9 text-xs py-1.5 w-full sm:w-60 min-h-[44px]"
+              className="input pl-9 text-xs py-1.5 w-full sm:w-56 min-h-[44px]"
             />
           </div>
+          <select
+            aria-label="Filter by year"
+            value={yearFilter}
+            onChange={(e) => onYearFilterChange(e.target.value)}
+            className="select text-xs min-h-[44px] cursor-pointer"
+          >
+            <option value="">All Years</option>
+            <option value="1">1st Year</option>
+            <option value="2">2nd Year</option>
+            <option value="3">3rd Year</option>
+            <option value="4">4th Year</option>
+          </select>
+          <select
+            aria-label="Filter by section"
+            value={sectionFilter}
+            onChange={(e) => onSectionFilterChange(e.target.value)}
+            className="select text-xs min-h-[44px] cursor-pointer"
+          >
+            <option value="">All Sections</option>
+            <option value="A">Section A</option>
+            <option value="B">Section B</option>
+            <option value="C">Section C</option>
+          </select>
+          <select
+            aria-label="Filter by sync status"
+            value={syncStatusFilter}
+            onChange={(e) => onSyncStatusFilterChange(e.target.value)}
+            className="select text-xs min-h-[44px] cursor-pointer"
+          >
+            <option value="">All Statuses</option>
+            <option value="SYNCED">Synced</option>
+            <option value="IN_PROGRESS">In Progress</option>
+            <option value="FAILED">Failed</option>
+            <option value="NEVER">Never Synced</option>
+          </select>
+          <select
+            aria-label="Filter by language"
+            value={languageFilter}
+            onChange={(e) => onLanguageFilterChange(e.target.value)}
+            className="select text-xs min-h-[44px] cursor-pointer"
+          >
+            <option value="">All Languages</option>
+            {GITHUB_LANGUAGES.map((lang) => (
+              <option key={lang} value={lang}>
+                {lang}
+              </option>
+            ))}
+          </select>
           <button
             type="button"
             onClick={onRefresh}

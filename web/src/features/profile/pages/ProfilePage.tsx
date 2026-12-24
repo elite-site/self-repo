@@ -80,8 +80,8 @@ export const ProfilePage: React.FC = () => {
               </p>
               <div className="space-y-1.5 pt-2 text-label-xs font-mono text-ink-secondary tabular-nums">
                 <div>Roll No: <span className="font-bold text-ink">{profile.rollNo}</span></div>
-                <div>Batch: <span className="text-ink">Year {profile.year} - Sec {profile.section}</span></div>
-                <div>Department: <span className="text-ink">{profile.branch || 'IT'}</span></div>
+                <div>Year &amp; Section: <span className="text-ink">Year {profile.year} · Section {profile.section}</span></div>
+                <div>Department: <span className="text-ink">{profile.branch || 'Information Technology'}</span></div>
               </div>
             </div>
 

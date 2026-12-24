@@ -295,7 +295,7 @@ export const PublicProfileHero: React.FC<PublicProfileHeroProps> = ({
 
             <div className="mt-5 space-y-2.5 border-t border-edge pt-4">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-mono font-semibold text-ink-muted">ROLL ID</span>
+                <span className="font-mono font-semibold text-ink-muted">ROLL NO</span>
                 <span className="font-mono font-bold tabular-nums text-ink">
                   {student.rollNo}
                 </span>

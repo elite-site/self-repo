@@ -25,11 +25,23 @@ if (typeof onPrismaModelMutation === 'function') {
   );
 }
 
-export async function getAdminGithubOverview(params: { page?: number; limit?: number; search?: string }) {
+export async function getAdminGithubOverview(params: {
+  page?: number;
+  limit?: number;
+  search?: string;
+  year?: number;
+  section?: string;
+  syncStatus?: string;
+  language?: string;
+}) {
   const p = Math.max(1, params.page || 1);
   const l = Math.max(1, Math.min(100, params.limit || 25));
   const search = (params.search || '').trim();
-  const cacheKey = `${p}:${l}:${search}`;
+  const year = params.year && params.year >= 1 && params.year <= 4 ? params.year : undefined;
+  const section = (params.section || '').trim();
+  const syncStatus = (params.syncStatus || '').trim().toUpperCase();
+  const language = (params.language || '').trim();
+  const cacheKey = `${p}:${l}:${search}:${year ?? ''}:${section}:${syncStatus}:${language}`;
 
   return adminGithubOverviewCache.wrap(cacheKey, async () => {
     const skip = (p - 1) * l;
@@ -39,10 +51,35 @@ export async function getAdminGithubOverview(params: { page?: number; limit?: nu
       studentWhere.OR = [
         { name: { contains: search, mode: 'insensitive' } },
         { rollNo: { contains: search, mode: 'insensitive' } },
+        { githubAccount: { login: { contains: search, mode: 'insensitive' } } },
       ];
     }
+    if (year) studentWhere.year = year;
+    if (section) studentWhere.section = { equals: section, mode: 'insensitive' };
+    if (language) {
+      studentWhere.githubRepos = {
+        some: {
+          removedFromGithub: false,
+          primaryLanguage: { equals: language, mode: 'insensitive' },
+        },
+      };
+    }
 
-    const where: any = search ? { student: studentWhere } : {};
+    const where: any = {};
+    if (Object.keys(studentWhere).length > 0) {
+      where.student = studentWhere;
+    }
+    if (syncStatus === 'SYNCED') {
+      where.syncStatus = 'IDLE';
+      where.lastSyncedAt = { not: null };
+    } else if (syncStatus === 'NEVER') {
+      where.lastSyncedAt = null;
+      where.syncStatus = 'IDLE';
+    } else if (syncStatus === 'IN_PROGRESS') {
+      where.syncStatus = { in: ['QUEUED', 'RUNNING'] };
+    } else if (syncStatus === 'FAILED') {
+      where.syncStatus = 'FAILED';
+    }
 
     const [totalConnected, total, accounts] = await Promise.all([
       repo.countTotalGithubAccounts(),

@@ -91,7 +91,7 @@ export const TeamsPage: React.FC = () => {
   const eventTeamCount = teams.length - standaloneCount;
 
   const filterItems: MorphFilterItem<TeamFilter>[] = [
-    { value: 'all', label: 'All Squads', count: teams.length },
+    { value: 'all', label: 'All Teams', count: teams.length },
     { value: 'standalone', label: 'Project Teams', count: standaloneCount },
     { value: 'event', label: 'Event Teams', count: eventTeamCount },
     { value: 'leading', label: 'Leading', count: teams.filter((t) => Boolean(t.isLeader)).length },
@@ -108,11 +108,11 @@ export const TeamsPage: React.FC = () => {
               <div className="space-y-1.5">
                 <KineticHeading
                   as="h1"
-                  indexLabel="05"
-                  kicker="Collaborative Squads"
+                  indexLabel="11"
+                  kicker="Collaborative Teams"
                   className="text-2xl sm:text-4xl font-bold text-ink"
                 >
-                  Project & Event Teams
+                  Project &amp; Event Teams
                 </KineticHeading>
                 <p className="text-body-sm text-ink-muted">
                   Build project squads (2–6 members) independently, link them to portfolio projects, and reuse them for department events.
@@ -166,7 +166,7 @@ export const TeamsPage: React.FC = () => {
                   <span>Teamwork Spotlight</span>
                 </h2>
                 <span className="badge badge-brand text-label-xs tabular-nums">
-                  <CountUpNumber value={teams.length} duration={0.45} suffix=" Squads" />
+                  <CountUpNumber value={teams.length} duration={0.45} suffix=" Teams" />
                 </span>
               </div>
               <p className="text-body-xs text-ink-secondary leading-relaxed">

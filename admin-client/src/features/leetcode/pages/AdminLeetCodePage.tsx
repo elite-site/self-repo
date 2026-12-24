@@ -52,7 +52,9 @@ const RESYNC_COOLDOWN_MS = 60_000;
 export const AdminLeetCodePage: React.FC = () => {
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
-  const [sortBy, setSortBy] = useState<'solved' | 'rating' | 'streak'>('solved');
+  const [sortBy, setSortBy] = useState<'solved' | 'rating' | 'streak' | 'contests'>('solved');
+  const [hasContests, setHasContests] = useState(false);
+  const [activeWindow, setActiveWindow] = useState<'' | '7d' | '30d'>('');
   const [selected, setSelected] = useState<LeetCodeLeaderboardRow | null>(null);
   const [cooldowns, setCooldowns] = useState<Record<string, number>>({});
   const [syncingId, setSyncingId] = useState<string | null>(null);
@@ -105,15 +107,25 @@ export const AdminLeetCodePage: React.FC = () => {
   }, [hasActiveCooldown]);
 
   const listQuery = useQuery({
-    queryKey: ['admin-leetcode-leaderboard', page, limit],
+    queryKey: ['admin-leetcode-leaderboard', page, limit, search, exportYear, exportSection, sortBy, hasContests, activeWindow],
     queryFn: async () => {
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(limit),
+        sortBy,
+      });
+      if (search.trim()) params.set('search', search.trim());
+      if (exportYear) params.set('year', exportYear);
+      if (exportSection.trim()) params.set('section', exportSection.trim());
+      if (hasContests) params.set('hasContests', 'true');
+      if (activeWindow) params.set('activeWindow', activeWindow);
       const res = await apiClient.get<{
         students: LeetCodeLeaderboardRow[];
         total: number;
         page: number;
         limit: number;
         totalPages: number;
-      }>(`/admin/api/leetcode/leaderboard?page=${page}&limit=${limit}`);
+      }>(`/admin/api/leetcode/leaderboard?${params.toString()}`);
       return res.data;
     },
     staleTime: 60_000,
@@ -255,17 +267,49 @@ export const AdminLeetCodePage: React.FC = () => {
           <select
             aria-label="Sort leaderboard"
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as 'solved' | 'rating' | 'streak')}
+            onChange={(e) => {
+              setSortBy(e.target.value as 'solved' | 'rating' | 'streak' | 'contests');
+              setPage(1);
+            }}
             className="rounded-xl border border-edge bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
           >
             <option value="solved">Sort: Total Solved</option>
-            <option value="rating">Sort: Rating</option>
+            <option value="rating">Sort: Top Rating</option>
+            <option value="contests">Sort: Most Contests</option>
             <option value="streak">Sort: Current Streak</option>
           </select>
           <select
-            aria-label="Export year"
+            aria-label="Filter by contests"
+            value={hasContests ? 'yes' : ''}
+            onChange={(e) => {
+              setHasContests(e.target.value === 'yes');
+              setPage(1);
+            }}
+            className="rounded-xl border border-edge bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+          >
+            <option value="">All (Contests)</option>
+            <option value="yes">Only With Contests</option>
+          </select>
+          <select
+            aria-label="Filter by recent activity"
+            value={activeWindow}
+            onChange={(e) => {
+              setActiveWindow(e.target.value as '' | '7d' | '30d');
+              setPage(1);
+            }}
+            className="rounded-xl border border-edge bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+          >
+            <option value="">All Time</option>
+            <option value="7d">Last 7 Days</option>
+            <option value="30d">Last 30 Days</option>
+          </select>
+          <select
+            aria-label="Filter by year"
             value={exportYear}
-            onChange={(e) => setExportYear(e.target.value)}
+            onChange={(e) => {
+              setExportYear(e.target.value);
+              setPage(1);
+            }}
             className="rounded-xl border border-edge bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
           >
             <option value="">All Years</option>
@@ -274,33 +318,41 @@ export const AdminLeetCodePage: React.FC = () => {
             <option value="3">3rd Year</option>
             <option value="4">4th Year</option>
           </select>
-          <input
-            type="text"
-            aria-label="Export sections"
-            value={exportSection}
-            onChange={(e) => setExportSection(e.target.value)}
-            placeholder="Sections (e.g. A,B)"
-            className="w-36 rounded-xl border border-edge bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
-          />
           <select
-            aria-label="Export scope"
-            value={exportScope}
-            onChange={(e) => setExportScope(e.target.value as 'all' | 'filled' | 'unlinked')}
+            aria-label="Filter by section"
+            value={exportSection}
+            onChange={(e) => {
+              setExportSection(e.target.value);
+              setPage(1);
+            }}
             className="rounded-xl border border-edge bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
           >
-            <option value="all">All Students</option>
-            <option value="filled">Filled Only</option>
-            <option value="unlinked">Unlinked Only</option>
+            <option value="">All Sections</option>
+            <option value="A">Section A</option>
+            <option value="B">Section B</option>
+            <option value="C">Section C</option>
           </select>
-          <button
-            type="button"
-            onClick={() => void handleExportCsv()}
-            disabled={exporting}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2 text-sm font-semibold text-on-primary transition-opacity hover:opacity-90 disabled:opacity-60 cursor-pointer"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            <span>{exporting ? 'Exporting…' : 'Export CSV'}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 border-l border-edge pl-2">
+            <select
+              aria-label="Export scope"
+              value={exportScope}
+              onChange={(e) => setExportScope(e.target.value as 'all' | 'filled' | 'unlinked')}
+              className="rounded-xl border border-edge bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+            >
+              <option value="all">Export: All</option>
+              <option value="filled">Export: Linked</option>
+              <option value="unlinked">Export: Unlinked</option>
+            </select>
+            <button
+              type="button"
+              onClick={() => void handleExportCsv()}
+              disabled={exporting}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2 text-sm font-semibold text-on-primary transition-opacity hover:opacity-90 disabled:opacity-60 cursor-pointer"
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              <span>{exporting ? 'Exporting…' : 'Export CSV'}</span>
+            </button>
+          </div>
         </div>
       </div>
 

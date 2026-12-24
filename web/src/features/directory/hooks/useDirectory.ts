@@ -11,7 +11,9 @@ export function useDirectory(limit = 24) {
 
   const [search, setSearch] = useState(initialSearch);
   const [yearFilter, setYearFilter] = useState('ALL');
+  const [branchFilter, setBranchFilter] = useState<'ALL' | 'IT'>('ALL');
   const [sectionFilter, setSectionFilter] = useState('ALL');
+  const [proofFilter, setProofFilter] = useState<'ALL' | 'RESUME' | 'SKILLS' | 'PHOTO'>('ALL');
   const [skillFilter, setSkillFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [page, setPage] = useState(1);
@@ -73,7 +75,9 @@ export function useDirectory(limit = 24) {
     return searchAndFilterStudents(studentIndex.indexedStudents, {
       search: deferredSearch,
       year: yearFilter,
+      branch: branchFilter,
       section: sectionFilter,
+      proof: proofFilter,
       status: statusFilter,
       skillName: skillFilter,
     });
@@ -82,7 +86,9 @@ export function useDirectory(limit = 24) {
     studentIndex.indexedStudents,
     deferredSearch,
     yearFilter,
+    branchFilter,
     sectionFilter,
+    proofFilter,
     statusFilter,
     skillFilter,
   ]);
@@ -167,7 +173,9 @@ export function useDirectory(limit = 24) {
   const resetFilters = () => {
     setSearch('');
     setYearFilter('ALL');
+    setBranchFilter('ALL');
     setSectionFilter('ALL');
+    setProofFilter('ALL');
     setSkillFilter('');
     setStatusFilter('ALL');
     setPage(1);
@@ -188,8 +196,18 @@ export function useDirectory(limit = 24) {
     setPage(1);
   };
 
+  const updateBranchFilter = (value: 'ALL' | 'IT') => {
+    setBranchFilter(value);
+    setPage(1);
+  };
+
   const updateSectionFilter = (value: string) => {
     setSectionFilter(value);
+    setPage(1);
+  };
+
+  const updateProofFilter = (value: 'ALL' | 'RESUME' | 'SKILLS' | 'PHOTO') => {
+    setProofFilter(value);
     setPage(1);
   };
 
@@ -216,8 +234,12 @@ export function useDirectory(limit = 24) {
     setSearch: updateSearch,
     yearFilter,
     updateYearFilter,
+    branchFilter,
+    updateBranchFilter,
     sectionFilter,
     updateSectionFilter,
+    proofFilter,
+    updateProofFilter,
     skillFilter,
     updateSkillFilter,
     availableSkills,

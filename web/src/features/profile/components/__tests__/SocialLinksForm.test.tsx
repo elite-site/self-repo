@@ -23,7 +23,7 @@ describe('SocialLinksForm', () => {
   it('renders section title and description', () => {
     render(<SocialLinksForm {...defaultProps} />);
     expect(screen.getByText('Online & Coding Profiles')).toBeInTheDocument();
-    expect(screen.getByText(/Add links to your public accounts/i)).toBeInTheDocument();
+    expect(screen.getByText(/Paste a full profile URL/i)).toBeInTheDocument();
   });
 
   it('renders HackerRank input with icon, correct placeholder, class, and value', () => {
@@ -40,7 +40,7 @@ describe('SocialLinksForm', () => {
     expect(label).toBeInTheDocument();
     expect(label.closest('label')).toHaveAttribute('for', 'hackerrank-url-input');
 
-    const input = screen.getByPlaceholderText('https://hackerrank.com');
+    const input = screen.getByPlaceholderText('username or https://www.hackerrank.com/profile/username');
     expect(input).toBeInTheDocument();
     expect(input).toHaveAttribute('id', 'hackerrank-url-input');
     expect(input).toHaveClass('input');
@@ -64,7 +64,7 @@ describe('SocialLinksForm', () => {
     expect(label).toBeInTheDocument();
     expect(label.closest('label')).toHaveAttribute('for', 'codeforces-url-input');
 
-    const input = screen.getByPlaceholderText('https://codeforces.com');
+    const input = screen.getByPlaceholderText('username or https://codeforces.com/profile/username');
     expect(input).toBeInTheDocument();
     expect(input).toHaveAttribute('id', 'codeforces-url-input');
     expect(input).toHaveClass('input');
@@ -83,6 +83,6 @@ describe('SocialLinksForm', () => {
     expect(screen.getByLabelText(/CodeChef/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/HackerRank/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Codeforces/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Personal Portfolio/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Personal Website/i)).toBeInTheDocument();
   });
 });

@@ -54,8 +54,8 @@ export const AdminCodeChefTable: React.FC<AdminCodeChefTableProps> = ({
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 text-xs">
         <div className="relative col-span-2 sm:col-span-1">
           <input
-            type="text"
-            placeholder="Search student / handle..."
+            type="search"
+            placeholder="Search student or handle…"
             value={filters.search || ''}
             onChange={(e) => onFilterChange({ ...filters, search: e.target.value, page: 1 })}
             className="input pl-8 pr-2.5 text-xs min-h-[44px] w-full"
@@ -137,6 +137,78 @@ export const AdminCodeChefTable: React.FC<AdminCodeChefTableProps> = ({
           <option value="STALE">Stale</option>
           <option value="ERROR">Error</option>
           <option value="NOT_CONNECTED">Not Connected</option>
+        </select>
+
+        <select
+          aria-label="Filter by minimum rating"
+          value={filters.minRating ?? ''}
+          onChange={(e) =>
+            onFilterChange({
+              ...filters,
+              minRating: e.target.value ? parseInt(e.target.value, 10) : undefined,
+              page: 1,
+            })
+          }
+          className="select text-xs min-h-[44px] cursor-pointer"
+        >
+          <option value="">Any Rating</option>
+          <option value="1200">1200+</option>
+          <option value="1400">1400+</option>
+          <option value="1600">1600+</option>
+          <option value="1800">1800+</option>
+          <option value="2000">2000+</option>
+        </select>
+
+        <select
+          aria-label="Filter by contests"
+          value={filters.hasContests ? 'yes' : ''}
+          onChange={(e) =>
+            onFilterChange({
+              ...filters,
+              hasContests: e.target.value === 'yes' ? true : undefined,
+              page: 1,
+            })
+          }
+          className="select text-xs min-h-[44px] cursor-pointer"
+        >
+          <option value="">All (Contests)</option>
+          <option value="yes">Only With Contests</option>
+        </select>
+
+        <select
+          aria-label="Filter by recent activity"
+          value={filters.activeWindow ?? ''}
+          onChange={(e) =>
+            onFilterChange({
+              ...filters,
+              activeWindow: (e.target.value as '7d' | '30d') || undefined,
+              page: 1,
+            })
+          }
+          className="select text-xs min-h-[44px] cursor-pointer"
+        >
+          <option value="">All Time</option>
+          <option value="7d">Last 7 Days</option>
+          <option value="30d">Last 30 Days</option>
+        </select>
+
+        <select
+          aria-label="Sort CodeChef students"
+          value={filters.sortBy ?? 'rollNo'}
+          onChange={(e) =>
+            onFilterChange({
+              ...filters,
+              sortBy: (e.target.value as AdminCodeChefFilters['sortBy']) || 'rollNo',
+              page: 1,
+            })
+          }
+          className="select text-xs min-h-[44px] cursor-pointer"
+        >
+          <option value="rollNo">Sort: Roll No</option>
+          <option value="rating">Sort: Top Rating</option>
+          <option value="solved">Sort: Most Solved</option>
+          <option value="contests">Sort: Most Contests</option>
+          <option value="streak">Sort: Best Streak</option>
         </select>
       </div>
 

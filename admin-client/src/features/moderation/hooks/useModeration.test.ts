@@ -14,6 +14,10 @@ const githubApiMock = vi.hoisted(() => ({
 
 vi.mock('../api/index', () => ({ moderationApi: moderationApiMock }));
 vi.mock('@/features/github/api/index', () => ({ githubApi: githubApiMock }));
+vi.mock('@/context/AuthContext', () => ({
+  useAuth: () => ({ user: { id: 'admin-1', role: 'SUPER_ADMIN', email: 'admin@sasi.ac.in' } }),
+  useOptionalAuth: () => ({ user: { id: 'admin-1', role: 'SUPER_ADMIN', email: 'admin@sasi.ac.in' } }),
+}));
 
 import { useModeration } from './useModeration';
 import type { UnifiedModerationItem } from '../types';

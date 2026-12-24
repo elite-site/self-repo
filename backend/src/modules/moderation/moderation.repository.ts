@@ -12,7 +12,11 @@ const studentSelect = {
 
 export async function findVideos(whereClause: any, take: number = 200) {
   return prisma.introVideo.findMany({
-    where: whereClause,
+    where: {
+      isActive: true,
+      driveFileId: { not: null },
+      ...whereClause,
+    },
     select: {
       id: true,
       studentId: true,

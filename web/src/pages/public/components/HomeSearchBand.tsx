@@ -88,10 +88,10 @@ export const HomeSearchBand: React.FC<HomeSearchBandProps> = ({
                       />
                       <input
                         id="directory-search-band"
-                        type="text"
+                        type="search"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Try React, 23A91A, or a classmate's name"
+                        placeholder="Name, roll number, batch, or skill"
                         className="input min-h-[48px] rounded-xl pl-11 text-base"
                       />
                     </div>

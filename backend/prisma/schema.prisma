@@ -1160,6 +1160,8 @@ model GithubRepo {
   @@unique([studentId, showcaseRank])
   @@index([studentId, isShowcased])
   @@index([studentId, removedFromGithub])
+  @@index([studentId, removedFromGithub, isShowcased])
+  @@index([isShowcased, removedFromGithub])
 }
 
 model SkillSourceMap {
@@ -1516,6 +1518,7 @@ model CodeChefAccount {
   @@index([currentRating])
   @@index([verified, currentRating])
   @@index([status, lastSyncedAt])
+  @@index([lastSyncedAt])
 }
 
 model CodeChefProfileData {

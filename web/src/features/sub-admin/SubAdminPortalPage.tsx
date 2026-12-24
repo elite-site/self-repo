@@ -234,7 +234,7 @@ export const SubAdminPortalPage: React.FC = () => {
   return (
     <div className="min-h-[100dvh] bg-surface-canvas text-ink">
       {/* STUDENT-STYLE TOP NAV BAR WITH SUB-PAGE TABS */}
-      <header className="sticky top-0 z-sticky border-b border-edge bg-surface/90 backdrop-blur-md">
+      <header className="sticky top-0 z-sticky transform-gpu will-change-transform border-b border-edge bg-surface/95 backdrop-blur-sm">
         <div className="mx-auto w-full max-w-canvas px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">

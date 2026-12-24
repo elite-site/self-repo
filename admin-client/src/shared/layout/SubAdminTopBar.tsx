@@ -137,7 +137,7 @@ export const SubAdminTopBar: React.FC<SubAdminTopBarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-sticky safe-area-pt border-b border-edge/80 bg-surface/85 backdrop-blur-xl transition-colors">
+    <header className="sticky top-0 z-sticky safe-area-pt transform-gpu will-change-transform border-b border-edge/80 bg-surface/95 backdrop-blur-sm transition-colors">
       <div className="mx-auto flex h-14 w-full max-w-canvas items-center gap-4 px-4 sm:px-6 md:px-8">
         {/* LEFT: ELITE brand lockup + role label */}
         <Link

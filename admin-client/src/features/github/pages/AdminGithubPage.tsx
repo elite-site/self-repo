@@ -20,6 +20,14 @@ export const AdminGithubPage: React.FC = () => {
     setLogFilter,
     search,
     setSearch,
+    yearFilter,
+    setYearFilter,
+    sectionFilter,
+    setSectionFilter,
+    syncStatusFilter,
+    setSyncStatusFilter,
+    languageFilter,
+    setLanguageFilter,
     resyncingId,
     batchStatus,
     message,
@@ -125,6 +133,14 @@ export const AdminGithubPage: React.FC = () => {
         accounts={overview.accounts || []}
         search={search}
         onSearchChange={setSearch}
+        yearFilter={yearFilter}
+        onYearFilterChange={setYearFilter}
+        sectionFilter={sectionFilter}
+        onSectionFilterChange={setSectionFilter}
+        syncStatusFilter={syncStatusFilter}
+        onSyncStatusFilterChange={setSyncStatusFilter}
+        languageFilter={languageFilter}
+        onLanguageFilterChange={setLanguageFilter}
         loading={loading}
         onRefresh={fetchData}
         resyncingId={resyncingId}

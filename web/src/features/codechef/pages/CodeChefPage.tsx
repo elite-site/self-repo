@@ -144,7 +144,7 @@ export const CodeChefPage: React.FC = () => {
             <div className="mt-4 border-t border-brand/20 pt-3">
               <MorphActionButton
                 status={syncMorphStatus}
-                label={cooldownText || 'Sync CodeChef'}
+                label={cooldownText || 'Sync Now'}
                 loadingLabel="Syncing…"
                 successLabel="Synced"
                 icon={<RefreshCw size={13} className={syncing ? 'animate-spin' : ''} aria-hidden="true" />}

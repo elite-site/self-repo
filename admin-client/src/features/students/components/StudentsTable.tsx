@@ -41,11 +41,12 @@ interface StudentsTableProps {
 }
 
 type RosterViewMode = 'table' | 'grid';
-type YearFilterValue = '' | '2' | '3' | '4';
+type YearFilterValue = '' | '1' | '2' | '3' | '4';
 type UploadFilterValue = '' | 'yes' | 'no';
 
 const YEAR_OPTIONS: MorphFilterOption<YearFilterValue>[] = [
   { id: '', label: 'All Years' },
+  { id: '1', label: '1st Yr' },
   { id: '2', label: '2nd Yr' },
   { id: '3', label: '3rd Yr' },
   { id: '4', label: '4th Yr' },
@@ -71,7 +72,7 @@ function studentYearLabel(year: number): string {
 }
 
 function normalizeYearFilter(val: string | null): YearFilterValue {
-  if (val === '2' || val === '3' || val === '4') return val;
+  if (val === '1' || val === '2' || val === '3' || val === '4') return val;
   return '';
 }
 
@@ -135,6 +136,16 @@ export const StudentsTable: React.FC<StudentsTableProps> = ({
     setAppliedSearch(q);
     setPage(1);
   }, [searchParams]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (search !== appliedSearch) {
+        setPage(1);
+        setAppliedSearch(search);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search, appliedSearch]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -296,6 +307,7 @@ export const StudentsTable: React.FC<StudentsTableProps> = ({
               <option value="">All Sections</option>
               <option value="A">Section A</option>
               <option value="B">Section B</option>
+              <option value="C">Section C</option>
             </select>
 
             <ViewModeMorph<RosterViewMode>

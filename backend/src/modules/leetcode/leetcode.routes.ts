@@ -101,9 +101,30 @@ adminLeetCodeRouter.get(
   asyncHandler(async (req, res) => {
     const pageRaw = Number(req.query.page);
     const limitRaw = Number(req.query.limit);
+    const yearRaw = Number(req.query.year);
     const page = Number.isFinite(pageRaw) && pageRaw > 0 ? Math.floor(pageRaw) : 1;
     const limit = Number.isFinite(limitRaw) && limitRaw > 0 ? Math.floor(limitRaw) : 10;
-    const result = await getAdminLeetCodeLeaderboard(page, limit);
+    const year = Number.isFinite(yearRaw) && yearRaw >= 1 && yearRaw <= 4 ? Math.floor(yearRaw) : undefined;
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : undefined;
+    const section = typeof req.query.section === 'string' ? req.query.section.trim() : undefined;
+    const rawSort = typeof req.query.sortBy === 'string' ? req.query.sortBy : undefined;
+    const sortBy =
+      rawSort === 'rating' || rawSort === 'streak' || rawSort === 'contests' || rawSort === 'solved'
+        ? rawSort
+        : undefined;
+    const hasContests = req.query.hasContests === 'true' ? true : undefined;
+    const activeWindow =
+      req.query.activeWindow === '7d' || req.query.activeWindow === '30d'
+        ? req.query.activeWindow
+        : undefined;
+    const result = await getAdminLeetCodeLeaderboard(page, limit, {
+      search,
+      year,
+      section,
+      sortBy,
+      hasContests,
+      activeWindow,
+    });
     res.json(result);
   }),
 );
@@ -125,14 +146,16 @@ adminLeetCodeRouter.post(
   '/students/:studentId/resync',
   asyncHandler(async (req, res) => {
     const { studentId } = req.params;
-    const existing = await prisma.leetCodeAccount.findUnique({
-      where: { studentId },
-      select: { handle: true, lastSyncedAt: true },
-    });
-    const profileRow = await prisma.studentProfile.findUnique({
-      where: { studentId },
-      select: { leetcodeUrl: true },
-    });
+    const [existing, profileRow] = await Promise.all([
+      prisma.leetCodeAccount.findUnique({
+        where: { studentId },
+        select: { handle: true, lastSyncedAt: true },
+      }),
+      prisma.studentProfile.findUnique({
+        where: { studentId },
+        select: { leetcodeUrl: true },
+      }),
+    ]);
     const handle = existing?.handle || extractLeetCodeUsername(profileRow?.leetcodeUrl);
     if (!handle) {
       res.status(404).json({ error: 'NOT_FOUND', message: 'Student has no LeetCode handle linked' });
@@ -211,76 +234,85 @@ adminLeetCodeRouter.get(
       where.AND = andConditions;
     }
 
-    const students = await prisma.student.findMany({
-      where: where as any,
-      orderBy: [{ year: 'asc' }, { section: 'asc' }, { rollNo: 'asc' }],
-      select: {
-        rollNo: true,
-        name: true,
-        year: true,
-        section: true,
-        branch: true,
-        email: true,
-        profile: { select: { leetcodeUrl: true } },
-        leetcodeAccount: {
-          select: {
-            handle: true,
-            easySolved: true,
-            mediumSolved: true,
-            hardSolved: true,
-            totalSolved: true,
-            contestRating: true,
-            globalRanking: true,
-            topPercentage: true,
-            contestBadge: true,
-            contestsAttended: true,
-            totalSubmissions: true,
-            totalActiveDays: true,
-            currentStreak: true,
-            longestStreak: true,
-            badgesCount: true,
-            lastSyncedAt: true,
-            lastError: true,
-          },
-        },
-      },
-    });
-
     res.setHeader('Content-Type', 'text/csv');
     res.setHeader('Content-Disposition', 'attachment; filename="leetcode_analysis.csv"');
     res.write(
       'Roll No,Name,Year,Section,Branch,Email,Profile URL,Handle,Status,Total Solved,Easy,Medium,Hard,Contest Rating,Global Ranking,Top %,Contest Badge,Contests Attended,Total Submissions,Active Days,Current Streak,Longest Streak,Badges,Last Synced,Last Error\n',
     );
-    for (const s of students) {
-      const lc = s.leetcodeAccount;
-      const row = [
-        escapeCsvCell(s.rollNo),
-        escapeCsvCell(s.name),
-        s.year,
-        escapeCsvCell(s.section),
-        escapeCsvCell(s.branch),
-        escapeCsvCell(s.email || ''),
-        escapeCsvCell(s.profile?.leetcodeUrl || ''),
-        escapeCsvCell(lc?.handle || ''),
-        lc ? 'LINKED' : 'NOT_LINKED',
-        lc?.totalSolved ?? '',
-        lc?.easySolved ?? '',
-        lc?.mediumSolved ?? '',
-        lc?.hardSolved ?? '',
-        lc?.contestRating ?? '',
-        lc?.globalRanking ?? '',
-        lc?.topPercentage ?? '',
-        escapeCsvCell(lc?.contestBadge || ''),
-        lc?.contestsAttended ?? '',
-        lc?.totalSubmissions ?? '',
-        lc?.totalActiveDays ?? '',
-        lc?.currentStreak ?? '',
-        lc?.longestStreak ?? '',
-        lc?.badgesCount ?? '',
-        escapeCsvCell(lc?.lastSyncedAt ? lc.lastSyncedAt.toISOString() : ''),
-        escapeCsvCell(lc?.lastError || ''),
-      ];
-      res.write(`${row.join(',')}\n`);
+    const BATCH_SIZE = 250;
+    let cursorId: string | undefined;
+    for (;;) {
+      const students = await prisma.student.findMany({
+        where: where as any,
+        orderBy: [{ year: 'asc' }, { section: 'asc' }, { rollNo: 'asc' }, { id: 'asc' }],
+        take: BATCH_SIZE,
+        ...(cursorId ? { skip: 1, cursor: { id: cursorId } } : {}),
+        select: {
+          id: true,
+          rollNo: true,
+          name: true,
+          year: true,
+          section: true,
+          branch: true,
+          email: true,
+          profile: { select: { leetcodeUrl: true } },
+          leetcodeAccount: {
+            select: {
+              handle: true,
+              easySolved: true,
+              mediumSolved: true,
+              hardSolved: true,
+              totalSolved: true,
+              contestRating: true,
+              globalRanking: true,
+              topPercentage: true,
+              contestBadge: true,
+              contestsAttended: true,
+              totalSubmissions: true,
+              totalActiveDays: true,
+              currentStreak: true,
+              longestStreak: true,
+              badgesCount: true,
+              lastSyncedAt: true,
+              lastError: true,
+            },
+          },
+        },
+      });
+      if (students.length === 0) break;
+      for (const s of students) {
+        const lc = s.leetcodeAccount;
+        const row = [
+          escapeCsvCell(s.rollNo),
+          escapeCsvCell(s.name),
+          s.year,
+          escapeCsvCell(s.section),
+          escapeCsvCell(s.branch),
+          escapeCsvCell(s.email || ''),
+          escapeCsvCell(s.profile?.leetcodeUrl || ''),
+          escapeCsvCell(lc?.handle || ''),
+          lc ? 'LINKED' : 'NOT_LINKED',
+          lc?.totalSolved ?? '',
+          lc?.easySolved ?? '',
+          lc?.mediumSolved ?? '',
+          lc?.hardSolved ?? '',
+          lc?.contestRating ?? '',
+          lc?.globalRanking ?? '',
+          lc?.topPercentage ?? '',
+          escapeCsvCell(lc?.contestBadge || ''),
+          lc?.contestsAttended ?? '',
+          lc?.totalSubmissions ?? '',
+          lc?.totalActiveDays ?? '',
+          lc?.currentStreak ?? '',
+          lc?.longestStreak ?? '',
+          lc?.badgesCount ?? '',
+          escapeCsvCell(lc?.lastSyncedAt ? lc.lastSyncedAt.toISOString() : ''),
+          escapeCsvCell(lc?.lastError || ''),
+        ];
+        res.write(`${row.join(',')}\n`);
+      }
+      if (students.length < BATCH_SIZE) break;
+      cursorId = students[students.length - 1].id;
     }
     res.end();
   }),

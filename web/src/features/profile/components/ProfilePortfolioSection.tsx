@@ -71,7 +71,24 @@ export const ProfilePortfolioSection: React.FC<ProfilePortfolioSectionProps> = (
         >
           <Video className="mb-2 h-6 w-6 text-status-changes transition-transform group-hover:scale-110" aria-hidden="true" />
           <div className="truncate font-heading text-body-sm font-bold text-ink">
-            {video?.status || 'Not uploaded'}
+            {(() => {
+              switch (video?.status?.toUpperCase()) {
+                case 'APPROVED':
+                  return 'Approved';
+                case 'PENDING':
+                case 'PENDING_REVIEW':
+                case 'SUBMITTED':
+                  return 'Under Review';
+                case 'CHANGES_REQUESTED':
+                  return 'Changes Requested';
+                case 'REJECTED':
+                  return 'Rejected';
+                case 'DRAFT':
+                  return 'Draft';
+                default:
+                  return video?.status || 'Not Uploaded';
+              }
+            })()}
           </div>
           <div className="text-label-xs text-ink-muted">Intro Video</div>
         </Link>

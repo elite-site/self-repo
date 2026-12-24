@@ -262,7 +262,7 @@ export const CertificatesTab: React.FC = () => {
             />
           </KineticHeading>
           <p className="mt-0.5 text-body-sm text-ink-secondary">
-            Course completions, professional licences and workshop credentials.
+            Course completions, professional licenses, and workshop credentials.
           </p>
         </div>
         {certificates.length > 0 && (
@@ -308,7 +308,7 @@ export const CertificatesTab: React.FC = () => {
         <EmptyState
           icon={FileText}
           title="No certificates uploaded yet"
-          description="Add course completions, professional licences and exam scorecards. A PDF or image is optional — a title and issuer are enough to start."
+          description="Add course completions, professional licenses, and exam scorecards. A PDF or image document is required; issuer is optional."
           action={
             <button type="button" onClick={handleOpenModal} className="btn btn-primary min-h-[44px]">
               <Plus size={16} strokeWidth={2} aria-hidden="true" />
@@ -582,8 +582,8 @@ export const CertificatesTab: React.FC = () => {
               id="certificate-file"
               label="Document"
               required
-              accept=".pdf,image/jpeg,image/png"
-              hint="PDF, JPG or PNG, up to 10 MB"
+              accept=".pdf,image/jpeg,image/png,image/webp"
+              hint="PDF, JPG, PNG or WebP, up to 10 MB"
               selectedFile={selectedFile}
               onFileSelect={(file) => {
                 setSelectedFile(file);

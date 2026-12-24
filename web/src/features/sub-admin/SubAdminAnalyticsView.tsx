@@ -125,10 +125,10 @@ export const SubAdminAnalyticsView: React.FC = () => {
                 </div>
                 <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-sunken">
                   <motion.div
-                    initial={shouldReduce ? { width: `${bar.pct}%` } : { width: 0 }}
-                    animate={{ width: `${bar.count > 0 ? Math.max(bar.pct, 3) : 0}%` }}
-                    transition={shouldReduce ? { duration: 0 } : { duration: 0.6, delay: idx * 0.08 }}
-                    className={`h-full rounded-full ${bar.color}`}
+                    initial={shouldReduce ? { scaleX: bar.count > 0 ? Math.max(bar.pct / 100, 0.03) : 0 } : { scaleX: 0 }}
+                    animate={{ scaleX: bar.count > 0 ? Math.max(bar.pct / 100, 0.03) : 0 }}
+                    transition={shouldReduce ? { duration: 0 } : { duration: 0.45, delay: idx * 0.06 }}
+                    className={`h-full w-full origin-left rounded-full ${bar.color}`}
                   />
                 </div>
               </div>
@@ -156,10 +156,10 @@ export const SubAdminAnalyticsView: React.FC = () => {
                     </div>
                     <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-sunken">
                       <motion.div
-                        initial={shouldReduce ? { width: `${pct}%` } : { width: 0 }}
-                        animate={{ width: `${y.count > 0 ? Math.max(pct, 3) : 0}%` }}
-                        transition={shouldReduce ? { duration: 0 } : { duration: 0.6, delay: idx * 0.08 }}
-                        className="h-full rounded-full bg-brand"
+                        initial={shouldReduce ? { scaleX: y.count > 0 ? Math.max(pct / 100, 0.03) : 0 } : { scaleX: 0 }}
+                        animate={{ scaleX: y.count > 0 ? Math.max(pct / 100, 0.03) : 0 }}
+                        transition={shouldReduce ? { duration: 0 } : { duration: 0.45, delay: idx * 0.06 }}
+                        className="h-full w-full origin-left rounded-full bg-brand"
                       />
                     </div>
                   </div>

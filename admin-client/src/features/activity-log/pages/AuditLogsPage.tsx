@@ -107,7 +107,7 @@ export const AuditLogsPage: React.FC = () => {
         <form onSubmit={handleSearch} className="relative flex-1">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
           <input
-            type="text"
+            type="search"
             placeholder="Search by action, administrator email, student name, or details…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}

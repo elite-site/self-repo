@@ -46,7 +46,7 @@ export const VotingPage: React.FC = () => {
           <header className="space-y-2">
             <KineticHeading
               as="h1"
-              indexLabel="06"
+              indexLabel="15"
               kicker="Elections & Ballots"
               className="text-2xl sm:text-4xl font-bold text-ink"
             >

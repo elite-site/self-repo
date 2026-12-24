@@ -55,10 +55,13 @@ export interface IndexedStudent extends DirectoryStudent {
 export function buildStudentHaystack(student: DirectoryStudent): string {
   const roll = student.rollNo || '';
   const name = student.name || '';
+  const branch = student.branch || '';
+  const year = student.year ? `year ${student.year} y${student.year}` : '';
+  const section = student.section ? `sec ${student.section} section ${student.section}` : '';
   const skills = (student.skills || student.profile?.skills || [])
     .map((s: any) => (typeof s === 'string' ? s : (s.skill?.name || s.name || '')))
     .filter(Boolean);
-  return `${roll} ${name} ${skills.join(' ')}`.toLowerCase();
+  return `${roll} ${name} ${branch} ${year} ${section} ${skills.join(' ')}`.toLowerCase();
 }
 
 /**
@@ -90,7 +93,9 @@ export function rankStudent(student: DirectoryStudent, query: string): number {
 export interface FilterParams {
   search: string;
   year: string;
+  branch?: string;
   section: string;
+  proof?: string;
   status: StatusFilter;
   skillName: string;
 }
@@ -99,7 +104,7 @@ export function searchAndFilterStudents(
   students: IndexedStudent[],
   filters: FilterParams
 ): DirectoryStudent[] {
-  const { search, year, section, status, skillName } = filters;
+  const { search, year, branch, section, proof, status, skillName } = filters;
   const trimmed = search.trim().toLowerCase();
   const tokens = trimmed ? trimmed.split(/\s+/).filter(Boolean) : [];
 
@@ -115,9 +120,21 @@ export function searchAndFilterStudents(
       if (!isNaN(y) && s.year !== y) return false;
     }
 
+    // Branch filter
+    if (branch && branch !== 'ALL') {
+      if ((s.branch || '').toUpperCase() !== branch.toUpperCase()) return false;
+    }
+
     // Section filter
     if (section !== 'ALL' && s.section !== section) {
       return false;
+    }
+
+    // Proof filter
+    if (proof && proof !== 'ALL') {
+      if (proof === 'RESUME' && (s.resumes?.length ?? 0) === 0) return false;
+      if (proof === 'SKILLS' && (s.skills?.length ?? s.profile?.skills?.length ?? 0) === 0) return false;
+      if (proof === 'PHOTO' && !(s.profile?.photoUrl || s.photoUrl)) return false;
     }
 
     // Skill filter

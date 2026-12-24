@@ -22,6 +22,10 @@ export const useGithub = () => {
   const isSuperAdmin = user?.role === 'SUPER_ADMIN';
   const [logFilter, setLogFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
+  const [yearFilter, setYearFilter] = useState<string>('');
+  const [sectionFilter, setSectionFilter] = useState<string>('');
+  const [syncStatusFilter, setSyncStatusFilter] = useState<string>('');
+  const [languageFilter, setLanguageFilter] = useState<string>('');
   const [resyncingId, setResyncingId] = useState<string | null>(null);
   const [batchStatus, setBatchStatus] = useState<MorphActionStatus>('idle');
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
@@ -29,10 +33,26 @@ export const useGithub = () => {
   const pollCountRef = useRef(0);
 
   const query = useQuery<{ overview: GithubOverview; logs: GithubLog[] }>({
-    queryKey: [...ADMIN_GITHUB_QUERY_KEY, search, logFilter, isSuperAdmin],
+    queryKey: [
+      ...ADMIN_GITHUB_QUERY_KEY,
+      search,
+      yearFilter,
+      sectionFilter,
+      syncStatusFilter,
+      languageFilter,
+      logFilter,
+      isSuperAdmin,
+    ],
     queryFn: async () => {
       const [overviewData, logsData] = await Promise.all([
-        githubApi.getGithubOverview({ search, limit: 50 }),
+        githubApi.getGithubOverview({
+          search: search || undefined,
+          year: yearFilter ? parseInt(yearFilter, 10) : undefined,
+          section: sectionFilter || undefined,
+          syncStatus: syncStatusFilter || undefined,
+          language: languageFilter || undefined,
+          limit: 50,
+        }),
         isSuperAdmin
           ? githubApi.getGithubLogs(logFilter === 'errors' ? { filter: 'errors' } : {})
           : Promise.resolve([]),
@@ -141,6 +161,14 @@ export const useGithub = () => {
     setLogFilter,
     search,
     setSearch,
+    yearFilter,
+    setYearFilter,
+    sectionFilter,
+    setSectionFilter,
+    syncStatusFilter,
+    setSyncStatusFilter,
+    languageFilter,
+    setLanguageFilter,
     resyncingId,
     batchStatus,
     message,

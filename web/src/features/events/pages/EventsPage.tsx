@@ -69,7 +69,7 @@ export const EventsPage: React.FC = () => {
           <header className="space-y-2">
             <KineticHeading
               as="h1"
-              indexLabel="03"
+              indexLabel="14"
               kicker="Live · Hackathons & Workshops"
               className="text-2xl sm:text-4xl font-bold text-ink"
             >

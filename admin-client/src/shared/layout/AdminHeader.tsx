@@ -115,7 +115,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
       };
 
   return (
-    <header className="w-full safe-area-pt bg-surface/90 backdrop-blur-md border-b border-edge sticky top-0 z-sticky transition-colors">
+    <header className="w-full safe-area-pt transform-gpu will-change-transform bg-surface/95 backdrop-blur-sm border-b border-edge sticky top-0 z-sticky transition-colors">
       <div className="h-16 px-4 sm:px-8 flex items-center justify-between gap-2">
         {/* LEFT: MOBILE SIDEBAR TRIGGER & LIVE TELEMETRY PILL */}
         <div className="flex items-center gap-3 min-w-0">

@@ -318,17 +318,67 @@ export async function getStudentLeetCodeCachedProfile(
 /**
  * Paginated hot-table-only admin leaderboard query to minimize DB transfer per page.
  */
-export async function getAdminLeetCodeLeaderboard(page = 1, limit = 10) {
+export interface AdminLeetCodeLeaderboardFilters {
+  search?: string;
+  year?: number;
+  section?: string;
+  sortBy?: 'solved' | 'rating' | 'streak' | 'contests';
+  hasContests?: boolean;
+  activeWindow?: '7d' | '30d';
+}
+
+export async function getAdminLeetCodeLeaderboard(
+  page = 1,
+  limit = 10,
+  filters: AdminLeetCodeLeaderboardFilters = {},
+) {
   const safeLimit = Math.min(Math.max(limit, 1), 100);
   const safePage = Math.max(page, 1);
   const skip = (safePage - 1) * safeLimit;
-  return adminLeetCodeLeaderboardCache.wrap(`admin-leaderboard:${safePage}:${safeLimit}`, async () => {
+  const search = (filters.search || '').trim();
+  const year = filters.year && filters.year >= 1 && filters.year <= 4 ? filters.year : undefined;
+  const section = (filters.section || '').trim();
+  const sortBy = filters.sortBy || 'solved';
+  const hasContests = Boolean(filters.hasContests);
+  const activeWindow = filters.activeWindow;
+  const cacheKey = `admin-leaderboard:${safePage}:${safeLimit}:${search}:${year ?? ''}:${section}:${sortBy}:${hasContests ? '1' : '0'}:${activeWindow ?? ''}`;
+
+  return adminLeetCodeLeaderboardCache.wrap(cacheKey, async () => {
+    const where: Record<string, unknown> = {};
+    const studentWhere: Record<string, unknown> = {};
+    if (year) studentWhere.year = year;
+    if (section) studentWhere.section = { equals: section, mode: 'insensitive' };
+    if (Object.keys(studentWhere).length > 0) where.student = studentWhere;
+
+    if (search) {
+      where.OR = [
+        { handle: { contains: search, mode: 'insensitive' } },
+        { student: { name: { contains: search, mode: 'insensitive' } } },
+        { student: { rollNo: { contains: search, mode: 'insensitive' } } },
+      ];
+    }
+    if (hasContests) where.contestsAttended = { gt: 0 };
+    if (activeWindow === '7d' || activeWindow === '30d') {
+      const days = activeWindow === '7d' ? 7 : 30;
+      where.lastSyncedAt = { gte: new Date(Date.now() - days * 24 * 60 * 60 * 1000) };
+    }
+
+    const orderBy =
+      sortBy === 'rating'
+        ? [{ contestRating: 'desc' as const }, { totalSolved: 'desc' as const }, { handle: 'asc' as const }]
+        : sortBy === 'streak'
+          ? [{ currentStreak: 'desc' as const }, { totalSolved: 'desc' as const }, { handle: 'asc' as const }]
+          : sortBy === 'contests'
+            ? [{ contestsAttended: 'desc' as const }, { contestRating: 'desc' as const }, { handle: 'asc' as const }]
+            : [{ totalSolved: 'desc' as const }, { contestRating: 'desc' as const }, { handle: 'asc' as const }];
+
     const [total, students] = await Promise.all([
-      prisma.leetCodeAccount.count(),
+      prisma.leetCodeAccount.count({ where: where as any }),
       prisma.leetCodeAccount.findMany({
+        where: where as any,
         skip,
         take: safeLimit,
-        orderBy: [{ totalSolved: 'desc' }, { contestRating: 'desc' }, { handle: 'asc' }],
+        orderBy,
         select: {
           studentId: true,
           handle: true,
@@ -382,8 +432,15 @@ export async function syncScheduledLeetCodeBatch(
     try {
       await syncStudentLeetCode(acc.studentId, acc.handle);
       succeeded++;
-    } catch {
+    } catch (err) {
       failed++;
+      const message = err instanceof Error ? err.message.slice(0, 300) : 'Sync failed';
+      await prisma.leetCodeAccount
+        .updateMany({
+          where: { studentId: acc.studentId },
+          data: { lastSyncedAt: new Date(), lastError: message },
+        })
+        .catch(() => undefined);
     }
   }
   return { processed: staleAccounts.length, succeeded, failed };

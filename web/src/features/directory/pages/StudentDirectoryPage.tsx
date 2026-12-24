@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Search, SlidersHorizontal, Users } from 'lucide-react';
 import { StudentSession } from '@/shared/types';
 import { Navbar } from '@/shared/layout/Navbar';
@@ -28,8 +28,6 @@ import {
   DirectoryPagination,
   YEAR_FILTERS,
   PROOF_FILTERS,
-  type BranchFilter,
-  type ProofFilter,
 } from '../components';
 
 interface StudentDirectoryProps {
@@ -40,8 +38,6 @@ interface StudentDirectoryProps {
 export const StudentDirectoryPage: React.FC<StudentDirectoryProps> = ({ session, onLogout }) => {
   const { hasShell } = usePublicShell();
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
-  const [branchFilter, setBranchFilter] = useState<BranchFilter>('ALL');
-  const [proofFilter, setProofFilter] = useState<ProofFilter>('ALL');
 
   const {
     students,
@@ -51,8 +47,12 @@ export const StudentDirectoryPage: React.FC<StudentDirectoryProps> = ({ session,
     setSearch,
     yearFilter,
     updateYearFilter,
+    branchFilter,
+    updateBranchFilter,
     sectionFilter,
     updateSectionFilter,
+    proofFilter,
+    updateProofFilter,
     skillFilter,
     updateSkillFilter,
     availableSkills,
@@ -72,21 +72,8 @@ export const StudentDirectoryPage: React.FC<StudentDirectoryProps> = ({ session,
     document.title = 'Student Directory — ELITE Portal';
   }, []);
 
-  const visibleStudents = useMemo(() => {
-    return students.filter((st) => {
-      if (proofFilter === 'RESUME' && (st.resumes?.length ?? 0) === 0) return false;
-      if (
-        proofFilter === 'SKILLS' &&
-        (st.skills?.length ?? st.profile?.skills?.length ?? 0) === 0
-      ) {
-        return false;
-      }
-      if (proofFilter === 'PHOTO' && !(st.profile?.photoUrl || st.photoUrl)) return false;
-      return true;
-    });
-  }, [students, proofFilter]);
-
-  const displayedTotal = proofFilter === 'ALL' ? total : visibleStudents.length;
+  const visibleStudents = students;
+  const displayedTotal = total;
 
   const hasActiveFilters =
     Boolean(search) ||
@@ -98,8 +85,6 @@ export const StudentDirectoryPage: React.FC<StudentDirectoryProps> = ({ session,
     statusFilter !== 'ALL';
 
   const handleResetAll = () => {
-    setBranchFilter('ALL');
-    setProofFilter('ALL');
     resetDirectoryFilters();
   };
 
@@ -173,7 +158,7 @@ export const StudentDirectoryPage: React.FC<StudentDirectoryProps> = ({ session,
                   <MorphFilterBar
                     items={PROOF_FILTERS}
                     value={proofFilter}
-                    onChange={setProofFilter}
+                    onChange={updateProofFilter}
                     layoutId="directory-quick-proof"
                     ariaLabel="Quick proof filter"
                   />
@@ -246,11 +231,11 @@ export const StudentDirectoryPage: React.FC<StudentDirectoryProps> = ({ session,
                   yearFilter={yearFilter}
                   setYearFilter={updateYearFilter}
                   branchFilter={branchFilter}
-                  setBranchFilter={setBranchFilter}
+                  setBranchFilter={updateBranchFilter}
                   sectionFilter={sectionFilter}
                   setSectionFilter={updateSectionFilter}
                   proofFilter={proofFilter}
-                  setProofFilter={setProofFilter}
+                  setProofFilter={updateProofFilter}
                   skillFilter={skillFilter}
                   setSkillFilter={updateSkillFilter}
                   statusFilter={statusFilter}
@@ -336,11 +321,11 @@ export const StudentDirectoryPage: React.FC<StudentDirectoryProps> = ({ session,
             yearFilter={yearFilter}
             setYearFilter={updateYearFilter}
             branchFilter={branchFilter}
-            setBranchFilter={setBranchFilter}
+            setBranchFilter={updateBranchFilter}
             sectionFilter={sectionFilter}
             setSectionFilter={updateSectionFilter}
             proofFilter={proofFilter}
-            setProofFilter={setProofFilter}
+            setProofFilter={updateProofFilter}
             skillFilter={skillFilter}
             setSkillFilter={updateSkillFilter}
             statusFilter={statusFilter}

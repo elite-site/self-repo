@@ -180,7 +180,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({ profile: p, onRequ
               rel="noopener noreferrer"
               className="inline-flex min-h-[44px] items-center gap-1.5 text-body-sm font-medium transition-colors hover:text-ink"
             >
-              <Globe className="h-4 w-4" aria-hidden="true" /> Website
+              <Globe className="h-4 w-4" aria-hidden="true" /> Personal Website
             </a>
           )}
         </div>
@@ -190,7 +190,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({ profile: p, onRequ
           onClick={onRequestCorrection}
           className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 text-label-sm font-semibold text-ink-brand hover:underline"
         >
-          <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" /> Request record correction
+          <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" /> Request Correction
         </button>
       </div>
     </BentoCard>

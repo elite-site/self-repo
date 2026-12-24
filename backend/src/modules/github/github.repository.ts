@@ -62,7 +62,19 @@ export async function findGithubAccountsWithStudent(where: Prisma.GithubAccountW
     skip,
     take,
     orderBy: { connectedAt: 'desc' },
-    include: {
+    select: {
+      id: true,
+      studentId: true,
+      githubUserId: true,
+      login: true,
+      avatarUrl: true,
+      connectedAt: true,
+      lastSyncedAt: true,
+      nextSyncAllowedAt: true,
+      syncStatus: true,
+      syncError: true,
+      manualSyncCountToday: true,
+      manualSyncDay: true,
       student: {
         select: { id: true, name: true, rollNo: true, year: true, section: true },
       },
@@ -115,7 +127,8 @@ export async function findGithubShowcasedRepos(where: any, skip: number, take: n
     where,
     skip,
     take,
-    include: {
+    select: {
+      ...SHOWCASED_REPO_SELECT,
       student: {
         select: { id: true, name: true, rollNo: true, year: true, section: true },
       },
@@ -132,7 +145,15 @@ export async function findAccountsNeedingScheduledSync(cutoff: Date, take: numbe
         { lastSyncedAt: { lte: cutoff } },
       ],
     },
+    orderBy: { lastSyncedAt: { sort: 'asc', nulls: 'first' } },
     take,
+    select: {
+      id: true,
+      studentId: true,
+      githubUserId: true,
+      login: true,
+      lastSyncedAt: true,
+    },
   });
 }
 

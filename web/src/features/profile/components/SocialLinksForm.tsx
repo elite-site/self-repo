@@ -41,9 +41,9 @@ export const SocialLinksForm: React.FC<SocialLinksFormProps> = ({
 }) => {
   return (
     <BentoCard spotlight className="space-y-4 p-6 sm:p-8">
-      <h2 className="font-heading text-body-md font-bold text-ink">Online & Coding Profiles</h2>
+      <h2 className="font-heading text-body-md font-bold text-ink">Online &amp; Coding Profiles</h2>
       <p className="text-body-sm text-ink-secondary">
-        Add links to your public accounts so recruiters can verify your activity and projects.
+        Paste a full profile URL, a link without <code className="font-mono text-xs">https://</code>, an <code className="font-mono text-xs">@handle</code>, or just your username. We save each link in standard format so recruiters can open it reliably.
       </p>
 
       <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2">
@@ -59,7 +59,7 @@ export const SocialLinksForm: React.FC<SocialLinksFormProps> = ({
             spellCheck={false}
             value={githubUrl}
             onChange={(e) => onGithubChange(e.target.value)}
-            placeholder="https://github.com/username"
+            placeholder="username or https://github.com/username"
             className="input min-h-[44px]"
             aria-invalid={Boolean(errors?.github)}
             aria-describedby={errors?.github ? 'github-url-error' : undefined}
@@ -83,7 +83,7 @@ export const SocialLinksForm: React.FC<SocialLinksFormProps> = ({
             spellCheck={false}
             value={linkedinUrl}
             onChange={(e) => onLinkedinChange(e.target.value)}
-            placeholder="https://linkedin.com/in/username"
+            placeholder="username or https://www.linkedin.com/in/username"
             className="input min-h-[44px]"
             aria-invalid={Boolean(errors?.linkedin)}
             aria-describedby={errors?.linkedin ? 'linkedin-url-error' : undefined}
@@ -107,7 +107,7 @@ export const SocialLinksForm: React.FC<SocialLinksFormProps> = ({
             spellCheck={false}
             value={leetcodeUrl}
             onChange={(e) => onLeetcodeChange(e.target.value)}
-            placeholder="https://leetcode.com/username"
+            placeholder="username or https://leetcode.com/u/username"
             className="input min-h-[44px]"
             aria-invalid={Boolean(errors?.leetcode)}
             aria-describedby={errors?.leetcode ? 'leetcode-url-error' : undefined}
@@ -131,7 +131,7 @@ export const SocialLinksForm: React.FC<SocialLinksFormProps> = ({
             spellCheck={false}
             value={codechefUrl}
             onChange={(e) => onCodechefChange(e.target.value)}
-            placeholder="https://codechef.com/users/username"
+            placeholder="username or https://www.codechef.com/users/username"
             className="input min-h-[44px]"
             aria-invalid={Boolean(errors?.codechef)}
             aria-describedby={errors?.codechef ? 'codechef-url-error' : undefined}
@@ -155,7 +155,7 @@ export const SocialLinksForm: React.FC<SocialLinksFormProps> = ({
             spellCheck={false}
             value={hackerrankUrl}
             onChange={(e) => onHackerrankChange(e.target.value)}
-            placeholder="https://hackerrank.com"
+            placeholder="username or https://www.hackerrank.com/profile/username"
             className="input min-h-[44px]"
             aria-invalid={Boolean(errors?.hackerrank)}
             aria-describedby={errors?.hackerrank ? 'hackerrank-url-error' : undefined}
@@ -179,7 +179,7 @@ export const SocialLinksForm: React.FC<SocialLinksFormProps> = ({
             spellCheck={false}
             value={codeforcesUrl}
             onChange={(e) => onCodeforcesChange(e.target.value)}
-            placeholder="https://codeforces.com"
+            placeholder="username or https://codeforces.com/profile/username"
             className="input min-h-[44px]"
             aria-invalid={Boolean(errors?.codeforces)}
             aria-describedby={errors?.codeforces ? 'codeforces-url-error' : undefined}
@@ -193,7 +193,7 @@ export const SocialLinksForm: React.FC<SocialLinksFormProps> = ({
 
         <div className="sm:col-span-2">
           <label htmlFor="portfolio-url-input" className="label inline-flex items-center gap-1.5">
-            <Globe className="h-4 w-4" aria-hidden="true" /> Personal Portfolio / Website
+            <Globe className="h-4 w-4" aria-hidden="true" /> Personal Website
           </label>
           <input
             id="portfolio-url-input"
@@ -203,7 +203,7 @@ export const SocialLinksForm: React.FC<SocialLinksFormProps> = ({
             spellCheck={false}
             value={portfolioUrl}
             onChange={(e) => onPortfolioChange(e.target.value)}
-            placeholder="https://yourname.dev"
+            placeholder="yourname.dev or https://yourname.dev"
             className="input min-h-[44px]"
             aria-invalid={Boolean(errors?.portfolio)}
             aria-describedby={errors?.portfolio ? 'portfolio-url-error' : undefined}

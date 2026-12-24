@@ -325,7 +325,7 @@ export const AchievementsTab: React.FC = () => {
         <EmptyState
           icon={Trophy}
           title="No achievements recorded yet"
-          description="Add contest wins, hackathon results, coding ranks or academic honours so they appear on your public profile."
+          description="Add contest wins, hackathon results, coding ranks, or academic honors so they appear on your public profile."
           action={
             <button type="button" onClick={handleOpenCreateModal} className="btn btn-primary min-h-[44px]">
               <Plus size={16} strokeWidth={2} aria-hidden="true" />
@@ -533,7 +533,7 @@ export const AchievementsTab: React.FC = () => {
           <FormSection title="When and where">
             <div>
               <label htmlFor="achievement-organization" className="label">
-                Awarding organisation
+                Awarding organization
               </label>
               <input
                 id="achievement-organization"
@@ -564,7 +564,7 @@ export const AchievementsTab: React.FC = () => {
               id="achievement-file"
               label="Certificate or proof document"
               accept=".pdf,image/png,image/jpeg,image/webp"
-              hint="PDF, JPG, PNG or WebP, up to 15 MB"
+              hint="PDF, JPG, PNG or WebP, up to 10 MB"
               selectedFile={selectedFile}
               onFileSelect={(file) => setSelectedFile(file)}
               existingFileUrl={

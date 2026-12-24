@@ -18,7 +18,7 @@ export const LeetCodePage: React.FC = () => {
   const lookupQuery = useLeetCodeProfile(username);
 
   useEffect(() => {
-    document.title = 'LeetCode Profile · ELITE Portal';
+    document.title = 'LeetCode Profile — ELITE Portal';
   }, []);
 
   useEffect(() => {

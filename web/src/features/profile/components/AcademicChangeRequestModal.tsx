@@ -69,7 +69,7 @@ export const AcademicChangeRequestModal: React.FC<AcademicChangeRequestModalProp
               className="select min-h-[44px]"
             >
               <option value="name">Full Legal Name</option>
-              <option value="rollNo">College Roll Number</option>
+              <option value="rollNo">Roll No</option>
               <option value="section">Section</option>
               <option value="year">Academic Year</option>
               <option value="email">Institutional Email</option>

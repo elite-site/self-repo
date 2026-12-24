@@ -44,6 +44,13 @@ export function parseAdminFilterQuery(query: Record<string, unknown>): AdminCode
   const stars = query.stars ? parseInt(String(query.stars), 10) : undefined;
   const status = typeof query.status === 'string' ? query.status : undefined;
   const connected = query.connected === 'true' ? true : query.connected === 'false' ? false : undefined;
+  const hasContests = query.hasContests === 'true' ? true : undefined;
+  const activeWindow = query.activeWindow === '7d' || query.activeWindow === '30d' ? query.activeWindow : undefined;
+  const rawSort = typeof query.sortBy === 'string' ? query.sortBy : undefined;
+  const sortBy =
+    rawSort === 'rating' || rawSort === 'solved' || rawSort === 'contests' || rawSort === 'streak' || rawSort === 'rollNo'
+      ? rawSort
+      : undefined;
 
   return {
     page: Number.isNaN(page) || page < 1 ? 1 : page,
@@ -55,6 +62,9 @@ export function parseAdminFilterQuery(query: Record<string, unknown>): AdminCode
     stars: stars && !Number.isNaN(stars) && stars >= 1 && stars <= 7 ? stars : undefined,
     status,
     connected,
+    hasContests,
+    activeWindow,
+    sortBy,
   };
 }
 

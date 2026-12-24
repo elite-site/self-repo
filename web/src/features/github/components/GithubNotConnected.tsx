@@ -18,8 +18,8 @@ export const GithubNotConnected: React.FC<GithubNotConnectedProps> = ({ connecti
           </h1>
 
           <p className="text-body-md text-ink-secondary leading-relaxed">
-            Connect your personal GitHub account to automatically import public repositories, showcase your top
-            5 projects, and compute verified skill badges for your portfolio.
+            Connect your personal GitHub account to automatically import public repositories, showcase up to
+            30 projects, and compute verified skill badges for your portfolio.
           </p>
 
           <div className="pt-2 flex flex-wrap items-center gap-3">

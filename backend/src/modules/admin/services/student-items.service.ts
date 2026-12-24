@@ -1,4 +1,5 @@
 import { driveService } from '../../media';
+import { clearModerationQueueCache } from '../../moderation';
 import { ActivityService } from './activity.service';
 import { notifyStudent, notifyVideoChangeRequested } from '../../students';
 import { AppError } from '../../../utils/appError';
@@ -182,6 +183,7 @@ export async function deleteStudentItem(
         filename: null,
         mimeType: null,
         sizeMb: null,
+        isActive: false,
         status: 'CHANGES_REQUESTED',
         reviewNote: reasonText || 'Video removed by administrator.',
         isPublic: false,
@@ -311,6 +313,8 @@ export async function deleteStudentItem(
   } else {
     throw new AppError('BAD_REQUEST', `Unknown item type: ${type}`, 400);
   }
+
+  clearModerationQueueCache();
 
   await ActivityService.log({
     category: 'ADMIN',
